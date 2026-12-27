@@ -24,8 +24,15 @@ jobs:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: true
       - run: flutter pub get --enforce-lockfile
-      - run: dart format --output=none --set-exit-if-changed lib test
+      - run: dart format --output=none --set-exit-if-changed lib test tool
       - run: flutter analyze
+      - run: dart run tool/validate_content.dart
+      - name: Check that the import is reproducible
+        run: |
+          dart run tool/import_content.dart
+          git diff --exit-code content docs/CONTENT_TODO.md
+      # Tests need the generated content asset.
+      - run: dart run tool/bundle_content.dart dev
       - run: flutter test
 
   apk:
@@ -43,12 +50,12 @@ jobs:
           cache: true
       - run: flutter pub get --enforce-lockfile
       # Signed with a throwaway debug key: for trying the app, not for the store.
-      - run: flutter build apk --release
+      - run: flutter build apk --release --flavor dev
       - name: Check that the app does not ask for internet access
-        run: tool/check_no_internet.sh build/app/outputs/flutter-apk/app-release.apk
+        run: tool/check_no_internet.sh build/app/outputs/flutter-apk/app-dev-release.apk
       - uses: actions/upload-artifact@v7
         with:
           name: adhkari-trial-apk
-          path: build/app/outputs/flutter-apk/app-release.apk
+          path: build/app/outputs/flutter-apk/app-dev-release.apk
           if-no-files-found: error
           retention-days: 14
