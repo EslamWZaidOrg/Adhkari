@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
@@ -26,6 +28,25 @@ android {
         versionName = flutter.versionName
     }
 
+    flavorDimensions += "content"
+    productFlavors {
+        // Shows content that is still waiting for review.
+        create("dev") {
+            dimension = "content"
+            applicationIdSuffix = ".dev"
+            resValue("string", "app_name", "أذكاري (تجريبي)")
+        }
+        // Ships approved content only.
+        create("prod") {
+            dimension = "content"
+            resValue("string", "app_name", "أذكاري")
+        }
+    }
+
+    buildFeatures {
+        resValues = true
+    }
+
     buildTypes {
         release {
             // TODO: Add your own signing config for the release build.
@@ -43,4 +64,19 @@ kotlin {
 
 flutter {
     source = "../.."
+}
+
+// Regenerates the content asset before Flutter collects assets. For "prod" this
+// fails the build when there is no approved content or a content rule is broken.
+val flutterSdk = Properties().run {
+    rootProject.file("local.properties").inputStream().use { load(it) }
+    getProperty("flutter.sdk")
+}
+listOf("dev", "prod").forEach { flavor ->
+    val bundleContent = tasks.register<Exec>("bundleContent${flavor.replaceFirstChar(Char::uppercase)}") {
+        workingDir = rootProject.projectDir.parentFile
+        commandLine("$flutterSdk/bin/dart", "run", "tool/bundle_content.dart", flavor)
+    }
+    tasks.matching { it.name.startsWith("compileFlutterBuild${flavor.replaceFirstChar(Char::uppercase)}") }
+        .configureEach { dependsOn(bundleContent) }
 }
