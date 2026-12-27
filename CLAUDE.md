@@ -1,0 +1,47 @@
+# Adhkari
+
+Arabic-first, offline adhkar app for Android (Flutter). Full spec: `docs/SPEC.md`. Read the relevant section before starting a phase.
+
+Talk to the user in simple Egyptian Arabic. Code, comments, file names and commit messages are in English.
+
+## Rules that must not be broken
+
+1. Never write religious text from memory: no verse, hadith, dhikr, virtue, repeat count or hadith grade. All of it comes from a source file in `content/raw/` through an import script. If something is missing, leave the field empty and log it in `docs/CONTENT_TODO.md`.
+2. Never correct religious text yourself. Log doubts for human review.
+3. Production builds contain only human-reviewed content (`review_status = approved`). Never set `approved` yourself.
+4. No ads, login, tracking or analytics.
+5. No code, data, audio or fonts without a clear license. Record each one in `docs/SOURCES.md`.
+6. Never commit signing keys or passwords.
+7. Never say something works unless you ran it. State what you could not test.
+
+## Workflow
+
+- Work one phase at a time (spec section 9). Stop at the end of each phase until the user says "كمّل".
+- Never merge into `main` without the user's approval.
+- Record technical decisions in `docs/DECISIONS.md`.
+
+## Commands
+
+Flutter version: see `FLUTTER_VERSION` in `.github/workflows/ci.yml`.
+
+```sh
+flutter pub get        # also regenerates lib/l10n/generated
+flutter run
+flutter build apk --release
+```
+
+Before every commit:
+
+```sh
+dart format lib test
+flutter analyze
+flutter test
+```
+
+## Conventions
+
+- Import Material from `package:material_ui/material_ui.dart`, not `package:flutter/material.dart` (deprecated).
+- In widget tests, `tester.pageBack()` does not find the `material_ui` back button. Tap `find.byType(BackButton)`.
+- Colors, spacing, durations and font names come from `lib/app/tokens.dart`.
+- UI strings live in `lib/l10n/app_ar.arb`.
+- Use directional insets and alignments (`EdgeInsetsDirectional`, `AlignmentDirectional`).
