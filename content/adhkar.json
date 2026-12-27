@@ -1,0 +1,1037 @@
+{
+  "schema_version": 1,
+  "adhkar": [
+    {
+      "id": "morning-evening-001",
+      "categories": [
+        "morning",
+        "evening"
+      ],
+      "order": 1,
+      "text_before": null,
+      "text": "الْحَمْدُ لِلَّهِ وَحْدَهُ، وَالصَّلاَةُ وَالسَّلاَمُ عَلَى مَنْ لاَ نَبِيَّ بَعْدَهُ",
+      "quran_refs": [],
+      "repeat": 1,
+      "virtue": "استحباب ابتداء الدعاء بالحمد لله -تعالى- والثناء، ثم الصلاة على رسول الله ﷺ",
+      "source_text": "عن أنس يرفعه: ((لأن أقعد مع قوم يذكرون اللَّه تعالى من صلاة الغداة حتى تطلع الشمس أحبُّ إليَّ من أن أُعتق أربعة من ولد إسماعيل، ولأن أقعد مع قوم يذكرون اللَّه من صلاة العصر إلى أن تغرب الشمس أحبّ إليَّ من أن أعتق أربعة)). أبو داود، برقم 3667، وحسنه الألباني، في صحيح أبي داود، 2/698 .",
+      "grade": null,
+      "grade_by": null,
+      "suggested_grade": "وحسنه الألباني | في صحيح أبي داود",
+      "vocabulary": null,
+      "priority": null,
+      "origin": {
+        "dataset": "Seen-Arabic/Morning-And-Evening-Adhkar-DB",
+        "commit": "39d422fb3e3a6608b47a8f4e1040543220bfd215",
+        "source_id": "1",
+        "source_hash": "2f443a90eff60cc2b7d36336ffcbb0aa16fbc208a25c889c7b327bee7e2c3d56"
+      },
+      "review_status": "pending",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_note": null,
+      "approval_hash": null
+    },
+    {
+      "id": "morning-evening-002",
+      "categories": [
+        "morning",
+        "evening"
+      ],
+      "order": 2,
+      "text_before": "أَعُوذُ بِاللَّهِ مِنَ الشَّيطَانِ الرَّجِيمِ",
+      "text": "ٱللَّهُ لَآ إِلَـٰهَ إِلَّا هُوَ ٱلْحَىُّ ٱلْقَيُّومُ ۚ لَا تَأْخُذُهُۥ سِنَةٌ وَلَا نَوْمٌ ۚ لَّهُۥ مَا فِى ٱلسَّمَـٰوَٰتِ وَمَا فِى ٱلْأَرْضِ ۗ مَن ذَا ٱلَّذِى يَشْفَعُ عِندَهُۥٓ إِلَّا بِإِذْنِهِۦ ۚ يَعْلَمُ مَا بَيْنَ أَيْدِيهِمْ وَمَا خَلْفَهُمْ ۖ وَلَا يُحِيطُونَ بِشَىْءٍ مِّنْ عِلْمِهِۦٓ إِلَّا بِمَا شَآءَ ۚ وَسِعَ كُرْسِيُّهُ ٱلسَّمَـٰوَٰتِ وَٱلْأَرْضَ ۖ وَلَا يَـُٔودُهُۥ حِفْظُهُمَا ۚ وَهُوَ ٱلْعَلِىُّ ٱلْعَظِيمُ",
+      "quran_refs": [
+        {
+          "surah": 2,
+          "from": 255,
+          "to": 255
+        }
+      ],
+      "repeat": 1,
+      "virtue": "[سورة البقرة، الآية: 255] من قالها حين يصبح أُجير من الجن حتى يمسي، ومن قالها حين يمسي أُجير منهم حتى يصبح",
+      "source_text": "أخرجه الحاكم، 1/562، وصححه الألباني في صحيح الترغيب والترهيب، 1/273، وعزاه إلى النسائي، والطبراني، وقال: ((إسناد الطبراني جيد)).",
+      "grade": null,
+      "grade_by": null,
+      "suggested_grade": null,
+      "vocabulary": null,
+      "priority": null,
+      "origin": {
+        "dataset": "Seen-Arabic/Morning-And-Evening-Adhkar-DB",
+        "commit": "39d422fb3e3a6608b47a8f4e1040543220bfd215",
+        "source_id": "2",
+        "source_hash": "d01cb63dbb671837c3c5b612667ebee2c5f231a3d6962b52d02e6d5e25aec558"
+      },
+      "review_status": "pending",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_note": null,
+      "approval_hash": null
+    },
+    {
+      "id": "morning-evening-003",
+      "categories": [
+        "evening"
+      ],
+      "order": 3,
+      "text_before": "أَعُوذُ بِاللَّهِ مِنَ الشَّيطَانِ الرَّجِيمِ",
+      "text": "ءَامَنَ ٱلرَّسُولُ بِمَآ أُنزِلَ إِلَيْهِ مِن رَّبِّهِۦ وَٱلْمُؤْمِنُونَ ۚ كُلٌّ ءَامَنَ بِٱللَّهِ وَمَلَـٰٓئِكَتِهِۦ وَكُتُبِهِۦ وَرُسُلِهِۦ لَا نُفَرِّقُ بَيْنَ أَحَدٍ مِّن رُّسُلِهِۦ ۚ وَقَالُوا۟ سَمِعْنَا وَأَطَعْنَا ۖ غُفْرَانَكَ رَبَّنَا وَإِلَيْكَ ٱلْمَصِيرُ\nلَا يُكَلِّفُ ٱللَّهُ نَفْسًا إِلَّا وُسْعَهَا ۚ لَهَا مَا كَسَبَتْ وَعَلَيْهَا مَا ٱكْتَسَبَتْ ۗ رَبَّنَا لَا تُؤَاخِذْنَآ إِن نَّسِينَآ أَوْ أَخْطَأْنَا ۚ رَبَّنَا وَلَا تَحْمِلْ عَلَيْنَآ إِصْرًا كَمَا حَمَلْتَهُۥ عَلَى ٱلَّذِينَ مِن قَبْلِنَا ۚ رَبَّنَا وَلَا تُحَمِّلْنَا مَا لَا طَاقَةَ لَنَا بِهِۦ ۖ وَٱعْفُ عَنَّا وَٱغْفِرْ لَنَا وَٱرْحَمْنَآ ۚ أَنتَ مَوْلَىٰنَا فَٱنصُرْنَا عَلَى ٱلْقَوْمِ ٱلْكَـٰفِرِينَ",
+      "quran_refs": [
+        {
+          "surah": 2,
+          "from": 285,
+          "to": 286
+        }
+      ],
+      "repeat": 1,
+      "virtue": "من قرأ آيتين من آخر سورة البقرة في ليلة كفتاه.",
+      "source_text": "أخرجه البخاري (4008)، ومسلم (807).",
+      "grade": null,
+      "grade_by": null,
+      "suggested_grade": null,
+      "vocabulary": "- قوله: ((كفتاه)) أي: كفتاه من الآفات في ليلته",
+      "priority": null,
+      "origin": {
+        "dataset": "Seen-Arabic/Morning-And-Evening-Adhkar-DB",
+        "commit": "39d422fb3e3a6608b47a8f4e1040543220bfd215",
+        "source_id": "3",
+        "source_hash": "ad74e5d00c63d5bed40c38a01c286270f2f4fcaf76c6e968d693c3b536b8a10b"
+      },
+      "review_status": "pending",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_note": null,
+      "approval_hash": null
+    },
+    {
+      "id": "morning-evening-004",
+      "categories": [
+        "morning",
+        "evening"
+      ],
+      "order": 4,
+      "text_before": null,
+      "text": "قُلْ هُوَ ٱللَّهُ أَحَدٌ\nٱللَّهُ ٱلصَّمَدُ\nلَمْ يَلِدْ وَلَمْ يُولَدْ\nوَلَمْ يَكُن لَّهُۥ كُفُوًا أَحَدٌۢ",
+      "quran_refs": [
+        {
+          "surah": 112,
+          "from": 1,
+          "to": 4
+        }
+      ],
+      "repeat": 3,
+      "virtue": "من قالها ثلاث مرات حين يصبح وحين يمسي كفته من كل شيء",
+      "source_text": "أخرجه أبو داود، 4/ 322، برقم 5082، والترمذي، 5/ 567، برقم 3575، وانظر: صحيح الترمذي، 3/182.",
+      "grade": null,
+      "grade_by": null,
+      "suggested_grade": null,
+      "vocabulary": "(والمعوذتين) أي: {قل أعوذ برب الفلق} و {قل أعوذ برب الناس}.\n(ثلاث مرات) أي: قل ثلاث مرات.\n(تكفيك) أي: هذه السور الثلاث.\n(من كل شيء) أي: من كل شر أو كل ورد يتعوذ به.",
+      "priority": null,
+      "origin": {
+        "dataset": "Seen-Arabic/Morning-And-Evening-Adhkar-DB",
+        "commit": "39d422fb3e3a6608b47a8f4e1040543220bfd215",
+        "source_id": "4",
+        "source_hash": "e908726d9bbd3a525c460da1e53ba499063fd7cd4a569dbe0616f9cf59f33b10"
+      },
+      "review_status": "pending",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_note": null,
+      "approval_hash": null
+    },
+    {
+      "id": "morning-evening-005",
+      "categories": [
+        "morning",
+        "evening"
+      ],
+      "order": 5,
+      "text_before": null,
+      "text": "قُلْ أَعُوذُ بِرَبِّ ٱلْفَلَقِ\nمِن شَرِّ مَا خَلَقَ\nوَمِن شَرِّ غَاسِقٍ إِذَا وَقَبَ\nوَمِن شَرِّ ٱلنَّفَّـٰثَـٰتِ فِى ٱلْعُقَدِ\nوَمِن شَرِّ حَاسِدٍ إِذَا حَسَدَ",
+      "quran_refs": [
+        {
+          "surah": 113,
+          "from": 1,
+          "to": 5
+        }
+      ],
+      "repeat": 3,
+      "virtue": "من قالها ثلاث مرات حين يصبح وحين يمسي كفته من كل شيء",
+      "source_text": "أخرجه أبو داود، 4/ 322، برقم 5082، والترمذي، 5/ 567، برقم 3575، وانظر: صحيح الترمذي، 3/182.",
+      "grade": null,
+      "grade_by": null,
+      "suggested_grade": null,
+      "vocabulary": "(والمعوذتين) أي: {قل أعوذ برب الفلق} و {قل أعوذ برب الناس}.\n(ثلاث مرات) أي: قل ثلاث مرات.\n(تكفيك) أي: هذه السور الثلاث.\n(من كل شيء) أي: من كل شر أو كل ورد يتعوذ به.",
+      "priority": null,
+      "origin": {
+        "dataset": "Seen-Arabic/Morning-And-Evening-Adhkar-DB",
+        "commit": "39d422fb3e3a6608b47a8f4e1040543220bfd215",
+        "source_id": "5",
+        "source_hash": "6804d7fe1d2c4e50857a3252ad9265ef80320235dc20e790904117daca6665fb"
+      },
+      "review_status": "pending",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_note": null,
+      "approval_hash": null
+    },
+    {
+      "id": "morning-evening-006",
+      "categories": [
+        "morning",
+        "evening"
+      ],
+      "order": 6,
+      "text_before": null,
+      "text": "قُلْ أَعُوذُ بِرَبِّ ٱلنَّاسِ\nمَلِكِ ٱلنَّاسِ\nإِلَـٰهِ ٱلنَّاسِ\nمِن شَرِّ ٱلْوَسْوَاسِ ٱلْخَنَّاسِ\nٱلَّذِى يُوَسْوِسُ فِى صُدُورِ ٱلنَّاسِ\nمِنَ ٱلْجِنَّةِ وَٱلنَّاسِ",
+      "quran_refs": [
+        {
+          "surah": 114,
+          "from": 1,
+          "to": 6
+        }
+      ],
+      "repeat": 3,
+      "virtue": "من قالها ثلاث مرات حين يصبح وحين يمسي كفته من كل شيء",
+      "source_text": "أخرجه أبو داود، 4/ 322، برقم 5082، والترمذي، 5/ 567، برقم 3575، وانظر: صحيح الترمذي، 3/182.",
+      "grade": null,
+      "grade_by": null,
+      "suggested_grade": null,
+      "vocabulary": "(والمعوذتين) أي: {قل أعوذ برب الفلق} و {قل أعوذ برب الناس}.\n(ثلاث مرات) أي: قل ثلاث مرات.\n(تكفيك) أي: هذه السور الثلاث.\n(من كل شيء) أي: من كل شر أو كل ورد يتعوذ به.",
+      "priority": null,
+      "origin": {
+        "dataset": "Seen-Arabic/Morning-And-Evening-Adhkar-DB",
+        "commit": "39d422fb3e3a6608b47a8f4e1040543220bfd215",
+        "source_id": "6",
+        "source_hash": "20b42fe7f7f69572dbedf3effeb6d29c05757f73ec74c062f1bd3903f850b82c"
+      },
+      "review_status": "pending",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_note": null,
+      "approval_hash": null
+    },
+    {
+      "id": "morning-evening-007",
+      "categories": [
+        "morning"
+      ],
+      "order": 7,
+      "text_before": null,
+      "text": "أَصْبَحْنَا وَأَصْبَحَ الْملْكُ لِلَّهِ، وَالْحَمْدُ لِلَّهِ، لاَ إِلَهَ إلاَّ اللَّهُ وَحْدَهُ لاَ شَرِيكَ لَهُ، لَهُ الْملْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ، رَبِّ أَسْأَلُكَ خَيْرَ مَا فِي هَذَا الْيَوْمِ وَخَيرَ مَا بَعْدَهُ، وَأَعُوذُ بِكَ مِنْ شَرِّ مَا فِي هَذَا الْيَوْمِ وَشَرِّ مَا بَعْدَهُ، رَبِّ أَعُوذُ بِكَ مِنَ الْكَسَلِ وَسُوءِ الْكِبَرِ، رَبِّ أَعُوذُ بِكَ مِنْ عَذَابٍ فِي النَّارِ وَعَذَابٍ فِي الْقَبْرِ",
+      "quran_refs": [],
+      "repeat": 1,
+      "virtue": null,
+      "source_text": "مسلم، 4/ 2088، برقم 2723.",
+      "grade": null,
+      "grade_by": null,
+      "suggested_grade": null,
+      "vocabulary": "‏قوله صلى الله عليه وسلم: (اللهم إني أعوذ بك من الكسل وسوء الكبر) قال القاضي: رويناه \"الكبر \"بإسكان الباء وفتحها، فالإسكان بمعنى: التعاظم على الناس، والفتح بمعنى: الهرم والخرف والرد إلى أرذل العمر، كما في الحديث الآخر، قال القاضي: وهذا أظهر وأشهر مما قبله، قال: وبالفتح ذكره الهروي، وبالوجهين ذكره الخطابي، وصوب الفتح، وتعضده رواية النسائي: \"وسوء العمر \".",
+      "priority": null,
+      "origin": {
+        "dataset": "Seen-Arabic/Morning-And-Evening-Adhkar-DB",
+        "commit": "39d422fb3e3a6608b47a8f4e1040543220bfd215",
+        "source_id": "7",
+        "source_hash": "d1164887113f9ada7f7faf283c33c7e14c513a87d750300ca648a229c74bc13e"
+      },
+      "review_status": "pending",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_note": null,
+      "approval_hash": null
+    },
+    {
+      "id": "morning-evening-008",
+      "categories": [
+        "evening"
+      ],
+      "order": 8,
+      "text_before": null,
+      "text": "أمسينا وأمسى الملك للَّه، وَالْحَمْدُ لِلَّهِ، لاَ إِلَهَ إلاَّ اللَّهُ وَحْدَهُ لاَ شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ، رب أسألك خير ما في هذه الليلة، وخير ما بعدها، وأعوذ بك من شر ما في هذه الليلة، وشر ما بعدها، رَبِّ أَعُوذُ بِكَ مِنَ الْكَسَلِ وَسُوءِ الْكِبَرِ، رَبِّ أَعُوذُ بِكَ مِنْ عَذَابٍ فِي النَّارِ وَعَذَابٍ فِي الْقَبْرِ",
+      "quran_refs": [],
+      "repeat": 1,
+      "virtue": null,
+      "source_text": "مسلم، 4/ 2088، برقم 2723.",
+      "grade": null,
+      "grade_by": null,
+      "suggested_grade": null,
+      "vocabulary": "‏قوله صلى الله عليه وسلم: (اللهم إني أعوذ بك من الكسل وسوء الكبر) قال القاضي: رويناه \"الكبر \"بإسكان الباء وفتحها، فالإسكان بمعنى: التعاظم على الناس، والفتح بمعنى: الهرم والخرف والرد إلى أرذل العمر، كما في الحديث الآخر، قال القاضي: وهذا أظهر وأشهر مما قبله، قال: وبالفتح ذكره الهروي، وبالوجهين ذكره الخطابي، وصوب الفتح، وتعضده رواية النسائي: \"وسوء العمر \".",
+      "priority": null,
+      "origin": {
+        "dataset": "Seen-Arabic/Morning-And-Evening-Adhkar-DB",
+        "commit": "39d422fb3e3a6608b47a8f4e1040543220bfd215",
+        "source_id": "8",
+        "source_hash": "084a2de07776785f80d3af48bdef3638c0e7d8171926f41c54904b6f528daa36"
+      },
+      "review_status": "pending",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_note": null,
+      "approval_hash": null
+    },
+    {
+      "id": "morning-evening-009",
+      "categories": [
+        "morning"
+      ],
+      "order": 9,
+      "text_before": null,
+      "text": "اللَّهُمَّ بِكَ أَصْبَحْنَا، وَبِكَ أَمْسَيْنَا، وَبِكَ نَحْيَا، وَبِكَ نَمُوتُ وَإِلَيْكَ النُّشُورُ",
+      "quran_refs": [],
+      "repeat": 1,
+      "virtue": null,
+      "source_text": "الترمذي، 5/ 466، برقم 3391، وانظر: صحيح الترمذي 3/142.",
+      "grade": null,
+      "grade_by": null,
+      "suggested_grade": "وانظر: صحيح الترمذي 3/142.",
+      "vocabulary": "النشور: البعث يوم القيامة.",
+      "priority": null,
+      "origin": {
+        "dataset": "Seen-Arabic/Morning-And-Evening-Adhkar-DB",
+        "commit": "39d422fb3e3a6608b47a8f4e1040543220bfd215",
+        "source_id": "9",
+        "source_hash": "2504dbb511ed21701ca26b6fb7437f25d3a074d75ae7ed6547894d0de9bcde24"
+      },
+      "review_status": "pending",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_note": null,
+      "approval_hash": null
+    },
+    {
+      "id": "morning-evening-010",
+      "categories": [
+        "evening"
+      ],
+      "order": 10,
+      "text_before": null,
+      "text": "اللَّهمَّ بِكَ أمسَينا وبِكَ أصبَحنا وبِكَ نَحيا وبِكَ نموتُ، وإليكَ المصيرُ",
+      "quran_refs": [],
+      "repeat": 1,
+      "virtue": null,
+      "source_text": "الترمذي، 5/ 466، برقم 3391، وانظر: صحيح الترمذي 3/142.",
+      "grade": null,
+      "grade_by": null,
+      "suggested_grade": "وانظر: صحيح الترمذي 3/142.",
+      "vocabulary": "النشور: البعث يوم القيامة.",
+      "priority": null,
+      "origin": {
+        "dataset": "Seen-Arabic/Morning-And-Evening-Adhkar-DB",
+        "commit": "39d422fb3e3a6608b47a8f4e1040543220bfd215",
+        "source_id": "10",
+        "source_hash": "3b5afb99cf289f902de83a8f88ea81169592095d611a3610204fde0d4e4e323f"
+      },
+      "review_status": "pending",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_note": null,
+      "approval_hash": null
+    },
+    {
+      "id": "morning-evening-011",
+      "categories": [
+        "morning",
+        "evening"
+      ],
+      "order": 11,
+      "text_before": null,
+      "text": "اللَّهُمَّ أَنْتَ رَبِّي لَا إِلَهَ إِلاَّ أَنْتَ، خَلَقْتَنِي وَأَنَا عَبْدُكَ، وَأَنَا عَلَى عَهْدِكَ وَوَعْدِكَ مَا اسْتَطَعْتُ، أَعُوذُ بِكَ مِنْ شَرِّ مَا صَنَعْتُ، أَبُوءُ لَكَ بِنِعْمَتِكَ عَلَيَّ، وَأَبُوءُ بِذَنْبِي فَاغْفِرْ لِي فَإِنَّهُ لاَ يَغْفِرُ الذُّنوبَ إِلاَّ أَنْتَ",
+      "quran_refs": [],
+      "repeat": 1,
+      "virtue": "وَمَنْ قَالَهَا مِنَ النَّهَارِ مُوقِنًا بِهَا، فَمَاتَ مِنْ يَوْمِهِ قَبْلَ أَنْ يُمْسِيَ، فَهُوَ مِنْ أَهْلِ الْجَنَّةِ، وَمَنْ قَالَهَا مِنَ اللَّيْلِ وَهُوَ مُوقِنٌ بِهَا، فَمَاتَ قَبْلَ أَنْ يُصْبِحَ، فَهُوَ مِنْ أَهْلِ الْجَنَّةِ",
+      "source_text": "أخرجه البخاري، 7/ 150، برقم 6306.",
+      "grade": null,
+      "grade_by": null,
+      "suggested_grade": null,
+      "vocabulary": "أبوء: أقر وأعترف.",
+      "priority": null,
+      "origin": {
+        "dataset": "Seen-Arabic/Morning-And-Evening-Adhkar-DB",
+        "commit": "39d422fb3e3a6608b47a8f4e1040543220bfd215",
+        "source_id": "11",
+        "source_hash": "82931737326de094df8ee120025fcfde227eccb0f8142e7129bad15d66216ea5"
+      },
+      "review_status": "pending",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_note": null,
+      "approval_hash": null
+    },
+    {
+      "id": "morning-evening-012",
+      "categories": [
+        "morning"
+      ],
+      "order": 12,
+      "text_before": null,
+      "text": "اللَّهُمَّ إِنِّي أَصْبَحْتُ أُشْهِدُكَ، وَأُشْهِدُ حَمَلَةَ عَرْشِكَ، وَمَلاَئِكَتَكَ، وَجَمِيعَ خَلْقِكَ، أَنَّكَ أَنْتَ اللَّهُ لَا إِلَهَ إِلاَّ أَنْتَ وَحْدَكَ لاَ شَرِيكَ لَكَ، وَأَنَّ مُحَمَّداً عَبْدُكَ وَرَسُولُكَ",
+      "quran_refs": [],
+      "repeat": 4,
+      "virtue": "من قالها حين يصبح، أو يمسي أربع مرات، أعتقه اللَّه من النار",
+      "source_text": "أخرجه أبو داود، 4/ 317، برقم 5069، والبخاري في الأدب المفرد، برقم 1201، والنسائي في عمل اليوم والليلة، برقم 9، وابن السني، برقم 70، وحسّن سماحة الشيخ ابن باز ‘ إسناد النسائي، وأبي داود، في تحفة الأخيار، ص23.",
+      "grade": null,
+      "grade_by": null,
+      "suggested_grade": "وحسّن سماحة الشيخ ابن باز ‘ إسناد النسائي",
+      "vocabulary": null,
+      "priority": null,
+      "origin": {
+        "dataset": "Seen-Arabic/Morning-And-Evening-Adhkar-DB",
+        "commit": "39d422fb3e3a6608b47a8f4e1040543220bfd215",
+        "source_id": "12",
+        "source_hash": "f87d533bd3a8bc32a85c95cddd3c9458451c6334b040cb6c40a86c4453b8963d"
+      },
+      "review_status": "pending",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_note": null,
+      "approval_hash": null
+    },
+    {
+      "id": "morning-evening-013",
+      "categories": [
+        "evening"
+      ],
+      "order": 13,
+      "text_before": null,
+      "text": "اللَّهم إني أمسيت أُشْهِدُكَ، وَأُشْهِدُ حَمَلَةَ عَرْشِكَ، وَمَلاَئِكَتَكَ، وَجَمِيعَ خَلْقِكَ، أَنَّكَ أَنْتَ اللَّهُ لَا إِلَهَ إِلاَّ أَنْتَ وَحْدَكَ لاَ شَرِيكَ لَكَ، وَأَنَّ مُحَمَّداً عَبْدُكَ وَرَسُولُكَ",
+      "quran_refs": [],
+      "repeat": 4,
+      "virtue": "من قالها حين يصبح، أو يمسي أربع مرات، أعتقه اللَّه من النار",
+      "source_text": "أخرجه أبو داود، 4/ 317، برقم 5069، والبخاري في الأدب المفرد، برقم 1201، والنسائي في عمل اليوم والليلة، برقم 9، وابن السني، برقم 70، وحسّن سماحة الشيخ ابن باز ‘ إسناد النسائي، وأبي داود، في تحفة الأخيار، ص23.",
+      "grade": null,
+      "grade_by": null,
+      "suggested_grade": "وحسّن سماحة الشيخ ابن باز ‘ إسناد النسائي",
+      "vocabulary": null,
+      "priority": null,
+      "origin": {
+        "dataset": "Seen-Arabic/Morning-And-Evening-Adhkar-DB",
+        "commit": "39d422fb3e3a6608b47a8f4e1040543220bfd215",
+        "source_id": "13",
+        "source_hash": "67ab23ae40dfb065a310bd06b8afb656c11e8e70a3def1113c8263d5ab4036ed"
+      },
+      "review_status": "pending",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_note": null,
+      "approval_hash": null
+    },
+    {
+      "id": "morning-evening-014",
+      "categories": [
+        "morning"
+      ],
+      "order": 14,
+      "text_before": null,
+      "text": "اللَّهُمَّ مَا أَصْبَحَ بِي مِنْ نِعْمَةٍ أَوْ بِأَحَدٍ مِنْ خَلْقِكَ فَمِنْكَ وَحْدَكَ لاَ شَرِيكَ لَكَ، فَلَكَ الْحَمْدُ وَلَكَ الشُّكْرُ",
+      "quran_refs": [],
+      "repeat": 1,
+      "virtue": "من قالها حين يصبح فقد أدَّى شكر يومه، ومن قالها حين يمسي فقد أدَّى شكر ليلته",
+      "source_text": "أخرجه أبو داود، 4/ 318، برقم 5073، والنسائي في عمل اليوم والليلة، برقم 7، وابن السني، برقم 41، وابن حبان، ((موارد)) برقم 2361، وحسّن ابن باز ‘ إسناده في تحفة الأخيار، ص24.",
+      "grade": null,
+      "grade_by": null,
+      "suggested_grade": "وحسّن ابن باز ‘ إسناده في تحفة الأخيار",
+      "vocabulary": null,
+      "priority": null,
+      "origin": {
+        "dataset": "Seen-Arabic/Morning-And-Evening-Adhkar-DB",
+        "commit": "39d422fb3e3a6608b47a8f4e1040543220bfd215",
+        "source_id": "14",
+        "source_hash": "cac8cb23d7964be3913c929c16e38aef75127f95fa2f1328022314f2d4af132b"
+      },
+      "review_status": "pending",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_note": null,
+      "approval_hash": null
+    },
+    {
+      "id": "morning-evening-015",
+      "categories": [
+        "evening"
+      ],
+      "order": 15,
+      "text_before": null,
+      "text": "اللَّهم ما أمسى بي مِنْ نِعْمَةٍ أَوْ بِأَحَدٍ مِنْ خَلْقِكَ فَمِنْكَ وَحْدَكَ لاَ شَرِيكَ لَكَ، فَلَكَ الْحَمْدُ وَلَكَ الشُّكْرُ",
+      "quran_refs": [],
+      "repeat": 1,
+      "virtue": "من قالها حين يصبح فقد أدَّى شكر يومه، ومن قالها حين يمسي فقد أدَّى شكر ليلته",
+      "source_text": "أخرجه أبو داود، 4/ 318، برقم 5073، والنسائي في عمل اليوم والليلة، برقم 7، وابن السني، برقم 41، وابن حبان، ((موارد)) برقم 2361، وحسّن ابن باز ‘ إسناده في تحفة الأخيار، ص24.",
+      "grade": null,
+      "grade_by": null,
+      "suggested_grade": "وحسّن ابن باز ‘ إسناده في تحفة الأخيار",
+      "vocabulary": null,
+      "priority": null,
+      "origin": {
+        "dataset": "Seen-Arabic/Morning-And-Evening-Adhkar-DB",
+        "commit": "39d422fb3e3a6608b47a8f4e1040543220bfd215",
+        "source_id": "15",
+        "source_hash": "86d371ca1c3efcf683efc6c897d2b0d4ed000fa4bd71a72937eb9b9b78718173"
+      },
+      "review_status": "pending",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_note": null,
+      "approval_hash": null
+    },
+    {
+      "id": "morning-evening-016",
+      "categories": [
+        "morning",
+        "evening"
+      ],
+      "order": 16,
+      "text_before": null,
+      "text": "اللَّهُمَّ عَافِنِي فِي بَدَنِي، اللَّهُمَّ عَافِنِي فِي سَمْعِي، اللَّهُمَّ عَافِنِي فِي بَصَرِي، لاَ إِلَهَ إِلاَّ أَنْتَ. اللَّهُمَّ إِنِّي أَعُوذُ بِكَ مِنَ الْكُفْرِ، وَالفَقْرِ، وَأَعُوذُ بِكَ مِنْ عَذَابِ القَبْرِ، لاَ إِلَهَ إِلاَّ أَنْتَ",
+      "quran_refs": [],
+      "repeat": 3,
+      "virtue": null,
+      "source_text": "أبو داود، 4/ 324، برقم 5090، وأحمد، 5/ 42، برقم 20430، والنسائي في عمل اليوم والليلة، برقم 22، وابن السني، برقم 69، والبخاري في الأدب المفرد، برقم 701، وحسّن العلامة ابن باز ‘ إسناده في تحفة الأخيار، ص26.",
+      "grade": null,
+      "grade_by": null,
+      "suggested_grade": "وحسّن العلامة ابن باز ‘ إسناده في تحفة الأخيار",
+      "vocabulary": null,
+      "priority": null,
+      "origin": {
+        "dataset": "Seen-Arabic/Morning-And-Evening-Adhkar-DB",
+        "commit": "39d422fb3e3a6608b47a8f4e1040543220bfd215",
+        "source_id": "16",
+        "source_hash": "5e626433725687989f0c8c5d57ecfea57a865df9fb16b13e7eb9d5d2e38497e8"
+      },
+      "review_status": "pending",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_note": null,
+      "approval_hash": null
+    },
+    {
+      "id": "morning-evening-017",
+      "categories": [
+        "morning",
+        "evening"
+      ],
+      "order": 17,
+      "text_before": null,
+      "text": "حَسْبِيَ اللَّهُ لاَ إِلَهَ إِلاَّ هُوَ عَلَيهِ تَوَكَّلتُ وَهُوَ رَبُّ الْعَرْشِ الْعَظِيمِ",
+      "quran_refs": [],
+      "repeat": 7,
+      "virtue": "من قالها حين يصبح وحين يمسي سبع مرات كفاه اللَّه ما أهمّه من أمر الدنيا والآخرة",
+      "source_text": "أخرجه ابن السني، برقم 71 مرفوعاً، وأبو داود موقوفاً، 4/ 321، برقم 5081، وصحّح إسناده شعيب وعبدالقادر الأرناؤوط. انظر: زاد المعاد 2/376.",
+      "grade": null,
+      "grade_by": null,
+      "suggested_grade": "وصحّح إسناده شعيب وعبدالقادر الأرناؤوط",
+      "vocabulary": null,
+      "priority": null,
+      "origin": {
+        "dataset": "Seen-Arabic/Morning-And-Evening-Adhkar-DB",
+        "commit": "39d422fb3e3a6608b47a8f4e1040543220bfd215",
+        "source_id": "17",
+        "source_hash": "6c18a7e2484adf60246571cd34bb1a347a9c55adc04d2269cfba8a08386a398a"
+      },
+      "review_status": "pending",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_note": null,
+      "approval_hash": null
+    },
+    {
+      "id": "morning-evening-018",
+      "categories": [
+        "morning",
+        "evening"
+      ],
+      "order": 18,
+      "text_before": null,
+      "text": "اللَّهُمَّ إِنِّي أَسْأَلُكَ الْعَفْوَ وَالْعَافِيَةَ فِي الدُّنْيَا وَالآخِرَةِ، اللَّهُمَّ إِنِّي أَسْأَلُكَ الْعَفْوَ وَالْعَافِيَةَ: فِي دِينِي وَدُنْيَايَ وَأَهْلِي، وَمَالِي، اللَّهُمَّ اسْتُرْ عَوْرَاتِي، وَآمِنْ رَوْعَاتِي، اللَّهُمَّ احْفَظْنِي مِنْ بَينِ يَدَيَّ، وَمِنْ خَلْفِي، وَعَنْ يَمِينِي، وَعَنْ شِمَالِي، وَمِنْ فَوْقِي، وَأَعُوذُ بِعَظَمَتِكَ أَنْ أُغْتَالَ مِنْ تَحْتِي",
+      "quran_refs": [],
+      "repeat": 1,
+      "virtue": null,
+      "source_text": "أبو داود، برقم 5074، وابن ماجه، برقم 3871، وانظر: صحيح ابن ماجه، 2/332.",
+      "grade": null,
+      "grade_by": null,
+      "suggested_grade": "وانظر: صحيح ابن ماجه",
+      "vocabulary": "- رَوْعَاتِي: جمع رَوعة، وهي الفزعة، والمعنى: ادفع عني ما يفزعني ويزعجني.\n- أُغْتَالَ: أي: أهلك من حيث لا أشعر، يريد به الخسف.",
+      "priority": null,
+      "origin": {
+        "dataset": "Seen-Arabic/Morning-And-Evening-Adhkar-DB",
+        "commit": "39d422fb3e3a6608b47a8f4e1040543220bfd215",
+        "source_id": "18",
+        "source_hash": "4501c704bc39abee82e69c91601491e56f2f3d81c0cdc48a362f7d131327c000"
+      },
+      "review_status": "pending",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_note": null,
+      "approval_hash": null
+    },
+    {
+      "id": "morning-evening-019",
+      "categories": [
+        "morning",
+        "evening"
+      ],
+      "order": 19,
+      "text_before": null,
+      "text": "اللَّهُمَّ عَالِمَ الغَيْبِ وَالشَّهَادَةِ فَاطِرَ السَّمَوَاتِ وَالْأَرْضِ، رَبَّ كُلِّ شَيْءٍ وَمَلِيكَهُ، أَشْهَدُ أَنْ لاَ إِلَهَ إِلاَّ أَنْتَ، أَعُوذُ بِكَ مِنْ شَرِّ نَفْسِي، وَمِنْ شَرِّ الشَّيْطانِ وَشَرَكِهِ، وَأَنْ أَقْتَرِفَ عَلَى نَفْسِي سُوءاً، أَوْ أَجُرَّهُ إِلَى مُسْلِمٍ",
+      "quran_refs": [],
+      "repeat": 1,
+      "virtue": null,
+      "source_text": "الترمذي، برقم 3392، وأبو داود، برقم 5067،. وانظر: صحيح الترمذي، 3/142.",
+      "grade": null,
+      "grade_by": null,
+      "suggested_grade": "وانظر: صحيح الترمذي",
+      "vocabulary": null,
+      "priority": null,
+      "origin": {
+        "dataset": "Seen-Arabic/Morning-And-Evening-Adhkar-DB",
+        "commit": "39d422fb3e3a6608b47a8f4e1040543220bfd215",
+        "source_id": "19",
+        "source_hash": "a0a867b1385232f9b3c750ff2c90e98e05094d71e1fd82a89f3931f35a51436b"
+      },
+      "review_status": "pending",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_note": null,
+      "approval_hash": null
+    },
+    {
+      "id": "morning-evening-020",
+      "categories": [
+        "morning",
+        "evening"
+      ],
+      "order": 20,
+      "text_before": null,
+      "text": "بِسْمِ اللَّهِ الَّذِي لاَ يَضُرُّ مَعَ اسْمِهِ شَيْءٌ فِي الْأَرْضِ وَلاَ فِي السّمَاءِ وَهُوَ السَّمِيعُ الْعَلِيمُ",
+      "quran_refs": [],
+      "repeat": 3,
+      "virtue": "من قالها ثلاثاً إذا أصبح، وثلاثاً إذا أمسى لم يضره شيء",
+      "source_text": "أخرجه أبو داود، 4/ 323، برقم، 5088، والترمذي، 5/ 465، برقم 3388، وابن ماجه، برقم 3869، وأحمد، برقم 446. وانظر: صحيح ابن ماجه، 2/332، وحسّن إسناده العلامة ابن باز ‘ في تحفة الأخيار، ص39.",
+      "grade": null,
+      "grade_by": null,
+      "suggested_grade": "وانظر: صحيح ابن ماجه | وحسّن إسناده العلامة ابن باز ‘ في تحفة الأخيار",
+      "vocabulary": "الفالج: شلل يصيب أحد شقي الجسم طولا.",
+      "priority": null,
+      "origin": {
+        "dataset": "Seen-Arabic/Morning-And-Evening-Adhkar-DB",
+        "commit": "39d422fb3e3a6608b47a8f4e1040543220bfd215",
+        "source_id": "20",
+        "source_hash": "d02d1d19df7f8c61c54e813b2b1176f6a5af9d86ec56bcbd63cd521f5a9d722d"
+      },
+      "review_status": "pending",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_note": null,
+      "approval_hash": null
+    },
+    {
+      "id": "morning-evening-021",
+      "categories": [
+        "morning",
+        "evening"
+      ],
+      "order": 21,
+      "text_before": null,
+      "text": "رَضِيتُ بِاللَّهِ رَبَّاً، وَبِالْإِسْلاَمِ دِيناً، وَبِمُحَمَّدٍ ﷺ نَبِيًّا",
+      "quran_refs": [],
+      "repeat": 3,
+      "virtue": "من قالها ثلاثاً حين يصبح وثلاثاً حين يمسي كان حقاً على اللَّه أن يرضيه يوم القيامة",
+      "source_text": "أحمد، 4/ 337، برقم 18967، والنسائي في عمل اليوم والليلة، برقم 4، وابن السني، برقم 68، وأبو داود، 4/ 318، برقم 1531، والترمذي، 5/ 465، برقم، 3389، وحسّنه ابن باز ‘ في تحفة الأخيار ص39.",
+      "grade": null,
+      "grade_by": null,
+      "suggested_grade": "وحسّنه ابن باز ‘ في تحفة الأخيار ص39.",
+      "vocabulary": null,
+      "priority": null,
+      "origin": {
+        "dataset": "Seen-Arabic/Morning-And-Evening-Adhkar-DB",
+        "commit": "39d422fb3e3a6608b47a8f4e1040543220bfd215",
+        "source_id": "21",
+        "source_hash": "77099efcc53874c40b193100aa46caa1372d82c58f5df32b2457a33c5c50ffc0"
+      },
+      "review_status": "pending",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_note": null,
+      "approval_hash": null
+    },
+    {
+      "id": "morning-evening-022",
+      "categories": [
+        "morning",
+        "evening"
+      ],
+      "order": 22,
+      "text_before": null,
+      "text": "يَا حَيُّ يَا قَيُّومُ بِرَحْمَتِكَ أَسْتَغيثُ أَصْلِحْ لِي شَأْنِيَ كُلَّهُ وَلاَ تَكِلْنِي إِلَى نَفْسِي طَرْفَةَ عَيْنٍ",
+      "quran_refs": [],
+      "repeat": 1,
+      "virtue": null,
+      "source_text": "الحاكم وصححه، ووافقه الذهبي، 1/545، وانظر: صحيح الترغيب والترهيب، 1/273.",
+      "grade": null,
+      "grade_by": null,
+      "suggested_grade": "الحاكم وصححه | وانظر: صحيح الترغيب والترهيب",
+      "vocabulary": "كان النَّبيُّ صلَّى اللهُ عليه وسلَّم خَيرَ النَّاسِ لأهلِه وأولادِه، فكان يَحرِصُ على أن يُعَلِّمَهم ما يَنفعُهم في دينِهم، ويوصيهم بالخَيرِ، ومن ذلك أنَّه صلَّى اللهُ عليه وسلَّم قال لابنَتِه فاطِمةَ رَضِيَ اللهُ عنها: ما يَمنَعُكِ أن تَسمَعي ما أوصيك به؟ أي: هل هناكَ شَيءٌ يَحولُ بَينَك وبَينَ سَماعِ وصيَّتي لكِ؟ ثمَّ أوصاها إذا أصبَحَت -أي: دَخَلت في وقتِ الصَّباحِ-، وإذا أمسَت -أي: دَخَلت في وقتِ المَساءِ- أن تَقولَ: يا حَيُّ يا قَيُّومُ، وهما اسمانِ من أسماءِ اللهِ تعالى، فالحَيُّ: جامِعٌ لصِفاتِ الذَّاتِ، والقَيُّومُ: جامِعٌ لصِفاتِ الأفعالِ، وجَمعُهما في غايةِ المُناسَبةِ كما جَمَعَهما اللهُ في عِدَّةِ مَواضِعَ من كِتابِه؛ وذلك أنَّهما مُحتَويانِ على جَميعِ صِفاتِ الكَمالِ، بك أستَغيثُ، أي: أطلُبُ الغَوثَ منك يا اللَّهُ، أن تُصلِحَ لي شَأني، أي: أمري، بأن تَجعَلَه صالحًا لا فسادَ يَلحَقُه، ولا تَكِلْني، أي: لا تَترُكْني إلى نَفسي وتَدبيرِها ونَظَرِها لِما يَنفعُها؛ فإنَّ النَّفسَ عاجِزةٌ عن مَعرِفةِ مَصلحَتِها، طَرفةَ عَينٍ، أي: لحظةً ولمحةً، والمَعنى: لا تُفوِّضْ أمري إلى نَفسي لحظةً قَليلةً قَدْرَ ما يَتَحَرَّكُ البَصَرُ.\nوفي الحَديثِ: بَيانُ ما كان عليه النَّبيُّ صلَّى اللهُ عليه وسلَّم منَ الاهتِمامِ بأبنائِه.\nوفيه أهَمِّيَّةُ رِعايةِ الأولادِ وتَعليمِهم ما يَنفعُهم في دينِهم ودُنياهم.\nوفيه مَشروعيَّةُ قَولِ: يا حَيُّ يا قَيُّومُ، بك أستَغيثُ؛ فأصلِحْ لي شَأني، ولا تَكِلْني إلى نَفسي طَرفةَ عَينٍ في الصَّباحِ والمَساءِ.\nوفيه سُؤالُ اللهِ تعالى بأسمائِه الحُسنى.\nوفيه تَفويضُ العَبدِ جَميعَ أمورِه إلى اللهِ تعالى.",
+      "priority": null,
+      "origin": {
+        "dataset": "Seen-Arabic/Morning-And-Evening-Adhkar-DB",
+        "commit": "39d422fb3e3a6608b47a8f4e1040543220bfd215",
+        "source_id": "22",
+        "source_hash": "292bcf015ed08fd02f87b45489ca07c59db69a3e8a6fef4f64b4a3e67963c062"
+      },
+      "review_status": "pending",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_note": null,
+      "approval_hash": null
+    },
+    {
+      "id": "morning-evening-023",
+      "categories": [
+        "morning"
+      ],
+      "order": 23,
+      "text_before": null,
+      "text": "أَصْبَحْنَا وَأَصْبَحَ الْمُلْكُ لِلَّهِ رَبِّ الْعَالَمِينَ، اللَّهُمَّ إِنِّي أَسْأَلُكَ خَيْرَ هَذَا الْيَوْمِ: فَتْحَهُ، وَنَصْرَهُ، وَنورَهُ، وَبَرَكَتَهُ، وَهُدَاهُ، وَأَعُوذُ بِكَ مِنْ شَرِّ مَا فِيهِ وَشَرِّ مَا بَعْدَهُ",
+      "quran_refs": [],
+      "repeat": 1,
+      "virtue": null,
+      "source_text": "أبو داود، 4/ 322، برقم 5084، وحسن إسناده شعيب وعبد القادر الأرناؤوط في تحقيق زاد المعاد، 2/373.",
+      "grade": null,
+      "grade_by": null,
+      "suggested_grade": "وحسن إسناده شعيب وعبد القادر الأرناؤوط في تحقيق زاد المعاد",
+      "vocabulary": null,
+      "priority": null,
+      "origin": {
+        "dataset": "Seen-Arabic/Morning-And-Evening-Adhkar-DB",
+        "commit": "39d422fb3e3a6608b47a8f4e1040543220bfd215",
+        "source_id": "23",
+        "source_hash": "13eb5f63ec0aa062b7fc7bd7d2b44ced9c31dafd3541854078c3ed2ae0830cf8"
+      },
+      "review_status": "pending",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_note": null,
+      "approval_hash": null
+    },
+    {
+      "id": "morning-evening-024",
+      "categories": [
+        "evening"
+      ],
+      "order": 24,
+      "text_before": null,
+      "text": "أَمْسَيْنا وَأَمْسَى الْمُلْكُ للهِ رَبِّ الْعَالَمَيْنِ، اللَّهُمَّ إِنَّي أسْأَلُكَ خَيْرَ هَذَه اللَّيْلَةِ فَتْحَهَا ونَصْرَهَا، ونُوْرَهَا وبَرَكَتهَا، وَهُدَاهَا، وَأَعُوذُ بِكَ مِنْ شَرِّ مَا فيهِا وَشَرَّ مَا بَعْدَهَا",
+      "quran_refs": [],
+      "repeat": 1,
+      "virtue": null,
+      "source_text": "أبو داود، 4/ 322، برقم 5084، وحسن إسناده شعيب وعبد القادر الأرناؤوط في تحقيق زاد المعاد، 2/373.",
+      "grade": null,
+      "grade_by": null,
+      "suggested_grade": "وحسن إسناده شعيب وعبد القادر الأرناؤوط في تحقيق زاد المعاد",
+      "vocabulary": null,
+      "priority": null,
+      "origin": {
+        "dataset": "Seen-Arabic/Morning-And-Evening-Adhkar-DB",
+        "commit": "39d422fb3e3a6608b47a8f4e1040543220bfd215",
+        "source_id": "24",
+        "source_hash": "adb272de670da3fb56d654a8bf2babcabc14fd1441f49dbf20915f5a058f0b84"
+      },
+      "review_status": "pending",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_note": null,
+      "approval_hash": null
+    },
+    {
+      "id": "morning-evening-025",
+      "categories": [
+        "morning"
+      ],
+      "order": 25,
+      "text_before": null,
+      "text": "أَصْبَحْنا عَلَى فِطْرَةِ الْإِسْلاَمِ، وَعَلَى كَلِمَةِ الْإِخْلاَصِ، وَعَلَى دِينِ نَبِيِّنَا مُحَمَّدٍ ﷺ، وَعَلَى مِلَّةِ أَبِينَا إِبْرَاهِيمَ، حَنِيفاً مُسْلِماً وَمَا كَانَ مِنَ الْمُشرِكِينَ",
+      "quran_refs": [],
+      "repeat": 1,
+      "virtue": null,
+      "source_text": "أحمد، 3/ 406، و407، برقم 15360، ورقم 15563، وابن السني في عمل اليوم والليلة، برقم 34، وانظر: صحيح الجامع، 4/209.",
+      "grade": null,
+      "grade_by": null,
+      "suggested_grade": "وانظر: صحيح الجامع",
+      "vocabulary": "قوله (أصبحنا) أي: دخلنا في الصباح، وهذا الدعاء من أذكار الصباح (على فطرة الإسلام) الجار والمجرور حال: ونحن على فطرة الإسلام، أي: على السنة التي سنها الله تعالى لعباده، وهي الإسلام، فالإضافة بيانية (كلمة الإخلاص) أي: كلمة تدل على إخلاص القائل ويصير بها القائل من المخلصين، وهي كلمة التوحيد (وعلى دين نبينا) يدل على أن النبي مبعوث إلى نفسه حتى له أن يضيف اسم النبي إلى نفسه  لذلك (ملة أبينا) أي: دينه (حنيفا) مائلا عن الباطل حال من (إبراهيم).",
+      "priority": null,
+      "origin": {
+        "dataset": "Seen-Arabic/Morning-And-Evening-Adhkar-DB",
+        "commit": "39d422fb3e3a6608b47a8f4e1040543220bfd215",
+        "source_id": "25",
+        "source_hash": "9efd446648216353ab331bf94a581be93286be5ab359f8826a46c8add71b8e56"
+      },
+      "review_status": "pending",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_note": null,
+      "approval_hash": null
+    },
+    {
+      "id": "morning-evening-026",
+      "categories": [
+        "evening"
+      ],
+      "order": 26,
+      "text_before": null,
+      "text": "أمسينا على فطرة الإسلام، وَعَلَى كَلِمَةِ الْإِخْلاَصِ، وَعَلَى دِينِ نَبِيِّنَا مُحَمَّدٍ ﷺ، وَعَلَى مِلَّةِ أَبِينَا إِبْرَاهِيمَ، حَنِيفاً مُسْلِماً وَمَا كَانَ مِنَ الْمُشرِكِينَ",
+      "quran_refs": [],
+      "repeat": 1,
+      "virtue": null,
+      "source_text": "أحمد، 3/ 406، و407، برقم 15360، ورقم 15563، وابن السني في عمل اليوم والليلة، برقم 34، وانظر: صحيح الجامع، 4/209.",
+      "grade": null,
+      "grade_by": null,
+      "suggested_grade": "وانظر: صحيح الجامع",
+      "vocabulary": "قوله (أصبحنا) أي: دخلنا في الصباح، وهذا الدعاء من أذكار الصباح (على فطرة الإسلام) الجار والمجرور حال: ونحن على فطرة الإسلام، أي: على السنة التي سنها الله تعالى لعباده، وهي الإسلام، فالإضافة بيانية (كلمة الإخلاص) أي: كلمة تدل على إخلاص القائل ويصير بها القائل من المخلصين، وهي كلمة التوحيد (وعلى دين نبينا) يدل على أن النبي مبعوث إلى نفسه حتى له أن يضيف اسم النبي إلى نفسه  لذلك (ملة أبينا) أي: دينه (حنيفا) مائلا عن الباطل حال من (إبراهيم).",
+      "priority": null,
+      "origin": {
+        "dataset": "Seen-Arabic/Morning-And-Evening-Adhkar-DB",
+        "commit": "39d422fb3e3a6608b47a8f4e1040543220bfd215",
+        "source_id": "26",
+        "source_hash": "cae35ed307246a7836bb6b52f552938fe5c957fec200e838da6dac22a3b0e1f9"
+      },
+      "review_status": "pending",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_note": null,
+      "approval_hash": null
+    },
+    {
+      "id": "morning-evening-027",
+      "categories": [
+        "morning"
+      ],
+      "order": 27,
+      "text_before": null,
+      "text": "اللَّهُمَّ إِنِّي أَسْأَلُكَ عِلْماً نَافِعاً، وَرِزْقاً طَيِّباً، وَعَمَلاً مُتَقَبَّلاً",
+      "quran_refs": [],
+      "repeat": 1,
+      "virtue": null,
+      "source_text": "أخرجه ابن السني في ((عمل اليوم والليلة)) برقم (54)، وابن ماجة برقم (925)، وحسن إسناده عبدالقادر وشعيب الأرناؤوط، في تحقيق ((زاد المعاد)) (2/375).",
+      "grade": null,
+      "grade_by": null,
+      "suggested_grade": "وحسن إسناده عبدالقادر وشعيب الأرناؤوط",
+      "vocabulary": null,
+      "priority": null,
+      "origin": {
+        "dataset": "Seen-Arabic/Morning-And-Evening-Adhkar-DB",
+        "commit": "39d422fb3e3a6608b47a8f4e1040543220bfd215",
+        "source_id": "27",
+        "source_hash": "c02e51e3192bb1c1204f095d3484a15cf4bf559bde4c26e968dd65b205af3543"
+      },
+      "review_status": "pending",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_note": null,
+      "approval_hash": null
+    },
+    {
+      "id": "morning-evening-028",
+      "categories": [
+        "morning",
+        "evening"
+      ],
+      "order": 28,
+      "text_before": null,
+      "text": "لاَ إِلَهَ إِلاَّ اللَّهُ، وَحْدَهُ لاَ شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ",
+      "quran_refs": [],
+      "repeat": 10,
+      "virtue": "عشرَ مرَّات أَوْ مرَّةً واحدةً عندَ الكَسَلِ، ومن قالها عَشْرَ مِرَارٍ كَانَ كَمَنْ أَعْتَقَ أَرْبَعَةَ أَنْفُسٍ مِنْ وَلَدِ إِسْمَاعِيلَ.",
+      "source_text": "صحيح البخاري: 6404، صحيح مسلم: 2693، النسائي في عمل اليوم والليلة، برقم 24، وانظر: صحيح الترغيب والترهيب، 1/272، وتحفة الأخيار لابن باز ‘، ص44، وانظر فضلها في: ص146، حديث، رقم 255 مرَّةً واحدةً عندَ الكَسَلِ: أبو داود، برقم 5077، وابن ماجه، برقم 3798، وأحمد، برقم 8719، وانظر: صحيح الترغيب والترهيب، 1/270، وصحيح أبي داود، 3/957، وصحيح ابن ماجه، 2/331، وزاد المعاد، 2/377.",
+      "grade": null,
+      "grade_by": null,
+      "suggested_grade": "وانظر: صحيح الترغيب والترهيب | وانظر: صحيح الترغيب والترهيب | وصحيح أبي داود | وصحيح ابن ماجه",
+      "vocabulary": null,
+      "priority": null,
+      "origin": {
+        "dataset": "Seen-Arabic/Morning-And-Evening-Adhkar-DB",
+        "commit": "39d422fb3e3a6608b47a8f4e1040543220bfd215",
+        "source_id": "28",
+        "source_hash": "1dfe051924793e14c5e305545add9fbdf6c9def5831306791cd7728ff96f40f7"
+      },
+      "review_status": "pending",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_note": null,
+      "approval_hash": null
+    },
+    {
+      "id": "morning-evening-029",
+      "categories": [
+        "morning",
+        "evening"
+      ],
+      "order": 29,
+      "text_before": null,
+      "text": "اللَّهُمَّ صَلِّ وَسَلِّمْ عَلَى نَبَيِّنَا مُحَمَّدٍ",
+      "quran_refs": [],
+      "repeat": 10,
+      "virtue": "من صلّى عليَّ حين يصبح عشراً، وحين يمسي عشراً، أدركته شفاعتي يوم القيامة",
+      "source_text": "أخرجه الطبراني بإسنادين أحدهما جيد، انظر: مجمع الزوائد (10/120)، وصحيح الترغيب والترهيب (1/273) [برقم (656)]، وضعيف الترغيب والترهيب برقم: 396. وفي السلسلة الضعيفة برقم: 5788.",
+      "grade": null,
+      "grade_by": null,
+      "suggested_grade": "أخرجه الطبراني بإسنادين أحدهما جيد | وصحيح الترغيب والترهيب (1/273) [برقم (656)] | وضعيف الترغيب والترهيب برقم: 396 | وفي السلسلة الضعيفة برقم: 5788.",
+      "vocabulary": null,
+      "priority": null,
+      "origin": {
+        "dataset": "Seen-Arabic/Morning-And-Evening-Adhkar-DB",
+        "commit": "39d422fb3e3a6608b47a8f4e1040543220bfd215",
+        "source_id": "29",
+        "source_hash": "f4ced95228a9d7ac070a8082b1a67437d20cd676c424d7b98aa39a23d6682aa1"
+      },
+      "review_status": "pending",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_note": null,
+      "approval_hash": null
+    },
+    {
+      "id": "morning-evening-030",
+      "categories": [
+        "evening"
+      ],
+      "order": 30,
+      "text_before": null,
+      "text": "أَعُوذُ بِكَلِمَاتِ اللَّهِ التَّامَّاتِ مِنْ شَرِّ مَا خَلَقَ",
+      "quran_refs": [],
+      "repeat": 3,
+      "virtue": "من قالها حين يمسي ثلاث مرات لم تضرّه حُمَة تلك الليلة",
+      "source_text": "، أخرجه أحمد، 2/ 290، برقم 7898، والنسائي في عمل اليوم والليلة، برقم 590، وابن السني، برقم 68، وانظر: صحيح الترمذي، 3/187، وصحيح ابن ماجه، 2/266، وتحفة الأخيار لابن باز، ص45.",
+      "grade": null,
+      "grade_by": null,
+      "suggested_grade": "وانظر: صحيح الترمذي | وصحيح ابن ماجه",
+      "vocabulary": "قوله (التامات): الوافيات في أداء معانيها أو الكاملات: التي لا نقص في شيء منها ولا عيب أو النافعات للمتعوذ بها الحافظات له من الآفات. قيل: هي علمه تعالى أو كلامه أو القرآن وقيل: أراد بها أسماءه الحسنى وكتبه المنزلة لخلوها من النواقص والعوارض بخلاف كلمات الناس. (حمة) بضم مهملة وتخفيف ميم وتشديد: السم ويطلق على إبرة العقرب المجاورة لأن السم منها يخرج.",
+      "priority": null,
+      "origin": {
+        "dataset": "Seen-Arabic/Morning-And-Evening-Adhkar-DB",
+        "commit": "39d422fb3e3a6608b47a8f4e1040543220bfd215",
+        "source_id": "30",
+        "source_hash": "7bcb6a91d7026cda26d939d7c5463d6a82acf276a4bb5b9ab380ceffb8d0aa1f"
+      },
+      "review_status": "pending",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_note": null,
+      "approval_hash": null
+    },
+    {
+      "id": "morning-evening-031",
+      "categories": [
+        "morning"
+      ],
+      "order": 31,
+      "text_before": null,
+      "text": "سُبْحَانَ اللَّهِ وَبِحَمْدِهِ: عَدَدَ خَلْقِهِ، وَرِضَا نَفْسِهِ، وَزِنَةَ عَرْشِهِ، وَمِدَادَ كَلِمَاتِهِ",
+      "quran_refs": [],
+      "repeat": 3,
+      "virtue": null,
+      "source_text": "مسلم، 4/ 2090، برقم 2726.",
+      "grade": null,
+      "grade_by": null,
+      "suggested_grade": null,
+      "vocabulary": null,
+      "priority": null,
+      "origin": {
+        "dataset": "Seen-Arabic/Morning-And-Evening-Adhkar-DB",
+        "commit": "39d422fb3e3a6608b47a8f4e1040543220bfd215",
+        "source_id": "31",
+        "source_hash": "d7d198a109538107b366b9814c042d9c4318256eb830ecde8278f2cda8cc10e1"
+      },
+      "review_status": "pending",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_note": null,
+      "approval_hash": null
+    },
+    {
+      "id": "morning-evening-032",
+      "categories": [
+        "morning"
+      ],
+      "order": 32,
+      "text_before": null,
+      "text": "لاَ إِلَهَ إِلاَّ اللَّهُ، وَحْدَهُ لاَ شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ",
+      "quran_refs": [],
+      "repeat": 100,
+      "virtue": "من قالها مائة مرة في يوم كانت له عدل عشر رقاب، وكُتِبَ له مائة حسنة، ومُحيت عنه مائة سيئة، وكانت له حرزاً من الشيطان يومه ذلك حتى يمسي، ولم يأت أحد بأفضل مما جاء به إلا أحد عمل أكثر من ذلك",
+      "source_text": "البخاري، 4/ 95، برقم 3293، ومسلم، 4/ 2071، برقم 2691\nعشرَ مرَّات: النسائي في عمل اليوم والليلة، برقم 24، وانظر: صحيح الترغيب والترهيب، 1/272، وتحفة الأخيار لابن باز ‘، ص44، وانظر فضلها في: ص146، حديث، رقم 255 مرَّةً واحدةً عندَ الكَسَلِ: أبو داود، برقم 5077، وابن ماجه، برقم 3798، وأحمد، برقم 8719، وانظر: صحيح الترغيب والترهيب، 1/270، وصحيح أبي داود، 3/957، وصحيح ابن ماجه، 2/331، وزاد المعاد، 2/377.",
+      "grade": null,
+      "grade_by": null,
+      "suggested_grade": "وانظر: صحيح الترغيب والترهيب | وانظر: صحيح الترغيب والترهيب | وصحيح أبي داود | وصحيح ابن ماجه",
+      "vocabulary": null,
+      "priority": null,
+      "origin": {
+        "dataset": "Seen-Arabic/Morning-And-Evening-Adhkar-DB",
+        "commit": "39d422fb3e3a6608b47a8f4e1040543220bfd215",
+        "source_id": "32",
+        "source_hash": "54fe462751b65d6675bbff6e4688df171986b174f006640228448c46b460b68c"
+      },
+      "review_status": "pending",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_note": null,
+      "approval_hash": null
+    },
+    {
+      "id": "morning-evening-033",
+      "categories": [
+        "morning"
+      ],
+      "order": 33,
+      "text_before": null,
+      "text": "أَسْتَغْفِرُ اللَّهَ وَأَتُوبُ إِلَيْهِ",
+      "quran_refs": [],
+      "repeat": 100,
+      "virtue": null,
+      "source_text": "البخاري مع ((الفتح)) (11/101) [برقم (6307)]، ومسلم (4/2075) [برقم (2702)].",
+      "grade": null,
+      "grade_by": null,
+      "suggested_grade": null,
+      "vocabulary": null,
+      "priority": null,
+      "origin": {
+        "dataset": "Seen-Arabic/Morning-And-Evening-Adhkar-DB",
+        "commit": "39d422fb3e3a6608b47a8f4e1040543220bfd215",
+        "source_id": "33",
+        "source_hash": "91c35bc35fd4bf92c9e6ac7c73f8d6df07edd537d1c3fb0ea6ab40fed9d63f2e"
+      },
+      "review_status": "pending",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_note": null,
+      "approval_hash": null
+    },
+    {
+      "id": "morning-evening-034",
+      "categories": [
+        "morning",
+        "evening"
+      ],
+      "order": 34,
+      "text_before": null,
+      "text": "سُبْحَانَ اللَّهِ وَبِحَمْدِهِ",
+      "quran_refs": [],
+      "repeat": 100,
+      "virtue": "من قالها مائة مرة حين يصبح وحين يمسي لم يأت أحد يوم القيامة بأفضل مما جاء به إلا أحد قال مثل ما قال أو زاد عليه",
+      "source_text": "مسلم، 4/ 2071 برقم 2692.",
+      "grade": null,
+      "grade_by": null,
+      "suggested_grade": null,
+      "vocabulary": null,
+      "priority": null,
+      "origin": {
+        "dataset": "Seen-Arabic/Morning-And-Evening-Adhkar-DB",
+        "commit": "39d422fb3e3a6608b47a8f4e1040543220bfd215",
+        "source_id": "34",
+        "source_hash": "bc13f7f02d934fb19c7e351db3da1c4eadf4c03340294ba9d50948b343f63b70"
+      },
+      "review_status": "pending",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_note": null,
+      "approval_hash": null
+    }
+  ]
+}
