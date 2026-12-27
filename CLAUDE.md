@@ -26,17 +26,27 @@ Flutter version: see `FLUTTER_VERSION` in `.github/workflows/ci.yml`.
 
 ```sh
 flutter pub get        # also regenerates lib/l10n/generated
-flutter run
-flutter build apk --release
+dart run tool/bundle_content.dart dev   # needed once before "flutter test"
+flutter run                             # "dev" flavor, shows unreviewed content
+flutter build apk --release --flavor dev
+flutter build apk --release --flavor prod   # fails without approved content
 ```
 
 Before every commit:
 
 ```sh
-dart format lib test
+dart format lib test tool
 flutter analyze
+dart run tool/validate_content.dart
 flutter test
 ```
+
+## Content pipeline
+
+`content/raw/` → `tool/import_content.dart` → `content/adhkar.json` → `tool/export_review.dart` → human reviewer → `tool/import_review.dart`. Steps are in `docs/REVIEW.md`.
+
+- Never edit `content/adhkar.json` or `docs/CONTENT_TODO.md` by hand. Reviewer questions and verse references live in `content/import_rules.json`.
+- Run `tool/import_review.dart` only on a file the user says a human reviewer filled in.
 
 ## Conventions
 
