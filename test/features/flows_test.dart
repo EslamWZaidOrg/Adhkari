@@ -1,5 +1,6 @@
 import 'package:adhkari/core/content.dart';
 import 'package:adhkari/core/day_logic.dart';
+import 'package:adhkari/core/prayer_times.dart';
 import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/features/dhikr/documentation_sheet.dart';
 import 'package:adhkari/features/home/home_screen.dart';
@@ -249,6 +250,75 @@ void main() {
     expect(stored.reminders[WirdKind.morning]!.enabled, isTrue);
   });
 
+  testWidgets('choosing a city shows its times and links a reminder', (
+    tester,
+  ) async {
+    final app = TestApp();
+    app.reminders.allowed = true;
+    await app.pump(tester);
+    Future<void> tap(Finder finder) async {
+      await tester.ensureVisible(finder);
+      await tester.pumpAndSettle();
+      await tester.tap(finder);
+      await tester.pumpAndSettle();
+    }
+
+    await tester.scrollUntilVisible(find.text('مواقيت الصلاة'), 100);
+    await tap(find.text('مواقيت الصلاة'));
+    await tap(find.text('اختار المدينة'));
+    await tester.enterText(find.byType(TextField), 'المنصوره');
+    await tester.pumpAndSettle();
+    await tap(find.text('المنصورة'));
+    var stored = await AppSettings.load(app.db);
+    expect(stored.prayer!.city.name, 'El Mansura');
+    expect(stored.prayer!.method, PrayerMethod.egyptian);
+    expect(find.text('الصلاة الجاية'), findsOneWidget);
+
+    await tester.scrollUntilVisible(find.text('ضبط الدقايق'), 100);
+    await tap(find.text('ضبط الدقايق'));
+    await tap(find.byTooltip('الفجر: زوّد دقيقة'));
+    stored = await AppSettings.load(app.db);
+    expect(stored.prayer!.adjustments, {PrayerTime.fajr: 1});
+
+    await tester.scrollUntilVisible(find.text('التذكيرات'), 100);
+    await tap(find.text('التذكيرات'));
+    await tap(find.text('أذكار المساء'));
+    await tap(find.text('بعد العصر'));
+    await tap(find.text('بعدها بكام دقيقة'));
+    await tap(find.text('٣٠ دقيقة'));
+    stored = await AppSettings.load(app.db);
+    final evening = stored.reminders[WirdKind.evening]!;
+    expect(evening.enabled, isTrue);
+    expect(evening.prayer, PrayerTime.asr);
+    expect(evening.offset, 30);
+  });
+
+  testWidgets('English turns the layout around and shows the translation', (
+    tester,
+  ) async {
+    final app = TestApp();
+    await app.pump(tester);
+    await tester.tap(find.byTooltip('الإعدادات'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('English'));
+    await tester.pumpAndSettle();
+    expect(find.text('Settings'), findsOneWidget);
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Start'));
+    await tester.pumpAndSettle();
+    final context = tester.element(find.byType(SessionScreen));
+    expect(Directionality.of(context), TextDirection.ltr);
+    final dhikr = _session(tester).current.dhikr;
+    final arabic = tester.element(find.text(dhikr.text));
+    expect(Directionality.of(arabic), TextDirection.rtl);
+    expect(find.text(dhikr.english!.text!), findsOneWidget);
+    await tester.tap(find.byTooltip('Source and details'));
+    await tester.pumpAndSettle();
+    expect(find.text(dhikr.english!.source!), findsOneWidget);
+    expect((await AppSettings.load(app.db)).showTranslation, isTrue);
+  });
+
   testWidgets('a refused permission leaves the reminder off', (tester) async {
     final app = TestApp(settings: const AppSettings());
     app.reminders.grants = false;
@@ -367,6 +437,8 @@ void main() {
     await app.pump(tester);
     expect(find.text('أهلًا برجوعك. نبدأ من هنا.'), findsOneWidget);
     await tester.scrollUntilVisible(find.text('أيامك'), 100);
+    await tester.ensureVisible(find.text('أيامك'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('أيامك'));
     await tester.pumpAndSettle();
     expect(find.bySemanticsLabel(RegExp('٥ مارس، قريت فيه')), findsWidgets);
@@ -383,6 +455,8 @@ void main() {
       200,
       scrollable: find.byType(Scrollable).first,
     );
+    await tester.ensureVisible(find.text('رجّع نسخة'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('احفظ نسخة'));
     await tester.pumpAndSettle();
     expect(app.platform.savedFile, isNotNull);

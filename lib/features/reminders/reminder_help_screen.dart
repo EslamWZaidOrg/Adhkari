@@ -68,7 +68,7 @@ class _ReminderHelpScreenState extends ConsumerState<ReminderHelpScreen> {
           if (allowed ?? false)
             FilledButton(
               onPressed: () async {
-                await _service.sendTest();
+                await _service.sendTest(l10n);
                 _tell(l10n.testSent);
               },
               child: Text(l10n.sendTest),

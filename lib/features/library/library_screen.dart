@@ -175,6 +175,7 @@ class DhikrTile extends ConsumerWidget {
     return ListTile(
       title: Text(
         dhikr.text.replaceAll('\n', ' '),
+        textDirection: TextDirection.rtl,
         maxLines: 2,
         overflow: TextOverflow.ellipsis,
         style: TextStyle(

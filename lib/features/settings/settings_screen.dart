@@ -35,6 +35,26 @@ class SettingsScreen extends ConsumerWidget {
       body: ListView(
         padding: const EdgeInsetsDirectional.only(bottom: AppSpacing.unit * 4),
         children: [
+          _Header(l10n.language),
+          Padding(
+            padding: const EdgeInsetsDirectional.symmetric(
+              horizontal: AppSpacing.screenMargin,
+            ),
+            child: Wrap(
+              spacing: AppSpacing.unit,
+              children: [
+                for (final (language, label) in [
+                  (AppLanguage.arabic, l10n.languageArabic),
+                  (AppLanguage.english, l10n.languageEnglish),
+                ])
+                  ChoiceChip(
+                    label: Text(label),
+                    selected: settings.language == language,
+                    onSelected: (_) => change((s) => s.inLanguage(language)),
+                  ),
+              ],
+            ),
+          ),
           _Header(l10n.reading),
           const FontSizeEditor(),
           SwitchListTile(
@@ -43,11 +63,26 @@ class SettingsScreen extends ConsumerWidget {
             value: settings.seniorMode,
             onChanged: (on) => change((s) => s.copyWith(seniorMode: on)),
           ),
-          SwitchListTile(
-            title: Text(l10n.easternDigits),
-            value: settings.easternDigits,
-            onChanged: (on) => change((s) => s.copyWith(easternDigits: on)),
-          ),
+          if (settings.language == AppLanguage.arabic)
+            SwitchListTile(
+              title: Text(l10n.easternDigits),
+              value: settings.easternDigits,
+              onChanged: (on) => change((s) => s.copyWith(easternDigits: on)),
+            ),
+          if (ref.watch(contentProvider).hasEnglish &&
+              !settings.seniorMode) ...[
+            SwitchListTile(
+              title: Text(l10n.showTranslation),
+              value: settings.showTranslation,
+              onChanged: (on) => change((s) => s.copyWith(showTranslation: on)),
+            ),
+            SwitchListTile(
+              title: Text(l10n.showTransliteration),
+              value: settings.showTransliteration,
+              onChanged: (on) =>
+                  change((s) => s.copyWith(showTransliteration: on)),
+            ),
+          ],
           _Header(l10n.appearance),
           Padding(
             padding: const EdgeInsetsDirectional.symmetric(
@@ -92,6 +127,14 @@ class SettingsScreen extends ConsumerWidget {
             title: Text(l10n.reminders),
             trailing: const Icon(Icons.chevron_right),
             onTap: () => context.push(AppRoutes.reminders),
+          ),
+          ListTile(
+            title: Text(l10n.prayerTimes),
+            subtitle: settings.prayer == null
+                ? null
+                : Text(l10n.cityName(settings.prayer!.city)),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => context.push(AppRoutes.prayerTimes),
           ),
           if (!settings.seniorMode) ...[
             _Header(l10n.dayTimes),
@@ -145,6 +188,30 @@ class _Header extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Switches to the language that is not in use, named in that language.
+class OtherLanguageButton extends ConsumerWidget {
+  const OtherLanguageButton({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final english =
+        ref.watch(settingsProvider.select((s) => s.language)) ==
+        AppLanguage.english;
+    return TextButton.icon(
+      onPressed: () => ref
+          .read(settingsProvider.notifier)
+          .change(
+            (s) => s.inLanguage(
+              english ? AppLanguage.arabic : AppLanguage.english,
+            ),
+          ),
+      icon: const Icon(Icons.language),
+      label: Text(english ? l10n.languageArabic : l10n.languageEnglish),
     );
   }
 }
@@ -253,24 +320,33 @@ class _DayTimes extends ConsumerWidget {
 
     return Column(
       children: [
-        tile(
-          l10n.morningStart,
-          bounds.morning,
-          (m) => DayBounds(
-            morning: m,
-            evening: bounds.evening,
-            sleep: bounds.sleep,
+        if (settings.prayer != null)
+          Padding(
+            padding: const EdgeInsetsDirectional.symmetric(
+              horizontal: AppSpacing.screenMargin,
+            ),
+            child: Text(l10n.boundsFollowPrayer),
+          )
+        else ...[
+          tile(
+            l10n.morningStart,
+            bounds.morning,
+            (m) => DayBounds(
+              morning: m,
+              evening: bounds.evening,
+              sleep: bounds.sleep,
+            ),
           ),
-        ),
-        tile(
-          l10n.eveningStart,
-          bounds.evening,
-          (m) => DayBounds(
-            morning: bounds.morning,
-            evening: m,
-            sleep: bounds.sleep,
+          tile(
+            l10n.eveningStart,
+            bounds.evening,
+            (m) => DayBounds(
+              morning: bounds.morning,
+              evening: m,
+              sleep: bounds.sleep,
+            ),
           ),
-        ),
+        ],
         tile(
           l10n.sleepStart,
           bounds.sleep,

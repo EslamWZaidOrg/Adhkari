@@ -5,8 +5,11 @@ import 'package:adhkari/core/clock.dart';
 import 'package:adhkari/core/content.dart';
 import 'package:adhkari/core/database.dart';
 import 'package:adhkari/core/platform.dart';
+import 'package:adhkari/core/prayer_times.dart';
 import 'package:adhkari/core/settings.dart';
+import 'package:adhkari/features/prayer/city_screen.dart';
 import 'package:adhkari/features/reminders/reminder_service.dart';
+import 'package:adhkari/l10n/generated/app_localizations.dart';
 import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
 import 'package:flutter/services.dart';
@@ -19,6 +22,12 @@ import 'package:material_ui/material_ui.dart';
 /// any religious text in code.
 final ContentLibrary devContent = ContentLibrary.parse(
   File('assets/content/dev/adhkar.json').readAsStringSync(),
+);
+
+final testCities = CityList.parse(File('assets/cities.tsv').readAsStringSync());
+
+final cairo = PrayerSettings.forCity(
+  testCities.cities.firstWhere((c) => c.name == 'Cairo'),
 );
 
 AppDatabase memoryDatabase() {
@@ -86,7 +95,7 @@ class FakeReminders extends Fake implements ReminderService {
   @override
   Future<void> openSettings() async {}
   @override
-  Future<void> sendTest() async => tests++;
+  Future<void> sendTest(AppLocalizations l10n) async => tests++;
 }
 
 /// Everything around the app that a test may want to look at or replace.
@@ -116,6 +125,7 @@ class TestApp {
     initialSettingsProvider.overrideWithValue(settings),
     clockProvider.overrideWithValue(() => now),
     platformProvider.overrideWithValue(platform),
+    cityListProvider.overrideWith((ref) => testCities),
     reminderServiceProvider.overrideWithValue(reminders),
   ];
 

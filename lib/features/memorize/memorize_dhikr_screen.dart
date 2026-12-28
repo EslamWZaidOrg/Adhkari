@@ -109,6 +109,7 @@ class _MemorizeDhikrScreenState extends ConsumerState<MemorizeDhikrScreen> {
               SizedBox(height: AppSpacing.unit * 2),
             ],
             Wrap(
+              textDirection: TextDirection.rtl,
               alignment: WrapAlignment.center,
               spacing: fontSize * 0.25,
               children: [

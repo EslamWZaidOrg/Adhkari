@@ -19,6 +19,45 @@ void main() {
     'dark': (ThemeMode.dark, 1.0),
     'light_200': (ThemeMode.light, 2.0),
   };
+  // The prayer times are drawn in the time zone of the machine: UTC in CI.
+  testWidgets('English and prayer times', (tester) async {
+    tester.view.physicalSize = const Size(412, 892);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final app = TestApp(
+      settings: AppSettings(
+        onboarded: true,
+        themeMode: ThemeMode.light,
+        prayer: cairo,
+      ),
+    );
+    await app.pump(tester);
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(NavigationBar)),
+    );
+    Future<void> show(String route, String name) async {
+      container.read(routerProvider).go(route);
+      await tester.pumpAndSettle();
+      await expectLater(
+        find.byType(MaterialApp),
+        matchesGoldenFile('goldens/$name.png'),
+      );
+    }
+
+    await show(AppRoutes.prayerTimes, 'prayer_times_ar');
+    await container
+        .read(settingsProvider.notifier)
+        .change(
+          (s) => s
+              .inLanguage(AppLanguage.english)
+              .copyWith(showTransliteration: true),
+        );
+    await show(AppRoutes.home, 'home_en');
+    await show(AppRoutes.prayerTimes, 'prayer_times_en');
+    await show(AppRoutes.session(WirdKind.morning), 'session_en');
+    await show(AppRoutes.settings, 'settings_en');
+  });
+
   for (final MapEntry(key: name, value: (mode, scale)) in variants.entries) {
     testWidgets('home, session and documentation, $name', (tester) async {
       tester.view.physicalSize = const Size(412, 892);

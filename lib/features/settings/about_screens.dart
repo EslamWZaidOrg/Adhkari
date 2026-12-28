@@ -26,6 +26,12 @@ class SourcesScreen extends ConsumerWidget {
               'github.com/Seen-Arabic/Morning-And-Evening-Adhkar-DB',
             ),
             (l10n.sourceFonts, l10n.sourceFontsBody, null),
+            (l10n.sourceCities, l10n.sourceCitiesBody, 'naturalearthdata.com'),
+            (
+              l10n.sourcePrayer,
+              l10n.sourcePrayerBody,
+              'pub.dev/packages/adhan_dart',
+            ),
           ]) ...[
             Text(title, style: theme.textTheme.titleMedium),
             const SizedBox(height: AppSpacing.unit / 2),
@@ -70,7 +76,11 @@ class PrivacyScreen extends StatelessWidget {
       appBar: AppBar(title: Text(AppLocalizations.of(context).privacy)),
       body: ListView(
         padding: const EdgeInsetsDirectional.all(AppSpacing.screenMargin),
-        children: const [_AssetText('assets/legal/privacy_ar.txt')],
+        children: [
+          _AssetText(
+            'assets/legal/privacy_${AppLocalizations.of(context).localeName}.txt',
+          ),
+        ],
       ),
     );
   }

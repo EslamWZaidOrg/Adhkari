@@ -141,6 +141,7 @@ Stream<LicenseEntry> _licenses() async* {
     'Amiri Quran': 'assets/fonts/OFL-amiriquran.txt',
     'IBM Plex Sans Arabic': 'assets/fonts/OFL-ibmplexsansarabic.txt',
     'Morning-And-Evening-Adhkar-DB': 'content/raw/seen-arabic/LICENSE',
+    'Natural Earth (city list)': 'assets/legal/natural_earth.txt',
     'Tanzil Quran Text': 'assets/legal/tanzil.txt',
   };
   for (final MapEntry(key: name, value: path) in assets.entries) {

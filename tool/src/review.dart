@@ -2,6 +2,7 @@ import 'arabic.dart';
 import 'csv.dart';
 import 'importer.dart';
 import 'record.dart';
+import 'translation.dart';
 
 /// Column titles in the review sheet. The reviewer fills in the last group.
 abstract final class Col {
@@ -53,7 +54,7 @@ const decisions = {
 /// Written in a correction cell to empty the field.
 const deleteWord = 'احذف';
 
-const _categoryNames = {
+const categoryNames = {
   'morning': 'صباح',
   'evening': 'مساء',
   'sleep': 'نوم',
@@ -62,9 +63,9 @@ const _categoryNames = {
 };
 
 String _categoriesLabel(Json record) =>
-    (record['categories'] as List).map((c) => _categoryNames[c]).join(' + ');
+    (record['categories'] as List).map((c) => categoryNames[c]).join(' + ');
 
-String _statusLabel(Json record) => decisions.entries
+String statusLabel(Json record) => decisions.entries
     .firstWhere(
       (e) => e.value == record['review_status'],
       orElse: () => const MapEntry('لم يُراجع', ''),
@@ -98,7 +99,7 @@ String buildReviewCsv({
       Col.suggestedGrade: record['suggested_grade'] as String? ?? '',
       Col.similar: _similar(record['text'] as String, hadeethEnc),
       Col.flags: flagsFor(record, rules).join('\n'),
-      Col.status: _statusLabel(record),
+      Col.status: statusLabel(record),
       Col.reviewer: record['reviewed_by'] as String? ?? '',
       Col.grade: record['grade'] as String? ?? '',
       Col.gradeBy: record['grade_by'] as String? ?? '',
@@ -106,13 +107,13 @@ String buildReviewCsv({
       Col.note: record['review_note'] as String? ?? '',
       Col.hash: contentHash(record),
     };
-    rows.add([for (final c in Col.all) _notFormula(values[c] ?? '')]);
+    rows.add([for (final c in Col.all) notFormula(values[c] ?? '')]);
   }
   return encodeCsv(rows);
 }
 
 /// A leading space stops spreadsheets from reading "- text" as a formula.
-String _notFormula(String value) =>
+String notFormula(String value) =>
     value.startsWith(RegExp(r'[=+\-@]')) ? ' $value' : value;
 
 String _similar(String text, List<Map<String, String>> hadeethEnc) {
@@ -243,34 +244,55 @@ Json _applyRow(
     }
     record['approval_hash'] = approvalHash(record);
   }
+  if (contentHash(record) != contentHash(old)) reopenTranslation(record);
   return record;
 }
 
 String _sameLines(String text) => text.replaceAll('\r\n', '\n').trim();
 
 int? _parseNumber(String? value, String column) {
-  var text = blankToNull(value);
-  if (text == null) return null;
-  for (var digit = 0; digit < 10; digit++) {
-    text = text!.replaceAll(String.fromCharCode(0x0660 + digit), '$digit');
+  try {
+    return parsePositive(value, column);
+  } on FormatException catch (e) {
+    throw _Refused(e.message);
   }
-  final number = int.tryParse(text!);
+}
+
+/// Reads a number written with either digit style. Null for an empty cell.
+int? parsePositive(String? value, String column) {
+  final text = blankToNull(value);
+  if (text == null) return null;
+  final number = int.tryParse(westernDigits(text));
   if (number == null || number < 1) {
-    throw _Refused('«$column» لازم يكون رقم من 1 أو أكبر');
+    throw FormatException('«$column» لازم يكون رقم من 1 أو أكبر');
   }
   return number;
 }
 
+String westernDigits(String text) => text.replaceAllMapped(
+  RegExp('[\u0660-\u0669]'),
+  (m) => '${m[0]!.codeUnitAt(0) - 0x0660}',
+);
+
 List<String>? _parseCategories(String? value) {
+  try {
+    return parseCategories(value);
+  } on FormatException catch (e) {
+    throw _Refused(e.message);
+  }
+}
+
+/// Reads "صباح + مساء". Returns null for an empty cell.
+List<String>? parseCategories(String? value) {
   final text = blankToNull(value);
   if (text == null) return null;
   final wanted = text.split('+').map((p) => p.trim()).toSet();
-  final unknown = wanted.difference(_categoryNames.values.toSet());
+  final unknown = wanted.difference(categoryNames.values.toSet());
   if (unknown.isNotEmpty) {
-    throw _Refused('وقت غير معروف: ${unknown.join('، ')}');
+    throw FormatException('وقت غير معروف: ${unknown.join('، ')}');
   }
   return [
-    for (final MapEntry(:key, value: name) in _categoryNames.entries)
+    for (final MapEntry(:key, value: name) in categoryNames.entries)
       if (wanted.contains(name)) key,
   ];
 }

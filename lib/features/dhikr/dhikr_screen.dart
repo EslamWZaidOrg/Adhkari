@@ -63,6 +63,7 @@ class DhikrScreen extends ConsumerWidget {
               ),
             ),
           DhikrText(dhikr, fontSize: settings.readingFontSize),
+          DhikrTranslation(dhikr),
           const SizedBox(height: AppSpacing.unit * 2),
           Text(
             l10n.repeatTimes(settings.number(dhikr.repeat)),

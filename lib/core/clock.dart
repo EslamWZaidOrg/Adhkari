@@ -24,11 +24,13 @@ class NowController extends Notifier<DateTime> {
 }
 
 final todayProvider = Provider<String>((ref) {
-  final bounds = ref.watch(settingsProvider.select((s) => s.bounds));
-  return bounds.dayKeyAt(ref.watch(nowProvider));
+  final now = ref.watch(nowProvider);
+  return ref.watch(settingsProvider.select((s) => s.dayKeyAt(now)));
 });
 
 final dayLightProvider = Provider<DayLight>((ref) {
-  final bounds = ref.watch(settingsProvider.select((s) => s.bounds));
-  return bounds.lightAt(ref.watch(nowProvider));
+  final now = ref.watch(nowProvider);
+  return ref.watch(
+    settingsProvider.select((s) => s.boundsAt(now).lightAt(now)),
+  );
 });

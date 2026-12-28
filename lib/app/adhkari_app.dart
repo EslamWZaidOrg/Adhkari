@@ -50,6 +50,7 @@ class _AdhkariAppState extends ConsumerState<AdhkariApp> {
       debugShowCheckedModeBanner: false,
       onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
+      locale: ref.watch(settingsProvider.select((s) => s.language.locale)),
       supportedLocales: AppLocalizations.supportedLocales,
       theme: buildAppTheme(
         Brightness.light,

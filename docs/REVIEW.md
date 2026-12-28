@@ -19,12 +19,24 @@
 - «أحاديث مشابهة» اختيار آلي للمساعدة، وقد يكون بعضها غير متصل بالذكر.
 - من Excel احفظ بنوع **CSV UTF-8**. من Google Sheets: ملف ← تنزيل ← CSV.
 
+## لمراجع الترجمة
+
+الملف `translation_review.csv` منفصل، ويراجعه من يتقن العربية والإنجليزية. اكتب القرار واسمك، والتصحيح في أعمدة «تصحيح ...» فقط. لو تغيّر النص العربي بعد اعتماد ترجمته، ترجع الترجمة للمراجعة.
+
+## إضافة أذكار النوم والاستيقاظ وبعد الصلاة
+
+1. انسخ `content/templates/new_adhkar.csv` إلى `content/raw/owner/adhkar.csv` واملأه. كل صف ذكر واحد.
+2. «القسم»: `نوم` أو `استيقاظ` أو `بعد الصلاة`، أو أكثر من قسم مثل `نوم + استيقاظ`.
+3. للآيات اكتب الرقم فقط في عمود «الآيات»، مثل `112:1-4`، واترك «النص» فارغًا. النص يأتي من Tanzil.
+4. أضف الملف ومصدره وترخيصه إلى `content/raw/sources.json`. أداة الاستيراد تطبع البصمة المطلوبة.
+5. شغّل الاستيراد ثم التصدير. الأذكار الجديدة تدخل كمسودة وتحتاج إلى المراجعة نفسها.
+
 ## للمطوّر
 
 ```sh
 dart run tool/import_content.dart        # raw -> content/adhkar.json
-dart run tool/export_review.dart         # -> content/review/adhkar_review.csv
-dart run tool/import_review.dart FILE    # reviewer decisions -> content/adhkar.json
+dart run tool/export_review.dart         # -> content/review/*.csv
+dart run tool/import_review.dart FILE    # either sheet -> content/adhkar.json
 dart run tool/validate_content.dart
 ```
 

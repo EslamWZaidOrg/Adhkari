@@ -10,7 +10,7 @@ Morning and evening adhkar with clear text and an easy counter. No ads, offline.
 
 ## Full description (4000 characters at most)
 
-Adhkari is a calm app for reading the morning and evening adhkar. Open it, tap Start, and the wird for the current time is ready. The app and its texts are in Arabic.
+Adhkari is a calm app for reading the morning and evening adhkar. Open it, tap Start, and the wird for the current time is ready. The app is in Arabic and English, and the adhkar are in Arabic.
 
 Reading
 • Large, clear text in the size you choose.
@@ -23,6 +23,7 @@ At your own pace
 • A simple monthly calendar of the days you read.
 • A memorization mode that hides words step by step, with spaced reviews.
 • A tasbih counter with a target you set.
+• Prayer times for your city, worked out on your device, and reminders that can follow them.
 • Search, favorites and a home screen widget.
 • A senior mode with larger text and buttons, and screen reader support.
 

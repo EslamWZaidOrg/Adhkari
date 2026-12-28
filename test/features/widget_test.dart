@@ -36,6 +36,25 @@ void main() {
     await db.close();
   });
 
+  test('the widget gets the prayer-based times of the coming days', () async {
+    final db = memoryDatabase();
+    final settings = AppSettings(prayer: cairo, language: AppLanguage.english);
+    final now = DateTime(2026, 3, 10, 12);
+    final data = await widgetData(
+      db: db,
+      settings: settings,
+      content: devContent,
+      now: now,
+    );
+    final days = data['days'] as Map;
+    expect(days, hasLength(30));
+    final bounds = settings.boundsAt(now);
+    expect(days['2026-03-10'], [bounds.morning, bounds.evening]);
+    expect(data['start'], 'Start');
+    expect(data['eastern_digits'], isFalse);
+    await db.close();
+  });
+
   test('widget links', () {
     expect(
       kindFromWidgetUri(Uri.parse('adhkari://session/evening')),

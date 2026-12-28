@@ -9,6 +9,8 @@ import 'package:adhkari/features/library/library_screen.dart';
 import 'package:adhkari/features/memorize/memorize_dhikr_screen.dart';
 import 'package:adhkari/features/memorize/memorize_screen.dart';
 import 'package:adhkari/features/onboarding/onboarding_screen.dart';
+import 'package:adhkari/features/prayer/city_screen.dart';
+import 'package:adhkari/features/prayer/prayer_times_screen.dart';
 import 'package:adhkari/features/progress/progress_screen.dart';
 import 'package:adhkari/features/reminders/reminder_help_screen.dart';
 import 'package:adhkari/features/reminders/reminders_screen.dart';
@@ -28,6 +30,8 @@ abstract final class AppRoutes {
   static const settings = '/settings';
   static const reminders = '/reminders';
   static const reminderHelp = '/reminder-help';
+  static const prayerTimes = '/prayer-times';
+  static const cities = '/cities';
   static const progress = '/progress';
   static const sources = '/sources';
   static const privacy = '/privacy';
@@ -75,6 +79,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       _page(AppRoutes.settings, (_) => const SettingsScreen()),
       _page(AppRoutes.reminders, (_) => const RemindersScreen()),
       _page(AppRoutes.reminderHelp, (_) => const ReminderHelpScreen()),
+      _page(AppRoutes.prayerTimes, (_) => const PrayerTimesScreen()),
+      _page(AppRoutes.cities, (_) => const CityScreen()),
       _page(AppRoutes.progress, (_) => const ProgressScreen()),
       _page(AppRoutes.sources, (_) => const SourcesScreen()),
       _page(AppRoutes.privacy, (_) => const PrivacyScreen()),

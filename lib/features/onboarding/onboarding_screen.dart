@@ -58,17 +58,21 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         body: SafeArea(
           child: Column(
             children: [
-              Align(
-                alignment: AlignmentDirectional.centerEnd,
-                child: Visibility.maintain(
-                  visible: !last,
-                  child: Padding(
-                    padding: const EdgeInsetsDirectional.all(AppSpacing.unit),
-                    child: TextButton(
-                      onPressed: _finish,
-                      child: Text(l10n.skipIntro),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsetsDirectional.all(AppSpacing.unit),
+                child: Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  children: [
+                    const OtherLanguageButton(),
+                    Visibility.maintain(
+                      visible: !last,
+                      child: TextButton(
+                        onPressed: _finish,
+                        child: Text(l10n.skipIntro),
+                      ),
                     ),
-                  ),
+                  ],
                 ),
               ),
               Expanded(

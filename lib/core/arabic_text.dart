@@ -18,9 +18,31 @@ String _unify(String text) => text
     .replaceAll(RegExp(' +'), ' ')
     .trim();
 
-/// Ignores diacritics, hamza forms, ta marbuta and alef maqsura.
+/// Letters of the Latin names and transliterations in the app's data.
+const _latin = {
+  'a': 'àáâãäåāăą', 'c': 'çćč', 'd': 'ďđḍ', 'e': 'èéêëēėęě', 'g': 'ğģ', //
+  'h': 'ḥ', 'i': 'ìíîïīįı', 'k': 'ķ', 'l': 'ļľł', 'n': 'ñńņňṉ',
+  'o': 'òóôõöøōő', 'r': 'řṟ', 's': 'śşšșṣ', 't': 'ţťțṭ',
+  'u': 'ùúûüūůűų', 'y': 'ýÿ', 'z': 'źżžẓ',
+};
+final _latinBase = {
+  for (final MapEntry(key: base, value: letters) in _latin.entries)
+    for (final letter in letters.split('')) letter: base,
+};
+
+String _foldLatin(String text) => text
+    .toLowerCase()
+    .replaceAll('\u0307', '')
+    .split('')
+    .map((c) => _latinBase[c] ?? c)
+    .join();
+
+/// Ignores diacritics, hamza forms, ta marbuta, alef maqsura and letter case.
 String normalizeForSearch(String text) => _unify(
-  text.replaceAll('\n', ' ').replaceAll(_marks, '').replaceAll('\u0670', ''),
+  _foldLatin(text)
+      .replaceAll('\n', ' ')
+      .replaceAll(_marks, '')
+      .replaceAll('\u0670', ''),
 );
 
 /// Search index of a text. Uthmani spelling writes some long vowels as a small
@@ -29,6 +51,12 @@ String searchIndex(String text) {
   final flat = text.replaceAll('\n', ' ').replaceAll(_marks, '');
   return '${_unify(flat.replaceAll('\u0670', ''))}\n'
       '${_unify(flat.replaceAll('\u0670', 'ا'))}';
+}
+
+/// Whether [text] starts with an Arabic letter, whatever the app's language is.
+bool isArabic(String text) {
+  final letter = RegExp('[A-Za-z\u0621-\u064A\u0671]').firstMatch(text)?[0];
+  return letter == null || letter.codeUnitAt(0) > 0x600;
 }
 
 /// Splits on spaces and keeps stand-alone marks, such as Quranic pause signs,

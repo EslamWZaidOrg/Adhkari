@@ -1,5 +1,6 @@
 import 'package:adhkari/core/content.dart';
 import 'package:adhkari/core/day_logic.dart';
+import 'package:adhkari/core/prayer_times.dart';
 import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/core/wird_planner.dart';
 import 'package:adhkari/features/memorize/review_schedule.dart';
@@ -177,6 +178,42 @@ void main() {
         ).map((r) => r.kind).toSet(),
         {WirdKind.morning, WirdKind.evening},
       );
+    });
+
+    test('reminders follow the prayers of the city, day by day', () {
+      const cairo = City(
+        name: 'Cairo',
+        nameAr: 'القاهرة',
+        country: 'EGY',
+        latitude: 30.05,
+        longitude: 31.25,
+      );
+      final linked = settings.copyWith(
+        prayer: PrayerSettings.forCity(cairo),
+        reminders: {
+          ...settings.reminders,
+          WirdKind.morning: const ReminderSetting(
+            enabled: true,
+            minute: 0,
+            prayer: PrayerTime.fajr,
+            offset: 20,
+          ),
+        },
+      );
+      final now = DateTime(2026, 4, 10, 12);
+      final morning = plan(
+        now,
+        s: linked,
+      ).where((r) => r.kind == WirdKind.morning).toList();
+      expect(morning.length, greaterThanOrEqualTo(reminderDays - 1));
+      for (final r in morning) {
+        final fajr = linked.prayer!.timesOn(r.at)[PrayerTime.fajr]!;
+        expect(r.at.difference(fajr), const Duration(minutes: 20));
+      }
+      expect(morning.first.at, isNot(morning.last.at));
+      // Without a city the fixed time counts again.
+      final fixed = linked.withoutCity().reminderOn(WirdKind.morning, now);
+      expect(fixed, DateTime(2026, 4, 10));
     });
 
     test('ids of reminders and snoozes never clash', () {

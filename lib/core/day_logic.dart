@@ -36,6 +36,11 @@ class DayBounds {
   final int evening;
   final int sleep;
 
+  /// The same evening and sleep rules with a morning and an evening that follow
+  /// the prayer times of one day.
+  DayBounds startingAt({required int morning, required int evening}) =>
+      DayBounds(morning: morning, evening: evening, sleep: sleep);
+
   bool get isValid => 0 <= morning && morning < evening && evening < sleep;
 
   WirdKind kindAt(DateTime time) {

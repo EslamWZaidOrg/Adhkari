@@ -29,19 +29,19 @@ List<PlannedReminder> planReminders({
   required Set<WirdKind> completedToday,
   required ContentLibrary content,
 }) {
-  final today = settings.bounds.dayKeyAt(now);
+  final today = settings.dayKeyAt(now);
   return [
     for (final kind in WirdKind.timed)
       if (settings.reminders[kind]!.enabled && content.has(kind))
         for (final (i, id) in reminderIds(kind).indexed)
-          if (_at(now, i, settings.reminders[kind]!.minute) case final at
+          if (settings.reminderOn(
+                kind,
+                DateTime(now.year, now.month, now.day + i),
+              )
+              case final at
               when at.isAfter(now) &&
                   !(completedToday.contains(kind) &&
-                      settings.bounds.dayKeyAt(at) == today))
+                      settings.dayKeyAt(at) == today))
             PlannedReminder(id, kind, at),
   ];
 }
-
-// Built from calendar fields, so the wall-clock time survives DST changes.
-DateTime _at(DateTime now, int days, int minute) =>
-    DateTime(now.year, now.month, now.day + days, minute ~/ 60, minute % 60);

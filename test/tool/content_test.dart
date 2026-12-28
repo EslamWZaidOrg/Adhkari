@@ -1,13 +1,16 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../tool/src/bundler.dart';
 import '../../tool/src/csv.dart';
 import '../../tool/src/importer.dart';
+import '../../tool/src/owner_file.dart';
 import '../../tool/src/quran.dart';
 import '../../tool/src/record.dart';
 import '../../tool/src/review.dart';
+import '../../tool/src/translation.dart';
 import '../../tool/src/validator.dart';
 
 // Placeholder words only. Real religious text never belongs in tests.
@@ -27,7 +30,7 @@ const rules = <String, dynamic>{
   'flags': {
     '1': ['سؤال'],
   },
-  'missing_sections': <String>[],
+  'missing_sections': <String, dynamic>{'sleep': 'ناقص'},
 };
 
 Json item(int order, String content, {int type = 0, String source = 'مرجع'}) =>
@@ -187,6 +190,130 @@ void main() {
       final ok = review(records, fill(sheet(records), 2, noGrade));
       expect(ok.refused, isEmpty);
       expect(validateRecords(records, quran), isEmpty);
+    });
+  });
+
+  group('translation', () {
+    List<Json> english(String text) => [
+      for (final order in [1, 2])
+        {'order': order, 'translation': '$text $order', 'fadl': 'virtue'},
+    ];
+    ReviewResult decide(Map<int, String> cells, {int row = 1}) {
+      final rows = decodeCsv(buildTranslationCsv(records));
+      cells.forEach((column, value) => rows[row][column] = value);
+      return applyTranslationReview(
+        records: records,
+        csv: encodeCsv(rows),
+        now: DateTime.utc(2026),
+      );
+    }
+
+    final decision = TCol.all.indexOf(TCol.decision);
+    final reviewer = TCol.all.indexOf(TCol.reviewer);
+    final approveIt = {decision: 'معتمد', reviewer: 'مترجم'};
+    Json translation(int i) => records[i]['translation_en'] as Json;
+
+    setUp(() => importEnglish(records: records, items: english('text')));
+
+    test('is a draft, and leaves out verses', () {
+      expect(translation(0)['text'], 'text 1');
+      expect(translation(0)['review_status'], 'pending');
+      expect(translation(1)['text'], isNull);
+    });
+
+    test('does not change the hash of a sheet that was already sent', () {
+      final before = contentHash(records[0]);
+      expect(decide(approveIt).refused, isEmpty);
+      expect(contentHash(records[0]), before);
+    });
+
+    test('ships in production only after its own approval', () {
+      review(records, fill(sheet(records), 1, approve));
+      Object? shipped() =>
+          (buildBundle(records, production: true, quran: quran)['adhkar']
+                  as List)
+              .single['translation_en'];
+      expect(shipped(), isNull);
+      decide(approveIt);
+      expect((shipped()! as Json)['text'], 'text 1');
+      expect(validateRecords(records, quran), isEmpty);
+    });
+
+    test('keeps its review when the import runs again', () {
+      decide(approveIt);
+      records = runImport(items, records).records;
+      expect(importEnglish(records: records, items: english('text')), isEmpty);
+      expect(translation(0)['review_status'], 'approved');
+    });
+
+    test('is reviewed again when either language changes', () {
+      decide(approveIt);
+      expect(importEnglish(records: records, items: english('new')), [
+        'morning-evening-001',
+      ]);
+      expect(translation(0)['review_status'], 'pending');
+
+      decide(approveIt);
+      final csv = fill(sheet(records), 1, {...approve, Col.fixText: 'مصحح'});
+      review(records, csv);
+      expect(translation(0)['review_status'], 'pending');
+
+      decide(approveIt);
+      records = runImport([item(1, 'نص مختلف'), items[1]], records).records;
+      expect(translation(0)['review_status'], 'pending');
+    });
+
+    test('refuses unsafe rows', () {
+      expect(decide({decision: 'معتمد'}).refused, hasLength(1));
+      final shown = TCol.all.indexOf(TCol.text);
+      expect(decide({...approveIt, shown: 'edited'}).refused, hasLength(1));
+      final csv = buildTranslationCsv(records);
+      expect(isTranslationSheet(csv), isTrue);
+      expect(isTranslationSheet(sheet(records)), isFalse);
+    });
+  });
+
+  group('owner file', () {
+    ImportResult add(List<List<String>> rows) => importOwnerFile(
+      csv: [OwnerCol.all, ...rows],
+      quran: quran,
+      previous: records,
+    );
+    const text = ['نوم', '1', '', 'نص', '', '٣', '', 'مرجع', ''];
+    const verses = ['نوم + استيقاظ', '2', '', '', '1:1-2', '1', '', 'م', ''];
+
+    test('adds pending records next to the others', () {
+      final result = add([text, verses]).records;
+      expect(result.map((r) => r['id']), [
+        'sleep-001', 'sleep-002', 'morning-evening-001', //
+        'morning-evening-002',
+      ]);
+      expect(result[0]['repeat'], 3);
+      expect(result[0]['review_status'], 'pending');
+      expect(result[1]['text'], 'كِتَـٰب قلم\nباب');
+      expect(result[1]['categories'], ['sleep', 'waking']);
+      expect(validateRecords(result, quran), isEmpty);
+      expect(buildTodo(records, rules), contains('ناقص\n'));
+      expect(buildTodo(result, rules), isNot(contains('- ناقص\n')));
+    });
+
+    test('refuses incomplete or unclear rows', () {
+      for (final (column, value) in [
+        (OwnerCol.categories, 'ظهر'),
+        (OwnerCol.order, ''),
+        (OwnerCol.repeat, 'كتير'),
+        (OwnerCol.text, ''),
+        (OwnerCol.verses, '1:1'),
+      ]) {
+        final row = [...text]..[OwnerCol.all.indexOf(column)] = value;
+        expect(() => add([row]), throwsFormatException, reason: column);
+      }
+      expect(() => add([text, text]), throwsFormatException);
+    });
+
+    test('the template has the expected columns', () {
+      final file = File('content/templates/new_adhkar.csv');
+      expect(decodeCsv(file.readAsStringSync()).single, OwnerCol.all);
     });
   });
 

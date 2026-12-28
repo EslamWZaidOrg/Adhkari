@@ -4,6 +4,7 @@ import 'package:crypto/crypto.dart';
 
 import 'quran.dart';
 import 'record.dart';
+import 'translation.dart';
 
 const _appFields = [
   'id',
@@ -21,6 +22,19 @@ const _appFields = [
   'priority',
   'review_status',
 ];
+
+/// A translation is reviewed on its own, so an approved dhikr can ship while
+/// its translation is still waiting.
+Json? _translation(Json record, {required bool production}) {
+  final translation = record['translation_en'] as Json?;
+  final status = translation?['review_status'];
+  if (translation == null || status == ReviewStatus.rejected) return null;
+  if (production && status != ReviewStatus.approved) return null;
+  return {
+    for (final field in translationFields) field: translation[field],
+    'review_status': status,
+  };
+}
 
 /// Selects what ships in the app. Production gets approved records only and
 /// refuses to build without any; development gets all but rejected ones.
@@ -42,6 +56,7 @@ Json buildBundle(
             for (final ref in (r['quran_refs'] as List).cast<Json>())
               {...ref, 'surah_name': quran.surahName(ref['surah'] as int)},
           ],
+          'translation_en': _translation(r, production: production),
         },
       )
       .toList();

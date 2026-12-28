@@ -3,6 +3,10 @@ import 'dart:math';
 import 'package:adhkari/app/tokens.dart';
 import 'package:adhkari/core/arabic_text.dart';
 import 'package:adhkari/core/content.dart';
+import 'package:adhkari/core/settings.dart';
+import 'package:adhkari/features/dhikr/documentation_sheet.dart';
+import 'package:adhkari/l10n/generated/app_localizations.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 const double dhikrLineHeight = 1.9;
@@ -36,36 +40,39 @@ class DhikrText extends StatelessWidget {
     final scaler = dhikrScaler(context, fontSize);
     final secondary = Theme.of(context).colorScheme.onSurfaceVariant;
     final before = dhikr.textBefore;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (before != null)
-          Text(
-            before,
-            textAlign: TextAlign.center,
-            textScaler: scaler,
-            style: TextStyle(
-              fontFamily: AppFonts.dhikr,
-              fontSize: fontSize * 0.8,
-              height: dhikrLineHeight,
-              color: secondary,
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (before != null)
+            Text(
+              before,
+              textAlign: TextAlign.center,
+              textScaler: scaler,
+              style: TextStyle(
+                fontFamily: AppFonts.dhikr,
+                fontSize: fontSize * 0.8,
+                height: dhikrLineHeight,
+                color: secondary,
+              ),
             ),
-          ),
-        if (dhikr.isQuran)
-          Text.rich(
-            TextSpan(children: _verses(secondary)),
-            textAlign: TextAlign.center,
-            textScaler: scaler,
-            style: style,
-          )
-        else
-          Text(
-            dhikr.text,
-            textAlign: TextAlign.center,
-            textScaler: scaler,
-            style: style,
-          ),
-      ],
+          if (dhikr.isQuran)
+            Text.rich(
+              TextSpan(children: _verses(secondary)),
+              textAlign: TextAlign.center,
+              textScaler: scaler,
+              style: style,
+            )
+          else
+            Text(
+              dhikr.text,
+              textAlign: TextAlign.center,
+              textScaler: scaler,
+              style: style,
+            ),
+        ],
+      ),
     );
   }
 
@@ -87,5 +94,57 @@ class DhikrText extends StatelessWidget {
         ),
       ],
     ];
+  }
+}
+
+/// The transliteration and the English meaning, for those who switched them on.
+class DhikrTranslation extends ConsumerWidget {
+  const DhikrTranslation(this.dhikr, {super.key});
+
+  final Dhikr dhikr;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final settings = ref.watch(settingsProvider);
+    final english = dhikr.english;
+    final theme = Theme.of(context);
+    final transliteration = settings.showTransliteration
+        ? english?.transliteration
+        : null;
+    if (!settings.showTranslation && transliteration == null) {
+      return const SizedBox.shrink();
+    }
+
+    // Grows with the chosen reading size, but stays below the Arabic.
+    final fontSize = settings.readingFontSize * 0.65;
+    Widget line(String text, {bool secondary = false}) => Padding(
+      padding: const EdgeInsetsDirectional.only(top: AppSpacing.unit * 2),
+      child: Text(
+        text,
+        textAlign: TextAlign.center,
+        textDirection: isArabic(text) ? null : TextDirection.ltr,
+        textScaler: dhikrScaler(context, fontSize),
+        style: theme.textTheme.bodyLarge?.copyWith(
+          fontFamily: secondary ? AppFonts.dhikr : null,
+          fontSize: fontSize,
+          height: 1.6,
+          color: secondary ? theme.colorScheme.onSurfaceVariant : null,
+        ),
+      ),
+    );
+    return Column(
+      children: [
+        if (transliteration != null) line(transliteration, secondary: true),
+        if (settings.showTranslation)
+          line(
+            english?.text ?? AppLocalizations.of(context).translationMissing,
+            secondary: english?.text == null,
+          ),
+        if (dhikr.reviewed && english != null && !english.reviewed) ...const [
+          SizedBox(height: AppSpacing.unit),
+          UnreviewedBadge(),
+        ],
+      ],
+    );
   }
 }

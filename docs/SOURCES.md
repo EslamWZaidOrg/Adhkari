@@ -22,6 +22,7 @@
 | flutter_local_notifications | التذكيرات | BSD-3-Clause |
 | timezone | وقت التذكير | BSD-2-Clause |
 | home_widget | الويدجت | BSD-3-Clause |
+| adhan_dart | حساب مواقيت الصلاة | MIT |
 | drift_dev و build_runner (تطوير فقط) | توليد كود قاعدة البيانات | MIT و BSD-3-Clause |
 | desugar_jdk_libs (أندرويد) | مطلوبة لحزمة التذكيرات | GPL-2.0 with Classpath Exception |
 | crypto (تطوير فقط) | بصمات المحتوى | BSD-3-Clause |
@@ -33,11 +34,22 @@
 
 | المصدر | الإصدار | الرخصة أو الشروط | الاستخدام |
 |---|---|---|---|
-| [Morning-And-Evening-Adhkar-DB](https://github.com/Seen-Arabic/Morning-And-Evening-Adhkar-DB) | commit `39d422f` | MIT | مسودة أذكار الصباح والمساء. روابط الصوت لا تُستورد. |
+| [Morning-And-Evening-Adhkar-DB](https://github.com/Seen-Arabic/Morning-And-Evening-Adhkar-DB) | commit `39d422f` | MIT | مسودة أذكار الصباح والمساء (`ar.json`) وترجمتها الإنجليزية (`en.json`). روابط الصوت لا تُستورد، ولا ترجمة معاني الآيات لأن الملف لا يذكر مترجمها. |
 | [Tanzil Project](https://tanzil.net) | Uthmani 1.1 | CC BY 3.0، بدون تعديل النص، مع ذكر المصدر ورابط tanzil.net | نص كل الآيات |
 | [HadeethEnc.com](https://hadeethenc.com/ar) | v1.9.0 (2026-12-23) | النقل بلا تعديل، مع ذكر المصدر ورقم الإصدار، وبلا إعلانات غير لائقة | 28 حديثًا مشابهًا تظهر للمراجع فقط، ولا تدخل التطبيق |
 
 نص حقوق Tanzil معروض كاملًا داخل التطبيق في شاشة المصادر، ونسخته في `assets/legal/tanzil.txt`.
+
+## المدن
+
+`assets/cities.tsv` (7295 مدينة) مُولَّد بـ `tool/build_cities.dart` من [Natural Earth](https://www.naturalearthdata.com) 5.1، ملكية عامة، بتاريخ 2026-12-28. الملفات الأصلية كبيرة فلم تُحفظ هنا:
+
+| الملف | sha256 |
+|---|---|
+| `naturalearth.s3.amazonaws.com/10m_cultural/ne_10m_populated_places.zip` | `cd149186f03d2603e0410da399b980a4357d0ac32d3a2305a49ed3dffcc41d7b` |
+| `naturalearth.s3.amazonaws.com/50m_cultural/ne_50m_admin_0_countries.zip` | `5fed433373581fa648920435f937d95f2d3c0200e067409c6478dcdf1b853139` |
+
+السكربت يصلح أسماء عربية قليلة خاطئة في المصدر، ويعرض القدس من غير اسم دولة.
 
 ## الأيقونة وصور المتجر
 

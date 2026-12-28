@@ -3,8 +3,8 @@ import 'dart:math';
 import 'package:adhkari/app/tokens.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// The app's signature: a horizon with a disc of light moving along it, from
-/// right to left as Arabic reads.
+/// The app's signature: a horizon with a disc of light moving along it in the
+/// reading direction.
 class HorizonArc extends StatelessWidget {
   const HorizonArc({
     required this.progress,
@@ -27,12 +27,15 @@ class HorizonArc extends StatelessWidget {
       child: SizedBox(
         height: height,
         width: double.infinity,
-        child: CustomPaint(
-          painter: _ArcPainter(
-            progress: progress.clamp(0, 1),
-            filled: filled,
-            accent: scheme.primary,
-            line: scheme.outlineVariant,
+        child: Transform.flip(
+          flipX: Directionality.of(context) == TextDirection.ltr,
+          child: CustomPaint(
+            painter: _ArcPainter(
+              progress: progress.clamp(0, 1),
+              filled: filled,
+              accent: scheme.primary,
+              line: scheme.outlineVariant,
+            ),
           ),
         ),
       ),

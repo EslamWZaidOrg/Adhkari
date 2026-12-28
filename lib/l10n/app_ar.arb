@@ -353,7 +353,7 @@
   "sourceQuran": "نص القرآن",
   "sourceQuranBody": "مشروع تنزيل، النص العثماني، الإصدار 1.1، من غير أي تعديل.",
   "sourceAdhkar": "أذكار الصباح والمساء",
-  "sourceAdhkarBody": "قاعدة بيانات أذكار الصباح والمساء من Seen-Arabic، رخصة MIT.",
+  "sourceAdhkarBody": "قاعدة بيانات أذكار الصباح والمساء من Seen-Arabic، رخصة MIT. منها النص والترجمة الإنجليزية.",
   "sourceFonts": "الخطوط",
   "sourceFontsBody": "Amiri وAmiri Quran وIBM Plex Sans Arabic، رخصة SIL OFL 1.1.",
   "skipIntro": "تخطٍّ",
@@ -365,5 +365,114 @@
   "introReadyBody": "اضغط ابدأ، وبعدها اضغط على مساحة العد مع كل مرة. مكانك بيتحفظ لوحده.",
   "am": "ص",
   "pm": "م",
-  "widgetEmpty": "افتح أذكاري"
+  "widgetEmpty": "افتح أذكاري",
+  "language": "اللغة",
+  "languageArabic": "العربية",
+  "languageEnglish": "English",
+  "showTranslation": "إظهار الترجمة الإنجليزية",
+  "showTransliteration": "إظهار النطق بحروف إنجليزية",
+  "translation": "الترجمة الإنجليزية",
+  "transliteration": "النطق",
+  "translationMissing": "مفيش ترجمة للذكر ده لسه.",
+  "prayerTimes": "مواقيت الصلاة",
+  "prayerTimesNote": "المواقيت محسوبة على موبايلك من غير إنترنت، وممكن تفرق دقايق عن مسجدك. قارنها بيه وظبّط الفرق من تحت.",
+  "prayerIntro": "اختار مدينتك عشان تشوف المواقيت، وتخلي التذكيرات تمشي معاها. مش بنطلب مكانك، والاختيار بيفضل على موبايلك.",
+  "chooseCity": "اختار المدينة",
+  "changeCity": "غيّر المدينة",
+  "removeCity": "شيل المدينة",
+  "citySearch": "دوّر على مدينتك",
+  "cityNotFound": "مش لاقيينها. اختار أقرب مدينة كبيرة ليك.",
+  "prayerFajr": "الفجر",
+  "prayerSunrise": "الشروق",
+  "prayerDhuhr": "الظهر",
+  "prayerAsr": "العصر",
+  "prayerMaghrib": "المغرب",
+  "prayerIsha": "العشاء",
+  "nextPrayer": "{prayer} الساعة {time}",
+  "@nextPrayer": {
+    "placeholders": {
+      "prayer": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "nextLabel": "الصلاة الجاية",
+  "cityWithCountry": "{city}، {country}",
+  "@cityWithCountry": {
+    "placeholders": {
+      "city": {
+        "type": "String"
+      },
+      "country": {
+        "type": "String"
+      }
+    }
+  },
+  "otherTimeZone": "توقيت موبايلك مختلف عن توقيت المدينة دي. المواعيد هنا بتوقيت موبايلك.",
+  "calculationMethod": "طريقة الحساب",
+  "methodName": "{method, select, egyptian{الهيئة المصرية العامة للمساحة} ummAlQura{جامعة أم القرى، مكة} muslimWorldLeague{رابطة العالم الإسلامي} gulfRegion{منطقة الخليج} dubai{دبي} kuwait{الكويت} qatar{قطر} jordan{الأردن} tunisia{تونس} algerian{الجزائر} morocco{المغرب} turkiye{تركيا، رئاسة الشؤون الدينية} karachi{جامعة العلوم الإسلامية، كراتشي} indonesian{إندونيسيا} singapore{سنغافورة} northAmerica{أمريكا الشمالية، ISNA} moonsightingCommittee{لجنة رؤية الهلال} france{فرنسا، UOIF} portugal{البرتغال} russia{روسيا} tehran{طهران} jafari{الجعفرية} other{{method}}}",
+  "@methodName": {
+    "placeholders": {
+      "method": {
+        "type": "String"
+      }
+    }
+  },
+  "ummAlQuraNote": "الطريقة دي بتأخّر العشاء نص ساعة في رمضان، والزيادة دي مش محسوبة هنا. ضيفها من ضبط الدقايق.",
+  "hanafiAsr": "العصر على المذهب الحنفي",
+  "hanafiAsrNote": "بيخلي وقت العصر متأخر عن الافتراضي.",
+  "adjustTimes": "ضبط الدقايق",
+  "minuteLess": "{prayer}: قلّل دقيقة",
+  "@minuteLess": {
+    "placeholders": {
+      "prayer": {
+        "type": "String"
+      }
+    }
+  },
+  "minuteMore": "{prayer}: زوّد دقيقة",
+  "@minuteMore": {
+    "placeholders": {
+      "prayer": {
+        "type": "String"
+      }
+    }
+  },
+  "minutesShift": "{minutes} د",
+  "@minutesShift": {
+    "placeholders": {
+      "minutes": {
+        "type": "String"
+      }
+    }
+  },
+  "boundsFollowPrayer": "الصباح بيبدأ مع الفجر، والمساء مع العصر، حسب مواقيت مدينتك.",
+  "reminderFixed": "وقت ثابت",
+  "reminderAfter": "بعد {prayer}",
+  "@reminderAfter": {
+    "placeholders": {
+      "prayer": {
+        "type": "String"
+      }
+    }
+  },
+  "reminderOffset": "بعدها بكام دقيقة",
+  "minutesShort": "{minutes} دقيقة",
+  "@minutesShort": {
+    "placeholders": {
+      "minutes": {
+        "type": "String"
+      }
+    }
+  },
+  "atOnce": "على طول",
+  "reminderToday": "ميعاده النهارده",
+  "linkReminders": "تقدر تربط التذكير بمواقيت الصلاة لو اخترت مدينتك.",
+  "sourceCities": "أسماء المدن وأماكنها",
+  "sourceCitiesBody": "Natural Earth، ملكية عامة.",
+  "sourcePrayer": "حساب المواقيت",
+  "sourcePrayerBody": "حزمة adhan_dart، رخصة MIT."
 }

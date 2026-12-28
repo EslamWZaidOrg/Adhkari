@@ -10,10 +10,13 @@ abstract final class Paths {
   static const rules = 'content/import_rules.json';
   static const manifest = 'content/raw/sources.json';
   static const seenArabic = 'content/raw/seen-arabic/ar.json';
+  static const seenArabicEnglish = 'content/raw/seen-arabic/en.json';
+  static const ownerFile = 'content/raw/owner/adhkar.csv';
   static const tanzil = 'content/raw/tanzil/quran-uthmani.xml';
   static const hadeethEnc = 'content/raw/hadeethenc/ar-subset.csv';
   static const todo = 'docs/CONTENT_TODO.md';
   static const reviewCsv = 'content/review/adhkar_review.csv';
+  static const translationCsv = 'content/review/translation_review.csv';
 }
 
 abstract final class ReviewStatus {
@@ -26,12 +29,12 @@ abstract final class ReviewStatus {
 
 const allCategories = {'morning', 'evening', 'sleep', 'waking', 'after_prayer'};
 
-String _hash(Object? value) =>
+String hashOf(Object? value) =>
     sha256.convert(utf8.encode(jsonEncode(value))).toString();
 
 /// Hash of everything a reviewer reads. A CSV row is refused when this changed
 /// after the export.
-String contentHash(Json record) => _hash([
+String contentHash(Json record) => hashOf([
   for (final key in const [
     'id',
     'categories',
@@ -49,7 +52,7 @@ String contentHash(Json record) => _hash([
 /// Seals an approval: the validator fails if an approved record is edited
 /// without going through review again.
 String approvalHash(Json record) =>
-    _hash([contentHash(record), record['grade'], record['grade_by']]);
+    hashOf([contentHash(record), record['grade'], record['grade_by']]);
 
 bool isQuran(Json record) => (record['quran_refs'] as List).isNotEmpty;
 

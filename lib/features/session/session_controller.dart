@@ -31,7 +31,7 @@ class SessionController extends AsyncNotifier<SessionState> {
     _clock = ref.read(clockProvider);
     _sync = ref.read(syncProvider);
     // Read once: a reading keeps its day even if midnight passes meanwhile.
-    return _load(ref.read(settingsProvider).bounds.dayKeyAt(_clock()));
+    return _load(ref.read(settingsProvider).dayKeyAt(_clock()));
   }
 
   Future<SessionState> _load(String day) async {

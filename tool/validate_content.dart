@@ -18,7 +18,12 @@ void main() {
   final approved = records
       .where((r) => r['review_status'] == ReviewStatus.approved)
       .length;
+  final translations = records
+      .map((r) => r['translation_en'] as Json?)
+      .where((t) => t?['review_status'] == ReviewStatus.approved)
+      .length;
   stdout.writeln(
-    'Content is valid: ${records.length} records, $approved approved.',
+    'Content is valid: ${records.length} records, $approved approved, '
+    '$translations approved translations.',
   );
 }
