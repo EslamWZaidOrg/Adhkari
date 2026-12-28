@@ -1,12 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Keep in sync with AppPalette.background in lib/app/tokens.dart -->
-    <color name="app_background">#F4F6F8</color>
-    <color name="ic_launcher_background">#1F6177</color>
-    <!-- The home screen widget. Values are from AppPalette too. -->
-    <color name="widget_surface">#FFFFFF</color>
-    <color name="widget_text">#17212B</color>
-    <color name="widget_muted">#55616E</color>
-    <color name="widget_accent">#1F6177</color>
+    <!-- The launch screen and the window behind the first frame: midnight in day and night,
+         like the default theme of the app. See docs/DESIGN.md. -->
+    <color name="app_background">#10151C</color>
+    <!-- The home screen widget: the light colors of docs/DESIGN.md. -->
+    <color name="widget_surface">#FFFDF8</color>
+    <color name="widget_border">#E2D9C8</color>
+    <color name="widget_text">#1B222B</color>
+    <color name="widget_muted">#575D66</color>
+    <color name="widget_accent">#7A5718</color>
     <color name="widget_on_accent">#FFFFFF</color>
 </resources>
