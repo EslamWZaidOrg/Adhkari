@@ -5256,7 +5256,6 @@
       "quran_refs": [],
       "repeat": 1,
       "virtue": null,
-      "virtue_quote": "فَأَمَّا مَنْ قَالَ: مُطِرْنَا بِفَضْلِ اللهِ وَرَحْمَتِهِ، فَذَلِكَ مُؤْمِنٌ بِي وَكَافِرٌ بِالْكَوْكَبِ",
       "source_text": "متفق عليه\nموسوعة الأحاديث النبوية HadeethEnc.com، رقم 65010",
       "grade": "صحيح",
       "grade_by": "HadeethEnc.com",
@@ -5268,7 +5267,7 @@
         "dataset": "HadeethEnc.com",
         "commit": "v1.9.0 (2026-12-23)",
         "source_id": "hadith-65010",
-        "source_hash": "47a3acb10296b5b75667d8ff6dfd96b544a6b8d3dc84597bd3a3f0c733e5b2c6"
+        "source_hash": "d31a86795f61b1779d08f31c4b82c6cdef7040586094ca1cf852b08d23b35291"
       },
       "review_status": "pending",
       "reviewed_by": null,
@@ -8230,7 +8229,6 @@
       "quran_refs": [],
       "repeat": 1,
       "virtue": null,
-      "virtue_quote": "إِذَا قَالَ الْمُؤَذِّنُ: اللهُ أَكْبَرُ اللهُ أَكْبَرُ، فَقَالَ أَحَدُكُمُ: اللهُ أَكْبَرُ اللهُ أَكْبَرُ، ثُمَّ قَالَ: أَشْهَدُ أَنْ لَا إِلَهَ إِلَّا اللهُ، قَالَ: أَشْهَدُ أَنْ لَا إِلَهَ إِلَّا اللهُ، ثُمَّ قَالَ: أَشْهَدُ أَنَّ مُحَمَّدًا رَسُولُ اللهِ، قَالَ: أَشْهَدُ أَنَّ مُحَمَّدًا رَسُولُ اللهِ، ثُمَّ قَالَ: حَيَّ عَلَى الصَّلَاةِ، قَالَ: لَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللهِ، ثُمَّ قَالَ: حَيَّ عَلَى الْفَلَاحِ، قَالَ: لَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللهِ، ثُمَّ قَالَ: اللهُ أَكْبَرُ اللهُ أَكْبَرُ، قَالَ: اللهُ أَكْبَرُ اللهُ أَكْبَرُ، ثُمَّ قَالَ: لَا إِلَهَ إِلَّا اللهُ، قَالَ: لَا إِلَهَ إِلَّا اللهُ مِنْ قَلْبِهِ دَخَلَ الْجَنَّةَ",
       "source_text": "رواه مسلم\nموسوعة الأحاديث النبوية HadeethEnc.com، رقم 65086",
       "grade": "صحيح",
       "grade_by": "HadeethEnc.com",
@@ -8242,7 +8240,7 @@
         "dataset": "HadeethEnc.com",
         "commit": "v1.9.0 (2026-12-23)",
         "source_id": "hadith-65086",
-        "source_hash": "8a950500baa07db7bfe325fc668822540370c5de1aae8fabd63174b09a4c182f"
+        "source_hash": "f14d2b1a3e5303a80ee6362395612e7302fbcf9250cd229ae02cc721a8f64418"
       },
       "review_status": "pending",
       "reviewed_by": null,
@@ -10128,7 +10126,6 @@
       "quran_refs": [],
       "repeat": 1,
       "virtue": null,
-      "virtue_quote": "أما هذا فقد ملأ يده من الخير",
       "source_text": "رواه أبو داود وأحمد\nموسوعة الأحاديث النبوية HadeethEnc.com، رقم 10915",
       "grade": "حسن",
       "grade_by": "HadeethEnc.com",
@@ -10140,7 +10137,7 @@
         "dataset": "HadeethEnc.com",
         "commit": "v1.9.0 (2026-12-23)",
         "source_id": "hadith-10915-1",
-        "source_hash": "f3c2265edc9f6084141b13370df45a29457a3c26021d6990fa1329b7f62dbd62"
+        "source_hash": "aa7008d34b1e5ae5b2ab51dd350639b6684697d8083070066d7818d7f806d087"
       },
       "review_status": "pending",
       "reviewed_by": null,
@@ -10174,7 +10171,6 @@
       "quran_refs": [],
       "repeat": 1,
       "virtue": null,
-      "virtue_quote": "أما هذا فقد ملأ يده من الخير",
       "source_text": "رواه أبو داود وأحمد\nموسوعة الأحاديث النبوية HadeethEnc.com، رقم 10915",
       "grade": "حسن",
       "grade_by": "HadeethEnc.com",
@@ -10186,7 +10182,7 @@
         "dataset": "HadeethEnc.com",
         "commit": "v1.9.0 (2026-12-23)",
         "source_id": "hadith-10915-2",
-        "source_hash": "d22afd2eac8e2ab6107abfd20970937eec36b0fd9b2da1948270fae7d183b08e"
+        "source_hash": "5a9246c01b2cfbb4aceab369381c930a141d5eea2744e5c9f28e77f2058037a9"
       },
       "review_status": "pending",
       "reviewed_by": null,
