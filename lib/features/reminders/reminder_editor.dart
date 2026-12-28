@@ -110,46 +110,65 @@ class ReminderEditor extends ConsumerWidget {
     WirdKind kind,
     bool on,
   ) async {
-    final l10n = AppLocalizations.of(context);
-    final messenger = ScaffoldMessenger.of(context);
-    final service = ref.read(reminderServiceProvider);
-    if (on && !await service.isAllowed()) {
-      if (!context.mounted) return;
-      final agreed = await showDialog<bool>(
-        context: context,
-        builder: (context) => AlertDialog(
-          scrollable: true,
-          title: Text(l10n.permissionTitle),
-          content: Text(l10n.permissionWhy),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(false),
-              child: Text(l10n.notNow),
-            ),
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(true),
-              child: Text(l10n.allow),
-            ),
-          ],
-        ),
-      );
-      if (agreed != true) return;
-      if (!await service.requestPermission()) {
-        messenger.showSnackBar(
-          SnackBar(
-            content: Text(l10n.permissionDenied),
-            action: SnackBarAction(
-              label: l10n.openSettings,
-              onPressed: service.openSettings,
-            ),
-          ),
-        );
-        return;
-      }
+    final why = AppLocalizations.of(context).permissionWhy;
+    if (on && !await ensureNotificationsAllowed(context, ref, why: why)) {
+      return;
     }
     await _save(ref, kind, (r) => r.copyWith(enabled: on));
   }
 }
+
+/// Whether notifications may be shown. Asks when they may not, after saying
+/// [why].
+Future<bool> ensureNotificationsAllowed(
+  BuildContext context,
+  WidgetRef ref, {
+  required String why,
+}) async {
+  final l10n = AppLocalizations.of(context);
+  final messenger = ScaffoldMessenger.of(context);
+  final service = ref.read(reminderServiceProvider);
+  if (await service.isAllowed()) return true;
+  if (!context.mounted) return false;
+  final agreed = await showDialog<bool>(
+    context: context,
+    builder: (context) => AlertDialog(
+      scrollable: true,
+      title: Text(l10n.permissionTitle),
+      content: Text(why),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(false),
+          child: Text(l10n.notNow),
+        ),
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(true),
+          child: Text(l10n.allow),
+        ),
+      ],
+    ),
+  );
+  if (agreed != true) return false;
+  final granted = await service.requestPermission();
+  if (context.mounted) ref.invalidate(notificationsAllowedProvider);
+  if (!granted) {
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(l10n.permissionDenied),
+        action: SnackBarAction(
+          label: l10n.openSettings,
+          onPressed: service.openSettings,
+        ),
+      ),
+    );
+  }
+  return granted;
+}
+
+/// The state of the system permission, as the notification center shows it.
+final notificationsAllowedProvider = FutureProvider.autoDispose<bool>(
+  (ref) => ref.watch(reminderServiceProvider).isAllowed(),
+);
 
 String _offsetLabel(AppLocalizations l10n, AppSettings settings, int minutes) =>
     minutes == 0 ? l10n.atOnce : l10n.minutesShort(settings.number(minutes));

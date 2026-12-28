@@ -50,6 +50,13 @@ abstract final class AppRoutes {
   static String memorizeDhikr(String id) => '/memorize-dhikr/$id';
 }
 
+/// The navigators that a welcome card has to know about: the one of the whole
+/// app and the one of the home tab, which holds its sheets.
+final navigatorKeysProvider = Provider(
+  (ref) =>
+      (root: GlobalKey<NavigatorState>(), home: GlobalKey<NavigatorState>()),
+);
+
 final routerProvider = Provider<GoRouter>((ref) {
   final content = ref.watch(contentProvider);
 
@@ -75,7 +82,9 @@ final routerProvider = Provider<GoRouter>((ref) {
   Dhikr dhikrOf(GoRouterState state) =>
       content.byId(state.pathParameters['id']!)!;
 
+  final keys = ref.watch(navigatorKeysProvider);
   final router = GoRouter(
+    navigatorKey: keys.root,
     initialLocation: ref.read(settingsProvider).onboarded
         ? AppRoutes.home
         : AppRoutes.onboarding,
@@ -83,7 +92,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       StatefulShellRoute.indexedStack(
         builder: (context, state, shell) => AppShell(shell: shell),
         branches: [
-          _branch(AppRoutes.home, const HomeScreen()),
+          _branch(AppRoutes.home, const HomeScreen(), key: keys.home),
           _branch(AppRoutes.library, const LibraryScreen()),
           _branch(AppRoutes.memorize, const MemorizeScreen()),
           _branch(AppRoutes.tasbih, const TasbihScreen()),
@@ -137,7 +146,12 @@ final routerProvider = Provider<GoRouter>((ref) {
   return router;
 });
 
-StatefulShellBranch _branch(String path, Widget screen) => StatefulShellBranch(
+StatefulShellBranch _branch(
+  String path,
+  Widget screen, {
+  GlobalKey<NavigatorState>? key,
+}) => StatefulShellBranch(
+  navigatorKey: key,
   routes: [GoRoute(path: path, builder: (context, state) => screen)],
 );
 

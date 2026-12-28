@@ -3,7 +3,13 @@ import 'package:adhkari/core/content.dart';
 import 'package:adhkari/core/database.dart';
 import 'package:adhkari/core/day_logic.dart';
 import 'package:adhkari/core/settings.dart';
+import 'package:adhkari/features/dhikr/share_text.dart';
+import 'package:adhkari/features/reminders/notification_target.dart';
+import 'package:adhkari/features/reminders/nudge_planner.dart';
 import 'package:adhkari/features/reminders/reminder_planner.dart';
+import 'package:adhkari/features/suggestions/rotation.dart';
+import 'package:adhkari/features/suggestions/suggestion_controller.dart';
+import 'package:adhkari/features/suggestions/suggestion_labels.dart';
 import 'package:adhkari/l10n/generated/app_localizations.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
@@ -32,6 +38,7 @@ Future<void> onReminderAction(NotificationResponse response) async {
   } finally {
     await db.close();
   }
+  if (settings.muted) return;
   final service = ReminderService();
   await service.initialize(onOpen: (_) {});
   await service.snooze(
@@ -49,29 +56,36 @@ class ReminderService {
   /// sync after a start always schedules everything again.
   final _scheduled = <int, DateTime>{};
 
+  /// The same for the dhikr notifications, with what their words depend on.
+  final _nudges = <int, (DateTime, String?, bool)>{};
+
   /// The language of the scheduled texts.
   AppLanguage? _language;
 
   AndroidFlutterLocalNotificationsPlugin? get _android =>
       _plugin.resolvePlatformSpecificImplementation();
 
-  Future<void> initialize({required void Function(WirdKind) onOpen}) =>
-      _plugin.initialize(
-        settings: const InitializationSettings(
-          android: AndroidInitializationSettings('ic_notification'),
-        ),
-        onDidReceiveNotificationResponse: (response) {
-          final kind = WirdKind.fromCategory(response.payload);
-          if (kind != null) onOpen(kind);
-        },
-        onDidReceiveBackgroundNotificationResponse: onReminderAction,
-      );
+  Future<void> initialize({
+    required void Function(NotificationTarget) onOpen,
+  }) => _plugin.initialize(
+    settings: const InitializationSettings(
+      android: AndroidInitializationSettings('ic_notification'),
+    ),
+    onDidReceiveNotificationResponse: (response) {
+      final target = _targetOf(response);
+      if (target != null) onOpen(target);
+    },
+    onDidReceiveBackgroundNotificationResponse: onReminderAction,
+  );
 
-  /// The wird of the notification that started the app, if any.
-  Future<WirdKind?> launchKind() async {
+  static NotificationTarget? _targetOf(NotificationResponse? response) =>
+      NotificationTarget.parse(response?.payload, actionId: response?.actionId);
+
+  /// Where the notification that started the app leads, if any.
+  Future<NotificationTarget?> launchTarget() async {
     final details = await _plugin.getNotificationAppLaunchDetails();
     if (!(details?.didNotificationLaunchApp ?? false)) return null;
-    return WirdKind.fromCategory(details!.notificationResponse?.payload);
+    return _targetOf(details!.notificationResponse);
   }
 
   Future<bool> isAllowed() async =>
@@ -86,6 +100,8 @@ class ReminderService {
     id: _testId,
     title: l10n.testTitle,
     body: l10n.testBody,
+    // Leads home, so that no welcome card covers the result of the test.
+    payload: 'test',
     notificationDetails: _details(l10n, withSnooze: false, withStart: false),
   );
 
@@ -97,7 +113,10 @@ class ReminderService {
     required DateTime now,
   }) async {
     final l10n = lookupAppLocalizations(settings.language.locale);
-    if (_language != settings.language) _scheduled.clear();
+    if (_language != settings.language) {
+      _scheduled.clear();
+      _nudges.clear();
+    }
     _language = settings.language;
     final completed = await db.completedOn(settings.dayKeyAt(now));
     final plan = {
@@ -119,7 +138,9 @@ class ReminderService {
           await _plugin.cancel(id: id);
         }
       }
-      if (completed.contains(kind) || !settings.reminders[kind]!.enabled) {
+      if (settings.muted ||
+          completed.contains(kind) ||
+          !settings.reminders[kind]!.enabled) {
         await _plugin.cancel(id: snoozeId(kind));
       }
       if (completed.contains(kind)) await _dismissShown(kind);
@@ -130,6 +151,103 @@ class ReminderService {
       await _schedule(reminder.id, reminder.kind, at, l10n, withSnooze: true);
       _scheduled[reminder.id] = at;
     }
+    await _syncNudges(db, settings, content, now, l10n, pending);
+  }
+
+  Future<void> _syncNudges(
+    AppDatabase db,
+    AppSettings settings,
+    ContentLibrary content,
+    DateTime now,
+    AppLocalizations l10n,
+    Set<int> pending,
+  ) async {
+    final plan = {
+      for (final n in planNudges(
+        now: now,
+        settings: settings,
+        content: content,
+        seed: Rotation.parse(await db.readValue(rotationKey))?.seed ?? 0,
+      ))
+        n.id: n,
+    };
+    for (final id in pending) {
+      if (isNudgeId(id) && !plan.containsKey(id)) {
+        _nudges.remove(id);
+        await _plugin.cancel(id: id);
+      }
+    }
+    for (final nudge in plan.values) {
+      final at = nudge.at.toUtc();
+      // The digits are part of the reference under a verse.
+      final planned = (at, nudge.dhikr?.id, settings.usesEasternDigits);
+      if (_nudges[nudge.id] == planned) continue;
+      await _scheduleNudge(nudge, at, settings, l10n);
+      _nudges[nudge.id] = planned;
+    }
+  }
+
+  /// The whole text of the dhikr, opening its page. The Friday reminder only
+  /// invites to read.
+  Future<void> _scheduleNudge(
+    PlannedNudge nudge,
+    DateTime at,
+    AppSettings settings,
+    AppLocalizations l10n,
+  ) async {
+    final dhikr = nudge.dhikr;
+    final title = dhikr == null
+        ? l10n.fridayNotificationTitle
+        : [l10n.kindName(dhikr), ?l10n.occasionOf(dhikr)].join(' · ');
+    final body = dhikr == null
+        ? l10n.fridayNotificationBody
+        : [?dhikr.textBefore, dhikr.text].join('\n');
+    // Its verses, or who recorded it.
+    final note = dhikr == null
+        ? ''
+        : dhikr.isQuran
+        ? [
+            for (final r in dhikr.quranRefs)
+              l10n.verseReference(r, settings.number),
+          ].join('\n')
+        : attributionOf(
+            dhikr,
+            source: settings.language == AppLanguage.english
+                ? dhikr.english?.source ?? dhikr.source
+                : dhikr.source,
+          );
+    final full = [
+      body,
+      if (note.isNotEmpty) note,
+      if (dhikr != null && !dhikr.reviewed) l10n.unreviewed,
+    ].join('\n');
+    await _plugin.zonedSchedule(
+      id: nudge.id,
+      title: title,
+      body: full,
+      payload: dhikr == null
+          ? NotificationTarget.chapterPayload(Chapter.duas)
+          : NotificationTarget.dhikrPayload(dhikr.id),
+      scheduledDate: tz.TZDateTime.from(at, tz.UTC),
+      notificationDetails: NotificationDetails(
+        android: AndroidNotificationDetails(
+          'dhikr_dua',
+          l10n.nudgeChannel,
+          category: AndroidNotificationCategory.reminder,
+          visibility: NotificationVisibility.private,
+          styleInformation: BigTextStyleInformation(full),
+          actions: [
+            if (dhikr != null)
+              AndroidNotificationAction(
+                shareActionId,
+                l10n.share,
+                showsUserInterface: true,
+              ),
+          ],
+        ),
+      ),
+      androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+    );
   }
 
   /// Removes a reminder that is still in the notification shade.

@@ -70,6 +70,99 @@ enum AppLanguage {
   Locale get locale => Locale(code);
 }
 
+/// What a suggestion is, for its label and for the choice of notifications.
+enum SuggestionType { quranDua, dua, dhikr, hadith }
+
+/// How often the welcome card appears.
+enum WelcomeMode { always, daily, off }
+
+/// The dhikr notifications of the day and the Friday reminder.
+class NudgeSettings {
+  const NudgeSettings({
+    this.enabled = false,
+    this.perDay = 2,
+    this.from = 10 * 60,
+    this.to = 21 * 60,
+    this.types = const {...SuggestionType.values},
+    this.friday = false,
+    this.fridayMinute = 10 * 60,
+  });
+
+  /// Damaged values fall back to the defaults.
+  factory NudgeSettings.fromJson(Object? json) {
+    const defaults = NudgeSettings();
+    if (json is! Map<String, dynamic>) return defaults;
+    bool flag(String key, bool fallback) => switch (json[key]) {
+      final bool value => value,
+      _ => fallback,
+    };
+    int minute(String key, int fallback) => switch (json[key]) {
+      final int m when m >= 0 && m < 24 * 60 => m,
+      _ => fallback,
+    };
+    final from = minute('from', defaults.from);
+    final to = minute('to', defaults.to);
+    final names = json['types'];
+    final types = {
+      if (names is List)
+        for (final type in SuggestionType.values)
+          if (names.contains(type.name)) type,
+    };
+    return NudgeSettings(
+      enabled: flag('enabled', defaults.enabled),
+      perDay: switch (json['perDay']) {
+        final int n when perDayChoices.contains(n) => n,
+        _ => defaults.perDay,
+      },
+      from: from < to ? from : defaults.from,
+      to: from < to ? to : defaults.to,
+      types: types.isEmpty ? defaults.types : types,
+      friday: flag('friday', defaults.friday),
+      fridayMinute: minute('fridayMinute', defaults.fridayMinute),
+    );
+  }
+
+  static const perDayChoices = [1, 2, 3, 5];
+
+  final bool enabled;
+  final int perDay;
+
+  /// The window of the day, in minutes after midnight.
+  final int from;
+  final int to;
+  final Set<SuggestionType> types;
+  final bool friday;
+  final int fridayMinute;
+
+  NudgeSettings copyWith({
+    bool? enabled,
+    int? perDay,
+    int? from,
+    int? to,
+    Set<SuggestionType>? types,
+    bool? friday,
+    int? fridayMinute,
+  }) => NudgeSettings(
+    enabled: enabled ?? this.enabled,
+    perDay: perDay ?? this.perDay,
+    from: from ?? this.from,
+    to: to ?? this.to,
+    types: types ?? this.types,
+    friday: friday ?? this.friday,
+    fridayMinute: fridayMinute ?? this.fridayMinute,
+  );
+
+  Map<String, dynamic> toJson() => {
+    'enabled': enabled,
+    'perDay': perDay,
+    'from': from,
+    'to': to,
+    'types': [for (final type in types) type.name],
+    'friday': friday,
+    'fridayMinute': fridayMinute,
+  };
+}
+
 class AppSettings {
   const AppSettings({
     this.fontSize = 26,
@@ -88,6 +181,10 @@ class AppSettings {
     this.showTransliteration = false,
     this.prayer,
     this.hijriAdjustment = 0,
+    this.welcome = WelcomeMode.always,
+    this.nudges = const NudgeSettings(),
+    this.muted = false,
+    this.nudgeOfferDone = false,
   });
 
   /// Unknown or damaged values fall back to the defaults.
@@ -162,6 +259,11 @@ class AppSettings {
           days,
         _ => defaults.hijriAdjustment,
       },
+      welcome:
+          WelcomeMode.values.asNameMap()[json['welcome']] ?? defaults.welcome,
+      nudges: NudgeSettings.fromJson(json['nudges']),
+      muted: read('muted', defaults.muted),
+      nudgeOfferDone: read('nudgeOfferDone', defaults.nudgeOfferDone),
     );
   }
 
@@ -202,6 +304,15 @@ class AppSettings {
   /// Days added to the calculated Hijri date, to follow the local moon
   /// sighting. From -[maxHijriAdjustment] to [maxHijriAdjustment].
   final int hijriAdjustment;
+
+  final WelcomeMode welcome;
+  final NudgeSettings nudges;
+
+  /// Stops every notification and keeps what was chosen.
+  final bool muted;
+
+  /// The offer of a daily dhikr was accepted or dismissed.
+  final bool nudgeOfferDone;
 
   /// With a city, the morning starts at Fajr and the evening at Asr of that
   /// day. The start of the sleep time is always the user's.
@@ -264,6 +375,10 @@ class AppSettings {
     bool? showTransliteration,
     PrayerSettings? prayer,
     int? hijriAdjustment,
+    WelcomeMode? welcome,
+    NudgeSettings? nudges,
+    bool? muted,
+    bool? nudgeOfferDone,
   }) => AppSettings(
     fontSize: fontSize ?? this.fontSize,
     themeMode: themeMode ?? this.themeMode,
@@ -281,6 +396,10 @@ class AppSettings {
     showTransliteration: showTransliteration ?? this.showTransliteration,
     prayer: prayer ?? this.prayer,
     hijriAdjustment: hijriAdjustment ?? this.hijriAdjustment,
+    welcome: welcome ?? this.welcome,
+    nudges: nudges ?? this.nudges,
+    muted: muted ?? this.muted,
+    nudgeOfferDone: nudgeOfferDone ?? this.nudgeOfferDone,
   );
 
   /// English readers get the translation without having to look for it.
@@ -313,6 +432,10 @@ class AppSettings {
     'showTransliteration': showTransliteration,
     'prayer': prayer?.toJson(),
     'hijriAdjustment': hijriAdjustment,
+    'welcome': welcome.name,
+    'nudges': nudges.toJson(),
+    'muted': muted,
+    'nudgeOfferDone': nudgeOfferDone,
   };
 
   static const storageKey = 'settings';
@@ -352,6 +475,8 @@ class SettingsController extends Notifier<AppSettings> {
     if (!identical(before.reminders, after.reminders) ||
         !identical(before.bounds, after.bounds) ||
         !identical(before.prayer, after.prayer) ||
+        !identical(before.nudges, after.nudges) ||
+        before.muted != after.muted ||
         before.language != after.language ||
         before.easternDigits != after.easternDigits) {
       await sync();

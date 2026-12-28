@@ -6,6 +6,9 @@ import 'package:adhkari/app/theme.dart';
 import 'package:adhkari/core/clock.dart';
 import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/core/sync.dart';
+import 'package:adhkari/features/reminders/link_opener.dart';
+import 'package:adhkari/features/suggestions/welcome_presenter.dart';
+import 'package:adhkari/features/suggestions/welcome_rules.dart';
 import 'package:adhkari/l10n/generated/app_localizations.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -21,6 +24,9 @@ class AdhkariApp extends ConsumerStatefulWidget {
 class _AdhkariAppState extends ConsumerState<AdhkariApp> {
   late final AppLifecycleListener _lifecycle;
 
+  /// When the app left the screen.
+  DateTime? _hiddenAt;
+
   @override
   void initState() {
     super.initState();
@@ -28,12 +34,31 @@ class _AdhkariAppState extends ConsumerState<AdhkariApp> {
       onResume: () {
         ref.read(nowProvider.notifier).refresh();
         _sync();
+        final hiddenAt = _hiddenAt;
+        _hiddenAt = null;
+        if (hiddenAt != null &&
+            ref.read(clockProvider)().difference(hiddenAt) >= reopenAfter) {
+          _welcome();
+        }
       },
       // Leaves fresh progress on the home screen widget.
-      onHide: _sync,
+      onHide: () {
+        _hiddenAt ??= ref.read(clockProvider)();
+        _sync();
+      },
     );
-    WidgetsBinding.instance.addPostFrameCallback((_) => _sync());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _sync();
+      // Opened by a notification or the widget: show what it leads to.
+      if (ref.read(launchTargetProvider) case final target?) {
+        ref.read(linkOpenerProvider).open(target);
+      } else {
+        _welcome();
+      }
+    });
   }
+
+  void _welcome() => unawaited(ref.read(welcomePresenterProvider).enter());
 
   @override
   void dispose() {

@@ -2,21 +2,53 @@ import 'package:adhkari/app/router.dart';
 import 'package:adhkari/app/tokens.dart';
 import 'package:adhkari/app/widgets/widgets.dart';
 import 'package:adhkari/core/settings.dart';
+import 'package:adhkari/features/reminders/nudge_editor.dart';
 import 'package:adhkari/features/reminders/reminder_editor.dart';
+import 'package:adhkari/features/reminders/reminder_service.dart';
 import 'package:adhkari/l10n/generated/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-class RemindersScreen extends ConsumerWidget {
+/// Everything about notifications: the wird reminders, the dhikr of the day,
+/// Friday, the switch that stops them all and the state of the permission.
+class RemindersScreen extends ConsumerStatefulWidget {
   const RemindersScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<RemindersScreen> createState() => _RemindersScreenState();
+}
+
+class _RemindersScreenState extends ConsumerState<RemindersScreen> {
+  late final AppLifecycleListener _lifecycle;
+
+  @override
+  void initState() {
+    super.initState();
+    // The user may come back from the system settings.
+    _lifecycle = AppLifecycleListener(
+      onResume: () => ref.invalidate(notificationsAllowedProvider),
+    );
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final noCity = ref.watch(settingsProvider.select((s) => s.prayer == null));
+    final muted = ref.watch(settingsProvider.select((s) => s.muted));
+    final allowed = ref.watch(notificationsAllowedProvider).value;
+    final note = Theme.of(context).textTheme.bodyMedium
+        ?.copyWith(color: context.colors.textSecondary);
+    const gap = SizedBox(height: AppSpacing.unit * 2);
+    const section = SizedBox(height: AppSpacing.unit * 4);
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.reminders)),
+      appBar: AppBar(title: Text(l10n.notifications)),
       body: ListView(
         padding: const EdgeInsetsDirectional.fromSTEB(
           AppSpacing.screenMargin,
@@ -25,33 +57,123 @@ class RemindersScreen extends ConsumerWidget {
           AppSpacing.unit * 4,
         ),
         children: [
-          Text(
-            l10n.remindersNote,
-            style: Theme.of(context).textTheme.bodyMedium
-                ?.copyWith(color: context.colors.textSecondary),
-          ),
-          const SizedBox(height: AppSpacing.unit * 2),
-          const AppEntrance(child: ReminderEditor()),
-          const SizedBox(height: AppSpacing.unit * 4),
-          AppEntrance(
-            index: 1,
-            child: ListGroup(
-              children: [
-                if (noCity)
-                  NavRow(
-                    icon: Icons.location_city_outlined,
-                    title: l10n.chooseCity,
-                    subtitle: l10n.linkReminders,
-                    onTap: () => context.push(AppRoutes.cities),
-                  ),
-                NavRow(
-                  icon: Icons.help_outline,
-                  title: l10n.remindersTrouble,
-                  onTap: () => context.push(AppRoutes.reminderHelp),
+          if (allowed != null) ...[_Permission(allowed: allowed), gap],
+          ListGroup(
+            children: [
+              SwitchListTile(
+                contentPadding: const EdgeInsetsDirectional.symmetric(
+                  horizontal: 16,
+                  vertical: 6,
                 ),
-              ],
-            ),
+                title: Text(l10n.muteAll),
+                subtitle: Text(l10n.muteAllNote),
+                value: muted,
+                onChanged: (on) => ref
+                    .read(settingsProvider.notifier)
+                    .change((s) => s.copyWith(muted: on)),
+              ),
+            ],
           ),
+          if (muted)
+            Padding(
+              padding: const EdgeInsetsDirectional.only(top: AppSpacing.unit),
+              child: Semantics(
+                liveRegion: true,
+                child: Text(l10n.allMuted, style: note),
+              ),
+            ),
+          section,
+          SectionHeader(l10n.wirdReminders),
+          Text(l10n.remindersNote, style: note),
+          gap,
+          const AppEntrance(child: ReminderEditor()),
+          section,
+          SectionHeader(l10n.nudgesTitle),
+          Text(l10n.nudgesNote, style: note),
+          gap,
+          const AppEntrance(index: 1, child: NudgeEditor()),
+          section,
+          SectionHeader(l10n.fridayHeader),
+          const SizedBox(height: AppSpacing.unit),
+          const AppEntrance(index: 2, child: FridayEditor()),
+          section,
+          ListGroup(
+            children: [
+              if (allowed ?? false)
+                NavRow(
+                  icon: Icons.notifications_active_outlined,
+                  title: l10n.sendTest,
+                  onTap: () async {
+                    final messenger = ScaffoldMessenger.of(context);
+                    await ref.read(reminderServiceProvider).sendTest(l10n);
+                    messenger.showSnackBar(
+                      SnackBar(content: Text(l10n.testSent)),
+                    );
+                  },
+                ),
+              if (noCity)
+                NavRow(
+                  icon: Icons.location_city_outlined,
+                  title: l10n.chooseCity,
+                  subtitle: l10n.linkReminders,
+                  onTap: () => context.push(AppRoutes.cities),
+                ),
+              NavRow(
+                icon: Icons.help_outline,
+                title: l10n.remindersTrouble,
+                onTap: () => context.push(AppRoutes.reminderHelp),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// What the phone allows, and the way to fix it.
+class _Permission extends ConsumerWidget {
+  const _Permission({required this.allowed});
+
+  final bool allowed;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(
+                allowed ? Icons.check_circle_outline : Icons.block,
+                color: context.colors.gold,
+                size: AppIconSize.inline,
+              ),
+              const SizedBox(width: AppSpacing.unit),
+              Expanded(
+                child: Text(
+                  allowed ? l10n.troubleStatusOn : l10n.troubleStatusOff,
+                ),
+              ),
+            ],
+          ),
+          if (!allowed) ...[
+            const SizedBox(height: AppSpacing.unit * 1.5),
+            OutlinedButton(
+              onPressed: () async {
+                final service = ref.read(reminderServiceProvider);
+                // Android stops asking after two refusals: then the settings.
+                if (!await service.requestPermission()) {
+                  await service.openSettings();
+                }
+                ref.invalidate(notificationsAllowedProvider);
+              },
+              child: Text(l10n.allow),
+            ),
+          ],
         ],
       ),
     );

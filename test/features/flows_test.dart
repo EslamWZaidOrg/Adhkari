@@ -284,8 +284,8 @@ void main() {
     stored = await AppSettings.load(app.db);
     expect(stored.prayer!.adjustments, {PrayerTime.fajr: 1});
 
-    await tester.scrollUntilVisible(find.text('التذكيرات'), 100);
-    await tap(find.text('التذكيرات'));
+    await tester.scrollUntilVisible(find.text('الإشعارات'), 100);
+    await tap(find.text('الإشعارات'));
     await tap(find.text('أذكار المساء'));
     await tap(find.text('غيّر الوقت'));
     await tap(find.text('بعد العصر'));
