@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:adhkari/core/day_logic.dart';
 import 'package:adhkari/core/prayer_times.dart';
 import 'package:adhkari/core/settings.dart';
+import 'package:adhkari/features/prayer/time_zones.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Computed with the Python package "astral" 3, which has its own solar code:
@@ -153,6 +154,16 @@ void main() {
       },
     });
     expect(wrong.reminders[WirdKind.morning]!.prayer, isNull);
+  });
+
+  test('cities on the clock of the phone come first', () {
+    final now = DateTime(2026, 3, 10, 12);
+    final sorted = nearbyFirst(cityList.cities, now);
+    expect(sorted, hasLength(cityList.cities.length));
+    expect(isOtherTimeZone(sorted.first, now), isFalse);
+    if (Platform.environment['TZ'] == 'Africa/Cairo') {
+      expect(sorted.first.name, 'Cairo');
+    }
   });
 
   test('cities are found in both languages, ignoring marks and "al"', () {

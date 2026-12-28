@@ -4,21 +4,11 @@ import 'package:adhkari/app/tokens.dart';
 import 'package:adhkari/core/clock.dart';
 import 'package:adhkari/core/prayer_times.dart';
 import 'package:adhkari/core/settings.dart';
+import 'package:adhkari/features/prayer/time_zones.dart';
 import 'package:adhkari/l10n/generated/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:timezone/data/latest_10y.dart' as tz_data;
-import 'package:timezone/timezone.dart' as tz;
-
-/// Whether the clock in [city] shows another time than the phone.
-bool isOtherTimeZone(City city, DateTime now) {
-  if (city.timeZone.isEmpty) return false;
-  if (tz.timeZoneDatabase.locations.length < 2) tz_data.initializeTimeZones();
-  final location = tz.timeZoneDatabase.locations[city.timeZone];
-  if (location == null) return false;
-  return tz.TZDateTime.from(now, location).timeZoneOffset != now.timeZoneOffset;
-}
 
 class PrayerTimesScreen extends ConsumerWidget {
   const PrayerTimesScreen({super.key});

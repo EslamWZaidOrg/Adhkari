@@ -2,9 +2,11 @@ import 'dart:convert';
 
 import 'package:adhkari/app/labels.dart';
 import 'package:adhkari/app/tokens.dart';
+import 'package:adhkari/core/clock.dart';
 import 'package:adhkari/core/prayer_times.dart';
 import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/features/library/library_screen.dart';
+import 'package:adhkari/features/prayer/time_zones.dart';
 import 'package:adhkari/l10n/generated/app_localizations.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -26,6 +28,7 @@ class CityScreen extends ConsumerStatefulWidget {
 
 class _CityScreenState extends ConsumerState<CityScreen> {
   String _query = '';
+  List<City>? _suggested;
 
   Future<void> _choose(City city) async {
     final change = ref
@@ -42,7 +45,11 @@ class _CityScreenState extends ConsumerState<CityScreen> {
         ref.watch(settingsProvider.select((s) => s.language)) ==
         AppLanguage.english;
     final list = ref.watch(cityListProvider).value;
-    final found = list?.search(_query) ?? const [];
+    final found = list == null
+        ? const <City>[]
+        : _query.trim().isEmpty
+        ? _suggested ??= nearbyFirst(list.cities, ref.read(clockProvider)())
+        : list.search(_query);
     return Scaffold(
       appBar: AppBar(title: Text(l10n.chooseCity)),
       body: Column(
