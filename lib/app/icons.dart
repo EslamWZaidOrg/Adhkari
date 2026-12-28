@@ -25,6 +25,9 @@ abstract final class AppIcons {
     Chapter.funeral => Icons.park_outlined,
     Chapter.life => Icons.home_work_outlined,
     Chapter.duas => Icons.front_hand_outlined,
+    Chapter.quranDuas => Icons.menu_book_outlined,
+    Chapter.istighfar => Icons.water_drop_outlined,
     Chapter.dhikr => Icons.all_inclusive,
+    Chapter.hadiths => Icons.format_quote,
   };
 }

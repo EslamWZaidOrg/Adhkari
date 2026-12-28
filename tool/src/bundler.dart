@@ -55,6 +55,7 @@ Json buildBundle(
       .map(
         (r) => {
           for (final field in _appFields) field: r[field],
+          'categories': shownCategories(r),
           'quran_refs': [
             for (final ref in (r['quran_refs'] as List).cast<Json>())
               {...ref, 'surah_name': quran.surahName(ref['surah'] as int)},

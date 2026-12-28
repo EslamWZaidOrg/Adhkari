@@ -155,6 +155,29 @@ Json _toRecord(Json item, Json refsByItem, QuranText quran, String commit) {
   };
 }
 
+/// Puts records in more categories, listed by category in rules['also_in'].
+/// Kept apart from 'categories', which is part of what a reviewer approved.
+void addMemberships(List<Json> records, Json rules) {
+  final extra = <String, List<String>>{};
+  final ids = {for (final r in records) r['id']};
+  for (final MapEntry(:key, :value)
+      in (rules['also_in'] as Json? ?? const <String, dynamic>{}).entries) {
+    for (final id in (value as List).cast<String>()) {
+      if (!ids.contains(id)) {
+        throw FormatException('also_in: no record "$id"');
+      }
+      (extra[id] ??= []).add(key);
+    }
+  }
+  for (final record in records) {
+    final added = extra[record['id']]
+        ?.where((c) => !(record['categories'] as List).contains(c))
+        .toList();
+    record.remove('also_in');
+    if (added != null && added.isNotEmpty) record['also_in'] = added;
+  }
+}
+
 /// Quotes the parts of the source that talk about authenticity. It only
 /// points the reviewer to them and never states a grade itself.
 String? suggestGrade(String source) {
@@ -200,7 +223,7 @@ String buildTodo(List<Json> records, Json rules) {
 ## أقسام ناقصة
 
 ''');
-  final present = {for (final r in records) ...r['categories'] as List};
+  final present = {for (final r in records) ...shownCategories(r)};
   final missing = {...rules['missing_sections'] as Json}
     ..removeWhere((category, _) => present.contains(category));
   if (missing.isEmpty) out.writeln('لا يوجد');

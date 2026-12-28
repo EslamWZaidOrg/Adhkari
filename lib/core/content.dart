@@ -19,18 +19,40 @@ enum Chapter {
   funeral,
   life,
   duas,
-  dhikr;
+  quranDuas,
+  istighfar,
+  dhikr,
+  hadiths;
 
-  /// The name is also the one used in the content file and in routes.
-  static Chapter? fromCategory(String? value) => values.asNameMap()[value];
+  /// The name used in the content file.
+  String get category => this == quranDuas ? 'quran_duas' : name;
+
+  /// Accepts the content file's name and [name], which routes use.
+  static Chapter? fromCategory(String? value) =>
+      values.where((c) => c.category == value || c.name == value).firstOrNull;
 }
 
 class QuranRef {
-  const QuranRef(this.surahName, this.from, this.to);
+  const QuranRef(
+    this.surahName,
+    this.from,
+    this.to, {
+    this.cutStart = false,
+    this.cutEnd = false,
+  });
 
   final String surahName;
   final int from;
   final int to;
+
+  /// The text starts after the beginning of the first verse.
+  final bool cutStart;
+
+  /// The text stops before the end of the last verse.
+  final bool cutEnd;
+
+  /// Not the whole of its verses, so it must not be shown as if it were.
+  bool get isPart => cutStart || cutEnd;
 }
 
 /// The English rendering of a dhikr. It is reviewed separately.
@@ -110,6 +132,8 @@ class Dhikr {
           ref['surah_name'] as String,
           ref['from'] as int,
           ref['to'] as int,
+          cutStart: ref['cut_start'] == true,
+          cutEnd: ref['cut_end'] == true,
         ),
     ],
     repeat: json['repeat'] as int,
@@ -154,6 +178,21 @@ class Dhikr {
   final Translation? english;
 
   bool get isQuran => quranRefs.isNotEmpty;
+
+  /// Short hadiths are read and shared: no counter, wird or suggestion to
+  /// memorize.
+  bool get isCounted => !chapters.contains(Chapter.hadiths);
+
+  /// Whether line [index] of a Quran [text] reaches the end of its verse, so
+  /// that the verse number may follow it.
+  bool endsVerse(int index) {
+    var line = 0;
+    for (final ref in quranRefs) {
+      line += ref.to - ref.from + 1;
+      if (index == line - 1) return !ref.cutEnd;
+    }
+    return true;
+  }
 
   late final List<String> words = splitWords(text);
   late final String index = [

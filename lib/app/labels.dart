@@ -28,7 +28,10 @@ extension AppLabels on AppLocalizations {
     Chapter.funeral => chapterFuneral,
     Chapter.life => chapterLife,
     Chapter.duas => chapterDuas,
+    Chapter.quranDuas => chapterQuranDuas,
+    Chapter.istighfar => chapterIstighfar,
     Chapter.dhikr => chapterDhikr,
+    Chapter.hadiths => chapterHadiths,
   };
 
   /// When [dhikr] is said, in the language of the app.

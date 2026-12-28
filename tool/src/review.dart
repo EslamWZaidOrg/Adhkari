@@ -8,6 +8,7 @@ import 'translation.dart';
 abstract final class Col {
   static const id = 'المعرّف';
   static const categories = 'الوقت';
+  static const alsoIn = 'أقسام إضافية';
   static const before = 'قبل النص';
   static const text = 'النص';
   static const quran = 'الآيات';
@@ -39,10 +40,19 @@ abstract final class Col {
   static const fixVocabulary = 'تصحيح المعاني';
 
   /// Sheets sent before these columns existed are still accepted.
-  static const optional = {occasion, fixOccasion};
+  static const optional = {occasion, fixOccasion, alsoIn};
 
   static const all = [
-    id, categories, occasion, before, text, quran, repeat, virtue, source, //
+    id,
+    categories,
+    alsoIn,
+    occasion,
+    before,
+    text,
+    quran,
+    repeat,
+    virtue,
+    source, //
     vocabulary, hadith, suggestedGrade, similar, flags, status,
     decision, reviewer, grade, gradeBy, priority, note,
     fixCategories,
@@ -83,7 +93,10 @@ const categoryNames = {
   'funeral': 'الجنازة وزيارة القبور',
   'life': 'مواقف يومية',
   'duas': 'أدعية جامعة',
+  'quran_duas': 'أدعية من القرآن',
+  'istighfar': 'استغفار وتوبة',
   'dhikr': 'ذكر في أي وقت',
+  'hadiths': 'أحاديث قصيرة',
 };
 
 String _categoriesLabel(Json record) =>
@@ -110,11 +123,20 @@ String buildReviewCsv({
     final values = <String, String>{
       Col.id: record['id'] as String,
       Col.categories: _categoriesLabel(record),
+      // For information: changed in content/import_rules.json, not here.
+      Col.alsoIn: [
+        for (final c in record['also_in'] as List? ?? const [])
+          categoryNames[c],
+      ].join(' + '),
       Col.occasion: record['occasion'] as String? ?? '',
       Col.before: record['text_before'] as String? ?? '',
       Col.text: record['text'] as String,
       Col.quran: (record['quran_refs'] as List)
-          .map((r) => 'سورة ${r['surah']}، من ${r['from']} إلى ${r['to']}')
+          .map(
+            (r) =>
+                'سورة ${r['surah']}، من ${r['from']} إلى ${r['to']}'
+                '${r['cut_start'] == true || r['cut_end'] == true ? ' (جزء من الآية)' : ''}',
+          )
           .join('\n'),
       Col.repeat: '${record['repeat']}',
       Col.virtue: record['virtue'] as String? ?? '',
