@@ -4,6 +4,7 @@ import 'dart:io';
 import 'src/csv.dart';
 import 'src/record.dart';
 import 'src/review.dart';
+import 'src/translation.dart';
 
 /// Writes the review sheet for a non-technical reviewer (UTF-8 with BOM).
 void main() {
@@ -25,5 +26,9 @@ void main() {
   File(Paths.reviewCsv)
     ..parent.createSync(recursive: true)
     ..writeAsStringSync(csv);
-  stdout.writeln('Wrote ${records.length} rows to ${Paths.reviewCsv}');
+  File(Paths.translationCsv).writeAsStringSync(buildTranslationCsv(records));
+  stdout.writeln(
+    'Wrote ${records.length} rows to ${Paths.reviewCsv}, and the '
+    'translations to ${Paths.translationCsv}',
+  );
 }

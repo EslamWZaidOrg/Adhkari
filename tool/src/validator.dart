@@ -1,5 +1,6 @@
 import 'quran.dart';
 import 'record.dart';
+import 'translation.dart';
 
 /// Returns every problem found. An empty list means the content is valid.
 List<String> validateRecords(List<Json> records, QuranText quran) {
@@ -35,6 +36,7 @@ List<String> validateRecords(List<Json> records, QuranText quran) {
         errors.add('$id: ${e.message}');
       }
     }
+    errors.addAll(validateTranslation(record).map((e) => '$id: $e'));
     if (status == ReviewStatus.approved) {
       check(filled('source_text'), 'approved without a source');
       check(filled('reviewed_by'), 'approved without a reviewer');

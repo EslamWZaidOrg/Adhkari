@@ -9,6 +9,14 @@
       "sha256": "9e0dd6a10d26ddc0e2b36b94098c287644996c7f81b707f8ad24f1ce40b8c821"
     },
     {
+      "file": "content/raw/seen-arabic/en.json",
+      "url": "https://github.com/Seen-Arabic/Morning-And-Evening-Adhkar-DB",
+      "version": "39d422fb3e3a6608b47a8f4e1040543220bfd215",
+      "license": "MIT",
+      "retrieved": "2026-12-28",
+      "sha256": "eec053c4138bed6f3ec7dc3c0e06e926a935dca24663788e5b97a0bfb5f71896"
+    },
+    {
       "file": "content/raw/tanzil/quran-uthmani.xml",
       "url": "https://tanzil.net/download/",
       "version": "Uthmani 1.1",

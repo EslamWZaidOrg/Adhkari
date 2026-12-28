@@ -5,6 +5,7 @@ import 'package:crypto/crypto.dart';
 import 'arabic.dart';
 import 'quran.dart';
 import 'record.dart';
+import 'translation.dart';
 
 const _dataset = 'Seen-Arabic/Morning-And-Evening-Adhkar-DB';
 
@@ -25,23 +26,40 @@ ImportResult importSeenArabic({
   required String commit,
   required List<Json> previous,
 }) {
-  final previousById = {for (final r in previous) r['id'] as String: r};
   final refsByItem = rules['quran_refs'] as Json;
+  return mergeRecords(
+    fresh: [
+      for (final item in items) _toRecord(item, refsByItem, quran, commit),
+    ],
+    previous: previous,
+    dataset: _dataset,
+  );
+}
+
+/// Merges newly read records of one [dataset] with the review decisions in
+/// [previous]. Records of other datasets are kept as they are.
+ImportResult mergeRecords({
+  required List<Json> fresh,
+  required List<Json> previous,
+  required String dataset,
+}) {
+  final previousById = {for (final r in previous) r['id'] as String: r};
   final records = <Json>[];
   final reopened = <String>[];
 
-  for (final item in items) {
-    final fresh = _toRecord(item, refsByItem, quran, commit);
+  for (final fresh in fresh) {
     final old = previousById.remove(fresh['id']);
-    if (old == null || old['reviewed_by'] == null) {
+    if (old == null) {
       records.add(fresh);
+    } else if (old['reviewed_by'] == null) {
+      records.add(_keepTranslation(fresh, old));
     } else if ((old['origin'] as Json)['source_hash'] ==
         (fresh['origin'] as Json)['source_hash']) {
       records.add(old);
     } else {
       reopened.add(fresh['id'] as String);
       records.add({
-        ...fresh,
+        ..._keepTranslation(fresh, old),
         'grade': old['grade'],
         'grade_by': old['grade_by'],
         'priority': old['priority'],
@@ -49,13 +67,21 @@ ImportResult importSeenArabic({
       });
     }
   }
-  // Records from other datasets are not touched by this importer.
   records.addAll(
     previousById.values.where(
-      (r) => (r['origin'] as Json)['dataset'] != _dataset,
+      (r) => (r['origin'] as Json)['dataset'] != dataset,
     ),
   );
   return ImportResult(records, reopened);
+}
+
+/// The translation has its own reviewer. It stays while the Arabic it belongs
+/// to is the same, and is read again otherwise.
+Json _keepTranslation(Json fresh, Json old) {
+  if (old['translation_en'] == null) return fresh;
+  final record = {...fresh, 'translation_en': old['translation_en']};
+  if (contentHash(fresh) != contentHash(old)) reopenTranslation(record);
+  return record;
 }
 
 Json _toRecord(Json item, Json refsByItem, QuranText quran, String commit) {
@@ -151,6 +177,12 @@ List<String> flagsFor(Json record, Json rules) {
   ];
 }
 
+/// Just the number for the first dataset, whose ids all start the same way.
+String _shortId(Json record) =>
+    (record['origin'] as Json)['dataset'] == _dataset
+    ? '${record['order']}'
+    : record['id'] as String;
+
 String buildTodo(List<Json> records, Json rules) {
   final out = StringBuffer('''
 # محتوى ناقص أو يحتاج مراجعة
@@ -161,11 +193,15 @@ String buildTodo(List<Json> records, Json rules) {
 ## أقسام ناقصة
 
 ''');
-  for (final section in rules['missing_sections'] as List) {
+  final present = {for (final r in records) ...r['categories'] as List};
+  final missing = {...rules['missing_sections'] as Json}
+    ..removeWhere((category, _) => present.contains(category));
+  if (missing.isEmpty) out.writeln('لا يوجد');
+  for (final section in missing.values) {
     out.writeln('- $section');
   }
   String ids(bool Function(Json) test) {
-    final found = records.where(test).map((r) => r['order']).join('، ');
+    final found = records.where(test).map(_shortId).join('، ');
     return found.isEmpty ? 'لا يوجد' : found;
   }
 
@@ -175,6 +211,10 @@ String buildTodo(List<Json> records, Json rules) {
     ..writeln('- بلا فضل: ${ids((r) => r['virtue'] == null)}')
     ..writeln('- بلا معاني كلمات: ${ids((r) => r['vocabulary'] == null)}')
     ..writeln('- بلا أولوية: ${ids((r) => r['priority'] == null)}')
+    ..writeln(
+      '- بلا ترجمة إنجليزية للنص: '
+      '${ids((r) => (r['translation_en'] as Json?)?['text'] == null)}',
+    )
     ..writeln('\n## ملاحظات للمراجع\n');
   for (final record in records) {
     if (record['reviewed_by'] != null) continue;

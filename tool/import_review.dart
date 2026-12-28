@@ -3,8 +3,10 @@ import 'dart:io';
 import 'src/importer.dart';
 import 'src/record.dart';
 import 'src/review.dart';
+import 'src/translation.dart';
 
-/// Applies a filled review sheet to content/adhkar.json.
+/// Applies a filled review sheet, of the adhkar or of their translations, to
+/// content/adhkar.json.
 ///
 /// Usage: dart run tool/import_review.dart path/to/filled.csv
 void main(List<String> args) {
@@ -20,7 +22,8 @@ void main(List<String> args) {
     exit(1);
   }
   final records = readRecords();
-  final result = applyReview(records: records, csv: csv, now: DateTime.now());
+  final apply = isTranslationSheet(csv) ? applyTranslationReview : applyReview;
+  final result = apply(records: records, csv: csv, now: DateTime.now());
   writeRecords(records);
   File(Paths.todo).writeAsStringSync(buildTodo(records, readJson(Paths.rules)));
 
