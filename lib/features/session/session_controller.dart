@@ -102,6 +102,8 @@ class SessionController extends AsyncNotifier<SessionState> {
 
   Future<void> skip() async {
     final before = state.requireValue;
+    // Nothing is left to skip while browsing a finished wird.
+    if (!before.hasOpenItems) return this.next();
     final next = before.skip();
     _lastCountAt = null;
     await _apply(next, next.items[before.index]);
@@ -109,7 +111,25 @@ class SessionController extends AsyncNotifier<SessionState> {
 
   Future<void> next() async {
     _lastCountAt = null;
-    await _apply(state.requireValue.advance(), null);
+    await _apply(state.requireValue.forward(), null);
+  }
+
+  /// Shows the dhikr at [index] and stores the position.
+  Future<void> goTo(int index) async {
+    final before = state.requireValue;
+    if (index == before.index && !before.finished) return;
+    _lastCountAt = null;
+    await _apply(before.goTo(index), null);
+  }
+
+  /// Opens the reading at one dhikr of the wird. A time limit that leaves it
+  /// out is lifted first; the counts are kept.
+  Future<void> openAt(String id) async {
+    bool isIt(SessionItem i) => i.dhikr.id == id;
+    if (!state.requireValue.items.any(isIt)) await limitTo(null);
+    if (!ref.mounted) return;
+    final at = state.requireValue.items.indexWhere(isIt);
+    if (at >= 0) await goTo(at);
   }
 
   Future<void> previous() async {
@@ -176,7 +196,8 @@ class SessionController extends AsyncNotifier<SessionState> {
         currentId: currentId,
       );
     }
-    if (!next.hasOpenItems && next.completeCount > 0) {
+    // Only a change of an item can finish a wird, not looking through it.
+    if (changed != null && !next.hasOpenItems && next.completeCount > 0) {
       await _db.markCompleted(next.day, kind, _clock());
       await _sync();
     }
@@ -247,6 +268,14 @@ final _sessionsTodayProvider = StreamProvider<List<Session>>(
 
 final _countsTodayProvider = StreamProvider<List<Count>>(
   (ref) => ref.watch(databaseProvider).watchCountsOn(ref.watch(todayProvider)),
+);
+
+/// Today's counts of a wird by dhikr, for the cards of its list.
+final wirdCountsProvider = Provider.family<Map<String, int>, WirdKind>(
+  (ref, kind) => {
+    for (final c in ref.watch(_countsTodayProvider).value ?? const <Count>[])
+      if (c.kind == kind.category) c.dhikrId: c.count,
+  },
 );
 
 /// Progress of today's wird, or null while it is loading.

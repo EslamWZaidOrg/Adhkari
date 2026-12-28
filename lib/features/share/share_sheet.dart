@@ -56,10 +56,10 @@ ShareCardData shareCardData(Dhikr dhikr, AppSettings settings) {
               ),
     ],
     repeatLabel: dhikr.repeat > 1
-        ? arabic.repeatTimes(formatNumber(dhikr.repeat, eastern: true))
+        ? arabic.times(dhikr.repeat, formatNumber(dhikr.repeat, eastern: true))
         : null,
     unreviewedLabel: dhikr.reviewed ? null : arabic.unreviewed,
-    site: citesHadeethEnc(dhikr) ? hadeethEncSite : null,
+    site: citesHadeethEnc(dhikr) ? hadeethEncCredit : null,
   );
 }
 

@@ -34,10 +34,13 @@ TextScaler dhikrScaler(BuildContext context, double fontSize) {
 
 /// The dhikr exactly as stored. Verses get their number as a separate sign.
 class DhikrText extends StatelessWidget {
-  const DhikrText(this.dhikr, {required this.fontSize, super.key});
+  const DhikrText(this.dhikr, {required this.fontSize, this.align, super.key});
 
   final Dhikr dhikr;
   final double fontSize;
+
+  /// Replaces the alignment that follows the length of the text.
+  final TextAlign? align;
 
   @override
   Widget build(BuildContext context) {
@@ -45,9 +48,11 @@ class DhikrText extends StatelessWidget {
     final scaler = dhikrScaler(context, fontSize);
     final secondary = Theme.of(context).colorScheme.onSurfaceVariant;
     final before = dhikr.textBefore;
-    final align = dhikr.words.length > longDhikrWords
-        ? TextAlign.start
-        : TextAlign.center;
+    final align =
+        this.align ??
+        (dhikr.words.length > longDhikrWords
+            ? TextAlign.start
+            : TextAlign.center);
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Column(
@@ -56,7 +61,7 @@ class DhikrText extends StatelessWidget {
           if (before != null)
             Text(
               before,
-              textAlign: TextAlign.center,
+              textAlign: this.align ?? TextAlign.center,
               textScaler: scaler,
               style: TextStyle(
                 fontFamily: AppFonts.dhikr,

@@ -3,6 +3,10 @@ import 'package:adhkari/core/content.dart';
 /// The site that the license of the encyclopedia's records asks us to name.
 const String hadeethEncSite = 'HadeethEnc.com';
 
+/// The license also asks for the version of the texts. A test compares it with
+/// content/raw/sources.json.
+const String hadeethEncCredit = '$hadeethEncSite v1.9.0';
+
 /// The grade of the record and who gave it, or an empty text.
 String gradeLineOf(Dhikr dhikr) => [?dhikr.grade, ?dhikr.gradeBy].join('، ');
 
@@ -43,6 +47,6 @@ String composeShareText(
     ...references,
     if (attribution.isNotEmpty) attribution,
     ?warning,
-    citesHadeethEnc(dhikr) ? '$appName · $hadeethEncSite' : appName,
+    citesHadeethEnc(dhikr) ? '$appName · $hadeethEncCredit' : appName,
   ].join('\n');
 }

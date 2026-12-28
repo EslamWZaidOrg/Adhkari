@@ -103,6 +103,20 @@ class SessionState {
     return copyWith(finished: true);
   }
 
+  /// Moves on from a dhikr that needs nothing more: to the next open one, and
+  /// with none open to the following one in order, then to the closing view, so
+  /// that a finished wird can still be browsed.
+  SessionState forward() {
+    if (hasOpenItems) return advance();
+    return index + 1 < items.length
+        ? goTo(index + 1)
+        : copyWith(finished: true);
+  }
+
+  /// Shows the item at [at] without marking anything.
+  SessionState goTo(int at) =>
+      copyWith(index: at.clamp(0, items.length - 1), finished: false);
+
   SessionState skip() {
     final marked = current.isComplete
         ? this

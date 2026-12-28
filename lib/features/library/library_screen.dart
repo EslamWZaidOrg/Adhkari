@@ -9,6 +9,8 @@ import 'package:adhkari/core/content.dart';
 import 'package:adhkari/core/day_logic.dart';
 import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/features/dhikr/dhikr_screen.dart';
+import 'package:adhkari/features/dhikr/dhikr_text.dart';
+import 'package:adhkari/features/session/session_controller.dart';
 import 'package:adhkari/l10n/generated/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -301,7 +303,7 @@ class _SectionCard extends StatelessWidget {
   }
 }
 
-/// All adhkar of one section.
+/// All adhkar of one wird. Each opens the reading at its place.
 class WirdListScreen extends ConsumerWidget {
   const WirdListScreen(this.kind, {super.key});
 
@@ -311,16 +313,35 @@ class WirdListScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final adhkar = ref.watch(contentProvider).of(kind);
+    final counts = ref.watch(wirdCountsProvider(kind));
+    final progress = ref.watch(wirdProgressProvider(kind));
+    final read = adhkar.every((d) => (counts[d.id] ?? 0) >= d.repeat);
+    // The reading after a prayer starts over once it was finished.
+    final again = read && kind == WirdKind.afterPrayer;
     return Scaffold(
       appBar: AppBar(),
       body: DhikrList(
         adhkar,
-        header: _SectionTitle(
-          icon: AppIcons.wird(kind),
-          name: l10n.wirdName(kind),
-          count: l10n.wirdSize(
-            ref.watch(settingsProvider).number(adhkar.length),
-          ),
+        kind: kind,
+        header: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _SectionTitle(
+              icon: AppIcons.wird(kind),
+              name: l10n.wirdName(kind),
+              count: l10n.wirdSize(
+                ref.watch(settingsProvider).number(adhkar.length),
+              ),
+            ),
+            // Once all of it is read, there is nothing to start.
+            if (progress != null && (!read || again))
+              FilledButton(
+                onPressed: () => context.push(AppRoutes.session(kind)),
+                child: Text(
+                  progress.started && !again ? l10n.resume : l10n.start,
+                ),
+              ),
+          ],
         ),
       ),
     );
@@ -390,18 +411,28 @@ class _SectionTitle extends StatelessWidget {
 }
 
 class DhikrList extends StatelessWidget {
-  const DhikrList(this.adhkar, {this.header, this.chapter, super.key});
+  const DhikrList(
+    this.adhkar, {
+    this.header,
+    this.chapter,
+    this.kind,
+    super.key,
+  });
 
   final List<Dhikr> adhkar;
   final Widget? header;
 
-  /// Lets the reader move on to the next dhikr of the chapter.
+  /// Lets the reader turn through the other adhkar of the chapter.
   final Chapter? chapter;
+
+  /// The wird that is listed: a card opens its reading.
+  final WirdKind? kind;
 
   @override
   Widget build(BuildContext context) {
     final header = this.header;
     final extra = header == null ? 0 : 1;
+    final ordered = chapter != null || kind != null;
     return SafeArea(
       top: false,
       child: ListView.separated(
@@ -415,12 +446,18 @@ class DhikrList extends StatelessWidget {
         separatorBuilder: (_, _) => const SizedBox(height: 12),
         itemBuilder: (_, i) => i < extra
             ? header!
-            : DhikrTile(adhkar[i - extra], chapter: chapter),
+            : DhikrTile(
+                adhkar[i - extra],
+                chapter: chapter,
+                kind: kind,
+                position: ordered ? (i - extra + 1, adhkar.length) : null,
+              ),
       ),
     );
   }
 }
 
+/// A dhikr in a list: its whole text, over a bar that says how many times.
 class DhikrTile extends ConsumerWidget {
   const DhikrTile(
     this.dhikr, {
@@ -428,16 +465,28 @@ class DhikrTile extends ConsumerWidget {
     this.trailing,
     this.onTap,
     this.chapter,
+    this.kind,
+    this.position,
+    this.compact = false,
     super.key,
   });
 
   final Dhikr dhikr;
   final Chapter? chapter;
 
-  /// Replaces the number of repeats.
+  /// The wird of the list, for today's count and to open its reading.
+  final WirdKind? kind;
+
+  /// The place in the list and its length.
+  final (int, int)? position;
+
+  /// Only the beginning of the text, without the bar.
+  final bool compact;
+
+  /// Replaces the number of repeats of a [compact] tile.
   final String? subtitle;
 
-  /// Sits at the end of the line of the subtitle.
+  /// Sits at the end of the line of the subtitle of a [compact] tile.
   final Widget? trailing;
   final VoidCallback? onTap;
 
@@ -448,30 +497,68 @@ class DhikrTile extends ConsumerWidget {
     final colors = context.colors;
     final theme = Theme.of(context).textTheme;
     final occasion = l10n.occasionOf(dhikr);
+    final kind = this.kind;
+    final open =
+        onTap ??
+        () => context.push(
+          kind == null
+              ? AppRoutes.dhikr(dhikr.id, chapter: chapter)
+              : AppRoutes.session(kind, at: dhikr.id),
+        );
+    final heading = [
+      if (occasion != null) ...[
+        Text(
+          occasion,
+          textDirection: isArabic(occasion)
+              ? TextDirection.rtl
+              : TextDirection.ltr,
+          style: theme.labelMedium?.copyWith(color: colors.gold),
+        ),
+        const SizedBox(height: 4),
+      ],
+    ];
+    const padding = EdgeInsetsDirectional.fromSTEB(18, 14, 18, 14);
+
+    if (!compact) {
+      return AppCard(
+        onTap: open,
+        padding: EdgeInsetsDirectional.zero,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: padding,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  ...heading,
+                  DhikrText(
+                    dhikr,
+                    // A little smaller than on the reading screen.
+                    fontSize: settings.readingFontSize * 0.85,
+                    align: TextAlign.start,
+                  ),
+                ],
+              ),
+            ),
+            const Divider(height: 1),
+            _TileBar(dhikr, kind: kind, position: position),
+          ],
+        ),
+      );
+    }
+
     final note =
         subtitle ??
-        (dhikr.repeat > 1
-            ? l10n.repeatTimes(settings.number(dhikr.repeat))
-            : null);
+        (dhikr.repeat > 1 ? l10n.timesOf(dhikr.repeat, settings) : null);
     final trailing = this.trailing;
     return AppCard(
-      onTap:
-          onTap ??
-          () => context.push(AppRoutes.dhikr(dhikr.id, chapter: chapter)),
-      padding: const EdgeInsetsDirectional.fromSTEB(18, 14, 18, 14),
+      onTap: open,
+      padding: padding,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (occasion != null) ...[
-            Text(
-              occasion,
-              textDirection: isArabic(occasion)
-                  ? TextDirection.rtl
-                  : TextDirection.ltr,
-              style: theme.labelMedium?.copyWith(color: colors.gold),
-            ),
-            const SizedBox(height: 4),
-          ],
+          ...heading,
           Text(
             dhikr.text.replaceAll('\n', ' '),
             textDirection: TextDirection.rtl,
@@ -501,6 +588,95 @@ class DhikrTile extends ConsumerWidget {
             ),
           ],
         ],
+      ),
+    );
+  }
+}
+
+/// The foot of a card: the number of times, today's progress in a wird, and
+/// the place in the list.
+class _TileBar extends ConsumerWidget {
+  const _TileBar(this.dhikr, {this.kind, this.position});
+
+  final Dhikr dhikr;
+  final WirdKind? kind;
+  final (int, int)? position;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final settings = ref.watch(settingsProvider);
+    final number = settings.number;
+    final colors = context.colors;
+    final theme = Theme.of(context);
+    final quiet = theme.textTheme.labelMedium?.copyWith(
+      color: colors.textSecondary,
+    );
+    final kind = this.kind;
+    final count = kind == null
+        ? 0
+        : ref.watch(wirdCountsProvider(kind).select((c) => c[dhikr.id] ?? 0));
+    final position = this.position;
+    return Ink(
+      decoration: BoxDecoration(
+        // The surface that stands apart from the card in each theme.
+        color: theme.brightness == Brightness.dark
+            ? colors.elevated
+            : colors.backgroundAlt,
+        borderRadius: const BorderRadius.vertical(
+          bottom: Radius.circular(AppRadius.large - 1),
+        ),
+      ),
+      child: Padding(
+        padding: const EdgeInsetsDirectional.symmetric(
+          horizontal: 18,
+          vertical: 10,
+        ),
+        child: Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: AppSpacing.unit * 2,
+          runSpacing: AppSpacing.unit / 2,
+          children: [
+            Wrap(
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: AppSpacing.unit * 2,
+              runSpacing: AppSpacing.unit / 2,
+              children: [
+                Text(
+                  l10n.timesOf(dhikr.repeat, settings),
+                  style: theme.textTheme.labelLarge?.copyWith(
+                    color: colors.gold,
+                  ),
+                ),
+                if (count >= dhikr.repeat)
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.check_circle_outline,
+                        size: AppIconSize.inline,
+                        color: colors.gold,
+                      ),
+                      const SizedBox(width: 4),
+                      Text(l10n.done, style: quiet),
+                    ],
+                  )
+                else if (count > 0)
+                  Text(
+                    l10n.progressOf(number(count), number(dhikr.repeat)),
+                    style: quiet,
+                  ),
+              ],
+            ),
+            if (position case (final at, final total))
+              Text(
+                '${number(at)} / ${number(total)}',
+                semanticsLabel: l10n.progressOf(number(at), number(total)),
+                style: quiet,
+              ),
+          ],
+        ),
       ),
     );
   }

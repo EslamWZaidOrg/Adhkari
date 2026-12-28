@@ -9,11 +9,11 @@ import 'package:adhkari/core/day_logic.dart';
 import 'package:adhkari/core/platform.dart';
 import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/features/dhikr/counter_button.dart';
-import 'package:adhkari/features/dhikr/dhikr_text.dart';
+import 'package:adhkari/features/dhikr/dhikr_page.dart';
+import 'package:adhkari/features/dhikr/dhikr_pager.dart';
 import 'package:adhkari/features/dhikr/documentation_sheet.dart';
-import 'package:adhkari/features/dhikr/occasion_heading.dart';
+import 'package:adhkari/features/dhikr/favorite_button.dart';
 import 'package:adhkari/features/dhikr/quiet_action.dart';
-import 'package:adhkari/features/dhikr/reading_scroll.dart';
 import 'package:adhkari/features/session/session_controller.dart';
 import 'package:adhkari/features/session/session_state.dart';
 import 'package:adhkari/l10n/generated/app_localizations.dart';
@@ -24,9 +24,12 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 class SessionScreen extends ConsumerStatefulWidget {
-  const SessionScreen(this.kind, {super.key});
+  const SessionScreen(this.kind, {this.at, super.key});
 
   final WirdKind kind;
+
+  /// The dhikr to open at, once. Without it, the reading goes on where it was.
+  final String? at;
 
   @override
   ConsumerState<SessionScreen> createState() => _SessionScreenState();
@@ -40,6 +43,9 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
   late final PlatformBridge _platform;
   Timer? _settling;
 
+  /// Whether the reading stands where [SessionScreen.at] asked for.
+  late bool _placed = widget.at == null;
+
   SessionController get _controller =>
       ref.read(sessionProvider(widget.kind).notifier);
 
@@ -52,6 +58,17 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
       _platform
         ..onVolumeKey = _count
         ..captureVolumeKeys(true).ignore();
+    }
+    if (!_placed) _openAt(widget.at!);
+  }
+
+  Future<void> _openAt(String id) async {
+    try {
+      await ref.read(sessionProvider(widget.kind).future);
+      await _controller.openAt(id);
+    } finally {
+      // A reading that failed to load shows its own message.
+      if (mounted) setState(() => _placed = true);
     }
   }
 
@@ -99,6 +116,8 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
     return Scaffold(
       body: SafeArea(
         child: switch (session) {
+          // Not the stored dhikr for a moment and then the one asked for.
+          AsyncData() when !_placed => const SizedBox.shrink(),
           AsyncData(value: final s) when s.finished => _Finished(
             session: s,
             controller: _controller,
@@ -143,7 +162,7 @@ class _LoadError extends StatelessWidget {
   }
 }
 
-class _Reading extends ConsumerWidget {
+class _Reading extends StatelessWidget {
   const _Reading({
     required this.session,
     required this.controller,
@@ -157,37 +176,20 @@ class _Reading extends ConsumerWidget {
   final VoidCallback onNext;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context);
-    final settings = ref.watch(settingsProvider);
-    final dhikr = session.current.dhikr;
-    final occasion = l10n.occasionOf(dhikr);
+  Widget build(BuildContext context) {
     return Column(
       children: [
         _TopBar(session: session),
         _Progress(value: session.completeCount / session.items.length),
         Expanded(
-          child: AnimatedSwitcher(
-            duration: MediaQuery.disableAnimationsOf(context)
-                ? Duration.zero
-                : AppMotion.standard,
-            child: ReadingScroll(
-              key: ValueKey(dhikr.id),
-              child: Column(
-                children: [
-                  if (!dhikr.reviewed)
-                    const Padding(
-                      padding: EdgeInsetsDirectional.only(
-                        bottom: AppSpacing.unit * 2,
-                      ),
-                      child: UnreviewedBadge(),
-                    ),
-                  if (occasion != null) OccasionHeading(occasion),
-                  DhikrText(dhikr, fontSize: settings.readingFontSize),
-                  DhikrTranslation(dhikr),
-                ],
-              ),
-            ),
+          child: DhikrPager(
+            count: session.items.length,
+            index: session.index,
+            onSwiped: controller.goTo,
+            page: (context, i) {
+              final dhikr = session.items[i].dhikr;
+              return DhikrPage(dhikr, key: ValueKey(dhikr.id));
+            },
           ),
         ),
         const SizedBox(height: AppSpacing.unit / 2),
@@ -225,6 +227,9 @@ class _TopBar extends ConsumerWidget {
             tooltip: l10n.close,
             icon: const Icon(Icons.arrow_back),
           ),
+          // Balances the two buttons at the end where there is room.
+          if (MediaQuery.sizeOf(context).width >= 360)
+            const SizedBox(width: AppSpacing.minTouchTarget),
           Expanded(
             // Limited like the title of an app bar, to leave room to read.
             child: MediaQuery.withClampedTextScaling(
@@ -242,6 +247,7 @@ class _TopBar extends ConsumerWidget {
               ),
             ),
           ),
+          FavoriteButton(session.current.dhikr),
           IconButton(
             onPressed: () => showDocumentation(context, session.current.dhikr),
             tooltip: l10n.documentation,
@@ -322,10 +328,13 @@ class _Controls extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     return Padding(
       padding: const EdgeInsetsDirectional.all(AppSpacing.unit),
+      // Ordered like the pages: the next one lies to the left.
       child: Row(
+        textDirection: TextDirection.rtl,
         children: [
           Expanded(
             child: QuietAction(
+              iconDirection: TextDirection.rtl,
               icon: Icons.navigate_before,
               label: l10n.previous,
               onPressed: session.canGoBack ? controller.previous : null,
@@ -340,6 +349,7 @@ class _Controls extends StatelessWidget {
           ),
           Expanded(
             child: QuietAction(
+              iconDirection: TextDirection.rtl,
               icon: Icons.navigate_next,
               label: l10n.skip,
               onPressed: controller.skip,

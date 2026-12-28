@@ -32,6 +32,10 @@ extension AppLabels on AppLocalizations {
   };
 
   /// When [dhikr] is said, in the language of the app.
+  /// How many times a dhikr is said, in words for one and two.
+  String timesOf(int repeat, AppSettings settings) =>
+      times(repeat, settings.number(repeat));
+
   String? occasionOf(Dhikr dhikr) => localeName == 'ar'
       ? dhikr.occasion
       : dhikr.english?.occasion ?? dhikr.occasion;

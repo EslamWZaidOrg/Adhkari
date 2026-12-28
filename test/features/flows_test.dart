@@ -542,7 +542,15 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('counter')));
       await tester.pump();
     }
-    expect(find.text('اقرأه من الأول'), findsOneWidget);
+    expect(find.text('التالي'), findsOneWidget);
+
+    // It moves on by itself, and the count is there on the way back.
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pumpAndSettle();
+    expect(find.text(dhikr.text), findsNothing);
+    await tester.tap(find.text('الذكر اللي قبله'));
+    await tester.pumpAndSettle();
+    expect(find.text('التالي'), findsOneWidget);
 
     await tester.tap(find.byIcon(Icons.info_outline));
     await tester.pumpAndSettle();

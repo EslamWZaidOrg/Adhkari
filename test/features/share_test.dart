@@ -1,3 +1,5 @@
+import 'dart:convert';
+import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:adhkari/app/router.dart';
@@ -107,7 +109,31 @@ void _expectNear(Color actual, Color wanted) {
   }
 }
 
+/// The entry of [file], wherever it is nested.
+Map<String, dynamic>? _entryOf(Object? json, String file) {
+  if (json is Map<String, dynamic> && json['file'] == file) return json;
+  final children = switch (json) {
+    final Map<String, dynamic> m => m.values,
+    final List<dynamic> l => l,
+    _ => const <Object?>[],
+  };
+  for (final child in children) {
+    final found = _entryOf(child, file);
+    if (found != null) return found;
+  }
+  return null;
+}
+
 void main() {
+  test('the credit names the version of the texts in the app', () {
+    final sources = File('content/raw/sources.json').readAsStringSync();
+    final Object? found = _entryOf(
+      jsonDecode(sources),
+      'content/raw/hadeethenc/adhkar-ar.csv',
+    )?['version'];
+    expect(found, startsWith('${hadeethEncCredit.split(' ').last} '));
+  });
+
   setUpAll(loadAppFonts);
 
   group('shared text', () {
@@ -123,7 +149,11 @@ void main() {
           startsWith([?d.textBefore, d.text, ''].join('\n')),
           reason: d.id,
         );
-        expect(lines.last, site ? 'app · HadeethEnc.com' : 'app', reason: d.id);
+        expect(
+          lines.last,
+          site ? 'app · $hadeethEncCredit' : 'app',
+          reason: d.id,
+        );
         final head = [?d.textBefore, d.text, ''].join('\n').split('\n');
         final rest = lines.sublist(head.length, lines.length - 1);
         final attribution = attributionOf(d, source: d.source);

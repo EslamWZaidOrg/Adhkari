@@ -1,0 +1,58 @@
+import 'package:adhkari/app/labels.dart';
+import 'package:adhkari/app/tokens.dart';
+import 'package:adhkari/core/content.dart';
+import 'package:adhkari/core/settings.dart';
+import 'package:adhkari/features/dhikr/dhikr_text.dart';
+import 'package:adhkari/features/dhikr/documentation_sheet.dart';
+import 'package:adhkari/features/dhikr/occasion_heading.dart';
+import 'package:adhkari/features/dhikr/reading_scroll.dart';
+import 'package:adhkari/l10n/generated/app_localizations.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+/// The text of one dhikr as both reading screens show it, scrolling on its own.
+class DhikrPage extends ConsumerWidget {
+  const DhikrPage(this.dhikr, {this.footer = const [], super.key});
+
+  final Dhikr dhikr;
+
+  /// Follows the text on the screen of a single dhikr.
+  final List<Widget> footer;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final settings = ref.watch(settingsProvider);
+    final occasion = l10n.occasionOf(dhikr);
+    return ReadingScroll(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (!dhikr.reviewed)
+            const Center(
+              child: Padding(
+                padding: EdgeInsetsDirectional.only(
+                  bottom: AppSpacing.unit * 2,
+                ),
+                child: UnreviewedBadge(),
+              ),
+            ),
+          if (occasion != null) OccasionHeading(occasion),
+          DhikrText(dhikr, fontSize: settings.readingFontSize),
+          DhikrTranslation(dhikr),
+          // Read once is said by the counter itself.
+          if (dhikr.repeat > 1) ...[
+            const SizedBox(height: AppSpacing.unit * 2),
+            Text(
+              l10n.timesOf(dhikr.repeat, settings),
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.labelLarge
+                  ?.copyWith(color: context.colors.gold),
+            ),
+          ],
+          ...footer,
+        ],
+      ),
+    );
+  }
+}
