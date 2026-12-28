@@ -1,5 +1,7 @@
 import 'package:adhkari/app/tokens.dart';
+import 'package:adhkari/app/widgets/widgets.dart';
 import 'package:adhkari/core/platform.dart';
+import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/features/reminders/reminder_service.dart';
 import 'package:adhkari/l10n/generated/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -44,60 +46,139 @@ class _ReminderHelpScreenState extends ConsumerState<ReminderHelpScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
+    final theme = Theme.of(context).textTheme;
+    final colors = context.colors;
     final allowed = _allowed;
     return Scaffold(
       appBar: AppBar(title: Text(l10n.remindersTrouble)),
       body: ListView(
-        padding: const EdgeInsetsDirectional.all(AppSpacing.screenMargin),
+        padding: const EdgeInsetsDirectional.fromSTEB(
+          AppSpacing.screenMargin,
+          AppSpacing.unit,
+          AppSpacing.screenMargin,
+          AppSpacing.unit * 4,
+        ),
         children: [
-          if (allowed != null)
-            Row(
+          _Step(
+            number: 1,
+            title: l10n.helpStepPermission,
+            children: [
+              if (allowed != null)
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(
+                      allowed ? Icons.check_circle_outline : Icons.block,
+                      color: colors.gold,
+                      size: AppIconSize.inline,
+                    ),
+                    const SizedBox(width: AppSpacing.unit),
+                    Expanded(
+                      child: Text(
+                        allowed ? l10n.troubleStatusOn : l10n.troubleStatusOff,
+                        style: theme.titleMedium,
+                      ),
+                    ),
+                  ],
+                ),
+              const SizedBox(height: AppSpacing.unit * 2),
+              if (allowed ?? false)
+                FilledButton(
+                  onPressed: () async {
+                    await _service.sendTest(l10n);
+                    _tell(l10n.testSent);
+                  },
+                  child: Text(l10n.sendTest, textAlign: TextAlign.center),
+                )
+              else
+                FilledButton(
+                  onPressed: () async {
+                    if (!await _service.requestPermission()) {
+                      await _service.openSettings();
+                    }
+                    await _check();
+                  },
+                  child: Text(l10n.allow),
+                ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.unit * 2),
+          _Step(
+            number: 2,
+            title: l10n.batteryTitle,
+            children: [
+              Text(l10n.batteryNote),
+              const SizedBox(height: AppSpacing.unit * 2),
+              OutlinedButton(
+                onPressed: () async {
+                  if (!await ref.read(platformProvider).openBatterySettings()) {
+                    _tell(l10n.batteryUnavailable);
+                  }
+                },
+                child: Text(l10n.batteryOpen, textAlign: TextAlign.center),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.unit * 2),
+          _Step(
+            number: 3,
+            title: l10n.helpStepReopen,
+            children: [Text(l10n.reopenNote)],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A numbered card of the checklist.
+class _Step extends ConsumerWidget {
+  const _Step({
+    required this.number,
+    required this.title,
+    required this.children,
+  });
+
+  final int number;
+  final String title;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final colors = context.colors;
+    final theme = Theme.of(context).textTheme;
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Semantics(
+            header: true,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(allowed ? Icons.check_circle_outline : Icons.block),
-                const SizedBox(width: AppSpacing.unit),
-                Expanded(
+                Container(
+                  constraints: const BoxConstraints(
+                    minWidth: 32,
+                    minHeight: 32,
+                  ),
+                  alignment: Alignment.center,
+                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                  decoration: BoxDecoration(
+                    border: Border.all(color: colors.gold),
+                    borderRadius: BorderRadius.circular(AppRadius.small),
+                  ),
                   child: Text(
-                    allowed ? l10n.troubleStatusOn : l10n.troubleStatusOff,
-                    style: theme.textTheme.titleMedium,
+                    ref.watch(settingsProvider).number(number),
+                    style: theme.labelLarge?.copyWith(color: colors.gold),
                   ),
                 ),
+                const SizedBox(width: 12),
+                Expanded(child: Text(title, style: theme.titleLarge)),
               ],
             ),
-          const SizedBox(height: AppSpacing.unit * 2),
-          if (allowed ?? false)
-            FilledButton(
-              onPressed: () async {
-                await _service.sendTest(l10n);
-                _tell(l10n.testSent);
-              },
-              child: Text(l10n.sendTest),
-            )
-          else
-            FilledButton(
-              onPressed: () async {
-                if (!await _service.requestPermission()) {
-                  await _service.openSettings();
-                }
-                await _check();
-              },
-              child: Text(l10n.allow),
-            ),
-          const SizedBox(height: AppSpacing.unit * 4),
-          Text(l10n.batteryTitle, style: theme.textTheme.titleMedium),
-          const SizedBox(height: AppSpacing.unit),
-          Text(l10n.batteryNote),
-          const SizedBox(height: AppSpacing.unit * 2),
-          OutlinedButton(
-            onPressed: () async {
-              if (!await ref.read(platformProvider).openBatterySettings()) {
-                _tell(l10n.batteryUnavailable);
-              }
-            },
-            child: Text(l10n.batteryOpen),
           ),
-          const SizedBox(height: AppSpacing.unit * 4),
-          Text(l10n.reopenNote),
+          const SizedBox(height: 12),
+          ...children,
         ],
       ),
     );

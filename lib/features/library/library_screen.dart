@@ -340,6 +340,7 @@ class ChapterScreen extends ConsumerWidget {
       appBar: AppBar(),
       body: DhikrList(
         adhkar,
+        chapter: chapter,
         header: _SectionTitle(
           icon: AppIcons.chapter(chapter),
           name: l10n.chapterName(chapter),
@@ -389,10 +390,13 @@ class _SectionTitle extends StatelessWidget {
 }
 
 class DhikrList extends StatelessWidget {
-  const DhikrList(this.adhkar, {this.header, super.key});
+  const DhikrList(this.adhkar, {this.header, this.chapter, super.key});
 
   final List<Dhikr> adhkar;
   final Widget? header;
+
+  /// Lets the reader move on to the next dhikr of the chapter.
+  final Chapter? chapter;
 
   @override
   Widget build(BuildContext context) {
@@ -409,8 +413,9 @@ class DhikrList extends StatelessWidget {
         ),
         itemCount: adhkar.length + extra,
         separatorBuilder: (_, _) => const SizedBox(height: 12),
-        itemBuilder: (_, i) =>
-            i < extra ? header! : DhikrTile(adhkar[i - extra]),
+        itemBuilder: (_, i) => i < extra
+            ? header!
+            : DhikrTile(adhkar[i - extra], chapter: chapter),
       ),
     );
   }
@@ -422,10 +427,12 @@ class DhikrTile extends ConsumerWidget {
     this.subtitle,
     this.trailing,
     this.onTap,
+    this.chapter,
     super.key,
   });
 
   final Dhikr dhikr;
+  final Chapter? chapter;
 
   /// Replaces the number of repeats.
   final String? subtitle;
@@ -448,7 +455,9 @@ class DhikrTile extends ConsumerWidget {
             : null);
     final trailing = this.trailing;
     return AppCard(
-      onTap: onTap ?? () => context.push(AppRoutes.dhikr(dhikr.id)),
+      onTap:
+          onTap ??
+          () => context.push(AppRoutes.dhikr(dhikr.id, chapter: chapter)),
       padding: const EdgeInsetsDirectional.fromSTEB(18, 14, 18, 14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

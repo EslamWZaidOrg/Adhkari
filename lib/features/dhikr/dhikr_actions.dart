@@ -16,6 +16,7 @@ String shareTextFor(Dhikr dhikr, AppLocalizations l10n, AppSettings settings) =>
     composeShareText(
       dhikr,
       appName: l10n.appTitle,
+      warning: dhikr.reviewed ? null : l10n.unreviewed,
       source: settings.language == AppLanguage.english
           ? dhikr.english?.source ?? dhikr.source
           : dhikr.source,

@@ -287,6 +287,7 @@ void main() {
     await tester.scrollUntilVisible(find.text('التذكيرات'), 100);
     await tap(find.text('التذكيرات'));
     await tap(find.text('أذكار المساء'));
+    await tap(find.text('غيّر الوقت'));
     await tap(find.text('بعد العصر'));
     await tap(find.text('بعدها بكام دقيقة'));
     await tap(find.text('٣٠ دقيقة'));
