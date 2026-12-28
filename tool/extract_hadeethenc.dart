@@ -24,7 +24,9 @@ void main(List<String> args) {
       .indexOf('hadith_text');
   final texts = [
     for (final r in readRecords())
-      if (r['hadith'] == null) r['text'] as String,
+      // Records without a hadith from the morning and evening dataset.
+      if (r['hadith'] == null && (r['origin'] as Map)['dataset'] != 'Tanzil')
+        r['text'] as String,
   ];
   _write(
     Paths.hadeethEnc,

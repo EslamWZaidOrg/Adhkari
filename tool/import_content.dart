@@ -8,6 +8,7 @@ import 'src/hadeethenc.dart';
 import 'src/importer.dart';
 import 'src/owner_file.dart';
 import 'src/quran.dart';
+import 'src/quran_duas.dart';
 import 'src/record.dart';
 import 'src/review.dart';
 import 'src/translation.dart';
@@ -28,7 +29,11 @@ void main() {
     (s) => s['file'] == Paths.seenArabic,
   );
   final selection = readJson(Paths.hadithSelection);
-  final rules = withHadithFlags(readJson(Paths.rules), selection);
+  final quranSelection = readJson(Paths.quranSelection);
+  final rules = withQuranFlags(
+    withHadithFlags(readJson(Paths.rules), selection),
+    quranSelection,
+  );
   final quran = QuranText.load();
   final morningEvening = importSeenArabic(
     items: (jsonDecode(File(Paths.seenArabic).readAsStringSync()) as List)
@@ -50,9 +55,20 @@ void main() {
     quran: quran,
     previous: morningEvening.records,
   );
-  final base = ImportResult(hadiths.records, [
+  final quranDuas = importQuranDuas(
+    selection: quranSelection,
+    quran: quran,
+    version:
+        (manifest['sources'] as List).cast<Json>().firstWhere(
+              (s) => s['file'] == Paths.tanzil,
+            )['version']
+            as String,
+    previous: hadiths.records,
+  );
+  final base = ImportResult(quranDuas.records, [
     ...morningEvening.reopened,
     ...hadiths.reopened,
+    ...quranDuas.reopened,
   ]);
   final result = _importOwnerFile(manifest, quran, base);
   final reopenedTranslations = importEnglish(
@@ -61,6 +77,7 @@ void main() {
       File(Paths.seenArabicEnglish).readAsStringSync(),
     ) as List).cast<Json>(),
   );
+  addMemberships(result.records, rules);
   writeRecords(result.records);
   File(Paths.todo).writeAsStringSync(buildTodo(result.records, rules));
 

@@ -9,6 +9,7 @@ import '../../tool/src/hadeethenc.dart';
 import '../../tool/src/importer.dart';
 import '../../tool/src/owner_file.dart';
 import '../../tool/src/quran.dart';
+import '../../tool/src/quran_duas.dart';
 import '../../tool/src/record.dart';
 import '../../tool/src/review.dart';
 import '../../tool/src/translation.dart';
@@ -435,5 +436,185 @@ void main() {
       final changed = run('$source زيادة', list);
       expect(changed.single['review_status'], 'pending');
     });
+  });
+
+  group('verse excerpts', () {
+    final verses = QuranText.parse('''
+<sura index="1" name="s">
+  <aya index="1" text="قلم باب كتاب" />
+  <aya index="2" text="ورق حبر" />
+</sura>
+''');
+    ImportResult import(Json entry) => importQuranDuas(
+      selection: {
+        'adhkar': [
+          {'surah': 1, 'from_aya': 1, 'to_aya': 2, ...entry},
+        ],
+      },
+      quran: verses,
+      version: 'v',
+      previous: const [],
+    );
+    Json record(Json entry) => import(entry).records.single;
+
+    test('are cut between words and marked as parts', () {
+      final r = record({'from': 'باب', 'to': 'ورق'});
+      expect(r['text'], 'باب كتاب\nورق');
+      expect(r['quran_refs'], [
+        {'surah': 1, 'from': 1, 'to': 2, 'cut_start': true, 'cut_end': true},
+      ]);
+      expect(validateRecords([r], verses), isEmpty);
+    });
+
+    test('whole verses carry no mark', () {
+      final r = record({'from': 'قلم', 'to': 'حبر'});
+      expect(r['quran_refs'], [
+        {'surah': 1, 'from': 1, 'to': 2},
+      ]);
+      expect(validateRecords([r], verses), isEmpty);
+    });
+
+    test('refuse words that are not in the verse', () {
+      expect(() => record({'from': 'ورق'}), throwsFormatException);
+    });
+
+    test('are refused when the text or the mark is wrong', () {
+      final cut = record({'from': 'باب'});
+      for (final text in [
+        'اب كتاب\nورق حبر',
+        'باب كتا\nورق حبر',
+        'باب كتاب\nورق',
+        'قلم باب كتاب\nورق حبر',
+      ]) {
+        expect(
+          validateRecords([
+            {...cut, 'text': text},
+          ], verses),
+          contains(contains('differs from Tanzil')),
+          reason: text,
+        );
+      }
+    });
+
+    test('reach the app with their marks', () {
+      final bundle = buildBundle(
+        [
+          record({
+            'from': 'باب',
+            'categories': ['istighfar'],
+          }),
+        ],
+        production: false,
+        quran: verses,
+      );
+      final r = (bundle['adhkar'] as List).single as Json;
+      expect(r['categories'], ['quran_duas', 'istighfar']);
+      expect((r['quran_refs'] as List).single, containsPair('cut_start', true));
+    });
+  });
+
+  group('extra categories', () {
+    test('do not change what a reviewer approved', () {
+      final records = runImport(items).records;
+      final before = [for (final r in records) contentHash(r)];
+      final id = records.first['id'] as String;
+      addMemberships(records, {
+        'also_in': {
+          'istighfar': [id],
+        },
+      });
+      expect(records.first['also_in'], ['istighfar']);
+      expect([for (final r in records) contentHash(r)], before);
+      expect(validateRecords(records, quran), isEmpty);
+      final bundle = buildBundle(records, production: false, quran: quran);
+      expect(
+        ((bundle['adhkar'] as List).first as Json)['categories'],
+        contains('istighfar'),
+      );
+      addMemberships(records, const {});
+      expect(records.first.containsKey('also_in'), isFalse);
+    });
+
+    test('must name a record', () {
+      expect(
+        () => addMemberships([], {
+          'also_in': {
+            'istighfar': ['x'],
+          },
+        }),
+        throwsFormatException,
+      );
+    });
+  });
+
+  test('the review hash of a record has not changed its form', () {
+    // Sheets already sent to reviewers carry hashes made this way.
+    expect(
+      contentHash({
+        'id': 'a',
+        'categories': ['duas'],
+        'text_before': null,
+        'text': 'قلم',
+        'quran_refs': const <Object>[],
+        'repeat': 1,
+        'virtue': null,
+        'source_text': 'مرجع',
+        'vocabulary': null,
+        'also_in': ['istighfar'],
+      }),
+      hashOf([
+        'a',
+        ['duas'],
+        null,
+        'قلم',
+        <Object>[],
+        1,
+        null,
+        'مرجع',
+        null,
+      ]),
+    );
+  });
+
+  test('a short hadith stands alone and is not counted', () {
+    final record = runImport(items).records.first;
+    List<String> check(Json changes) => validateRecords([
+      {...record, ...changes},
+    ], quran);
+    const alone = {
+      'categories': ['hadiths'],
+      'repeat': 1,
+    };
+    expect(check(alone), isEmpty);
+    expect(check({...alone, 'repeat': 3}), hasLength(1));
+    expect(
+      check({
+        ...alone,
+        'categories': ['hadiths', 'duas'],
+      }),
+      hasLength(1),
+    );
+    expect(
+      check({
+        ...alone,
+        'also_in': ['istighfar'],
+      }),
+      hasLength(1),
+    );
+  });
+
+  test('the review sheet round trips the new categories', () {
+    final record = {
+      ...runImport(items).records.first,
+      'categories': ['quran_duas', 'istighfar'],
+    };
+    final records = [record];
+    final result = applyReview(
+      csv: fill(sheet(records), 1, approve),
+      records: records,
+      now: DateTime.utc(2026),
+    );
+    expect(result.refused, isEmpty);
+    expect(records.single['categories'], ['quran_duas', 'istighfar']);
   });
 }
