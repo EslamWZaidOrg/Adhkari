@@ -1,5 +1,7 @@
 import 'package:adhkari/app/labels.dart';
 import 'package:adhkari/app/tokens.dart';
+import 'package:adhkari/app/widgets/widgets.dart';
+import 'package:adhkari/core/arabic_text.dart';
 import 'package:adhkari/core/clock.dart';
 import 'package:adhkari/core/content.dart';
 import 'package:adhkari/core/database.dart';
@@ -9,6 +11,7 @@ import 'package:adhkari/features/dhikr/dhikr_text.dart';
 import 'package:adhkari/features/dhikr/documentation_sheet.dart';
 import 'package:adhkari/features/memorize/memorize_screen.dart';
 import 'package:adhkari/features/memorize/review_schedule.dart';
+import 'package:adhkari/features/memorize/review_steps.dart';
 import 'package:adhkari/l10n/generated/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -63,6 +66,23 @@ class _MemorizeDhikrScreenState extends ConsumerState<MemorizeDhikrScreen> {
       HidingLevel.half: l10n.levelHalf,
       HidingLevel.allButFirst: l10n.levelFirst,
     };
+    final theme = Theme.of(context).textTheme;
+    final colors = context.colors;
+    final occasion = l10n.occasionOf(dhikr);
+    final step = ref
+        .watch(memoCardsProvider)
+        .value
+        ?.where((c) => c.dhikrId == dhikr.id)
+        .firstOrNull
+        ?.step;
+    final easy = FilledButton(
+      onPressed: () => _rate(easy: true),
+      child: Text(l10n.easy, textAlign: TextAlign.center),
+    );
+    final hard = OutlinedButton(
+      onPressed: () => _rate(easy: false),
+      child: Text(l10n.needsReview, textAlign: TextAlign.center),
+    );
     return Scaffold(
       appBar: AppBar(
         title: Text(l10n.tabMemorize),
@@ -83,6 +103,7 @@ class _MemorizeDhikrScreenState extends ConsumerState<MemorizeDhikrScreen> {
               label: l10n.levelLabel,
               child: Wrap(
                 spacing: AppSpacing.unit,
+                runSpacing: AppSpacing.unit,
                 alignment: WrapAlignment.center,
                 children: [
                   for (final MapEntry(key: level, value: label)
@@ -102,11 +123,23 @@ class _MemorizeDhikrScreenState extends ConsumerState<MemorizeDhikrScreen> {
             Text(
               _level == HidingLevel.none ? '' : l10n.revealHint,
               textAlign: TextAlign.center,
+              style: theme.bodySmall,
             ),
-            const SizedBox(height: AppSpacing.unit),
+            const SizedBox(height: 16),
             if (!dhikr.reviewed) ...const [
               Center(child: UnreviewedBadge()),
-              SizedBox(height: AppSpacing.unit * 2),
+              SizedBox(height: 16),
+            ],
+            if (occasion != null) ...[
+              Text(
+                occasion,
+                textAlign: TextAlign.center,
+                textDirection: isArabic(occasion)
+                    ? TextDirection.rtl
+                    : TextDirection.ltr,
+                style: theme.labelLarge?.copyWith(color: colors.gold),
+              ),
+              const SizedBox(height: AppSpacing.unit),
             ],
             Wrap(
               textDirection: TextDirection.rtl,
@@ -125,22 +158,31 @@ class _MemorizeDhikrScreenState extends ConsumerState<MemorizeDhikrScreen> {
                   ),
               ],
             ),
-            const SizedBox(height: AppSpacing.unit * 4),
+            const SizedBox(height: AppSpacing.unit * 3),
+            const GoldDivider(),
+            const SizedBox(height: AppSpacing.unit * 3),
             Text(
               l10n.howWasIt,
               textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.titleMedium,
+              style: theme.titleMedium,
             ),
-            const SizedBox(height: AppSpacing.unit),
-            FilledButton(
-              onPressed: () => _rate(easy: true),
-              child: Text(l10n.easy),
-            ),
-            const SizedBox(height: AppSpacing.unit),
-            OutlinedButton(
-              onPressed: () => _rate(easy: false),
-              child: Text(l10n.needsReview),
-            ),
+            const SizedBox(height: 12),
+            if (MediaQuery.textScalerOf(context).scale(16) > 21) ...[
+              easy,
+              const SizedBox(height: AppSpacing.unit),
+              hard,
+            ] else
+              Row(
+                children: [
+                  Expanded(child: hard),
+                  const SizedBox(width: 12),
+                  Expanded(child: easy),
+                ],
+              ),
+            if (step != null) ...[
+              const SizedBox(height: 16),
+              Center(child: ReviewSteps(step)),
+            ],
           ],
         ),
       ),
@@ -167,7 +209,7 @@ class _Word extends StatelessWidget {
   Widget build(BuildContext context) {
     final text = Text(word, style: style, textScaler: scaler);
     if (!hidden) return text;
-    final color = Theme.of(context).colorScheme.outline;
+    final color = context.colors.gold;
     return Semantics(
       button: true,
       label: AppLocalizations.of(context).hiddenWord,

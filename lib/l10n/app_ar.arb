@@ -568,5 +568,35 @@
         "type": "String"
       }
     }
+  },
+  "libraryNow": "دلوقتي",
+  "removePreset": "شيل الذكر",
+  "presetsEmpty": "مفيش أذكار جاهزة دلوقتي.",
+  "tasbihDayTotal": "المجموع: {count}",
+  "@tasbihDayTotal": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "reviewProgress": "مراجعات سهلة ورا بعض: {done} من {total}",
+  "@reviewProgress": {
+    "placeholders": {
+      "done": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "memorizeHowTo": "افتح أي ذكر من الأذكار واضغط «{button}».",
+  "@memorizeHowTo": {
+    "placeholders": {
+      "button": {
+        "type": "String"
+      }
+    }
   }
 }
