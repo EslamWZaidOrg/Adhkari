@@ -4,6 +4,7 @@ import 'package:adhkari/core/arabic_text.dart';
 import 'package:adhkari/core/clock.dart';
 import 'package:adhkari/core/content.dart';
 import 'package:adhkari/core/database.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 class TasbihState {
@@ -33,18 +34,23 @@ final tasbihLogProvider = StreamProvider<List<TasbihEntry>>(
 /// The longest text offered as a preset, in letters.
 const tasbihPresetMaxLetters = 120;
 
-/// Short adhkar that the content itself says are repeated, one for each text.
+/// Short adhkar that the content itself says are repeated, one for each text,
+/// the shortest first.
 List<Dhikr> tasbihPresets(ContentLibrary content) {
+  int length(Dhikr dhikr) =>
+      normalizeForSearch(dhikr.text).replaceAll(' ', '').length;
   final seen = <String>{};
-  return [
+  final presets = [
     for (final dhikr in content.adhkar)
       if (dhikr.repeat > 1 &&
           dhikr.repeat <= TasbihController.maxTarget &&
-          normalizeForSearch(dhikr.text).replaceAll(' ', '').length <=
-              tasbihPresetMaxLetters &&
+          length(dhikr) <= tasbihPresetMaxLetters &&
           seen.add(normalizeForSearch(dhikr.text)))
         dhikr,
   ];
+  // Keeps the order of the content for texts of the same length.
+  mergeSort(presets, compare: (a, b) => length(a).compareTo(length(b)));
+  return presets;
 }
 
 class TasbihController extends AsyncNotifier<TasbihState> {

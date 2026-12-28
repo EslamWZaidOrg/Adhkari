@@ -164,7 +164,7 @@ class _Strip extends ConsumerWidget {
         ),
         child: Padding(
           padding: const EdgeInsetsDirectional.symmetric(
-            horizontal: 2,
+            horizontal: 7,
             vertical: 4,
           ),
           child: Column(
@@ -195,21 +195,19 @@ class _Strip extends ConsumerWidget {
             ],
           );
         }
-        return Row(
-          children: [
-            for (final MapEntry(:key, :value) in day.entries)
-              Expanded(
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: ConstrainedBox(
-                    constraints: BoxConstraints(
-                      minWidth: constraints.maxWidth / day.length - 4,
-                    ),
-                    child: item(key, value),
-                  ),
-                ),
-              ),
-          ],
+        // As wide as each name needs: a long one keeps room inside its pill.
+        return FittedBox(
+          fit: BoxFit.scaleDown,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minWidth: constraints.maxWidth),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                for (final MapEntry(:key, :value) in day.entries)
+                  item(key, value),
+              ],
+            ),
+          ),
         );
       },
     );

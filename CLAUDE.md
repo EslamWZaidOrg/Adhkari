@@ -63,7 +63,7 @@ After an intended visual change: `flutter test --update-goldens test/golden`, th
 - Use `settings.boundsAt(now)` and `settings.dayKeyAt(now)`, not `settings.bounds`: the prayer times of the chosen city move them.
 - Import Material from `package:material_ui/material_ui.dart`, not `package:flutter/material.dart` (deprecated).
 - In widget tests, `tester.pageBack()` does not find the `material_ui` back button. Tap `find.byType(BackButton)`.
-- Colors, spacing, durations and font names come from `lib/app/tokens.dart`.
+- The look of every screen follows `docs/DESIGN.md`. Colors (`context.colors`), spacing, durations and font names come from `lib/app/tokens.dart`, shared components from `lib/app/widgets/`.
 - UI strings live in `lib/l10n/app_ar.arb` and `app_en.arb`. Add every string to both.
 - Religious text is Arabic in both languages: give it an explicit text direction.
 - Use directional insets and alignments (`EdgeInsetsDirectional`, `AlignmentDirectional`).
