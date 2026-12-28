@@ -62,6 +62,7 @@ class Translation {
     this.text,
     this.transliteration,
     this.virtue,
+    this.virtueQuote,
     this.source,
     this.vocabulary,
     this.occasion,
@@ -72,6 +73,7 @@ class Translation {
     text: json['text'] as String?,
     transliteration: json['transliteration'] as String?,
     virtue: json['virtue'] as String?,
+    virtueQuote: json['virtue_quote'] as String?,
     source: json['source_text'] as String?,
     vocabulary: json['vocabulary'] as String?,
     occasion: json['occasion'] as String?,
@@ -167,6 +169,9 @@ class Dhikr {
   final List<QuranRef> quranRefs;
   final int repeat;
   final String? virtue;
+
+  /// The words of [hadith] that state the virtue, cut out unchanged.
+  final String? virtueQuote;
   final String? source;
   final String? grade;
   final String? gradeBy;

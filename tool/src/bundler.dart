@@ -16,6 +16,7 @@ const _appFields = [
   'quran_refs',
   'repeat',
   'virtue',
+  'virtue_quote',
   'source_text',
   'grade',
   'grade_by',
