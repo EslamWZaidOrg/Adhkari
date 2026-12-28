@@ -32,8 +32,8 @@ abstract final class ReviewStatus {
 
 const allCategories = {
   'morning', 'evening', 'sleep', 'waking', 'after_prayer', //
-  'places', 'adhan', 'prayer', 'food', 'travel', 'nature', //
-  'distress', 'illness', 'life', 'duas', 'dhikr',
+  'places', 'adhan', 'prayer', 'food', 'travel', 'hajj', 'nature', //
+  'distress', 'illness', 'funeral', 'life', 'duas', 'dhikr',
 };
 
 String hashOf(Object? value) =>

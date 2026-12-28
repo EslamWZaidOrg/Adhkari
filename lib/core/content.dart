@@ -12,9 +12,11 @@ enum Chapter {
   prayer,
   food,
   travel,
+  hajj,
   nature,
   distress,
   illness,
+  funeral,
   life,
   duas,
   dhikr;

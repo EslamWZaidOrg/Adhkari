@@ -36,7 +36,7 @@
 |---|---|---|---|
 | [Morning-And-Evening-Adhkar-DB](https://github.com/Seen-Arabic/Morning-And-Evening-Adhkar-DB) | commit `39d422f` | MIT | مسودة أذكار الصباح والمساء (`ar.json`) وترجمتها الإنجليزية (`en.json`). روابط الصوت لا تُستورد، ولا ترجمة معاني الآيات لأن الملف لا يذكر مترجمها. |
 | [Tanzil Project](https://tanzil.net) | Uthmani 1.1 | CC BY 3.0، بدون تعديل النص، مع ذكر المصدر ورابط tanzil.net | نص كل الآيات |
-| [HadeethEnc.com](https://hadeethenc.com/ar) | v1.9.0 (2026-12-23) | النقل بلا تعديل، مع ذكر المصدر ورقم الإصدار، وبلا إعلانات غير لائقة | 28 حديثًا مشابهًا تظهر للمراجع فقط، ولا تدخل التطبيق |
+| [HadeethEnc.com](https://hadeethenc.com/ar) | العربي v1.9.0 (2026-12-23)، الإنجليزي v1.25.0 (2026-05-10) | النقل بلا تعديل، مع ذكر المصدر ورقم الإصدار، وبلا إعلانات غير لائقة | `adhkar-ar.csv` و`adhkar-en.csv`: صفوف الأحاديث التي يُقتطع منها أذكار داخل التطبيق (حسب `content/hadith_adhkar.json`). `ar-subset.csv`: أحاديث مشابهة لأذكار الصباح والمساء تظهر للمراجع فقط. |
 
 نص حقوق Tanzil معروض كاملًا داخل التطبيق في شاشة المصادر، ونسخته في `assets/legal/tanzil.txt`.
 

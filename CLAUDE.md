@@ -49,6 +49,7 @@ After an intended visual change: `flutter test --update-goldens test/golden`, th
 
 `content/raw/` → `tool/import_content.dart` → `content/adhkar.json` → `tool/export_review.dart` → human reviewer → `tool/import_review.dart`. Steps are in `docs/REVIEW.md`.
 
+- Adhkar from hadiths are cut out by `content/hadith_adhkar.json`, which names only their first and last words (`tool/extract_hadeethenc.dart` copies the needed rows into `content/raw/hadeethenc/`).
 - Translations have their own sheet and approval (`translation_en` in each record).
 - Never edit `content/adhkar.json` or `docs/CONTENT_TODO.md` by hand. Reviewer questions and verse references live in `content/import_rules.json`.
 - Run `tool/import_review.dart` only on a file the user says a human reviewer filled in.

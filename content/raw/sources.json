@@ -30,7 +30,7 @@
       "version": "v1.9.0 (2026-12-23)",
       "license": "Free to copy unmodified, with the source and version named",
       "retrieved": "2026-12-28",
-      "sha256": "f92b81a9af73cbdbe4f9002f07e535d88667b43fc1e1952cbb5ee4fcb7cd1348"
+      "sha256": "b582bf35c2c1cae46b5096439926a27e964b09b3bdc6eeeb6e9ec3ee565521df"
     },
     {
       "file": "content/raw/hadeethenc/adhkar-en.csv",
@@ -38,7 +38,7 @@
       "version": "v1.25.0 (2026-05-10)",
       "license": "Free to copy unmodified, with the source and version named",
       "retrieved": "2026-12-28",
-      "sha256": "b7fb9431aa6422920a18e509a8e94f85270dce66d9f4a29fd67759a0c5dc1c4a"
+      "sha256": "3fc0f80c6864039d76aea342e16f75961369902a819fe5b0b8a10f206765e5ee"
     }
   ]
 }
