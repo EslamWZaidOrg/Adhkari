@@ -24,7 +24,7 @@ jobs:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: true
       - run: flutter pub get --enforce-lockfile
-      - run: dart format --output=none --set-exit-if-changed lib test tool
+      - run: dart format --output=none --set-exit-if-changed lib test tool store
       - run: flutter analyze
       - run: dart run tool/validate_content.dart
       - name: Check that the import is reproducible

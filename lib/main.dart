@@ -101,13 +101,14 @@ Future<void> _syncAll(
   final now = DateTime.now();
   final settings = await AppSettings.load(db);
   try {
-    await reminders.sync(
+    // First, because it is quick and the user may be looking at it.
+    await syncHomeWidget(
       db: db,
       settings: settings,
       content: content,
       now: now,
     );
-    await syncHomeWidget(
+    await reminders.sync(
       db: db,
       settings: settings,
       content: content,

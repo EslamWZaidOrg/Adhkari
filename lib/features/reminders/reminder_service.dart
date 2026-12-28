@@ -34,6 +34,11 @@ class ReminderService {
   final _plugin = FlutterLocalNotificationsPlugin();
   final _l10n = lookupAppLocalizations(const Locale('ar'));
 
+  /// What this process has scheduled. Starts empty on purpose: a force stop
+  /// deletes the alarms but not the plugin's own list of them, so the first
+  /// sync after a start always schedules everything again.
+  final _scheduled = <int, DateTime>{};
+
   AndroidFlutterLocalNotificationsPlugin? get _android =>
       _plugin.resolvePlatformSpecificImplementation();
 
@@ -94,6 +99,7 @@ class ReminderService {
     for (final kind in WirdKind.timed) {
       for (final id in reminderIds(kind)) {
         if (!plan.containsKey(id) && pending.contains(id)) {
+          _scheduled.remove(id);
           await _plugin.cancel(id: id);
         }
       }
@@ -103,12 +109,10 @@ class ReminderService {
       if (completed.contains(kind)) await _dismissShown(kind);
     }
     for (final reminder in plan.values) {
-      await _schedule(
-        reminder.id,
-        reminder.kind,
-        reminder.at,
-        withSnooze: true,
-      );
+      final at = reminder.at.toUtc();
+      if (_scheduled[reminder.id] == at) continue;
+      await _schedule(reminder.id, reminder.kind, at, withSnooze: true);
+      _scheduled[reminder.id] = at;
     }
   }
 
@@ -128,12 +132,21 @@ class ReminderService {
   Future<void> snooze(WirdKind kind, DateTime now) =>
       _schedule(snoozeId(kind), kind, now.add(_snoozeTime), withSnooze: false);
 
+  /// Android 12 and newer deliver an inexact alarm within an hour. Older
+  /// versions may delay it by many hours, but let every app use exact alarms
+  /// without a permission. This app never declares that permission, so newer
+  /// versions always answer false here.
+  Future<AndroidScheduleMode> _scheduleMode() async =>
+      await _android?.canScheduleExactNotifications() ?? false
+      ? AndroidScheduleMode.exactAllowWhileIdle
+      : AndroidScheduleMode.inexactAllowWhileIdle;
+
   Future<void> _schedule(
     int id,
     WirdKind kind,
     DateTime at, {
     required bool withSnooze,
-  }) => _plugin.zonedSchedule(
+  }) async => _plugin.zonedSchedule(
     id: id,
     title: _l10n.reminderTitle(_l10n.wirdName(kind)),
     body: _l10n.reminderBody,
@@ -141,7 +154,7 @@ class ReminderService {
     // An absolute moment. A change of time zone triggers a new plan.
     scheduledDate: tz.TZDateTime.from(at, tz.UTC),
     notificationDetails: _details(withSnooze: withSnooze),
-    androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+    androidScheduleMode: await _scheduleMode(),
   );
 
   NotificationDetails _details({

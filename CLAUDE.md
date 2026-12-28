@@ -35,7 +35,7 @@ flutter build apk --release --flavor prod   # fails without approved content
 Before every commit:
 
 ```sh
-dart format lib test tool
+dart format lib test tool store
 flutter analyze
 dart run tool/validate_content.dart
 flutter test

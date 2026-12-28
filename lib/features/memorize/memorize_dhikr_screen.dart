@@ -104,7 +104,10 @@ class _MemorizeDhikrScreenState extends ConsumerState<MemorizeDhikrScreen> {
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: AppSpacing.unit),
-            if (!dhikr.reviewed) const Center(child: UnreviewedBadge()),
+            if (!dhikr.reviewed) ...const [
+              Center(child: UnreviewedBadge()),
+              SizedBox(height: AppSpacing.unit * 2),
+            ],
             Wrap(
               alignment: WrapAlignment.center,
               spacing: fontSize * 0.25,

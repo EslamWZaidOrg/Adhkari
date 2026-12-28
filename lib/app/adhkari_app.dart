@@ -44,10 +44,6 @@ class _AdhkariAppState extends ConsumerState<AdhkariApp> {
 
   @override
   Widget build(BuildContext context) {
-    ref.listen(
-      settingsProvider.select((s) => (s.reminders, s.bounds, s.easternDigits)),
-      (_, _) => _sync(),
-    );
     final dayLight = ref.watch(dayLightProvider);
     final seniorMode = ref.watch(settingsProvider.select((s) => s.seniorMode));
     return MaterialApp.router(

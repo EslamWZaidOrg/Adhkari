@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:adhkari/core/arabic_text.dart';
 import 'package:adhkari/core/database.dart';
 import 'package:adhkari/core/day_logic.dart';
+import 'package:adhkari/core/sync.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart' show ThemeMode;
 
@@ -179,11 +180,19 @@ class SettingsController extends Notifier<AppSettings> {
   @override
   AppSettings build() => ref.watch(initialSettingsProvider);
 
-  Future<void> change(AppSettings Function(AppSettings) edit) {
-    state = edit(state);
-    return ref
+  Future<void> change(AppSettings Function(AppSettings) edit) async {
+    final before = state;
+    final after = state = edit(before);
+    final sync = ref.read(syncProvider);
+    await ref
         .read(databaseProvider)
-        .writeValue(AppSettings.storageKey, jsonEncode(state.toJson()));
+        .writeValue(AppSettings.storageKey, jsonEncode(after.toJson()));
+    // Only after the write: the sync reads the settings from the database.
+    if (!identical(before.reminders, after.reminders) ||
+        !identical(before.bounds, after.bounds) ||
+        before.easternDigits != after.easternDigits) {
+      await sync();
+    }
   }
 
   Future<void> reload() async {
