@@ -4,6 +4,8 @@ import 'package:adhkari/core/arabic_text.dart';
 import 'package:adhkari/core/content.dart';
 import 'package:adhkari/core/platform.dart';
 import 'package:adhkari/core/settings.dart';
+import 'package:adhkari/features/dhikr/dhikr_actions.dart';
+import 'package:adhkari/features/dhikr/share_text.dart';
 import 'package:adhkari/l10n/generated/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -27,14 +29,14 @@ class DocumentationSheet extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
     final settings = ref.watch(settingsProvider);
-    final number = settings.number;
     final english = settings.language == AppLanguage.english
         ? dhikr.english
         : null;
     final canReport =
         supportEmail.isNotEmpty || ref.watch(showsUnreviewedProvider);
-    final grade = [?dhikr.grade, ?dhikr.gradeBy].join('، ');
+    final grade = gradeLineOf(dhikr);
     return SingleChildScrollView(
       padding: const EdgeInsetsDirectional.fromSTEB(
         AppSpacing.screenMargin,
@@ -47,10 +49,7 @@ class DocumentationSheet extends ConsumerWidget {
         children: [
           Semantics(
             header: true,
-            child: Text(
-              l10n.documentation,
-              style: Theme.of(context).textTheme.titleLarge,
-            ),
+            child: Text(l10n.documentation, style: theme.textTheme.titleLarge),
           ),
           if (!dhikr.reviewed) ...[
             const SizedBox(height: AppSpacing.unit),
@@ -63,15 +62,7 @@ class DocumentationSheet extends ConsumerWidget {
             _Field(
               l10n.docVerses,
               dhikr.quranRefs
-                  .map(
-                    (r) => r.from == r.to
-                        ? l10n.verseRef(r.surahName, number(r.from))
-                        : l10n.verseRangeRef(
-                            r.surahName,
-                            number(r.from),
-                            number(r.to),
-                          ),
-                  )
+                  .map((r) => verseLabel(l10n, settings, r))
                   .join('\n'),
             ),
           _Field(
@@ -79,20 +70,29 @@ class DocumentationSheet extends ConsumerWidget {
             english?.source ?? dhikr.source ?? l10n.docMissing,
           ),
           if (!dhikr.isQuran || grade.isNotEmpty)
-            _Field(l10n.docGrade, grade.isEmpty ? l10n.docMissing : grade),
+            _Field(
+              l10n.docGrade,
+              grade.isEmpty ? l10n.docMissing : grade,
+              badge: grade.isNotEmpty,
+            ),
           if (english?.hadith ?? dhikr.hadith case final hadith?)
-            _Field(l10n.docHadith, hadith),
+            _Field(l10n.docHadith, hadith, arabicFont: true),
           if (english?.virtue ?? dhikr.virtue case final virtue?)
             _Field(l10n.docVirtue, virtue),
           if (english?.vocabulary ?? dhikr.vocabulary case final words?)
             _Field(l10n.docVocabulary, words),
           const SizedBox(height: AppSpacing.unit * 3),
-          if (canReport)
+          const Divider(),
+          const SizedBox(height: AppSpacing.unit),
+          DhikrActions(dhikr),
+          if (canReport) ...[
+            const SizedBox(height: AppSpacing.unit * 2),
             OutlinedButton.icon(
               onPressed: () => _report(context, ref),
               icon: const Icon(Icons.flag_outlined),
               label: Text(l10n.reportMistake),
             ),
+          ],
         ],
       ),
     );
@@ -120,33 +120,69 @@ class DocumentationSheet extends ConsumerWidget {
 }
 
 class _Field extends StatelessWidget {
-  const _Field(this.label, this.value);
+  const _Field(
+    this.label,
+    this.value, {
+    this.badge = false,
+    this.arabicFont = false,
+  });
 
   final String label;
   final String value;
 
+  /// Shows the value in a small outlined box.
+  final bool badge;
+
+  /// Uses the dhikr font when the value is Arabic.
+  final bool arabicFont;
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final colors = context.colors;
+    final arabic = isArabic(value);
+    final amiri = arabicFont && arabic;
+    Widget body = Text(
+      value,
+      textDirection: arabic ? TextDirection.rtl : TextDirection.ltr,
+      style: theme.textTheme.bodyLarge?.copyWith(
+        fontFamily: amiri ? AppFonts.dhikr : null,
+        fontSize: amiri ? 20 : null,
+        height: amiri ? 1.9 : null,
+      ),
+    );
+    if (badge) {
+      body = Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            border: Border.all(color: colors.gold),
+            borderRadius: BorderRadius.circular(AppRadius.small),
+          ),
+          child: Padding(
+            padding: const EdgeInsetsDirectional.symmetric(
+              horizontal: 12,
+              vertical: 2,
+            ),
+            child: body,
+          ),
+        ),
+      );
+    }
     return Padding(
-      padding: const EdgeInsetsDirectional.only(top: AppSpacing.unit * 2),
+      padding: const EdgeInsetsDirectional.only(top: AppSpacing.unit * 3),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            label,
-            style: theme.textTheme.labelLarge?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
+          Semantics(
+            header: true,
+            child: Text(
+              label,
+              style: theme.textTheme.labelLarge?.copyWith(color: colors.gold),
             ),
           ),
-          const SizedBox(height: AppSpacing.unit / 2),
-          Text(
-            value,
-            textDirection: isArabic(value)
-                ? TextDirection.rtl
-                : TextDirection.ltr,
-            style: theme.textTheme.bodyLarge,
-          ),
+          const SizedBox(height: AppSpacing.unit),
+          body,
         ],
       ),
     );
@@ -160,20 +196,21 @@ class UnreviewedBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final colors = context.colors;
     return DecoratedBox(
       decoration: BoxDecoration(
-        border: Border.all(color: theme.colorScheme.onSurfaceVariant),
-        borderRadius: BorderRadius.circular(AppSpacing.unit),
+        border: Border.all(color: colors.border),
+        borderRadius: BorderRadius.circular(AppRadius.small),
       ),
       child: Padding(
         padding: const EdgeInsetsDirectional.symmetric(
-          horizontal: AppSpacing.unit,
+          horizontal: 10,
           vertical: 2,
         ),
         child: Text(
           AppLocalizations.of(context).unreviewed,
           style: theme.textTheme.labelMedium?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
+            color: colors.textSecondary,
           ),
         ),
       ),

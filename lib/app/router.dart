@@ -40,7 +40,10 @@ abstract final class AppRoutes {
   static String session(WirdKind kind) => '/session/${kind.category}';
   static String wird(WirdKind kind) => '/wird/${kind.category}';
   static String chapter(Chapter chapter) => '/chapter/${chapter.name}';
-  static String dhikr(String id) => '/dhikr/$id';
+
+  /// With a [chapter], the screen also leads to the dhikr before and after.
+  static String dhikr(String id, {Chapter? chapter}) =>
+      '/dhikr/$id${chapter == null ? '' : '?in=${chapter.name}'}';
   static String memorizeDhikr(String id) => '/memorize-dhikr/$id';
 }
 
@@ -110,7 +113,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       _page(
         '/dhikr/:id',
-        (state) => DhikrScreen(dhikrOf(state)),
+        (state) => DhikrScreen(
+          dhikrOf(state),
+          chapter: Chapter.fromCategory(state.uri.queryParameters['in']),
+        ),
         redirect: needsDhikr,
       ),
       _page(

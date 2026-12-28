@@ -3,12 +3,17 @@ import 'dart:async';
 import 'package:adhkari/app/horizon_arc.dart';
 import 'package:adhkari/app/labels.dart';
 import 'package:adhkari/app/tokens.dart';
+import 'package:adhkari/app/widgets/gold_divider.dart';
+import 'package:adhkari/app/widgets/star_medallion.dart';
 import 'package:adhkari/core/day_logic.dart';
 import 'package:adhkari/core/platform.dart';
 import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/features/dhikr/counter_button.dart';
 import 'package:adhkari/features/dhikr/dhikr_text.dart';
 import 'package:adhkari/features/dhikr/documentation_sheet.dart';
+import 'package:adhkari/features/dhikr/occasion_heading.dart';
+import 'package:adhkari/features/dhikr/quiet_action.dart';
+import 'package:adhkari/features/dhikr/reading_scroll.dart';
 import 'package:adhkari/features/session/session_controller.dart';
 import 'package:adhkari/features/session/session_state.dart';
 import 'package:adhkari/l10n/generated/app_localizations.dart';
@@ -153,58 +158,20 @@ class _Reading extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final theme = Theme.of(context);
     final l10n = AppLocalizations.of(context);
     final settings = ref.watch(settingsProvider);
     final dhikr = session.current.dhikr;
-    final wird = l10n.wirdName(session.kind);
-    final position = l10n.progressOf(
-      settings.number(session.index + 1),
-      settings.number(session.items.length),
-    );
+    final occasion = l10n.occasionOf(dhikr);
     return Column(
       children: [
-        Padding(
-          padding: const EdgeInsetsDirectional.symmetric(
-            horizontal: AppSpacing.unit / 2,
-          ),
-          child: Row(
-            children: [
-              IconButton(
-                onPressed: () => context.pop(),
-                tooltip: l10n.close,
-                icon: const Icon(Icons.close),
-              ),
-              Expanded(
-                child: Text(
-                  '$wird\n$position',
-                  textAlign: TextAlign.center,
-                  semanticsLabel: l10n.positionLabel(wird, position),
-                  style: theme.textTheme.titleSmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-              ),
-              IconButton(
-                onPressed: () => showDocumentation(context, dhikr),
-                tooltip: l10n.documentation,
-                icon: const Icon(Icons.info_outline),
-              ),
-            ],
-          ),
-        ),
-        ExcludeSemantics(
-          child: LinearProgressIndicator(
-            value: session.completeCount / session.items.length,
-            minHeight: 3,
-          ),
-        ),
+        _TopBar(session: session),
+        _Progress(value: session.completeCount / session.items.length),
         Expanded(
           child: AnimatedSwitcher(
             duration: MediaQuery.disableAnimationsOf(context)
                 ? Duration.zero
                 : AppMotion.standard,
-            child: _ScrollingText(
+            child: ReadingScroll(
               key: ValueKey(dhikr.id),
               child: Column(
                 children: [
@@ -215,6 +182,7 @@ class _Reading extends ConsumerWidget {
                       ),
                       child: UnreviewedBadge(),
                     ),
+                  if (occasion != null) OccasionHeading(occasion),
                   DhikrText(dhikr, fontSize: settings.readingFontSize),
                   DhikrTranslation(dhikr),
                 ],
@@ -222,7 +190,7 @@ class _Reading extends ConsumerWidget {
             ),
           ),
         ),
-        const SizedBox(height: AppSpacing.unit),
+        const SizedBox(height: AppSpacing.unit / 2),
         _Counter(session: session, onCount: onCount, onNext: onNext),
         _Controls(session: session, controller: controller),
       ],
@@ -230,47 +198,84 @@ class _Reading extends ConsumerWidget {
   }
 }
 
-/// Centers short texts and scrolls long ones, with a visible scrollbar.
-class _ScrollingText extends StatefulWidget {
-  const _ScrollingText({required this.child, super.key});
+class _TopBar extends ConsumerWidget {
+  const _TopBar({required this.session});
 
-  final Widget child;
+  final SessionState session;
 
   @override
-  State<_ScrollingText> createState() => _ScrollingTextState();
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context);
+    final number = ref.watch(settingsProvider).number;
+    final wird = l10n.wirdName(session.kind);
+    final position = l10n.progressOf(
+      number(session.index + 1),
+      number(session.items.length),
+    );
+    return Padding(
+      padding: const EdgeInsetsDirectional.symmetric(
+        horizontal: AppSpacing.unit,
+        vertical: AppSpacing.unit / 2,
+      ),
+      child: Row(
+        children: [
+          IconButton(
+            onPressed: () => context.pop(),
+            tooltip: l10n.close,
+            icon: const Icon(Icons.arrow_back),
+          ),
+          Expanded(
+            // Limited like the title of an app bar, to leave room to read.
+            child: MediaQuery.withClampedTextScaling(
+              maxScaleFactor: 1.4,
+              child: Text.rich(
+                TextSpan(
+                  children: [
+                    TextSpan(text: '$wird\n'),
+                    TextSpan(text: position, style: theme.textTheme.bodySmall),
+                  ],
+                ),
+                textAlign: TextAlign.center,
+                semanticsLabel: l10n.positionLabel(wird, position),
+                style: theme.textTheme.titleSmall,
+              ),
+            ),
+          ),
+          IconButton(
+            onPressed: () => showDocumentation(context, session.current.dhikr),
+            tooltip: l10n.documentation,
+            icon: const Icon(Icons.info_outline),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
-class _ScrollingTextState extends State<_ScrollingText> {
-  static const _vertical = AppSpacing.unit * 2;
+/// The thin gold line under the top bar. The position in words is above it.
+class _Progress extends StatelessWidget {
+  const _Progress({required this.value});
 
-  final _scroll = ScrollController();
-
-  @override
-  void dispose() {
-    _scroll.dispose();
-    super.dispose();
-  }
+  final double value;
 
   @override
   Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, box) => Scrollbar(
-        controller: _scroll,
-        thumbVisibility: true,
-        child: SingleChildScrollView(
-          controller: _scroll,
-          padding: const EdgeInsetsDirectional.symmetric(
-            horizontal: AppSpacing.screenMargin,
-            vertical: _vertical,
-          ),
-          child: ConstrainedBox(
-            constraints: BoxConstraints(
-              minHeight: (box.maxHeight - _vertical * 2).clamp(
-                0,
-                double.infinity,
-              ),
-            ),
-            child: Center(child: widget.child),
+    return ExcludeSemantics(
+      child: Padding(
+        padding: const EdgeInsetsDirectional.symmetric(
+          horizontal: AppSpacing.screenMargin,
+        ),
+        child: TweenAnimationBuilder<double>(
+          tween: Tween(end: value),
+          duration: MediaQuery.disableAnimationsOf(context)
+              ? Duration.zero
+              : AppMotion.standard,
+          curve: AppMotion.curve,
+          builder: (context, value, _) => LinearProgressIndicator(
+            value: value,
+            minHeight: 2,
+            borderRadius: BorderRadius.circular(1),
           ),
         ),
       ),
@@ -295,8 +300,11 @@ class _Counter extends ConsumerWidget {
     final settings = ref.watch(settingsProvider);
     final item = session.current;
     return CounterButton(
+      subject: item.dhikr.id,
       done: settings.number(item.count),
       total: settings.number(item.dhikr.repeat),
+      progress: item.count / item.dhikr.repeat,
+      single: item.dhikr.repeat == 1,
       doneLabel: item.isComplete ? l10n.next : null,
       onTap: item.isComplete ? onNext : onCount,
     );
@@ -316,52 +324,28 @@ class _Controls extends StatelessWidget {
       padding: const EdgeInsetsDirectional.all(AppSpacing.unit),
       child: Row(
         children: [
-          _Control(
-            icon: Icons.arrow_back,
-            label: l10n.previous,
-            onPressed: session.canGoBack ? controller.previous : null,
+          Expanded(
+            child: QuietAction(
+              icon: Icons.navigate_before,
+              label: l10n.previous,
+              onPressed: session.canGoBack ? controller.previous : null,
+            ),
           ),
-          _Control(
-            icon: Icons.undo,
-            label: l10n.undo,
-            onPressed: session.canUndo ? controller.undo : null,
+          Expanded(
+            child: QuietAction(
+              icon: Icons.undo,
+              label: l10n.undo,
+              onPressed: session.canUndo ? controller.undo : null,
+            ),
           ),
-          _Control(
-            icon: Icons.arrow_forward,
-            label: l10n.skip,
-            onPressed: controller.skip,
+          Expanded(
+            child: QuietAction(
+              icon: Icons.navigate_next,
+              label: l10n.skip,
+              onPressed: controller.skip,
+            ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _Control extends StatelessWidget {
-  const _Control({required this.icon, required this.label, this.onPressed});
-
-  final IconData icon;
-  final String label;
-  final VoidCallback? onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    return Expanded(
-      child: TextButton(
-        onPressed: onPressed,
-        style: TextButton.styleFrom(
-          minimumSize: const Size.square(AppSpacing.minTouchTarget),
-          padding: const EdgeInsetsDirectional.symmetric(
-            vertical: AppSpacing.unit / 2,
-          ),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon),
-            FittedBox(fit: BoxFit.scaleDown, child: Text(label, maxLines: 1)),
-          ],
-        ),
       ),
     );
   }
@@ -387,7 +371,7 @@ class _Finished extends ConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (!onlySkipped)
+            if (!onlySkipped) ...[
               TweenAnimationBuilder<double>(
                 tween: Tween(begin: 0, end: 1),
                 duration: MediaQuery.disableAnimationsOf(context)
@@ -396,7 +380,19 @@ class _Finished extends ConsumerWidget {
                 builder: (context, value, _) =>
                     HorizonArc(progress: value, filled: true),
               ),
-            const SizedBox(height: AppSpacing.unit * 3),
+              const SizedBox(height: AppSpacing.unit * 4),
+              Center(
+                child: StarMedallion(
+                  size: 144,
+                  child: Icon(
+                    Icons.check,
+                    size: AppIconSize.feature,
+                    color: context.colors.gold,
+                  ),
+                ),
+              ),
+            ],
+            const SizedBox(height: AppSpacing.unit * 4),
             Semantics(
               header: true,
               liveRegion: true,
@@ -408,6 +404,8 @@ class _Finished extends ConsumerWidget {
                 style: theme.textTheme.headlineSmall,
               ),
             ),
+            const SizedBox(height: AppSpacing.unit * 2),
+            const GoldDivider(),
             const SizedBox(height: AppSpacing.unit * 4),
             FilledButton(
               onPressed: () => context.pop(),
