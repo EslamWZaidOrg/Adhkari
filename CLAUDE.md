@@ -39,7 +39,11 @@ dart format lib test tool
 flutter analyze
 dart run tool/validate_content.dart
 flutter test
+TZ=Africa/Cairo flutter test test/core   # daylight saving time
 ```
+
+After changing a table in `lib/core/database.dart`: raise `schemaVersion`, add a migration, then `dart run build_runner build`.
+After an intended visual change: `flutter test --update-goldens test/golden`, then look at the images.
 
 ## Content pipeline
 
@@ -50,6 +54,10 @@ flutter test
 
 ## Conventions
 
+- `lib/core` has no UI. Rules that need tests are pure functions: `day_logic`, `wird_planner`, `reminder_planner`, `review_schedule`, `session_state`.
+- Get the time from `clockProvider`, never `DateTime.now()` in features.
+- After changing anything reminders or the widget depend on, call `syncProvider`.
+- `WirdWidgetProvider.kt` repeats the rules of `DayBounds`. Change both together.
 - Import Material from `package:material_ui/material_ui.dart`, not `package:flutter/material.dart` (deprecated).
 - In widget tests, `tester.pageBack()` does not find the `material_ui` back button. Tap `find.byType(BackButton)`.
 - Colors, spacing, durations and font names come from `lib/app/tokens.dart`.
