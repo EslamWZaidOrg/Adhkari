@@ -1,0 +1,33 @@
+import 'dart:io';
+
+import 'src/bundler.dart';
+import 'src/quran.dart';
+import 'src/record.dart';
+import 'src/validator.dart';
+
+/// Writes assets/content/{dev,prod}/adhkar.json. Gradle runs this before every
+/// build, so an invalid or unapproved production build fails.
+void main(List<String> args) {
+  if (args.length != 1 || !{'dev', 'prod'}.contains(args.single)) {
+    stderr.writeln('Usage: dart run tool/bundle_content.dart <dev|prod>');
+    exit(64);
+  }
+  final flavor = args.single;
+  final output = File('assets/content/$flavor/adhkar.json');
+  if (output.existsSync()) output.deleteSync();
+
+  final records = readRecords();
+  final errors = validateRecords(records, QuranText.load());
+  if (errors.isNotEmpty) {
+    errors.forEach(stderr.writeln);
+    exit(1);
+  }
+  try {
+    final bundle = buildBundle(records, production: flavor == 'prod');
+    writeJson(output.path, bundle);
+    stdout.writeln('${(bundle['adhkar'] as List).length} records in $output');
+  } on StateError catch (e) {
+    stderr.writeln(e.message);
+    exit(1);
+  }
+}

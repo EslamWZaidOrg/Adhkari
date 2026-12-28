@@ -1,0 +1,20 @@
+{
+  "sources": [
+    {
+      "file": "content/raw/seen-arabic/ar.json",
+      "url": "https://github.com/Seen-Arabic/Morning-And-Evening-Adhkar-DB",
+      "version": "39d422fb3e3a6608b47a8f4e1040543220bfd215",
+      "license": "MIT",
+      "retrieved": "2026-12-27",
+      "sha256": "9e0dd6a10d26ddc0e2b36b94098c287644996c7f81b707f8ad24f1ce40b8c821"
+    },
+    {
+      "file": "content/raw/tanzil/quran-uthmani.xml",
+      "url": "https://tanzil.net/download/",
+      "version": "Uthmani 1.1",
+      "license": "CC BY 3.0, verbatim copies only",
+      "retrieved": "2026-12-27",
+      "sha256": "8c5aeae20363a98f6963720d29fce040ca8b56a8e75f8b564c257fce7f6d0417"
+    }
+  ]
+}

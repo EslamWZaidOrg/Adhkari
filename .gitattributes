@@ -1,0 +1,2 @@
+# Source files must stay byte-for-byte as downloaded.
+content/raw/** -text

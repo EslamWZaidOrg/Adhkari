@@ -1,0 +1,79 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:crypto/crypto.dart';
+
+typedef Json = Map<String, dynamic>;
+
+abstract final class Paths {
+  static const adhkar = 'content/adhkar.json';
+  static const rules = 'content/import_rules.json';
+  static const manifest = 'content/raw/sources.json';
+  static const seenArabic = 'content/raw/seen-arabic/ar.json';
+  static const tanzil = 'content/raw/tanzil/quran-uthmani.xml';
+  static const hadeethEnc = 'content/raw/hadeethenc/ar-subset.csv';
+  static const todo = 'docs/CONTENT_TODO.md';
+  static const reviewCsv = 'content/review/adhkar_review.csv';
+}
+
+abstract final class ReviewStatus {
+  static const pending = 'pending';
+  static const approved = 'approved';
+  static const rejected = 'rejected';
+  static const needsWork = 'needs_work';
+  static const all = {pending, approved, rejected, needsWork};
+}
+
+const allCategories = {'morning', 'evening', 'sleep', 'waking', 'after_prayer'};
+
+String _hash(Object? value) =>
+    sha256.convert(utf8.encode(jsonEncode(value))).toString();
+
+/// Hash of everything a reviewer reads. A CSV row is refused when this changed
+/// after the export.
+String contentHash(Json record) => _hash([
+  for (final key in const [
+    'id',
+    'categories',
+    'text_before',
+    'text',
+    'quran_refs',
+    'repeat',
+    'virtue',
+    'source_text',
+    'vocabulary',
+  ])
+    record[key],
+]);
+
+/// Seals an approval: the validator fails if an approved record is edited
+/// without going through review again.
+String approvalHash(Json record) =>
+    _hash([contentHash(record), record['grade'], record['grade_by']]);
+
+bool isQuran(Json record) => (record['quran_refs'] as List).isNotEmpty;
+
+List<Json> readRecords([String path = Paths.adhkar]) {
+  final file = File(path);
+  if (!file.existsSync()) return [];
+  final root = jsonDecode(file.readAsStringSync()) as Json;
+  return (root['adhkar'] as List).cast<Json>();
+}
+
+void writeRecords(List<Json> records, [String path = Paths.adhkar]) =>
+    writeJson(path, {'schema_version': 1, 'adhkar': records});
+
+void writeJson(String path, Object? value) {
+  File(path)
+    ..parent.createSync(recursive: true)
+    ..writeAsStringSync(
+      '${const JsonEncoder.withIndent('  ').convert(value)}\n',
+    );
+}
+
+Json readJson(String path) => jsonDecode(File(path).readAsStringSync()) as Json;
+
+String? blankToNull(String? value) {
+  final trimmed = value?.trim() ?? '';
+  return trimmed.isEmpty ? null : trimmed;
+}
