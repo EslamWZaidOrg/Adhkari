@@ -78,7 +78,7 @@ class DocumentationSheet extends ConsumerWidget {
             ),
           if (english?.hadith ?? dhikr.hadith case final hadith?)
             _Field(l10n.docHadith, hadith, arabicFont: true),
-          if (english?.virtue ?? dhikr.virtue case final virtue?)
+          if (english?.virtue ?? dhikr.shownVirtue case final virtue?)
             _Field(l10n.docVirtue, virtue),
           if (english?.vocabulary ?? dhikr.vocabulary case final words?)
             _Field(l10n.docVocabulary, words),

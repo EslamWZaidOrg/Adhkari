@@ -16,6 +16,7 @@ extension AppLabels on AppLocalizations {
   };
 
   String chapterName(Chapter chapter) => switch (chapter) {
+    Chapter.best => chapterBest,
     Chapter.places => chapterPlaces,
     Chapter.adhan => chapterAdhan,
     Chapter.prayer => chapterPrayer,

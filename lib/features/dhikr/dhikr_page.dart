@@ -24,6 +24,10 @@ class DhikrPage extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final settings = ref.watch(settingsProvider);
     final occasion = l10n.occasionOf(dhikr);
+    final english = settings.language == AppLanguage.english
+        ? dhikr.english
+        : null;
+    final virtue = english?.virtue ?? dhikr.shownVirtue;
     return ReadingScroll(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -66,6 +70,13 @@ class DhikrPage extends ConsumerWidget {
                   ?.copyWith(color: context.colors.gold),
             ),
           ],
+          // Only on the screen of a single dhikr: a session stays calm, and
+          // has the documentation sheet.
+          if (footer.isNotEmpty)
+            if (virtue != null) ...[
+              const SizedBox(height: AppSpacing.unit * 2),
+              DhikrVirtue(virtue),
+            ],
           ...footer,
         ],
       ),

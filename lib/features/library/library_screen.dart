@@ -21,6 +21,7 @@ enum _Filter { all, daily, occasions, favorites }
 
 /// What people come to read and send on, shown before the other chapters.
 const shareableChapters = [
+  Chapter.best,
   Chapter.quranDuas,
   Chapter.istighfar,
   Chapter.duas,
@@ -570,6 +571,12 @@ class DhikrTile extends ConsumerWidget {
                       align: TextAlign.start,
                     ),
                   ],
+                  // The card opens the reading, which shows all of it.
+                  if (chapter == Chapter.best)
+                    if (dhikr.shownVirtue case final virtue?) ...[
+                      const SizedBox(height: AppSpacing.unit),
+                      DhikrVirtue(virtue, maxLines: 3),
+                    ],
                 ],
               ),
             ),

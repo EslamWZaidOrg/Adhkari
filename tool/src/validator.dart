@@ -28,6 +28,15 @@ List<String> validateRecords(List<Json> records, QuranText quran) {
       alsoIn.every((c) => allCategories.contains(c) && !categories.contains(c)),
       'bad extra categories $alsoIn',
     );
+    final quote = record['virtue_quote'] as String?;
+    if (quote != null) {
+      check(
+        quote.isNotEmpty &&
+            quote == quote.trim() &&
+            (record['hadith'] as String? ?? '').contains(quote),
+        'the quoted virtue is not a part of the hadith',
+      );
+    }
     if (shownCategories(record).contains(hadithsCategory)) {
       check(
         shownCategories(record).length == 1,

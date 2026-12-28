@@ -13,6 +13,7 @@ abstract final class AppIcons {
   };
 
   static IconData chapter(Chapter chapter) => switch (chapter) {
+    Chapter.best => Icons.workspace_premium_outlined,
     Chapter.places => Icons.door_front_door_outlined,
     Chapter.adhan => Icons.campaign_outlined,
     Chapter.prayer => Icons.layers_outlined,

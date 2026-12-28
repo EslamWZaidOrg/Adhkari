@@ -244,6 +244,8 @@
   "sourcePrayer": "Prayer time calculation",
   "sourcePrayerBody": "The adhan_dart package, MIT license.",
   "chapters": "Adhkar by occasion",
+  "chapterBest": "The best adhkar and supplications",
+  "virtueLabel": "Its virtue",
   "chapterPlaces": "Entering and leaving",
   "chapterAdhan": "Adhan and ablution",
   "chapterPrayer": "Within prayer",

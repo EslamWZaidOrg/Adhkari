@@ -7,6 +7,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 /// Groups of adhkar for an occasion. They are read one by one and have no
 /// daily progress, unlike [WirdKind].
 enum Chapter {
+  /// A selection from the other sections, put there by 'also_in'.
+  best,
   places,
   adhan,
   prayer,
@@ -183,6 +185,9 @@ class Dhikr {
   final Translation? english;
 
   bool get isQuran => quranRefs.isNotEmpty;
+
+  /// What the source says about the reward, in its own words.
+  String? get shownVirtue => virtue ?? virtueQuote;
 
   /// Short hadiths are read and shared: no counter, wird or suggestion to
   /// memorize.

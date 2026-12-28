@@ -438,6 +438,114 @@ void main() {
     });
   });
 
+  group('quoted virtue', () {
+    // Plain words, not religious text.
+    const source = 'قال: قلم باب، كتاب ورق. حبر';
+    ImportResult run(Json virtue, [List<Json> previous = const []]) =>
+        importHadeethEnc(
+          selection: {
+            'adhkar': [
+              {
+                'hadith': 7,
+                'categories': ['food'],
+                'from': 'حبر',
+                'to': 'حبر',
+                ...virtue,
+              },
+            ],
+          },
+          arabic: const {
+            '7': {
+              'hadith_text': source,
+              'takhrij': 'مرجع',
+              'grade': 'حكم',
+              'word_meanings': '',
+            },
+          },
+          english: const {},
+          version: 'v',
+          quran: quran,
+          previous: previous,
+        );
+    const cut = {'virtue_from': 'باب', 'virtue_to': 'ورق'};
+    Json quoted() => run(cut).records.single;
+
+    test('is cut from the hadith unchanged', () {
+      expect(quoted()['virtue_quote'], 'باب، كتاب ورق');
+      expect(validateRecords([quoted()], quran), isEmpty);
+      expect(
+        () => run(const {'virtue_from': 'شجرة', 'virtue_to': 'ورق'}),
+        throwsFormatException,
+      );
+    });
+
+    test('must be a part of the hadith', () {
+      for (final text in ['باب كتاب', '', ' قلم ']) {
+        expect(
+          validateRecords([
+            {...quoted(), 'virtue_quote': text},
+          ], quran),
+          contains(contains('not a part of the hadith')),
+          reason: text,
+        );
+      }
+    });
+
+    test('changes the hash only of a record that has one', () {
+      final plain = run(const {}).records.single;
+      expect(plain.containsKey('virtue_quote'), isFalse);
+      expect(contentHash({...plain, 'virtue_quote': null}), contentHash(plain));
+      expect(contentHash(quoted()), isNot(contentHash(plain)));
+
+      // A record that gains a quote is reviewed again.
+      final list = run(const {}).records;
+      review(list, fill(sheet(list), 1, approve));
+      final again = run(cut, list);
+      expect(again.reopened, ['hadith-7']);
+      expect(again.records.single['review_status'], 'pending');
+    });
+
+    test('has its own columns, which older sheets may lack', () {
+      final list = run(cut).records;
+      expect(
+        decodeCsv(sheet(list))[1][Col.all.indexOf(Col.virtueQuote)],
+        'باب، كتاب ورق',
+      );
+
+      final wrong = fill(sheet(list), 1, {
+        ...approve,
+        Col.fixVirtueQuote: 'شجرة',
+      });
+      expect(review(list, wrong).refused, hasLength(1));
+      final removed = fill(sheet(list), 1, {
+        ...approve,
+        Col.fixVirtueQuote: deleteWord,
+      });
+      expect(review(list, removed).refused, isEmpty);
+      expect(list.single['virtue_quote'], isNull);
+      expect(validateRecords(list, quran), isEmpty);
+
+      List<List<String>> old(List<Json> records) {
+        final rows = decodeCsv(fill(sheet(records), 1, approve));
+        final drop = {Col.virtueQuote, Col.fixVirtueQuote};
+        return [
+          for (final row in rows)
+            [
+              for (final (i, cell) in row.indexed)
+                if (!drop.contains(Col.all[i])) cell,
+            ],
+        ];
+      }
+
+      final unchanged = run(const {}).records;
+      expect(review(unchanged, encodeCsv(old(unchanged))).refused, isEmpty);
+      // A sheet sent before the record had a quote is refused.
+      final stale = encodeCsv(old(run(const {}).records));
+      final result = review(run(cut).records, stale);
+      expect(result.refused.single, contains('تغيّر'));
+    });
+  });
+
   group('verse excerpts', () {
     final verses = QuranText.parse('''
 <sura index="1" name="s">

@@ -32,6 +32,7 @@ abstract final class ReviewStatus {
 }
 
 const allCategories = {
+  'best',
   'morning', 'evening', 'sleep', 'waking', 'after_prayer', //
   'places', 'adhan', 'prayer', 'food', 'travel', 'hajj', 'nature', //
   'distress', 'illness', 'funeral', 'life', 'duas', 'quran_duas', //
@@ -62,7 +63,7 @@ String contentHash(Json record) => hashOf([
     record[key],
   // Added later. Left out when empty, so older hashes and review sheets stay
   // valid.
-  for (final key in const ['occasion', 'hadith'])
+  for (final key in const ['occasion', 'hadith', 'virtue_quote'])
     if (record[key] != null) record[key],
 ]);
 

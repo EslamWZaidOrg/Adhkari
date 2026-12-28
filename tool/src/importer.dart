@@ -201,6 +201,8 @@ List<String> flagsFor(Json record, Json rules) {
   return [
     ...(((rules['flags'] as Json)[sourceId] as List?) ?? const [])
         .cast<String>(),
+    // Choosing what is "best" is an editorial decision, not the source's.
+    if ((record['also_in'] as List?)?.contains('best') ?? false) 'أُضيف إلى قسم «أفضل الأذكار والأدعية» باختيار تحريري. أكّد ذلك أو ارفضه.',
     if (bare >= 2) 'في النص $bare كلمة بلا تشكيل.',
     if ((record['source_text'] as String? ?? '').contains('‘'))
       'في نص التخريج علامة «‘» بعد اسم أحد العلماء، وتبدو رمزًا تالفًا.',

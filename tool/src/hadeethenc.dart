@@ -81,6 +81,17 @@ Json _toRecord(
   final textRow = row('${entry['text_hadith'] ?? number}');
   final beforeFrom = entry['before_from'] as String?;
   final repeatFrom = entry['repeat_from'] as String?;
+  final virtueFrom = entry['virtue_from'] as String?;
+  // Cut from the record's own hadith only, never from 'text_hadith'.
+  final virtueQuote = virtueFrom == null
+      ? null
+      : excerpt(
+          hadith,
+          virtueFrom,
+          entry['virtue_to'] as String,
+          nth: entry['virtue_nth'] as int?,
+          toNth: entry['virtue_to_nth'] as int? ?? 1,
+        );
   final record = <String, dynamic>{
     'id': id,
     'categories': entry['categories'],
@@ -102,6 +113,7 @@ Json _toRecord(
     'quran_refs': refs,
     'repeat': repeatFrom == null ? 1 : statedCount(hadith, repeatFrom),
     'virtue': null,
+    'virtue_quote': ?virtueQuote,
     'source_text':
         '${row(number)['takhrij']!.trim()}\n'
         'موسوعة الأحاديث النبوية HadeethEnc.com، رقم $number',

@@ -143,6 +143,50 @@ class DhikrNote extends StatelessWidget {
   );
 }
 
+/// The virtue of a dhikr under its small label, quiet beside the text.
+class DhikrVirtue extends StatelessWidget {
+  const DhikrVirtue(this.virtue, {this.maxLines, super.key});
+
+  final String virtue;
+
+  /// Cuts a long virtue short on a list card.
+  final int? maxLines;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final arabic = isArabic(virtue);
+    // In a list it lines up with the text; on the reading page it is centered.
+    final align = maxLines == null ? TextAlign.center : TextAlign.start;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          AppLocalizations.of(context).virtueLabel,
+          textAlign: align,
+          style: theme.textTheme.labelMedium?.copyWith(
+            color: context.colors.gold,
+          ),
+        ),
+        Directionality(
+          textDirection: arabic ? TextDirection.rtl : TextDirection.ltr,
+          child: Text(
+            virtue,
+            textAlign: align,
+            maxLines: maxLines,
+            overflow: maxLines == null ? null : TextOverflow.ellipsis,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              fontFamily: arabic ? AppFonts.dhikr : null,
+              height: 1.8,
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 /// The transliteration and the English meaning, for those who switched them on.
 class DhikrTranslation extends ConsumerWidget {
   const DhikrTranslation(this.dhikr, {super.key});
