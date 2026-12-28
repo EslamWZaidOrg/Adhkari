@@ -568,5 +568,38 @@
         "type": "String"
       }
     }
-  }
+  },
+  "accessibility": "سهولة الاستخدام",
+  "remindersAndPrayer": "التذكيرات والمواقيت",
+  "dayAndDate": "اليوم والتاريخ",
+  "remindersOnCount": "شغّالة: {count}",
+  "@remindersOnCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "remindersOff": "كلها مقفولة",
+  "hijriEarlier": "رجّع التاريخ الهجري يوم",
+  "hijriLater": "قدّم التاريخ الهجري يوم",
+  "hijriNote": "ممكن التاريخ يختلف يوم من بلد للتانية.",
+  "editReminderTime": "غيّر الوقت",
+  "helpStepPermission": "إذن الإشعارات",
+  "helpStepReopen": "افتح التطبيق من وقت للتاني",
+  "hijriMonthYear": "{month} {year} هـ",
+  "@hijriMonthYear": {
+    "placeholders": {
+      "month": {
+        "type": "String"
+      },
+      "year": {
+        "type": "String"
+      }
+    }
+  },
+  "readLegend": "قريت فيه",
+  "statDaysRead": "أيام قريت فيها",
+  "statWirdsDone": "أوراد خلصتها",
+  "hijriNoShift": "من غير تعديل"
 }

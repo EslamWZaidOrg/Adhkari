@@ -1,8 +1,10 @@
 import 'dart:async';
 
+import 'package:adhkari/app/icons.dart';
 import 'package:adhkari/app/labels.dart';
 import 'package:adhkari/app/router.dart';
 import 'package:adhkari/app/tokens.dart';
+import 'package:adhkari/app/widgets/widgets.dart';
 import 'package:adhkari/core/app_info.dart';
 import 'package:adhkari/core/clock.dart';
 import 'package:adhkari/core/content.dart';
@@ -13,6 +15,7 @@ import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/core/sync.dart';
 import 'package:adhkari/features/dhikr/dhikr_text.dart';
 import 'package:adhkari/features/reminders/reminder_editor.dart';
+import 'package:adhkari/features/settings/choice_bar.dart';
 import 'package:adhkari/features/settings/backup.dart';
 import 'package:adhkari/features/tasbih/tasbih_controller.dart';
 import 'package:adhkari/l10n/generated/app_localizations.dart';
@@ -27,169 +30,248 @@ class SettingsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final settings = ref.watch(settingsProvider);
+    final content = ref.watch(contentProvider);
     void change(AppSettings Function(AppSettings) edit) =>
         ref.read(settingsProvider.notifier).change(edit);
+    Widget toggle(
+      String title,
+      bool value,
+      AppSettings Function(AppSettings, bool) edit, {
+      String? note,
+    }) => SwitchListTile(
+      contentPadding: const EdgeInsetsDirectional.symmetric(horizontal: 16),
+      title: Text(title),
+      subtitle: note == null ? null : Text(note),
+      value: value,
+      onChanged: (on) => change((s) => edit(s, on)),
+    );
+
+    final remindersOn = WirdKind.timed
+        .where((k) => content.has(k) && settings.reminders[k]!.enabled)
+        .length;
+    final city = settings.prayer?.city;
+    final readingSwitches = [
+      if (settings.language == AppLanguage.arabic)
+        toggle(
+          l10n.easternDigits,
+          settings.easternDigits,
+          (s, on) => s.copyWith(easternDigits: on),
+        ),
+      if (content.hasEnglish && !settings.seniorMode) ...[
+        toggle(
+          l10n.showTranslation,
+          settings.showTranslation,
+          (s, on) => s.copyWith(showTranslation: on),
+        ),
+        toggle(
+          l10n.showTransliteration,
+          settings.showTransliteration,
+          (s, on) => s.copyWith(showTransliteration: on),
+        ),
+      ],
+    ];
+
+    final sections = <(String, List<Widget>)>[
+      (
+        l10n.language,
+        [
+          ChoiceBar<AppLanguage>(
+            choices: [
+              (
+                value: AppLanguage.arabic,
+                label: l10n.languageArabic,
+                icon: null,
+              ),
+              (
+                value: AppLanguage.english,
+                label: l10n.languageEnglish,
+                icon: null,
+              ),
+            ],
+            selected: settings.language,
+            onSelected: (language) => change((s) => s.inLanguage(language)),
+          ),
+        ],
+      ),
+      (
+        l10n.reading,
+        [
+          const FontSizeEditor(),
+          if (readingSwitches.isNotEmpty) ListGroup(children: readingSwitches),
+        ],
+      ),
+      (
+        l10n.appearance,
+        [
+          ChoiceBar<ThemeMode>(
+            choices: [
+              (
+                value: ThemeMode.system,
+                label: l10n.themeSystem,
+                icon: Icons.brightness_auto_outlined,
+              ),
+              (
+                value: ThemeMode.light,
+                label: l10n.themeLight,
+                icon: Icons.light_mode_outlined,
+              ),
+              (
+                value: ThemeMode.dark,
+                label: l10n.themeDark,
+                icon: Icons.dark_mode_outlined,
+              ),
+            ],
+            selected: settings.themeMode,
+            onSelected: (mode) => change((s) => s.copyWith(themeMode: mode)),
+          ),
+        ],
+      ),
+      (
+        l10n.counting,
+        [
+          ListGroup(
+            children: [
+              toggle(
+                l10n.haptics,
+                settings.haptics,
+                (s, on) => s.copyWith(haptics: on),
+              ),
+              toggle(
+                l10n.autoAdvance,
+                settings.autoAdvance,
+                (s, on) => s.copyWith(autoAdvance: on),
+              ),
+              if (!settings.seniorMode)
+                toggle(
+                  l10n.volumeCount,
+                  settings.volumeCount,
+                  (s, on) => s.copyWith(volumeCount: on),
+                  note: l10n.volumeCountNote,
+                ),
+            ],
+          ),
+        ],
+      ),
+      (
+        l10n.accessibility,
+        [
+          ListGroup(
+            children: [
+              toggle(
+                l10n.seniorMode,
+                settings.seniorMode,
+                (s, on) => s.copyWith(seniorMode: on),
+                note: l10n.seniorModeNote,
+              ),
+            ],
+          ),
+        ],
+      ),
+      (
+        l10n.remindersAndPrayer,
+        [
+          ListGroup(
+            children: [
+              NavRow(
+                icon: Icons.notifications_none,
+                title: l10n.reminders,
+                subtitle: remindersOn == 0
+                    ? l10n.remindersOff
+                    : l10n.remindersOnCount(settings.number(remindersOn)),
+                onTap: () => context.push(AppRoutes.reminders),
+              ),
+              NavRow(
+                icon: Icons.schedule_outlined,
+                title: l10n.prayerTimes,
+                subtitle: city == null ? l10n.chooseCity : l10n.cityName(city),
+                onTap: () => context.push(AppRoutes.prayerTimes),
+              ),
+            ],
+          ),
+        ],
+      ),
+      (
+        l10n.dayAndDate,
+        [
+          ListGroup(
+            children: [
+              if (!settings.seniorMode) ..._dayTimes(context, ref),
+              const _HijriAdjuster(),
+            ],
+          ),
+        ],
+      ),
+      (l10n.backup, [_Note(l10n.backupNote), const _Backup()]),
+      (
+        l10n.about,
+        [
+          ListGroup(
+            children: [
+              NavRow(
+                icon: Icons.menu_book_outlined,
+                title: l10n.sources,
+                onTap: () => context.push(AppRoutes.sources),
+              ),
+              NavRow(
+                icon: Icons.lock_outline,
+                title: l10n.privacy,
+                onTap: () => context.push(AppRoutes.privacy),
+              ),
+              NavRow(
+                icon: Icons.info_outline,
+                title: l10n.versionInfo(appVersion, content.version),
+              ),
+            ],
+          ),
+        ],
+      ),
+    ];
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.settings)),
       body: ListView(
-        padding: const EdgeInsetsDirectional.only(bottom: AppSpacing.unit * 4),
+        padding: const EdgeInsetsDirectional.fromSTEB(
+          AppSpacing.screenMargin,
+          AppSpacing.unit,
+          AppSpacing.screenMargin,
+          AppSpacing.unit * 4,
+        ),
         children: [
-          _Header(l10n.language),
-          Padding(
-            padding: const EdgeInsetsDirectional.symmetric(
-              horizontal: AppSpacing.screenMargin,
+          for (final (i, (title, children)) in sections.indexed)
+            AppEntrance(
+              index: i,
+              child: Padding(
+                padding: EdgeInsetsDirectional.only(
+                  top: i == 0 ? 0 : AppSpacing.unit * 3,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    SectionHeader(title),
+                    const SizedBox(height: AppSpacing.unit / 2),
+                    for (final (j, child) in children.indexed) ...[
+                      if (j > 0) const SizedBox(height: AppSpacing.unit * 2),
+                      child,
+                    ],
+                  ],
+                ),
+              ),
             ),
-            child: Wrap(
-              spacing: AppSpacing.unit,
-              children: [
-                for (final (language, label) in [
-                  (AppLanguage.arabic, l10n.languageArabic),
-                  (AppLanguage.english, l10n.languageEnglish),
-                ])
-                  ChoiceChip(
-                    label: Text(label),
-                    selected: settings.language == language,
-                    onSelected: (_) => change((s) => s.inLanguage(language)),
-                  ),
-              ],
-            ),
-          ),
-          _Header(l10n.reading),
-          const FontSizeEditor(),
-          SwitchListTile(
-            title: Text(l10n.seniorMode),
-            subtitle: Text(l10n.seniorModeNote),
-            value: settings.seniorMode,
-            onChanged: (on) => change((s) => s.copyWith(seniorMode: on)),
-          ),
-          if (settings.language == AppLanguage.arabic)
-            SwitchListTile(
-              title: Text(l10n.easternDigits),
-              value: settings.easternDigits,
-              onChanged: (on) => change((s) => s.copyWith(easternDigits: on)),
-            ),
-          if (ref.watch(contentProvider).hasEnglish &&
-              !settings.seniorMode) ...[
-            SwitchListTile(
-              title: Text(l10n.showTranslation),
-              value: settings.showTranslation,
-              onChanged: (on) => change((s) => s.copyWith(showTranslation: on)),
-            ),
-            SwitchListTile(
-              title: Text(l10n.showTransliteration),
-              value: settings.showTransliteration,
-              onChanged: (on) =>
-                  change((s) => s.copyWith(showTransliteration: on)),
-            ),
-          ],
-          _Header(l10n.appearance),
-          Padding(
-            padding: const EdgeInsetsDirectional.symmetric(
-              horizontal: AppSpacing.screenMargin,
-            ),
-            child: Wrap(
-              spacing: AppSpacing.unit,
-              children: [
-                for (final (mode, label) in [
-                  (ThemeMode.system, l10n.themeSystem),
-                  (ThemeMode.light, l10n.themeLight),
-                  (ThemeMode.dark, l10n.themeDark),
-                ])
-                  ChoiceChip(
-                    label: Text(label),
-                    selected: settings.themeMode == mode,
-                    onSelected: (_) =>
-                        change((s) => s.copyWith(themeMode: mode)),
-                  ),
-              ],
-            ),
-          ),
-          _Header(l10n.counting),
-          SwitchListTile(
-            title: Text(l10n.haptics),
-            value: settings.haptics,
-            onChanged: (on) => change((s) => s.copyWith(haptics: on)),
-          ),
-          SwitchListTile(
-            title: Text(l10n.autoAdvance),
-            value: settings.autoAdvance,
-            onChanged: (on) => change((s) => s.copyWith(autoAdvance: on)),
-          ),
-          if (!settings.seniorMode)
-            SwitchListTile(
-              title: Text(l10n.volumeCount),
-              subtitle: Text(l10n.volumeCountNote),
-              value: settings.volumeCount,
-              onChanged: (on) => change((s) => s.copyWith(volumeCount: on)),
-            ),
-          ListTile(
-            title: Text(l10n.reminders),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => context.push(AppRoutes.reminders),
-          ),
-          ListTile(
-            title: Text(l10n.prayerTimes),
-            subtitle: settings.prayer == null
-                ? null
-                : Text(l10n.cityName(settings.prayer!.city)),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => context.push(AppRoutes.prayerTimes),
-          ),
-          if (!settings.seniorMode) ...[
-            _Header(l10n.dayTimes),
-            const _DayTimes(),
-          ],
-          _Header(l10n.backup),
-          const _Backup(),
-          _Header(l10n.about),
-          ListTile(
-            title: Text(l10n.sources),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => context.push(AppRoutes.sources),
-          ),
-          ListTile(
-            title: Text(l10n.privacy),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => context.push(AppRoutes.privacy),
-          ),
-          ListTile(
-            title: Text(
-              l10n.versionInfo(appVersion, ref.watch(contentProvider).version),
-            ),
-          ),
         ],
       ),
     );
   }
 }
 
-class _Header extends StatelessWidget {
-  const _Header(this.text);
+/// A quiet line under a section title.
+class _Note extends StatelessWidget {
+  const _Note(this.text);
 
   final String text;
 
   @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsetsDirectional.fromSTEB(
-        AppSpacing.screenMargin,
-        AppSpacing.unit * 3,
-        AppSpacing.screenMargin,
-        AppSpacing.unit,
-      ),
-      child: Semantics(
-        header: true,
-        child: Text(
-          text,
-          style: theme.textTheme.titleSmall?.copyWith(
-            color: theme.colorScheme.primary,
-          ),
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) =>
+      Text(text, style: Theme.of(context).textTheme.bodySmall);
 }
 
 /// Switches to the language that is not in use, named in that language.
@@ -236,127 +318,207 @@ class _FontSizeEditorState extends ConsumerState<FontSizeEditor> {
         ? AppSettings.seniorFontSize
         : AppSettings.minFontSize;
     final size = _dragging ?? settings.readingFontSize;
-    final sample = ref
-        .watch(contentProvider)
-        .adhkar
-        .where((d) => !d.isQuran)
-        .firstOrNull;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (sample != null)
-          Container(
-            height: 160,
-            margin: const EdgeInsetsDirectional.symmetric(
-              horizontal: AppSpacing.screenMargin,
+    // The shortest text of a few words, so that the preview shows lines of
+    // real length and rarely needs to scroll.
+    final samples =
+        ref
+            .watch(contentProvider)
+            .adhkar
+            .where((d) => !d.isQuran && d.words.length >= 6)
+            .toList()
+          ..sort((a, b) => a.text.length.compareTo(b.text.length));
+    final sample = samples.firstOrNull;
+    final theme = Theme.of(context).textTheme;
+    return AppCard(
+      padding: const EdgeInsetsDirectional.only(bottom: 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (sample != null) ...[
+            // A fixed height, so that the slider does not move under the
+            // finger while the text grows.
+            SizedBox(
+              height:
+                  168 *
+                  (MediaQuery.textScalerOf(context).scale(14) / 14).clamp(
+                    1,
+                    1.8,
+                  ),
+              child: Center(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsetsDirectional.all(16),
+                  child: DhikrText(sample, fontSize: size),
+                ),
+              ),
             ),
-            decoration: BoxDecoration(
-              color: Theme.of(context).colorScheme.surface,
-              borderRadius: BorderRadius.circular(AppSpacing.unit * 2),
-            ),
-            child: SingleChildScrollView(
-              padding: const EdgeInsetsDirectional.all(AppSpacing.unit * 2),
-              child: DhikrText(sample, fontSize: size),
+            const Divider(height: 1, indent: 16, endIndent: 16),
+          ],
+          Padding(
+            padding: const EdgeInsetsDirectional.fromSTEB(16, 12, 16, 0),
+            child: Row(
+              children: [
+                Expanded(child: Text(l10n.fontSize, style: theme.bodyLarge)),
+                const SizedBox(width: AppSpacing.unit),
+                Text(
+                  settings.number(size.round()),
+                  style: theme.titleLarge?.copyWith(color: context.colors.gold),
+                ),
+              ],
             ),
           ),
-        ListTile(
-          title: Text(l10n.fontSize),
-          trailing: Text(
-            settings.number(size.round()),
-            style: Theme.of(context).textTheme.titleMedium,
+          SliderTheme(
+            // A clean track: a dot for every size is noise.
+            data: SliderTheme.of(context)
+                .copyWith(tickMarkShape: SliderTickMarkShape.noTickMark),
+            child: Slider(
+              value: size,
+              min: min,
+              max: AppSettings.maxFontSize,
+              divisions: (AppSettings.maxFontSize - min).round(),
+              semanticFormatterCallback: (v) => settings.number(v.round()),
+              onChanged: (v) => setState(() => _dragging = v),
+              onChangeEnd: (v) async {
+                await ref
+                    .read(settingsProvider.notifier)
+                    .change((s) => s.copyWith(fontSize: v));
+                if (mounted) setState(() => _dragging = null);
+              },
+            ),
           ),
-        ),
-        Slider(
-          value: size,
-          min: min,
-          max: AppSettings.maxFontSize,
-          divisions: (AppSettings.maxFontSize - min).round(),
-          semanticFormatterCallback: (v) => settings.number(v.round()),
-          onChanged: (v) => setState(() => _dragging = v),
-          onChangeEnd: (v) async {
-            await ref
-                .read(settingsProvider.notifier)
-                .change((s) => s.copyWith(fontSize: v));
-            if (mounted) setState(() => _dragging = null);
-          },
-        ),
-      ],
+        ],
+      ),
     );
   }
 }
 
-class _DayTimes extends ConsumerWidget {
-  const _DayTimes();
+/// The rows of the times that start the parts of the day.
+List<Widget> _dayTimes(BuildContext context, WidgetRef ref) {
+  final l10n = AppLocalizations.of(context);
+  final settings = ref.watch(settingsProvider);
+  final bounds = settings.bounds;
+
+  Widget row(
+    IconData icon,
+    String label,
+    int minute,
+    DayBounds Function(int) edit,
+  ) => NavRow(
+    icon: icon,
+    title: label,
+    subtitle: l10n.clockTime(minute, settings),
+    onTap: () async {
+      final messenger = ScaffoldMessenger.of(context);
+      final picked = await pickMinute(context, minute);
+      if (picked == null) return;
+      final next = edit(picked);
+      if (!next.isValid) {
+        messenger.showSnackBar(SnackBar(content: Text(l10n.boundsInvalid)));
+        return;
+      }
+      await ref
+          .read(settingsProvider.notifier)
+          .change((s) => s.copyWith(bounds: next));
+    },
+  );
+
+  return [
+    if (settings.prayer != null)
+      Padding(
+        padding: const EdgeInsetsDirectional.all(16),
+        child: Text(l10n.boundsFollowPrayer),
+      )
+    else ...[
+      row(
+        AppIcons.wird(WirdKind.morning),
+        l10n.morningStart,
+        bounds.morning,
+        (m) =>
+            DayBounds(morning: m, evening: bounds.evening, sleep: bounds.sleep),
+      ),
+      row(
+        AppIcons.wird(WirdKind.evening),
+        l10n.eveningStart,
+        bounds.evening,
+        (m) =>
+            DayBounds(morning: bounds.morning, evening: m, sleep: bounds.sleep),
+      ),
+    ],
+    row(
+      AppIcons.wird(WirdKind.sleep),
+      l10n.sleepStart,
+      bounds.sleep,
+      (m) =>
+          DayBounds(morning: bounds.morning, evening: bounds.evening, sleep: m),
+    ),
+  ];
+}
+
+/// Moves the calculated Hijri date by a few days, showing the result.
+class _HijriAdjuster extends ConsumerWidget {
+  const _HijriAdjuster();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final settings = ref.watch(settingsProvider);
-    final bounds = settings.bounds;
+    final theme = Theme.of(context).textTheme;
+    final days = settings.hijriAdjustment;
+    const max = AppSettings.maxHijriAdjustment;
 
-    Widget tile(String label, int minute, DayBounds Function(int) edit) =>
-        ListTile(
-          title: Text(label),
-          trailing: Text(
-            l10n.clockTime(minute, settings),
-            style: Theme.of(context).textTheme.titleMedium,
+    Widget step(IconData icon, String tooltip, int delta) =>
+        IconButton.outlined(
+          tooltip: tooltip,
+          style: IconButton.styleFrom(
+            side: BorderSide(color: context.colors.border),
           ),
-          onTap: () async {
-            final messenger = ScaffoldMessenger.of(context);
-            final picked = await pickMinute(context, minute);
-            if (picked == null) return;
-            final next = edit(picked);
-            if (!next.isValid) {
-              messenger.showSnackBar(
-                SnackBar(content: Text(l10n.boundsInvalid)),
-              );
-              return;
-            }
-            await ref
-                .read(settingsProvider.notifier)
-                .change((s) => s.copyWith(bounds: next));
-          },
+          onPressed: (days + delta).abs() > max
+              ? null
+              : () => ref
+                    .read(settingsProvider.notifier)
+                    .change((s) => s.copyWith(hijriAdjustment: days + delta)),
+          icon: Icon(icon, size: AppIconSize.inline),
         );
 
-    return Column(
-      children: [
-        if (settings.prayer != null)
-          Padding(
-            padding: const EdgeInsetsDirectional.symmetric(
-              horizontal: AppSpacing.screenMargin,
-            ),
-            child: Text(l10n.boundsFollowPrayer),
-          )
-        else ...[
-          tile(
-            l10n.morningStart,
-            bounds.morning,
-            (m) => DayBounds(
-              morning: m,
-              evening: bounds.evening,
-              sleep: bounds.sleep,
+    return Padding(
+      padding: const EdgeInsetsDirectional.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(l10n.hijriAdjust, style: theme.bodyLarge),
+          const SizedBox(height: AppSpacing.unit / 2),
+          Semantics(
+            liveRegion: true,
+            child: Text(
+              l10n.hijriDate(ref.watch(nowProvider), settings),
+              style: theme.titleMedium?.copyWith(color: context.colors.gold),
             ),
           ),
-          tile(
-            l10n.eveningStart,
-            bounds.evening,
-            (m) => DayBounds(
-              morning: bounds.morning,
-              evening: m,
-              sleep: bounds.sleep,
-            ),
+          const SizedBox(height: 12),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              step(Icons.remove, l10n.hijriEarlier, -1),
+              Flexible(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minWidth: 120),
+                  child: Text(
+                    days == 0
+                        ? l10n.hijriNoShift
+                        : '${days > 0 ? '+' : ''}${settings.number(days)}',
+                    textAlign: TextAlign.center,
+                    // The sign stays before the number in Arabic too.
+                    textDirection: days == 0 ? null : TextDirection.ltr,
+                    style: days == 0 ? theme.titleSmall : theme.titleLarge,
+                  ),
+                ),
+              ),
+              step(Icons.add, l10n.hijriLater, 1),
+            ],
           ),
+          const SizedBox(height: 12),
+          Text(l10n.hijriNote, style: theme.bodySmall),
         ],
-        tile(
-          l10n.sleepStart,
-          bounds.sleep,
-          (m) => DayBounds(
-            morning: bounds.morning,
-            evening: bounds.evening,
-            sleep: m,
-          ),
-        ),
-      ],
+      ),
     );
   }
 }
@@ -367,23 +529,16 @@ class _Backup extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+    return ListGroup(
       children: [
-        Padding(
-          padding: const EdgeInsetsDirectional.symmetric(
-            horizontal: AppSpacing.screenMargin,
-          ),
-          child: Text(l10n.backupNote),
-        ),
-        ListTile(
-          leading: const Icon(Icons.save_alt),
-          title: Text(l10n.exportBackup),
+        NavRow(
+          icon: Icons.save_alt,
+          title: l10n.exportBackup,
           onTap: () => _export(context, ref),
         ),
-        ListTile(
-          leading: const Icon(Icons.settings_backup_restore),
-          title: Text(l10n.importBackup),
+        NavRow(
+          icon: Icons.settings_backup_restore,
+          title: l10n.importBackup,
           onTap: () => _import(context, ref),
         ),
       ],

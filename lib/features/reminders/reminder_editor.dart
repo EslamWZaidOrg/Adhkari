@@ -1,5 +1,7 @@
+import 'package:adhkari/app/icons.dart';
 import 'package:adhkari/app/labels.dart';
 import 'package:adhkari/app/tokens.dart';
+import 'package:adhkari/app/widgets/widgets.dart';
 import 'package:adhkari/core/clock.dart';
 import 'package:adhkari/core/content.dart';
 import 'package:adhkari/core/day_logic.dart';
@@ -29,7 +31,7 @@ Future<void> _save(
       ),
     );
 
-/// Switches and times of the three reminders. Asks for the notification
+/// One card for each of the three reminders. Asks for the notification
 /// permission only after a reminder is chosen.
 class ReminderEditor extends ConsumerWidget {
   const ReminderEditor({super.key});
@@ -39,20 +41,68 @@ class ReminderEditor extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final settings = ref.watch(settingsProvider);
     final content = ref.watch(contentProvider);
+    final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
+    // The icon gives its room to the text on a narrow phone with large text.
+    final showIcon = MediaQuery.sizeOf(context).width >= 360 || scale <= 1.3;
+    final kinds = [
+      for (final kind in WirdKind.timed)
+        if (content.has(kind)) kind,
+    ];
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        for (final kind in WirdKind.timed)
-          if (content.has(kind)) ...[
-            SwitchListTile(
-              title: Text(l10n.wirdName(kind)),
-              value: settings.reminders[kind]!.enabled,
-              onChanged: (on) => _toggle(context, ref, kind, on),
-            ),
-            if (settings.reminders[kind]!.enabled) _ReminderTime(kind),
-          ],
+        for (final (i, kind) in kinds.indexed) ...[
+          if (i > 0) const SizedBox(height: AppSpacing.unit * 2),
+          ListGroup(
+            children: [
+              SwitchListTile(
+                contentPadding: const EdgeInsetsDirectional.symmetric(
+                  horizontal: 16,
+                  vertical: 6,
+                ),
+                secondary: showIcon
+                    ? IconTile(
+                        AppIcons.wird(kind),
+                        selected: settings.reminders[kind]!.enabled,
+                      )
+                    : null,
+                title: Text(
+                  l10n.wirdName(kind),
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+                subtitle: Text(_describe(l10n, settings, kind)),
+                value: settings.reminders[kind]!.enabled,
+                onChanged: (on) => _toggle(context, ref, kind, on),
+              ),
+              if (settings.reminders[kind]!.enabled)
+                NavRow(
+                  title: l10n.editReminderTime,
+                  onTap: () => _edit(context, kind),
+                ),
+            ],
+          ),
+        ],
       ],
     );
   }
+
+  /// The fixed time, or the prayer it follows and how long after.
+  String _describe(AppLocalizations l10n, AppSettings settings, WirdKind kind) {
+    final reminder = settings.reminders[kind]!;
+    final prayer = settings.prayer == null ? null : reminder.prayer;
+    if (prayer == null) return l10n.clockTime(reminder.minute, settings);
+    return '${l10n.reminderAfter(l10n.prayerName(prayer))} · '
+        '${_offsetLabel(l10n, settings, reminder.offset)}';
+  }
+
+  Future<void> _edit(BuildContext context, WirdKind kind) =>
+      showModalBottomSheet<void>(
+        context: context,
+        isScrollControlled: true,
+        useSafeArea: true,
+        showDragHandle: true,
+        builder: (context) => _ReminderSheet(kind),
+      );
 
   Future<void> _toggle(
     BuildContext context,
@@ -101,9 +151,12 @@ class ReminderEditor extends ConsumerWidget {
   }
 }
 
+String _offsetLabel(AppLocalizations l10n, AppSettings settings, int minutes) =>
+    minutes == 0 ? l10n.atOnce : l10n.minutesShort(settings.number(minutes));
+
 /// A fixed time, or some minutes after a prayer once a city is chosen.
-class _ReminderTime extends ConsumerWidget {
-  const _ReminderTime(this.kind);
+class _ReminderSheet extends ConsumerWidget {
+  const _ReminderSheet(this.kind);
 
   static const _offsets = [0, 5, 10, 15, 20, 30, 45, 60, 90, 120];
 
@@ -115,11 +168,6 @@ class _ReminderTime extends ConsumerWidget {
     final settings = ref.watch(settingsProvider);
     final reminder = settings.reminders[kind]!;
     final prayer = settings.prayer == null ? null : reminder.prayer;
-    final valueStyle = Theme.of(context).textTheme.titleMedium;
-
-    String offsetLabel(int minutes) => minutes == 0
-        ? l10n.atOnce
-        : l10n.minutesShort(settings.number(minutes));
 
     Future<void> pickOffset() async {
       final picked = await showDialog<int>(
@@ -129,8 +177,12 @@ class _ReminderTime extends ConsumerWidget {
           children: [
             for (final minutes in _offsets)
               SimpleDialogOption(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 24,
+                  vertical: 14,
+                ),
                 onPressed: () => Navigator.of(context).pop(minutes),
-                child: Text(offsetLabel(minutes)),
+                child: Text(_offsetLabel(l10n, settings, minutes)),
               ),
           ],
         ),
@@ -140,16 +192,22 @@ class _ReminderTime extends ConsumerWidget {
       }
     }
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (settings.prayer != null)
-          Padding(
-            padding: const EdgeInsetsDirectional.symmetric(
-              horizontal: AppSpacing.screenMargin,
-            ),
-            child: Wrap(
+    return SingleChildScrollView(
+      padding: const EdgeInsetsDirectional.fromSTEB(
+        AppSpacing.screenMargin,
+        0,
+        AppSpacing.screenMargin,
+        AppSpacing.unit * 3,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SectionHeader(l10n.wirdName(kind)),
+          const SizedBox(height: AppSpacing.unit),
+          if (settings.prayer != null) ...[
+            Wrap(
               spacing: AppSpacing.unit,
+              runSpacing: AppSpacing.unit,
               children: [
                 ChoiceChip(
                   label: Text(l10n.reminderFixed),
@@ -165,39 +223,47 @@ class _ReminderTime extends ConsumerWidget {
                   ),
               ],
             ),
+            const SizedBox(height: AppSpacing.unit * 2),
+          ],
+          ListGroup(
+            children: [
+              if (prayer == null)
+                NavRow(
+                  icon: Icons.schedule_outlined,
+                  title: l10n.reminderTime,
+                  subtitle: l10n.clockTime(reminder.minute, settings),
+                  onTap: () async {
+                    final minute = await pickMinute(context, reminder.minute);
+                    if (minute != null) {
+                      await _save(ref, kind, (r) => r.atMinute(minute));
+                    }
+                  },
+                )
+              else ...[
+                NavRow(
+                  icon: Icons.more_time,
+                  title: l10n.reminderOffset,
+                  subtitle: _offsetLabel(l10n, settings, reminder.offset),
+                  onTap: pickOffset,
+                ),
+                NavRow(
+                  icon: Icons.schedule_outlined,
+                  title: l10n.reminderToday,
+                  subtitle: l10n.timeOf(
+                    settings.reminderOn(kind, ref.watch(nowProvider)),
+                    settings,
+                  ),
+                ),
+              ],
+            ],
           ),
-        if (prayer == null)
-          ListTile(
-            title: Text(l10n.reminderTime),
-            trailing: Text(
-              l10n.clockTime(reminder.minute, settings),
-              style: valueStyle,
-            ),
-            onTap: () async {
-              final minute = await pickMinute(context, reminder.minute);
-              if (minute != null) {
-                await _save(ref, kind, (r) => r.atMinute(minute));
-              }
-            },
-          )
-        else ...[
-          ListTile(
-            title: Text(l10n.reminderOffset),
-            trailing: Text(offsetLabel(reminder.offset), style: valueStyle),
-            onTap: pickOffset,
-          ),
-          ListTile(
-            title: Text(l10n.reminderToday),
-            trailing: Text(
-              l10n.timeOf(
-                settings.reminderOn(kind, ref.watch(nowProvider)),
-                settings,
-              ),
-              style: valueStyle,
-            ),
+          const SizedBox(height: AppSpacing.unit * 2),
+          OutlinedButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: Text(l10n.close),
           ),
         ],
-      ],
+      ),
     );
   }
 }
