@@ -1,20 +1,75 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- The mark of store/icon.svg. Change both together. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
+    <path android:pathData="M74.51,51.45L74.51,74.51L63.91,74.51L67.11,71.31L71.31,71.31L71.31,48.25ZM56.55,74.51L33.49,74.51L33.49,63.91L36.69,67.11L36.69,71.31L59.75,71.31ZM33.49,56.55L33.49,33.49L44.09,33.49L40.89,36.69L36.69,36.69L36.69,59.75ZM51.45,33.49L74.51,33.49L74.51,44.09L71.31,40.89L71.31,36.69L48.25,36.69Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="54"
+                android:startY="25"
+                android:endX="54"
+                android:endY="83"
+                android:startColor="#FFE9C58D"
+                android:endColor="#FFD5AD70" />
+        </aapt:attr>
+    </path>
+    <path android:pathData="M70.31,66.69L54,83L46.51,75.51L51.03,75.51L54,78.47L70.31,62.17ZM41.31,70.31L25,54L32.49,46.51L32.49,51.03L29.53,54L45.83,70.31ZM37.69,41.31L54,25L61.49,32.49L56.97,32.49L54,29.53L37.69,45.83ZM66.69,37.69L83,54L75.51,61.49L75.51,56.97L78.47,54L62.17,37.69Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="54"
+                android:startY="25"
+                android:endX="54"
+                android:endY="83"
+                android:startColor="#FFE9C58D"
+                android:endColor="#FFD5AD70" />
+        </aapt:attr>
+    </path>
     <path
-        android:pathData="M31,64A23,23 0 0 1 77,64"
-        android:strokeColor="#FFFFFFFF"
+        android:pathData="M42.5,57.5A11.5,11.5 0 0 1 65.5,57.5"
         android:strokeLineCap="round"
-        android:strokeWidth="4" />
+        android:strokeWidth="2.8">
+        <aapt:attr name="android:strokeColor">
+            <gradient
+                android:type="linear"
+                android:startX="54"
+                android:startY="25"
+                android:endX="54"
+                android:endY="83"
+                android:startColor="#FFE9C58D"
+                android:endColor="#FFD5AD70" />
+        </aapt:attr>
+    </path>
     <path
-        android:pathData="M27,74H81"
-        android:strokeColor="#FFFFFFFF"
+        android:pathData="M41.5,62.5H66.5"
         android:strokeLineCap="round"
-        android:strokeWidth="4" />
-    <path
-        android:fillColor="#FFEDB06A"
-        android:pathData="M54,49a8,8 0 1 0 0.01,0z" />
+        android:strokeWidth="2.8">
+        <aapt:attr name="android:strokeColor">
+            <gradient
+                android:type="linear"
+                android:startX="54"
+                android:startY="25"
+                android:endX="54"
+                android:endY="83"
+                android:startColor="#FFE9C58D"
+                android:endColor="#FFD5AD70" />
+        </aapt:attr>
+    </path>
+    <path android:pathData="M48,58.9A6,6 0 0 1 60,58.9Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="54"
+                android:startY="25"
+                android:endX="54"
+                android:endY="83"
+                android:startColor="#FFE9C58D"
+                android:endColor="#FFD5AD70" />
+        </aapt:attr>
+    </path>
 </vector>

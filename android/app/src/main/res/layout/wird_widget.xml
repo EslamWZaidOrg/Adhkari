@@ -36,7 +36,7 @@
         android:background="@drawable/widget_action"
         android:maxLines="1"
         android:paddingHorizontal="20dp"
-        android:paddingVertical="4dp"
+        android:paddingVertical="5dp"
         android:textColor="@color/widget_on_accent"
         android:textSize="15sp"
         android:textStyle="bold" />

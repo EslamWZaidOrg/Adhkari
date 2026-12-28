@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Keep in sync with AppPalette.background in lib/app/tokens.dart -->
-    <color name="app_background">#0F151C</color>
-    <color name="widget_surface">#19222C</color>
-    <color name="widget_text">#E9EEF3</color>
-    <color name="widget_muted">#9DABB8</color>
-    <color name="widget_accent">#7CC4DB</color>
-    <color name="widget_on_accent">#0F151C</color>
+    <!-- The home screen widget: the dark colors of docs/DESIGN.md. -->
+    <color name="widget_surface">#171E27</color>
+    <color name="widget_border">#303640</color>
+    <color name="widget_text">#F5F1E9</color>
+    <color name="widget_muted">#A5A6AA</color>
+    <color name="widget_accent">#D5AD70</color>
+    <color name="widget_on_accent">#10151C</color>
 </resources>
