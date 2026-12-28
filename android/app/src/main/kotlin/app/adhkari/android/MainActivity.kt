@@ -61,6 +61,17 @@ class MainActivity : FlutterActivity() {
                     },
                 ),
             )
+            // The system chooser; the app needs no permission for it.
+            "shareText" -> result.success(
+                tryStart(
+                    Intent.createChooser(
+                        Intent(Intent.ACTION_SEND)
+                            .setType("text/plain")
+                            .putExtra(Intent.EXTRA_TEXT, call.arguments as String),
+                        null,
+                    ),
+                ),
+            )
             "openLink" -> result.success(
                 tryStart(Intent(Intent.ACTION_VIEW, Uri.parse(call.arguments as String))),
             )

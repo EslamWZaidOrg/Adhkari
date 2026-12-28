@@ -319,5 +319,6 @@
         "type": "String"
       }
     }
-  }
+  },
+  "shareFailed": "We could not open sharing. Copy the text and send it yourself."
 }

@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:adhkari/app/tokens.dart';
+import 'package:adhkari/app/widgets/gold_divider.dart';
 import 'package:adhkari/core/arabic_text.dart';
 import 'package:adhkari/core/content.dart';
 import 'package:adhkari/core/settings.dart';
@@ -10,6 +11,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 const double dhikrLineHeight = 1.9;
+
+/// Above this many words a text reads better from a straight edge than
+/// centered.
+const int longDhikrWords = 40;
 
 /// Verses use a dedicated font that has every Quranic mark.
 TextStyle dhikrStyle(BuildContext context, Dhikr dhikr, double fontSize) =>
@@ -40,6 +45,9 @@ class DhikrText extends StatelessWidget {
     final scaler = dhikrScaler(context, fontSize);
     final secondary = Theme.of(context).colorScheme.onSurfaceVariant;
     final before = dhikr.textBefore;
+    final align = dhikr.words.length > longDhikrWords
+        ? TextAlign.start
+        : TextAlign.center;
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Column(
@@ -57,17 +65,18 @@ class DhikrText extends StatelessWidget {
                 color: secondary,
               ),
             ),
+          if (before != null) const SizedBox(height: AppSpacing.unit),
           if (dhikr.isQuran)
             Text.rich(
-              TextSpan(children: _verses(secondary)),
-              textAlign: TextAlign.center,
+              TextSpan(children: _verses(context.colors.gold)),
+              textAlign: align,
               textScaler: scaler,
               style: style,
             )
           else
             Text(
               dhikr.text,
-              textAlign: TextAlign.center,
+              textAlign: align,
               textScaler: scaler,
               style: style,
             ),
@@ -117,7 +126,7 @@ class DhikrTranslation extends ConsumerWidget {
 
     // Grows with the chosen reading size, but stays below the Arabic.
     final fontSize = settings.readingFontSize * 0.65;
-    Widget line(String text, {bool secondary = false}) => Padding(
+    Widget line(String text, {bool amiri = false}) => Padding(
       padding: const EdgeInsetsDirectional.only(top: AppSpacing.unit * 2),
       child: Text(
         text,
@@ -125,20 +134,22 @@ class DhikrTranslation extends ConsumerWidget {
         textDirection: isArabic(text) ? null : TextDirection.ltr,
         textScaler: dhikrScaler(context, fontSize),
         style: theme.textTheme.bodyLarge?.copyWith(
-          fontFamily: secondary ? AppFonts.dhikr : null,
+          fontFamily: amiri ? AppFonts.dhikr : null,
           fontSize: fontSize,
           height: 1.6,
-          color: secondary ? theme.colorScheme.onSurfaceVariant : null,
+          color: theme.colorScheme.onSurfaceVariant,
         ),
       ),
     );
     return Column(
       children: [
-        if (transliteration != null) line(transliteration, secondary: true),
+        const SizedBox(height: AppSpacing.unit * 2),
+        const GoldDivider(),
+        if (transliteration != null) line(transliteration, amiri: true),
         if (settings.showTranslation)
           line(
             english?.text ?? AppLocalizations.of(context).translationMissing,
-            secondary: english?.text == null,
+            amiri: english?.text == null,
           ),
         if (dhikr.reviewed && english != null && !english.reviewed) ...const [
           SizedBox(height: AppSpacing.unit),
