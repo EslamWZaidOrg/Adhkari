@@ -23,6 +23,7 @@
 | timezone | وقت التذكير | BSD-2-Clause |
 | home_widget | الويدجت | BSD-3-Clause |
 | adhan_dart | حساب مواقيت الصلاة | MIT |
+| hijri | التاريخ الهجري (تقويم أم القرى) | BSD-2-Clause |
 | drift_dev و build_runner (تطوير فقط) | توليد كود قاعدة البيانات | MIT و BSD-3-Clause |
 | desugar_jdk_libs (أندرويد) | مطلوبة لحزمة التذكيرات | GPL-2.0 with Classpath Exception |
 | crypto (تطوير فقط) | بصمات المحتوى | BSD-3-Clause |

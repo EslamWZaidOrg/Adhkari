@@ -1,8 +1,11 @@
+import 'package:adhkari/app/labels.dart';
 import 'package:adhkari/core/day_logic.dart';
 import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/core/sync.dart';
+import 'package:adhkari/l10n/generated/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart' show Locale, ThemeMode;
 
 import '../support/app.dart';
 
@@ -39,5 +42,48 @@ void main() {
     expect(seen, hasLength(2));
     container.dispose();
     await app.db.close();
+  });
+
+  test('dark is the theme of new installs and stored choices stay', () {
+    expect(const AppSettings().themeMode, ThemeMode.dark);
+    for (final mode in ThemeMode.values) {
+      final json = AppSettings(themeMode: mode).toJson();
+      expect(AppSettings.fromJson(json).themeMode, mode);
+    }
+    final old = const AppSettings().toJson()..remove('themeMode');
+    expect(AppSettings.fromJson(old).themeMode, ThemeMode.system);
+    expect(
+      AppSettings.fromJson({'themeMode': 'sepia'}).themeMode,
+      ThemeMode.dark,
+    );
+  });
+
+  test('the Hijri adjustment is saved and damaged values are dropped', () {
+    expect(const AppSettings().hijriAdjustment, 0);
+    for (var days = -2; days <= 2; days++) {
+      final settings = const AppSettings().copyWith(hijriAdjustment: days);
+      expect(AppSettings.fromJson(settings.toJson()).hijriAdjustment, days);
+    }
+    for (final bad in [3, -3, 1.5, '1', null]) {
+      expect(
+        AppSettings.fromJson({'hijriAdjustment': bad}).hijriAdjustment,
+        0,
+        reason: '$bad',
+      );
+    }
+  });
+
+  test('the Hijri date is written in both languages', () {
+    final date = DateTime(2027, 2, 8);
+    final arabic = lookupAppLocalizations(const Locale('ar'));
+    final english = lookupAppLocalizations(const Locale('en'));
+    expect(arabic.hijriDate(date, const AppSettings()), '١ رمضان ١٤٤٨ هـ');
+    expect(
+      english.hijriDate(
+        date,
+        const AppSettings(language: AppLanguage.english, hijriAdjustment: 1),
+      ),
+      '2 Ramadan 1448 AH',
+    );
   });
 }

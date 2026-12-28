@@ -1,5 +1,6 @@
 import 'package:adhkari/core/content.dart';
 import 'package:adhkari/core/day_logic.dart';
+import 'package:adhkari/core/hijri.dart';
 import 'package:adhkari/core/prayer_times.dart';
 import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/l10n/generated/app_localizations.dart';
@@ -53,6 +54,34 @@ extension AppLabels on AppLocalizations {
     PrayerTime.maghrib => prayerMaghrib,
     PrayerTime.isha => prayerIsha,
   };
+
+  String hijriMonthName(int month) => [
+    hijriMonth1,
+    hijriMonth2,
+    hijriMonth3,
+    hijriMonth4,
+    hijriMonth5,
+    hijriMonth6,
+    hijriMonth7,
+    hijriMonth8,
+    hijriMonth9,
+    hijriMonth10,
+    hijriMonth11,
+    hijriMonth12,
+  ][month - 1];
+
+  /// The Hijri date of the calendar day of [date], with the user's adjustment.
+  String hijriDate(DateTime date, AppSettings settings) {
+    final hijri = hijriDateOf(date, adjustment: settings.hijriAdjustment);
+    return _digits(
+      hijriDateLabel(
+        '${hijri.day}',
+        hijriMonthName(hijri.month),
+        '${hijri.year}',
+      ),
+      settings,
+    );
+  }
 
   String cityName(City city) => localeName == 'ar' ? city.nameAr : city.name;
 

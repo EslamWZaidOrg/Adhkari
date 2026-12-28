@@ -11,35 +11,47 @@ double contrast(Color a, Color b) {
 }
 
 void main() {
-  const palettes = {'light': AppPalette.light, 'dark': AppPalette.dark};
+  const palettes = {'light': AppColors.light, 'dark': AppColors.dark};
 
-  for (final MapEntry(key: name, value: palette) in palettes.entries) {
+  for (final MapEntry(key: name, value: colors) in palettes.entries) {
     test('$name palette meets 4.5:1 for every text pair', () {
-      final foregrounds = [
-        palette.text,
-        palette.textSecondary,
-        ...palette.accents.values,
-      ];
-      for (final color in foregrounds) {
-        for (final base in [palette.background, palette.surface]) {
+      final bases = {
+        'background': colors.background,
+        'backgroundAlt': colors.backgroundAlt,
+        'surface': colors.surface,
+        'elevated': colors.elevated,
+      };
+      for (final (label, color) in [
+        ('text', colors.text),
+        ('textSecondary', colors.textSecondary),
+        ('gold', colors.gold),
+      ]) {
+        for (final MapEntry(key: base, value: background) in bases.entries) {
           expect(
-            contrast(color, base),
+            contrast(color, background),
             greaterThanOrEqualTo(4.5),
-            reason: '$color on $base',
+            reason: '$label on $base',
           );
         }
       }
-      for (final accent in palette.accents.values) {
-        expect(
-          contrast(palette.onAccent, accent),
-          greaterThanOrEqualTo(4.5),
-          reason: 'button text on $accent',
-        );
-      }
+      expect(
+        contrast(colors.onGold, colors.gold),
+        greaterThanOrEqualTo(4.5),
+        reason: 'button text on gold',
+      );
     });
 
-    test('$name palette has an accent for every part of the day', () {
-      expect(palette.accents.keys, containsAll(DayLight.values));
+    test('$name palette keeps gold text readable on its own tint', () {
+      // The selected tab, chips and icon tiles.
+      for (final base in [colors.surface, colors.elevated]) {
+        final tint = Color.alphaBlend(
+          colors.gold.withValues(alpha: 0.14),
+          base,
+        );
+        for (final color in [colors.text, colors.gold]) {
+          expect(contrast(color, tint), greaterThanOrEqualTo(4.5));
+        }
+      }
     });
   }
 }

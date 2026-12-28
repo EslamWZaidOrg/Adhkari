@@ -156,9 +156,7 @@ void main() {
     );
   });
 
-  testWidgets('accents of all parts of the day have enough contrast', (
-    tester,
-  ) async {
+  testWidgets('contrast holds at all parts of the day', (tester) async {
     _useTallScreen(tester);
     final semantics = tester.ensureSemantics();
     for (final hour in [6, 12, 16, 20, 23]) {
