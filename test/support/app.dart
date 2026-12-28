@@ -1,0 +1,168 @@
+import 'dart:io';
+
+import 'package:adhkari/app/adhkari_app.dart';
+import 'package:adhkari/core/clock.dart';
+import 'package:adhkari/core/content.dart';
+import 'package:adhkari/core/database.dart';
+import 'package:adhkari/core/platform.dart';
+import 'package:adhkari/core/settings.dart';
+import 'package:adhkari/features/reminders/reminder_service.dart';
+import 'package:drift/drift.dart';
+import 'package:drift/native.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+/// The content of the "dev" flavor, so tests use real texts without repeating
+/// any religious text in code.
+final ContentLibrary devContent = ContentLibrary.parse(
+  File('assets/content/dev/adhkar.json').readAsStringSync(),
+);
+
+AppDatabase memoryDatabase() {
+  // Each test database is separate, so having several is fine.
+  driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+  return AppDatabase(
+    DatabaseConnection(
+      NativeDatabase.memory(),
+      closeStreamsSynchronously: true,
+    ),
+  );
+}
+
+class FakePlatform implements PlatformBridge {
+  @override
+  void Function()? onVolumeKey;
+  bool screenOn = false;
+  bool capturing = false;
+  String? savedFile;
+  String? fileToOpen;
+  ({String to, String subject, String body})? email;
+
+  @override
+  Future<void> keepScreenOn(bool on) async => screenOn = on;
+  @override
+  Future<void> captureVolumeKeys(bool on) async => capturing = on;
+  @override
+  Future<bool> composeEmail({
+    required String to,
+    required String subject,
+    required String body,
+  }) async {
+    email = (to: to, subject: subject, body: body);
+    return true;
+  }
+
+  @override
+  Future<bool> openLink(String url) async => true;
+  @override
+  Future<bool> openBatterySettings() async => true;
+  @override
+  Future<bool> saveFile(String name, String content) async {
+    savedFile = content;
+    return true;
+  }
+
+  @override
+  Future<String?> openFile() async => fileToOpen;
+}
+
+class FakeReminders extends Fake implements ReminderService {
+  bool allowed = false;
+  bool grants = true;
+  int requests = 0;
+  int tests = 0;
+
+  @override
+  Future<bool> isAllowed() async => allowed;
+  @override
+  Future<bool> requestPermission() async {
+    requests++;
+    return allowed = grants;
+  }
+
+  @override
+  Future<void> openSettings() async {}
+  @override
+  Future<void> sendTest() async => tests++;
+}
+
+/// Everything around the app that a test may want to look at or replace.
+class TestApp {
+  TestApp({
+    AppDatabase? db,
+    ContentLibrary? content,
+    DateTime? now,
+    this.settings = const AppSettings(onboarded: true),
+    this.showsUnreviewed = true,
+  }) : db = db ?? memoryDatabase(),
+       content = content ?? devContent,
+       now = now ?? DateTime(2026, 3, 10, 8);
+
+  final AppDatabase db;
+  final ContentLibrary content;
+  final AppSettings settings;
+  final bool showsUnreviewed;
+  final platform = FakePlatform();
+  final reminders = FakeReminders();
+  DateTime now;
+
+  List<Override> get overrides => [
+    databaseProvider.overrideWithValue(db),
+    contentProvider.overrideWithValue(content),
+    showsUnreviewedProvider.overrideWithValue(showsUnreviewed),
+    initialSettingsProvider.overrideWithValue(settings),
+    clockProvider.overrideWithValue(() => now),
+    platformProvider.overrideWithValue(platform),
+    reminderServiceProvider.overrideWithValue(reminders),
+  ];
+
+  Future<void> pump(WidgetTester tester) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        key: UniqueKey(),
+        overrides: overrides,
+        child: const AdhkariApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  /// Drops the whole widget tree and state, as a killed process would.
+  Future<void> kill(WidgetTester tester) async {
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump();
+  }
+}
+
+void useSmallScreen(WidgetTester tester, {double textScale = 1}) {
+  tester.view.physicalSize = const Size(320, 568);
+  tester.view.devicePixelRatio = 1;
+  tester.platformDispatcher.textScaleFactorTestValue = textScale;
+  addTearDown(tester.view.reset);
+  addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+}
+
+/// Text is drawn as boxes in tests unless the real fonts are loaded. Call it
+/// in setUpAll.
+Future<void> loadAppFonts() async {
+  const fonts = {
+    'IBMPlexSansArabic': [
+      'assets/fonts/IBMPlexSansArabic-Regular.ttf',
+      'assets/fonts/IBMPlexSansArabic-Medium.ttf',
+      'assets/fonts/IBMPlexSansArabic-SemiBold.ttf',
+    ],
+    'Amiri': ['assets/fonts/Amiri-Regular.ttf', 'assets/fonts/Amiri-Bold.ttf'],
+    'AmiriQuran': ['assets/fonts/AmiriQuran-Regular.ttf'],
+    'MaterialIcons': ['fonts/MaterialIcons-Regular.otf'],
+  };
+  for (final MapEntry(key: family, value: files) in fonts.entries) {
+    final loader = FontLoader(family);
+    for (final file in files) {
+      loader.addFont(rootBundle.load(file));
+    }
+    await loader.load();
+  }
+}

@@ -1,18 +1,15 @@
-import 'package:adhkari/app/adhkari_app.dart';
 import 'package:adhkari/features/home/home_screen.dart';
 import 'package:adhkari/features/library/library_screen.dart';
 import 'package:adhkari/features/memorize/memorize_screen.dart';
 import 'package:adhkari/features/settings/settings_screen.dart';
 import 'package:adhkari/features/tasbih/tasbih_screen.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../support/app.dart';
+
 void main() {
-  Future<void> pumpApp(WidgetTester tester) async {
-    await tester.pumpWidget(const ProviderScope(child: AdhkariApp()));
-    await tester.pumpAndSettle();
-  }
+  Future<void> pumpApp(WidgetTester tester) => TestApp().pump(tester);
 
   testWidgets('opens on home, right to left', (tester) async {
     await pumpApp(tester);
@@ -49,15 +46,5 @@ void main() {
     await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
     expect(find.byType(HomeScreen), findsOneWidget);
-  });
-
-  testWidgets('no overflow on a small screen at 200% text', (tester) async {
-    tester.view.physicalSize = const Size(320, 568);
-    tester.view.devicePixelRatio = 1;
-    tester.platformDispatcher.textScaleFactorTestValue = 2;
-    addTearDown(tester.view.reset);
-    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-    await pumpApp(tester);
-    expect(tester.takeException(), isNull);
   });
 }
