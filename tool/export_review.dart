@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'src/csv.dart';
+import 'src/hadeethenc.dart';
 import 'src/record.dart';
 import 'src/review.dart';
 import 'src/translation.dart';
@@ -13,7 +14,10 @@ void main() {
   final records = readRecords();
   final csv = buildReviewCsv(
     records: records,
-    rules: readJson(Paths.rules),
+    rules: withHadithFlags(
+      readJson(Paths.rules),
+      readJson(Paths.hadithSelection),
+    ),
     hadithByOrder: {
       for (final item in items)
         '${item['order']}': item['hadith_text'] as String? ?? '',

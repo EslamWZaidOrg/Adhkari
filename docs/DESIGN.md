@@ -1,0 +1,81 @@
+# Adhkari design system: "Midnight & Gold"
+
+Requested by the owner on 2026-12-28. Replaces the colors and the visual idea in `docs/SPEC.md` section 5. This file is the contract: every screen follows it, and nobody invents a second style.
+
+## Feeling
+
+Calm, editorial, expensive. Deep midnight surfaces, thin borders, a lot of air, one strong thing per screen, and gold used like jewellery. If a decoration competes with the Arabic text, remove it.
+
+Never: photos or drawings of people, mosques or Kaaba; calligraphy of divine names, verses or adhkar as an image; emoji; confetti; glass blur; purple gradients; gold fills larger than one button; a card inside a card; fake data, or a control that does nothing.
+
+## Hard rules that stay
+
+- All rules in `CLAUDE.md`. No religious text in code, tests or ARB files: it only comes from `content/`.
+- **No audio controls.** There is no audio with a clear license, so a play button would be fake.
+- Text contrast is 4.5:1 or more on every surface it sits on (`test/app/tokens_test.dart`). `textMuted` is for icons, dividers and disabled things only, never for text that must be read.
+- Touch targets are 48 or more. Everything works at 200% text on a 320x568 screen, in both languages and in senior mode.
+- Meaning never depends on color alone.
+- Nothing decorative sits behind dhikr text or verses.
+- Decorations are wrapped in `ExcludeSemantics`, painted in a `RepaintBoundary`, and never animate on their own.
+- All motion stops when `MediaQuery.disableAnimationsOf(context)` is true. No endless animation anywhere (it also breaks `pumpAndSettle`).
+
+## Tokens (`lib/app/tokens.dart`, read through `context.colors`)
+
+| Token | Dark | Light |
+|---|---|---|
+| background | `#10151C` | `#F7F3EB` |
+| backgroundAlt | `#171E27` | `#EFE9DD` |
+| surface | `#171E27` | `#FFFDF8` |
+| elevated | `#202832` | `#FFFFFF` |
+| gold (actions, active, text) | `#D5AD70` | `#7A5718` |
+| goldBright (highlights, ornament) | `#E9C58D` | `#B08436` |
+| text | `#F5F1E9` | `#1B222B` |
+| textSecondary | `#A5A6AA` | `#575D66` |
+| textMuted (not for text) | `#747C86` | `#8A8F96` |
+| border | `#303640` | `#E2D9C8` |
+| onGold | `#10151C` | `#FFFFFF` |
+
+The accent no longer changes with the time of day. Dark is the default theme for new installs; stored choices stay.
+
+- Spacing: 4, 8, 12, 16, 20 (screen margin), 24, 32, 48.
+- Radius: `small` 12 (chips, icon tiles), `medium` 18 (buttons, inputs), `large` 24 (cards), `sheet` 28.
+- Shadow: `soft` (blur 24, y 8, black 24% in dark, warm brown 8% in light) for the hero card and the counter only. Everything else uses a 1px border.
+- Icons: 20 inline, 24 normal, 32 feature. Outlined Material icons only.
+- Motion: `fast` 120 ms press, `standard` 200 ms, `slow` 250 ms; curve `easeOutCubic`. The entrance is one fade with an 8px rise, once per screen, at most 6 items with 30 ms between them.
+- Gradients: only `heroGradient` (elevated to surface, top to bottom) and `goldGradient` (goldBright to gold, for ornament strokes and progress).
+
+## Type (IBM Plex Sans Arabic for the interface)
+
+display 40/600 (counters, countdown, tabular figures), headline 24/600, title 18/600, body 16/400 at height 1.6, label 14/500, caption 13/500. Dhikr text is Amiri, verses are Amiri Quran, sizes from the settings. No letter spacing on Arabic.
+
+## Shared components (`lib/app/widgets/`)
+
+| Widget | Use |
+|---|---|
+| `AppCard({child, onTap, padding, variant})` | variants `plain`, `hero` (gradient, soft shadow, optional pattern), `outlined` |
+| `SectionHeader(text, {trailing})` | section titles, `Semantics(header: true)` |
+| `IconTile(icon, {selected, size})` | rounded square with a thin border and a gold icon |
+| `ListGroup({children})` | settings-style group: one card, rows with inset dividers |
+| `NavRow({icon, title, subtitle, trailing, onTap})` | a row inside `ListGroup` or alone |
+| `GeometricPattern({opacity, child})` | eight-fold star lattice, line art, 4–6% opacity |
+| `StarMedallion({size, child})` | the signature: a gold line rosette of two rotated squares and a circle, with content in the middle |
+| `ProgressRing({value, size, stroke, child})` | gold arc on a border track, animated changes |
+| `AppEntrance({index, child})` | the entrance motion |
+| `GoldDivider()` | short hairline with a small diamond in the middle |
+| `AppSearchField({controller, hint, onChanged, clearTooltip})` | rounded search input |
+
+## Screens
+
+**Home.** Header: app name, a greeting by the time of day (`goodMorning`, `goodEvening`, `goodNight`), Hijri and Gregorian dates, settings button. Hero card: the horizon arc over a faint pattern, the current wird, its size or progress, one gold button. Next prayer card: name, time, countdown in minutes, and the six times in a compact strip with the next one marked; without a city it invites to choose one. Shortcuts: a two-column grid for the other wirds, the tasbih and the chapters. "Today": progress of the wirds as rings, opening the calendar. "A dhikr for today": one short dhikr from the content, the same all day.
+
+**Library.** Search, then filter chips (all, daily, occasions, favorites), then cards in a two-column grid for the wirds and the chapters with an icon tile, a name and a count. One column when the text is large.
+
+**Reading** (session and single dhikr). The text is the only hero. A quiet top bar, thin gold progress, the text, then the counter. The counter is a large round ring button with the number; the whole lower area stays tappable. Previous, undo, skip and favorite are quiet icons with labels. A single dhikr opened from a chapter can move to the next and previous one.
+
+**Prayer times.** Hero: city, both dates, next prayer in a medallion with the countdown. The six times as rows, the next one with a gold edge, a label and bold text. Then the calculation settings in a `ListGroup`.
+
+**Tasbih.** A large ring in the middle with the number inside it, tappable as a whole; progress when there is a target. Presets come from content records that have a repeat greater than one: choosing one shows its text and sets its target. Undo, reset, history with totals for today.
+
+**Memorize, progress, settings, reminders, onboarding, about.** The same components; settings are grouped in `ListGroup`s.
+
+**Bottom navigation.** Four tabs. Surface color with a hairline on top; the selected tab has a gold icon, a gold label and a small gold pill indicator with 14% gold behind the icon.

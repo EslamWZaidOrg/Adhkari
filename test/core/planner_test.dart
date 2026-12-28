@@ -174,7 +174,13 @@ void main() {
       expect(
         plan(
           DateTime(2026, 3, 10),
-          content: devContent,
+          content: ContentLibrary(
+            version: 't',
+            adhkar: [
+              for (final kind in [WirdKind.morning, WirdKind.evening])
+                ...devContent.of(kind),
+            ],
+          ),
         ).map((r) => r.kind).toSet(),
         {WirdKind.morning, WirdKind.evening},
       );

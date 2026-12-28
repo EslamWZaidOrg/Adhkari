@@ -225,5 +225,20 @@
   "sourceCities": "City names and places",
   "sourceCitiesBody": "Natural Earth, public domain.",
   "sourcePrayer": "Prayer time calculation",
-  "sourcePrayerBody": "The adhan_dart package, MIT license."
+  "sourcePrayerBody": "The adhan_dart package, MIT license.",
+  "chapters": "Adhkar by occasion",
+  "chapterPlaces": "Entering and leaving",
+  "chapterAdhan": "Adhan and ablution",
+  "chapterPrayer": "Within prayer",
+  "chapterFood": "Food and fasting",
+  "chapterTravel": "Travel",
+  "chapterNature": "Rain, wind and the new moon",
+  "chapterDistress": "Distress and worry",
+  "chapterIllness": "Illness and pain",
+  "chapterLife": "Everyday moments",
+  "chapterDuas": "General supplications",
+  "chapterDhikr": "Dhikr at any time",
+  "docHadith": "The full hadith",
+  "sourceHadith": "The other chapters",
+  "sourceHadithBody": "Encyclopedia of Translated Prophetic Hadiths, HadeethEnc.com, Arabic v1.9.0 and English v1.25.0. Each hadith, its grade and its sources are copied unchanged, and the dhikr is taken word for word from the hadith."
 }

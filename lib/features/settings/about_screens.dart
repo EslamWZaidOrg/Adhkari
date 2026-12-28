@@ -25,6 +25,7 @@ class SourcesScreen extends ConsumerWidget {
               l10n.sourceAdhkarBody,
               'github.com/Seen-Arabic/Morning-And-Evening-Adhkar-DB',
             ),
+            (l10n.sourceHadith, l10n.sourceHadithBody, 'hadeethenc.com'),
             (l10n.sourceFonts, l10n.sourceFontsBody, null),
             (l10n.sourceCities, l10n.sourceCitiesBody, 'naturalearthdata.com'),
             (

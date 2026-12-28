@@ -10,6 +10,7 @@ const _appFields = [
   'id',
   'categories',
   'order',
+  'occasion',
   'text_before',
   'text',
   'quran_refs',
@@ -19,6 +20,7 @@ const _appFields = [
   'grade',
   'grade_by',
   'vocabulary',
+  'hadith',
   'priority',
   'review_status',
 ];
@@ -32,6 +34,7 @@ Json? _translation(Json record, {required bool production}) {
   if (production && status != ReviewStatus.approved) return null;
   return {
     for (final field in translationFields) field: translation[field],
+    for (final field in optionalTranslationFields) field: ?translation[field],
     'review_status': status,
   };
 }

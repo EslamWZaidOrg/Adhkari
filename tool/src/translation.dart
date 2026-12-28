@@ -17,7 +17,19 @@ String translationHash(Json record) => hashOf([
   contentHash(record),
   for (final field in translationFields)
     (record['translation_en'] as Json)[field],
+  for (final field in optionalTranslationFields)
+    ?(record['translation_en'] as Json)[field],
 ]);
+
+/// Present only where the source has them.
+const optionalTranslationFields = ['occasion', 'hadith'];
+
+/// A new, unreviewed translation.
+Json pendingTranslation(Json fields) => {
+  ...fields,
+  'source_hash': hashOf(fields),
+  ..._pending,
+};
 
 /// Adds the English file of the same dataset as a pending draft. Returns the
 /// ids whose reviewed translation has to be reviewed again.
@@ -47,11 +59,7 @@ List<String> importEnglish({
       continue;
     }
     if (old?['reviewed_by'] != null) reopened.add(record['id'] as String);
-    record['translation_en'] = {
-      ...fields,
-      'source_hash': sourceHash,
-      ..._pending,
-    };
+    record['translation_en'] = pendingTranslation(fields);
   }
   return reopened;
 }
@@ -98,6 +106,8 @@ abstract final class TCol {
   static const virtue = 'الفضل بالإنجليزية';
   static const source = 'التخريج بالإنجليزية';
   static const vocabulary = 'المعاني بالإنجليزية';
+  static const occasion = 'الموقف بالإنجليزية';
+  static const hadith = 'الحديث كامل بالإنجليزية';
   static const status = Col.status;
   static const decision = Col.decision;
   static const reviewer = Col.reviewer;
@@ -107,8 +117,21 @@ abstract final class TCol {
   /// The review columns come in the same order as [translationFields].
   static const shown = [text, transliteration, virtue, source, vocabulary];
   static final fixes = [for (final name in shown) 'تصحيح $name'];
+
+  /// Sheets sent before these columns existed are still accepted.
+  static const optional = {occasion, hadith};
   static final all = [
-    id, arabic, ...shown, status, decision, reviewer, note, ...fixes, hash, //
+    id,
+    arabic,
+    ...shown,
+    occasion,
+    hadith,
+    status,
+    decision,
+    reviewer,
+    note,
+    ...fixes,
+    hash, //
   ];
 }
 
@@ -120,6 +143,8 @@ String buildTranslationCsv(List<Json> records) => encodeCsv([
         record['id'] as String,
         record['text'] as String,
         for (final field in translationFields)
+          notFormula(translation[field] as String? ?? ''),
+        for (final field in optionalTranslationFields)
           notFormula(translation[field] as String? ?? ''),
         statusLabel(translation),
         '',
@@ -141,7 +166,9 @@ ReviewResult applyTranslationReview({
 }) {
   final result = ReviewResult();
   final rows = rowsAsMaps(decodeCsv(csv), TCol.id);
-  final missing = TCol.all.where((c) => rows.isNotEmpty && rows[0][c] == null);
+  final missing = TCol.all.where(
+    (c) => !TCol.optional.contains(c) && rows.isNotEmpty && rows[0][c] == null,
+  );
   if (missing.isNotEmpty) {
     throw FormatException('أعمدة ناقصة: ${missing.join('، ')}');
   }

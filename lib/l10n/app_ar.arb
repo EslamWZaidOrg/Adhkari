@@ -474,5 +474,20 @@
   "sourceCities": "أسماء المدن وأماكنها",
   "sourceCitiesBody": "Natural Earth، ملكية عامة.",
   "sourcePrayer": "حساب المواقيت",
-  "sourcePrayerBody": "حزمة adhan_dart، رخصة MIT."
+  "sourcePrayerBody": "حزمة adhan_dart، رخصة MIT.",
+  "chapters": "أبواب الأذكار",
+  "chapterPlaces": "الدخول والخروج",
+  "chapterAdhan": "الأذان والوضوء",
+  "chapterPrayer": "داخل الصلاة",
+  "chapterFood": "الطعام والصيام",
+  "chapterTravel": "السفر",
+  "chapterNature": "المطر والريح والهلال",
+  "chapterDistress": "الكرب والهم",
+  "chapterIllness": "المرض والألم",
+  "chapterLife": "مواقف يومية",
+  "chapterDuas": "أدعية جامعة",
+  "chapterDhikr": "ذكر في أي وقت",
+  "docHadith": "الحديث كامل",
+  "sourceHadith": "باقي الأبواب",
+  "sourceHadithBody": "موسوعة الأحاديث النبوية HadeethEnc.com، النسخة العربية v1.9.0 والإنجليزية v1.25.0. نص كل حديث وحكمه وتخريجه منقول زي ما هو، والذكر مأخوذ حرفيًا من نص الحديث."
 }

@@ -1,3 +1,4 @@
+import 'package:adhkari/core/content.dart';
 import 'package:adhkari/core/day_logic.dart';
 import 'package:adhkari/core/prayer_times.dart';
 import 'package:adhkari/core/settings.dart';
@@ -12,6 +13,25 @@ extension AppLabels on AppLocalizations {
     WirdKind.waking => wirdWaking,
     WirdKind.afterPrayer => wirdAfterPrayer,
   };
+
+  String chapterName(Chapter chapter) => switch (chapter) {
+    Chapter.places => chapterPlaces,
+    Chapter.adhan => chapterAdhan,
+    Chapter.prayer => chapterPrayer,
+    Chapter.food => chapterFood,
+    Chapter.travel => chapterTravel,
+    Chapter.nature => chapterNature,
+    Chapter.distress => chapterDistress,
+    Chapter.illness => chapterIllness,
+    Chapter.life => chapterLife,
+    Chapter.duas => chapterDuas,
+    Chapter.dhikr => chapterDhikr,
+  };
+
+  /// When [dhikr] is said, in the language of the app.
+  String? occasionOf(Dhikr dhikr) => localeName == 'ar'
+      ? dhikr.occasion
+      : dhikr.english?.occasion ?? dhikr.occasion;
 
   /// Formats minutes after midnight as a 12-hour time.
   String clockTime(int minute, AppSettings settings) {

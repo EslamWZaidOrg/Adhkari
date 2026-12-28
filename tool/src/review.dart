@@ -18,6 +18,8 @@ abstract final class Col {
   static const hadith = 'نص الحديث في المصدر';
   static const suggestedGrade = 'عبارات عن الحكم وردت في التخريج';
   static const similar = 'أحاديث مشابهة من HadeethEnc.com';
+  static const occasion = 'الموقف';
+  static const fixOccasion = 'تصحيح الموقف';
   static const flags = 'أسئلة للمراجع';
   static const status = 'الحالة الحالية';
   static const hash = 'بصمة (لا تغيّرها)';
@@ -36,11 +38,20 @@ abstract final class Col {
   static const fixSource = 'تصحيح التخريج';
   static const fixVocabulary = 'تصحيح المعاني';
 
+  /// Sheets sent before these columns existed are still accepted.
+  static const optional = {occasion, fixOccasion};
+
   static const all = [
-    id, categories, before, text, quran, repeat, virtue, source, //
+    id, categories, occasion, before, text, quran, repeat, virtue, source, //
     vocabulary, hadith, suggestedGrade, similar, flags, status,
     decision, reviewer, grade, gradeBy, priority, note,
-    fixCategories, fixBefore, fixText, fixRepeat, fixVirtue, fixSource,
+    fixCategories,
+    fixOccasion,
+    fixBefore,
+    fixText,
+    fixRepeat,
+    fixVirtue,
+    fixSource,
     fixVocabulary, hash,
   ];
 }
@@ -60,6 +71,17 @@ const categoryNames = {
   'sleep': 'نوم',
   'waking': 'استيقاظ',
   'after_prayer': 'بعد الصلاة',
+  'places': 'الدخول والخروج',
+  'adhan': 'الأذان والوضوء',
+  'prayer': 'داخل الصلاة',
+  'food': 'الطعام والصيام',
+  'travel': 'السفر',
+  'nature': 'المطر والريح والهلال',
+  'distress': 'الكرب والهم',
+  'illness': 'المرض والألم',
+  'life': 'مواقف يومية',
+  'duas': 'أدعية جامعة',
+  'dhikr': 'ذكر في أي وقت',
 };
 
 String _categoriesLabel(Json record) =>
@@ -86,6 +108,7 @@ String buildReviewCsv({
     final values = <String, String>{
       Col.id: record['id'] as String,
       Col.categories: _categoriesLabel(record),
+      Col.occasion: record['occasion'] as String? ?? '',
       Col.before: record['text_before'] as String? ?? '',
       Col.text: record['text'] as String,
       Col.quran: (record['quran_refs'] as List)
@@ -95,7 +118,7 @@ String buildReviewCsv({
       Col.virtue: record['virtue'] as String? ?? '',
       Col.source: record['source_text'] as String? ?? '',
       Col.vocabulary: record['vocabulary'] as String? ?? '',
-      Col.hadith: hadithByOrder[sourceId] ?? '',
+      Col.hadith: record['hadith'] as String? ?? hadithByOrder[sourceId] ?? '',
       Col.suggestedGrade: record['suggested_grade'] as String? ?? '',
       Col.similar: _similar(record['text'] as String, hadeethEnc),
       Col.flags: flagsFor(record, rules).join('\n'),
@@ -160,7 +183,9 @@ ReviewResult applyReview({
 }) {
   final result = ReviewResult();
   final rows = rowsAsMaps(decodeCsv(csv), Col.id);
-  final missing = Col.all.where((c) => rows.isNotEmpty && rows[0][c] == null);
+  final missing = Col.all.where(
+    (c) => !Col.optional.contains(c) && rows.isNotEmpty && rows[0][c] == null,
+  );
   if (missing.isNotEmpty) {
     throw FormatException('أعمدة ناقصة: ${missing.join('، ')}');
   }
@@ -217,8 +242,10 @@ Json _applyRow(
   if (fixedText != null && isQuran(old)) {
     throw const _Refused('نص الآيات من Tanzil ولا يُعدَّل من هنا');
   }
+  final occasion = fix(Col.fixOccasion, 'occasion');
   final record = <String, dynamic>{
     ...old,
+    if (old.containsKey('occasion') || occasion != null) 'occasion': occasion,
     'categories': _parseCategories(row[Col.fixCategories]) ?? old['categories'],
     'text_before': fix(Col.fixBefore, 'text_before'),
     'text': fix(Col.fixText, 'text') ?? '',

@@ -24,8 +24,8 @@ void main() {
       now: DateTime(2026, 3, 10, 8),
     );
     expect(data['day'], '2026-03-10');
-    // No sleep adhkar yet, so the widget must not offer them.
-    expect(data['wirds'].keys, ['morning', 'evening']);
+    // The widget follows the clock, so it offers the timed ones only.
+    expect(data['wirds'].keys, ['morning', 'evening', 'sleep']);
     expect(data['progress']['morning'], {
       'done': 1,
       'total': devContent.of(WirdKind.morning).length,

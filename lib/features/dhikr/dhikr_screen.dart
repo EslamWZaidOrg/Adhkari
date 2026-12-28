@@ -1,12 +1,15 @@
+import 'package:adhkari/app/labels.dart';
 import 'package:adhkari/app/tokens.dart';
 import 'package:adhkari/core/clock.dart';
 import 'package:adhkari/core/content.dart';
 import 'package:adhkari/core/database.dart';
 import 'package:adhkari/core/settings.dart';
+import 'package:adhkari/features/dhikr/counter_button.dart';
 import 'package:adhkari/features/dhikr/dhikr_text.dart';
 import 'package:adhkari/features/dhikr/documentation_sheet.dart';
 import 'package:adhkari/features/memorize/memorize_screen.dart';
 import 'package:adhkari/l10n/generated/app_localizations.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -30,6 +33,7 @@ class DhikrScreen extends ConsumerWidget {
     final memorizing =
         ref.watch(memoCardsProvider).value?.any((c) => c.dhikrId == dhikr.id) ??
         false;
+    final occasion = l10n.occasionOf(dhikr);
     return Scaffold(
       appBar: AppBar(
         actionsPadding: const EdgeInsetsDirectional.only(end: AppSpacing.unit),
@@ -50,6 +54,7 @@ class DhikrScreen extends ConsumerWidget {
           ),
         ],
       ),
+      bottomNavigationBar: dhikr.repeat > 1 ? _Repeats(dhikr) : null,
       body: ListView(
         padding: const EdgeInsetsDirectional.all(AppSpacing.screenMargin),
         children: [
@@ -60,6 +65,18 @@ class DhikrScreen extends ConsumerWidget {
                   bottom: AppSpacing.unit * 2,
                 ),
                 child: UnreviewedBadge(),
+              ),
+            ),
+          if (occasion != null)
+            Padding(
+              padding: const EdgeInsetsDirectional.only(
+                bottom: AppSpacing.unit * 2,
+              ),
+              child: Text(
+                occasion,
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.titleMedium
+                    ?.copyWith(color: Theme.of(context).colorScheme.primary),
               ),
             ),
           DhikrText(dhikr, fontSize: settings.readingFontSize),
@@ -85,6 +102,47 @@ class DhikrScreen extends ConsumerWidget {
             ),
           ],
         ],
+      ),
+    );
+  }
+}
+
+/// Counts the repeats of a dhikr that is read on its own. Nothing is stored.
+class _Repeats extends ConsumerStatefulWidget {
+  const _Repeats(this.dhikr);
+
+  final Dhikr dhikr;
+
+  @override
+  ConsumerState<_Repeats> createState() => _RepeatsState();
+}
+
+class _RepeatsState extends ConsumerState<_Repeats> {
+  int _count = 0;
+
+  bool get _complete => _count >= widget.dhikr.repeat;
+
+  void _tap() {
+    setState(() => _count = _complete ? 0 : _count + 1);
+    if (!ref.read(settingsProvider).haptics) return;
+    (_complete ? HapticFeedback.heavyImpact() : HapticFeedback.lightImpact())
+        .ignore();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final number = ref.watch(settingsProvider).number;
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsetsDirectional.symmetric(
+          vertical: AppSpacing.unit * 2,
+        ),
+        child: CounterButton(
+          done: number(_count),
+          total: number(widget.dhikr.repeat),
+          doneLabel: _complete ? AppLocalizations.of(context).readAgain : null,
+          onTap: _tap,
+        ),
       ),
     );
   }

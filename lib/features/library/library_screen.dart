@@ -95,6 +95,22 @@ class _Sections extends ConsumerWidget {
       for (final d in content.adhkar)
         if (favorites.contains(d.id)) d,
     ];
+    Widget header(String text) => Padding(
+      padding: const EdgeInsetsDirectional.fromSTEB(
+        AppSpacing.screenMargin,
+        AppSpacing.unit * 3,
+        AppSpacing.screenMargin,
+        AppSpacing.unit,
+      ),
+      child: Semantics(
+        header: true,
+        child: Text(text, style: Theme.of(context).textTheme.titleMedium),
+      ),
+    );
+    final chapters = [
+      for (final chapter in Chapter.values)
+        if (content.inChapter(chapter).isNotEmpty) chapter,
+    ];
     return ListView(
       children: [
         for (final kind in WirdKind.values)
@@ -112,21 +128,17 @@ class _Sections extends ConsumerWidget {
                   : null,
               onTap: () => context.push(AppRoutes.wird(kind)),
             ),
-        Padding(
-          padding: const EdgeInsetsDirectional.fromSTEB(
-            AppSpacing.screenMargin,
-            AppSpacing.unit * 3,
-            AppSpacing.screenMargin,
-            AppSpacing.unit,
-          ),
-          child: Semantics(
-            header: true,
-            child: Text(
-              l10n.favorites,
-              style: Theme.of(context).textTheme.titleMedium,
+        if (chapters.isNotEmpty) header(l10n.chapters),
+        for (final chapter in chapters)
+          ListTile(
+            title: Text(l10n.chapterName(chapter)),
+            subtitle: Text(
+              l10n.wirdSize(number(content.inChapter(chapter).length)),
             ),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => context.push(AppRoutes.chapter(chapter)),
           ),
-        ),
+        header(l10n.favorites),
         if (saved.isEmpty) EmptyNote(l10n.favoritesEmpty),
         for (final d in saved) DhikrTile(d),
       ],
@@ -147,6 +159,20 @@ class WirdListScreen extends ConsumerWidget {
       body: DhikrList(ref.watch(contentProvider).of(kind)),
     );
   }
+}
+
+class ChapterScreen extends ConsumerWidget {
+  const ChapterScreen(this.chapter, {super.key});
+
+  final Chapter chapter;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => Scaffold(
+    appBar: AppBar(
+      title: Text(AppLocalizations.of(context).chapterName(chapter)),
+    ),
+    body: DhikrList(ref.watch(contentProvider).inChapter(chapter)),
+  );
 }
 
 class DhikrList extends StatelessWidget {
@@ -172,22 +198,34 @@ class DhikrTile extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final number = ref.watch(settingsProvider).number;
+    final l10n = AppLocalizations.of(context);
+    final occasion = l10n.occasionOf(dhikr);
+    final text = Text(
+      dhikr.text.replaceAll('\n', ' '),
+      textDirection: TextDirection.rtl,
+      maxLines: 2,
+      overflow: TextOverflow.ellipsis,
+      style: TextStyle(
+        fontFamily: dhikr.isQuran ? AppFonts.quran : AppFonts.dhikr,
+        fontSize: 20,
+        height: 1.9,
+      ),
+    );
     return ListTile(
-      title: Text(
-        dhikr.text.replaceAll('\n', ' '),
-        textDirection: TextDirection.rtl,
-        maxLines: 2,
-        overflow: TextOverflow.ellipsis,
-        style: TextStyle(
-          fontFamily: dhikr.isQuran ? AppFonts.quran : AppFonts.dhikr,
-          fontSize: 20,
-          height: 1.9,
-        ),
-      ),
-      subtitle: Text(
-        subtitle ??
-            AppLocalizations.of(context).repeatTimes(number(dhikr.repeat)),
-      ),
+      title: occasion == null
+          ? text
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  occasion,
+                  style: Theme.of(context).textTheme.titleSmall
+                      ?.copyWith(color: Theme.of(context).colorScheme.primary),
+                ),
+                text,
+              ],
+            ),
+      subtitle: Text(subtitle ?? l10n.repeatTimes(number(dhikr.repeat))),
       onTap: onTap ?? () => context.push(AppRoutes.dhikr(dhikr.id)),
     );
   }

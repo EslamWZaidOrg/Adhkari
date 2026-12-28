@@ -6,6 +6,7 @@ import 'package:adhkari/app/tokens.dart';
 import 'package:adhkari/core/day_logic.dart';
 import 'package:adhkari/core/platform.dart';
 import 'package:adhkari/core/settings.dart';
+import 'package:adhkari/features/dhikr/counter_button.dart';
 import 'package:adhkari/features/dhikr/dhikr_text.dart';
 import 'package:adhkari/features/dhikr/documentation_sheet.dart';
 import 'package:adhkari/features/session/session_controller.dart';
@@ -277,7 +278,6 @@ class _ScrollingTextState extends State<_ScrollingText> {
   }
 }
 
-/// The counting area. The whole width is one large button within thumb reach.
 class _Counter extends ConsumerWidget {
   const _Counter({
     required this.session,
@@ -291,73 +291,14 @@ class _Counter extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final theme = Theme.of(context);
-    final onAccent = theme.colorScheme.onPrimary;
     final l10n = AppLocalizations.of(context);
     final settings = ref.watch(settingsProvider);
     final item = session.current;
-    final done = settings.number(item.count);
-    final total = settings.number(item.dhikr.repeat);
-    final waiting = item.isComplete;
-    final onTap = waiting ? onNext : onCount;
-
-    return Padding(
-      padding: const EdgeInsetsDirectional.symmetric(
-        horizontal: AppSpacing.screenMargin,
-      ),
-      child: Semantics(
-        button: true,
-        excludeSemantics: true,
-        liveRegion: true,
-        label: waiting ? l10n.next : l10n.counterLabel,
-        value: l10n.progressOf(done, total),
-        onTap: onTap,
-        child: Material(
-          color: theme.colorScheme.primary,
-          borderRadius: BorderRadius.circular(AppSpacing.unit * 3),
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            key: const ValueKey('counter'),
-            enableFeedback: false,
-            onTap: onTap,
-            child: SizedBox(
-              height: settings.seniorMode ? 152 : 128,
-              width: double.infinity,
-              child: Padding(
-                padding: const EdgeInsetsDirectional.all(AppSpacing.unit),
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: waiting
-                      ? Text(
-                          l10n.next,
-                          style: theme.textTheme.headlineMedium?.copyWith(
-                            color: onAccent,
-                          ),
-                        )
-                      : Column(
-                          children: [
-                            Text(
-                              done,
-                              style: theme.textTheme.displayMedium?.copyWith(
-                                color: onAccent,
-                                fontWeight: FontWeight.w600,
-                                height: 1.2,
-                              ),
-                            ),
-                            Text(
-                              l10n.outOf(total),
-                              style: theme.textTheme.titleMedium?.copyWith(
-                                color: onAccent,
-                              ),
-                            ),
-                          ],
-                        ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
+    return CounterButton(
+      done: settings.number(item.count),
+      total: settings.number(item.dhikr.repeat),
+      doneLabel: item.isComplete ? l10n.next : null,
+      onTap: item.isComplete ? onNext : onCount,
     );
   }
 }

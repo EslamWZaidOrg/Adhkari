@@ -4,6 +4,25 @@ import 'package:adhkari/core/arabic_text.dart';
 import 'package:adhkari/core/day_logic.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+/// Groups of adhkar for an occasion. They are read one by one and have no
+/// daily progress, unlike [WirdKind].
+enum Chapter {
+  places,
+  adhan,
+  prayer,
+  food,
+  travel,
+  nature,
+  distress,
+  illness,
+  life,
+  duas,
+  dhikr;
+
+  /// The name is also the one used in the content file and in routes.
+  static Chapter? fromCategory(String? value) => values.asNameMap()[value];
+}
+
 class QuranRef {
   const QuranRef(this.surahName, this.from, this.to);
 
@@ -21,6 +40,8 @@ class Translation {
     this.virtue,
     this.source,
     this.vocabulary,
+    this.occasion,
+    this.hadith,
   });
 
   factory Translation.fromJson(Map<String, dynamic> json) => Translation(
@@ -29,6 +50,8 @@ class Translation {
     virtue: json['virtue'] as String?,
     source: json['source_text'] as String?,
     vocabulary: json['vocabulary'] as String?,
+    occasion: json['occasion'] as String?,
+    hadith: json['hadith'] as String?,
     reviewed: json['review_status'] == 'approved',
   );
 
@@ -37,6 +60,8 @@ class Translation {
   final String? virtue;
   final String? source;
   final String? vocabulary;
+  final String? occasion;
+  final String? hadith;
   final bool reviewed;
 }
 
@@ -48,6 +73,9 @@ class Dhikr {
     required this.text,
     required this.repeat,
     required this.reviewed,
+    this.chapters = const {},
+    this.occasion,
+    this.hadith,
     this.textBefore,
     this.quranRefs = const [],
     this.virtue,
@@ -65,7 +93,13 @@ class Dhikr {
       for (final category in json['categories'] as List)
         ?WirdKind.fromCategory(category as String),
     },
+    chapters: {
+      for (final category in json['categories'] as List)
+        ?Chapter.fromCategory(category as String),
+    },
     order: json['order'] as int,
+    occasion: json['occasion'] as String?,
+    hadith: json['hadith'] as String?,
     text: json['text'] as String,
     textBefore: json['text_before'] as String?,
     quranRefs: [
@@ -92,7 +126,14 @@ class Dhikr {
 
   final String id;
   final Set<WirdKind> kinds;
+  final Set<Chapter> chapters;
   final int order;
+
+  /// When it is said, for adhkar that belong to one situation.
+  final String? occasion;
+
+  /// The whole hadith that the text was taken from.
+  final String? hadith;
 
   /// For verses, one verse per line.
   final String text;
@@ -115,6 +156,8 @@ class Dhikr {
   late final List<String> words = splitWords(text);
   late final String index = [
     searchIndex(text),
+    normalizeForSearch(occasion ?? ''),
+    normalizeForSearch(english?.occasion ?? ''),
     normalizeForSearch(english?.text ?? ''),
     normalizeForSearch(english?.transliteration ?? ''),
   ].join('\n');
@@ -152,6 +195,16 @@ class ContentLibrary {
   };
 
   List<Dhikr> of(WirdKind kind) => _byKind[kind]!;
+
+  late final Map<Chapter, List<Dhikr>> _byChapter = {
+    for (final chapter in Chapter.values)
+      chapter: [
+        for (final d in adhkar)
+          if (d.chapters.contains(chapter)) d,
+      ],
+  };
+
+  List<Dhikr> inChapter(Chapter chapter) => _byChapter[chapter]!;
 
   bool has(WirdKind kind) => of(kind).isNotEmpty;
 

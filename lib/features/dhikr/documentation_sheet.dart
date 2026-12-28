@@ -80,6 +80,8 @@ class DocumentationSheet extends ConsumerWidget {
           ),
           if (!dhikr.isQuran || grade.isNotEmpty)
             _Field(l10n.docGrade, grade.isEmpty ? l10n.docMissing : grade),
+          if (english?.hadith ?? dhikr.hadith case final hadith?)
+            _Field(l10n.docHadith, hadith),
           if (english?.virtue ?? dhikr.virtue case final virtue?)
             _Field(l10n.docVirtue, virtue),
           if (english?.vocabulary ?? dhikr.vocabulary case final words?)

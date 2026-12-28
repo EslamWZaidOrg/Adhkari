@@ -359,6 +359,11 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('امسح البحث'));
     await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.byType(DhikrTile),
+      300,
+      scrollable: find.byType(Scrollable).last,
+    );
     expect(find.byType(DhikrTile), findsOneWidget);
 
     await tester.tap(find.text('الحفظ'));
@@ -504,6 +509,70 @@ void main() {
       session.items.length,
       inExclusiveRange(0, ranked.of(WirdKind.morning).length),
     );
+  });
+
+  testWidgets('a chapter leads to a dhikr that can be counted', (tester) async {
+    final app = TestApp();
+    await app.pump(tester);
+    await tester.tap(find.text('الأذكار'));
+    await tester.pumpAndSettle();
+    final chapter = find.text('المرض والألم');
+    await tester.scrollUntilVisible(
+      chapter,
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tester.ensureVisible(chapter);
+    await tester.pumpAndSettle();
+    await tester.tap(chapter);
+    await tester.pumpAndSettle();
+
+    final dhikr = devContent
+        .inChapter(Chapter.illness)
+        .firstWhere((d) => d.repeat > 1);
+    expect(find.text(dhikr.occasion!), findsWidgets);
+    await tester.tap(find.text(dhikr.text));
+    await tester.pumpAndSettle();
+    for (var i = 0; i < dhikr.repeat; i++) {
+      await tester.tap(find.byKey(const ValueKey('counter')));
+      await tester.pump();
+    }
+    expect(find.text('اقرأه من الأول'), findsOneWidget);
+
+    await tester.tap(find.byIcon(Icons.info_outline));
+    await tester.pumpAndSettle();
+    expect(find.text('الحديث كامل'), findsOneWidget);
+    expect(find.text(dhikr.hadith!), findsOneWidget);
+  });
+
+  test('the adhkar after prayer start over once they were finished', () async {
+    Future<void> finish(WirdKind kind, bool startsOver) async {
+      final app = TestApp();
+      final wird = devContent.of(kind);
+      for (final d in wird) {
+        await app.db.saveStep(
+          day: '2026-03-10',
+          kind: kind,
+          dhikrId: d.id,
+          count: d.repeat,
+          skipped: false,
+          currentId: d.id,
+        );
+      }
+      await app.db.markCompleted('2026-03-10', kind, app.now);
+      final container = ProviderContainer(overrides: app.overrides);
+      final sub = container.listen(sessionProvider(kind), (_, _) {});
+      final state = await container.read(sessionProvider(kind).future);
+      expect(state.finished, !startsOver);
+      expect(state.completeCount, startsOver ? 0 : wird.length);
+      expect(await app.db.completedOn('2026-03-10'), {kind});
+      sub.close();
+      container.dispose();
+      await app.db.close();
+    }
+
+    await finish(WirdKind.afterPrayer, true);
+    await finish(WirdKind.sleep, false);
   });
 
   testWidgets('without content the app still opens', (tester) async {
