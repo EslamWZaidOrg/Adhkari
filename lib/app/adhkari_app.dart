@@ -1,25 +1,94 @@
+import 'dart:async';
+import 'dart:math';
+
 import 'package:adhkari/app/router.dart';
 import 'package:adhkari/app/theme.dart';
-import 'package:adhkari/app/tokens.dart';
+import 'package:adhkari/core/clock.dart';
+import 'package:adhkari/core/settings.dart';
+import 'package:adhkari/core/sync.dart';
 import 'package:adhkari/l10n/generated/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-class AdhkariApp extends ConsumerWidget {
+class AdhkariApp extends ConsumerStatefulWidget {
   const AdhkariApp({super.key});
 
-  // Fixed until phase 3 derives it from the time of day.
-  static const _dayLight = DayLight.day;
+  @override
+  ConsumerState<AdhkariApp> createState() => _AdhkariAppState();
+}
+
+class _AdhkariAppState extends ConsumerState<AdhkariApp> {
+  late final AppLifecycleListener _lifecycle;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  void initState() {
+    super.initState();
+    _lifecycle = AppLifecycleListener(
+      onResume: () {
+        ref.read(nowProvider.notifier).refresh();
+        _sync();
+      },
+      // Leaves fresh progress on the home screen widget.
+      onHide: _sync,
+    );
+    WidgetsBinding.instance.addPostFrameCallback((_) => _sync());
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
+
+  void _sync() => unawaited(ref.read(syncProvider)());
+
+  @override
+  Widget build(BuildContext context) {
+    ref.listen(
+      settingsProvider.select((s) => (s.reminders, s.bounds, s.easternDigits)),
+      (_, _) => _sync(),
+    );
+    final dayLight = ref.watch(dayLightProvider);
+    final seniorMode = ref.watch(settingsProvider.select((s) => s.seniorMode));
     return MaterialApp.router(
+      debugShowCheckedModeBanner: false,
       onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
-      theme: buildAppTheme(Brightness.light, _dayLight),
-      darkTheme: buildAppTheme(Brightness.dark, _dayLight),
+      theme: buildAppTheme(
+        Brightness.light,
+        dayLight,
+        largeControls: seniorMode,
+      ),
+      darkTheme: buildAppTheme(
+        Brightness.dark,
+        dayLight,
+        largeControls: seniorMode,
+      ),
+      themeMode: ref.watch(settingsProvider.select((s) => s.themeMode)),
       routerConfig: ref.watch(routerProvider),
+      builder: (context, child) =>
+          seniorMode ? _LargerText(child: child!) : child!,
+    );
+  }
+}
+
+/// Senior mode enlarges the interface text on top of the system setting.
+class _LargerText extends StatelessWidget {
+  const _LargerText({required this.child});
+
+  static const _factor = 1.2;
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final system = MediaQuery.textScalerOf(context).scale(16) / 16;
+    return MediaQuery(
+      data: MediaQuery.of(context).copyWith(
+        textScaler: TextScaler.linear(max(system, min(system * _factor, 2))),
+      ),
+      child: child,
     );
   }
 }
