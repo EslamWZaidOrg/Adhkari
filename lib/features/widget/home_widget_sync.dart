@@ -5,9 +5,9 @@ import 'package:adhkari/core/content.dart';
 import 'package:adhkari/core/database.dart';
 import 'package:adhkari/core/day_logic.dart';
 import 'package:adhkari/core/settings.dart';
+import 'package:adhkari/features/reminders/reminder_planner.dart';
 import 'package:adhkari/features/session/session_controller.dart';
 import 'package:adhkari/l10n/generated/app_localizations.dart';
-import 'package:flutter/widgets.dart';
 import 'package:home_widget/home_widget.dart';
 
 const _provider = 'app.adhkari.android.WirdWidgetProvider';
@@ -20,15 +20,23 @@ Future<Map<String, dynamic>> widgetData({
   required ContentLibrary content,
   required DateTime now,
 }) async {
-  final l10n = lookupAppLocalizations(const Locale('ar'));
-  final day = settings.bounds.dayKeyAt(now);
+  final l10n = lookupAppLocalizations(settings.language.locale);
+  final day = settings.dayKeyAt(now);
   final sessions = await db.sessionsOn(day);
   return {
     'day': day,
     'morning_start': settings.bounds.morning,
     'evening_start': settings.bounds.evening,
     'sleep_start': settings.bounds.sleep,
-    'eastern_digits': settings.easternDigits,
+    // The morning and evening of each coming day, when they follow the prayers.
+    'days': {
+      if (settings.prayer != null)
+        for (var i = 0; i < reminderDays; i++)
+          if (DateTime(now.year, now.month, now.day + i, 12) case final date)
+            if (settings.boundsAt(date) case final bounds)
+              dayKey(date): [bounds.morning, bounds.evening],
+    },
+    'eastern_digits': settings.usesEasternDigits,
     'start': l10n.start,
     'resume': l10n.resume,
     'size_text': l10n.wirdSize('%1'),

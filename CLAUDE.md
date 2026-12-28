@@ -49,6 +49,7 @@ After an intended visual change: `flutter test --update-goldens test/golden`, th
 
 `content/raw/` → `tool/import_content.dart` → `content/adhkar.json` → `tool/export_review.dart` → human reviewer → `tool/import_review.dart`. Steps are in `docs/REVIEW.md`.
 
+- Translations have their own sheet and approval (`translation_en` in each record).
 - Never edit `content/adhkar.json` or `docs/CONTENT_TODO.md` by hand. Reviewer questions and verse references live in `content/import_rules.json`.
 - Run `tool/import_review.dart` only on a file the user says a human reviewer filled in.
 
@@ -57,9 +58,11 @@ After an intended visual change: `flutter test --update-goldens test/golden`, th
 - `lib/core` has no UI. Rules that need tests are pure functions: `day_logic`, `wird_planner`, `reminder_planner`, `review_schedule`, `session_state`.
 - Get the time from `clockProvider`, never `DateTime.now()` in features.
 - After changing anything reminders or the widget depend on, call `syncProvider`.
-- `WirdWidgetProvider.kt` repeats the rules of `DayBounds`. Change both together.
+- `WirdWidgetProvider.kt` repeats the rules of `AppSettings.boundsAt` and `DayBounds`. Change both together.
+- Use `settings.boundsAt(now)` and `settings.dayKeyAt(now)`, not `settings.bounds`: the prayer times of the chosen city move them.
 - Import Material from `package:material_ui/material_ui.dart`, not `package:flutter/material.dart` (deprecated).
 - In widget tests, `tester.pageBack()` does not find the `material_ui` back button. Tap `find.byType(BackButton)`.
 - Colors, spacing, durations and font names come from `lib/app/tokens.dart`.
-- UI strings live in `lib/l10n/app_ar.arb`.
+- UI strings live in `lib/l10n/app_ar.arb` and `app_en.arb`. Add every string to both.
+- Religious text is Arabic in both languages: give it an explicit text direction.
 - Use directional insets and alignments (`EdgeInsetsDirectional`, `AlignmentDirectional`).

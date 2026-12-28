@@ -16,6 +16,8 @@ final _routes = {
   'settings': AppRoutes.settings,
   'reminders': AppRoutes.reminders,
   'reminder help': AppRoutes.reminderHelp,
+  'prayer times': AppRoutes.prayerTimes,
+  'cities': AppRoutes.cities,
   'progress': AppRoutes.progress,
   'sources': AppRoutes.sources,
   'privacy': AppRoutes.privacy,
@@ -25,6 +27,24 @@ final _routes = {
   'dhikr': AppRoutes.dhikr(devContent.adhkar.first.id),
   'memorize dhikr': AppRoutes.memorizeDhikr(devContent.adhkar.last.id),
 };
+
+/// English, with a city, reminders that follow it and both translations.
+final _everythingOn = AppSettings(
+  onboarded: true,
+  themeMode: ThemeMode.light,
+  language: AppLanguage.english,
+  showTranslation: true,
+  showTransliteration: true,
+  prayer: cairo,
+  reminders: {
+    for (final kind in WirdKind.timed)
+      kind: ReminderSetting(
+        enabled: true,
+        minute: 0,
+        prayer: ReminderSetting.prayers[kind]!.first,
+      ),
+  },
+);
 
 Future<void> _open(WidgetTester tester, TestApp app, String route) async {
   await app.pump(tester);
@@ -73,11 +93,12 @@ void main() {
     testWidgets('$name: labels, touch targets and contrast', (tester) async {
       _useTallScreen(tester);
       final semantics = tester.ensureSemantics();
-      for (final mode in [ThemeMode.light, ThemeMode.dark]) {
-        final app = TestApp(
-          settings: AppSettings(onboarded: true, themeMode: mode),
-        );
-        await _open(tester, app, route);
+      for (final settings in [
+        const AppSettings(onboarded: true, themeMode: ThemeMode.light),
+        const AppSettings(onboarded: true, themeMode: ThemeMode.dark),
+        _everythingOn,
+      ]) {
+        await _open(tester, TestApp(settings: settings), route);
         await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
         await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
         await expectLater(tester, meetsGuideline(textContrastGuideline));
@@ -89,11 +110,12 @@ void main() {
       tester,
     ) async {
       useSmallScreen(tester, textScale: 2);
-      for (final senior in [false, true]) {
-        final app = TestApp(
-          settings: AppSettings(onboarded: true, seniorMode: senior),
-        );
-        await _open(tester, app, route);
+      for (final settings in [
+        const AppSettings(onboarded: true),
+        const AppSettings(onboarded: true, seniorMode: true),
+        _everythingOn,
+      ]) {
+        await _open(tester, TestApp(settings: settings), route);
         await _scrollThrough(
           tester,
           () async => expect(tester.takeException(), isNull),
@@ -101,6 +123,32 @@ void main() {
       }
     });
   }
+
+  testWidgets('minute adjustments fit on a small phone at 200% text', (
+    tester,
+  ) async {
+    useSmallScreen(tester, textScale: 2);
+    await _open(
+      tester,
+      TestApp(settings: _everythingOn),
+      AppRoutes.prayerTimes,
+    );
+    final title = find.text('Adjust the minutes');
+    await tester.scrollUntilVisible(
+      title,
+      200,
+      scrollable: find.byType(Scrollable).hitTestable().first,
+    );
+    await tester.ensureVisible(title);
+    await tester.pumpAndSettle();
+    await tester.tap(title);
+    await tester.pumpAndSettle();
+    expect(find.text('Fajr'), findsWidgets);
+    await _scrollThrough(
+      tester,
+      () async => expect(tester.takeException(), isNull),
+    );
+  });
 
   testWidgets('accents of all parts of the day have enough contrast', (
     tester,

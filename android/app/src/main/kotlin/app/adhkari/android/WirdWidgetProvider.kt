@@ -46,11 +46,14 @@ class WirdWidgetProvider : HomeWidgetProvider() {
     private fun draw(context: Context, data: JSONObject): RemoteViews? {
         val now = Calendar.getInstance()
         val minute = now.get(Calendar.HOUR_OF_DAY) * 60 + now.get(Calendar.MINUTE)
-        // The same rules as DayBounds in lib/core/day_logic.dart.
-        val morning = data.getInt("morning_start")
+        val dayFormat = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+        // The same rules as AppSettings.boundsAt and DayBounds in lib/core.
+        val byPrayer = data.optJSONObject("days")?.optJSONArray(dayFormat.format(now.time))
+        val morning = byPrayer?.getInt(0) ?: data.getInt("morning_start")
+        val evening = byPrayer?.getInt(1) ?: data.getInt("evening_start")
         val preferred = when {
             minute < morning || minute >= data.getInt("sleep_start") -> listOf("sleep", "evening", "morning")
-            minute < data.getInt("evening_start") -> listOf("morning", "evening")
+            minute < evening -> listOf("morning", "evening")
             else -> listOf("evening", "morning")
         }
         val wirds = data.getJSONObject("wirds")
@@ -58,7 +61,7 @@ class WirdWidgetProvider : HomeWidgetProvider() {
         val wird = wirds.getJSONObject(kind)
 
         if (minute < morning) now.add(Calendar.DAY_OF_MONTH, -1)
-        val today = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(now.time)
+        val today = dayFormat.format(now.time)
         val progress = data.getJSONObject("progress").optJSONObject(kind)?.takeIf { data.getString("day") == today }
         val done = progress?.optInt("done") ?: 0
         val total = progress?.optInt("total") ?: wird.getInt("full_total")

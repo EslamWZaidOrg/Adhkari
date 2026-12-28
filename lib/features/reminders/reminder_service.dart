@@ -25,19 +25,32 @@ Future<void> onReminderAction(NotificationResponse response) async {
   final kind = WirdKind.fromCategory(response.payload);
   if (response.actionId != _snoozeAction || kind == null) return;
   WidgetsFlutterBinding.ensureInitialized();
+  final db = AppDatabase();
+  final AppSettings settings;
+  try {
+    settings = await AppSettings.load(db);
+  } finally {
+    await db.close();
+  }
   final service = ReminderService();
   await service.initialize(onOpen: (_) {});
-  await service.snooze(kind, DateTime.now());
+  await service.snooze(
+    kind,
+    DateTime.now(),
+    lookupAppLocalizations(settings.language.locale),
+  );
 }
 
 class ReminderService {
   final _plugin = FlutterLocalNotificationsPlugin();
-  final _l10n = lookupAppLocalizations(const Locale('ar'));
 
   /// What this process has scheduled. Starts empty on purpose: a force stop
   /// deletes the alarms but not the plugin's own list of them, so the first
   /// sync after a start always schedules everything again.
   final _scheduled = <int, DateTime>{};
+
+  /// The language of the scheduled texts.
+  AppLanguage? _language;
 
   AndroidFlutterLocalNotificationsPlugin? get _android =>
       _plugin.resolvePlatformSpecificImplementation();
@@ -69,11 +82,11 @@ class ReminderService {
 
   Future<void> openSettings() async => _plugin.openAppNotificationSettings();
 
-  Future<void> sendTest() => _plugin.show(
+  Future<void> sendTest(AppLocalizations l10n) => _plugin.show(
     id: _testId,
-    title: _l10n.testTitle,
-    body: _l10n.testBody,
-    notificationDetails: _details(withSnooze: false, withStart: false),
+    title: l10n.testTitle,
+    body: l10n.testBody,
+    notificationDetails: _details(l10n, withSnooze: false, withStart: false),
   );
 
   /// Replaces all planned reminders with an up-to-date plan.
@@ -83,7 +96,10 @@ class ReminderService {
     required ContentLibrary content,
     required DateTime now,
   }) async {
-    final completed = await db.completedOn(settings.bounds.dayKeyAt(now));
+    final l10n = lookupAppLocalizations(settings.language.locale);
+    if (_language != settings.language) _scheduled.clear();
+    _language = settings.language;
+    final completed = await db.completedOn(settings.dayKeyAt(now));
     final plan = {
       for (final r in planReminders(
         now: now,
@@ -111,7 +127,7 @@ class ReminderService {
     for (final reminder in plan.values) {
       final at = reminder.at.toUtc();
       if (_scheduled[reminder.id] == at) continue;
-      await _schedule(reminder.id, reminder.kind, at, withSnooze: true);
+      await _schedule(reminder.id, reminder.kind, at, l10n, withSnooze: true);
       _scheduled[reminder.id] = at;
     }
   }
@@ -129,8 +145,14 @@ class ReminderService {
 
   /// A snoozed reminder has no snooze button, so a wird never gets more than
   /// two reminders a day.
-  Future<void> snooze(WirdKind kind, DateTime now) =>
-      _schedule(snoozeId(kind), kind, now.add(_snoozeTime), withSnooze: false);
+  Future<void> snooze(WirdKind kind, DateTime now, AppLocalizations l10n) =>
+      _schedule(
+        snoozeId(kind),
+        kind,
+        now.add(_snoozeTime),
+        l10n,
+        withSnooze: false,
+      );
 
   /// Android 12 and newer deliver an inexact alarm within an hour. Older
   /// versions may delay it by many hours, but let every app use exact alarms
@@ -144,35 +166,37 @@ class ReminderService {
   Future<void> _schedule(
     int id,
     WirdKind kind,
-    DateTime at, {
+    DateTime at,
+    AppLocalizations l10n, {
     required bool withSnooze,
   }) async => _plugin.zonedSchedule(
     id: id,
-    title: _l10n.reminderTitle(_l10n.wirdName(kind)),
-    body: _l10n.reminderBody,
+    title: l10n.reminderTitle(l10n.wirdName(kind)),
+    body: l10n.reminderBody,
     payload: kind.category,
     // An absolute moment. A change of time zone triggers a new plan.
     scheduledDate: tz.TZDateTime.from(at, tz.UTC),
-    notificationDetails: _details(withSnooze: withSnooze),
+    notificationDetails: _details(l10n, withSnooze: withSnooze),
     androidScheduleMode: await _scheduleMode(),
   );
 
-  NotificationDetails _details({
+  NotificationDetails _details(
+    AppLocalizations l10n, {
     required bool withSnooze,
     bool withStart = true,
   }) => NotificationDetails(
     android: AndroidNotificationDetails(
       'reminders',
-      _l10n.reminderChannel,
+      l10n.reminderChannel,
       category: AndroidNotificationCategory.reminder,
       actions: [
         if (withStart)
           AndroidNotificationAction(
             _startAction,
-            _l10n.start,
+            l10n.start,
             showsUserInterface: true,
           ),
-        if (withSnooze) AndroidNotificationAction(_snoozeAction, _l10n.snooze),
+        if (withSnooze) AndroidNotificationAction(_snoozeAction, l10n.snooze),
       ],
     ),
   );

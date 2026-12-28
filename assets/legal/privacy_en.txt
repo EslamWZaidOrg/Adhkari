@@ -1,0 +1,27 @@
+Adhkari privacy policy
+
+Last updated: 28 December 2026
+
+The app does not collect any data about you and does not send anything to anyone. There are no accounts, ads, tracking or analytics. The app does not even ask for internet permission.
+
+Kept on your device only:
+- Your progress and the days you read on.
+- Favorites, memorization review dates and the tasbih log.
+- Your settings and reminder times.
+- The city you choose for prayer times, if you choose one. The app does not ask for your location and does not know it.
+- Your approximate reading speed, used to estimate how long the adhkar take.
+
+This data is not copied to your Google account. All of it is deleted when you uninstall the app or clear its data in the device settings.
+
+Backup: if you choose to save a backup, a file is written where you choose. The file is not encrypted, and keeping it safe is up to you.
+
+Permissions:
+- Notifications: to show the reminders you choose. Asked for only after you choose a reminder.
+- Run after restart: to schedule the reminders again.
+- Vibration: while counting and for notifications.
+
+Reporting mistakes: the "Report a mistake" button opens your email app with a prepared message. Nothing is sent unless you send it yourself. We then receive only your email address and your message.
+
+Children: the app suits all ages and collects no data from anyone.
+
+If this policy changes, the text inside the app and its date are updated.

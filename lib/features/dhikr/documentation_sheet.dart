@@ -1,5 +1,6 @@
 import 'package:adhkari/app/tokens.dart';
 import 'package:adhkari/core/app_info.dart';
+import 'package:adhkari/core/arabic_text.dart';
 import 'package:adhkari/core/content.dart';
 import 'package:adhkari/core/platform.dart';
 import 'package:adhkari/core/settings.dart';
@@ -26,7 +27,11 @@ class DocumentationSheet extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final number = ref.watch(settingsProvider).number;
+    final settings = ref.watch(settingsProvider);
+    final number = settings.number;
+    final english = settings.language == AppLanguage.english
+        ? dhikr.english
+        : null;
     final canReport =
         supportEmail.isNotEmpty || ref.watch(showsUnreviewedProvider);
     final grade = [?dhikr.grade, ?dhikr.gradeBy].join('، ');
@@ -69,11 +74,15 @@ class DocumentationSheet extends ConsumerWidget {
                   )
                   .join('\n'),
             ),
-          _Field(l10n.docSource, dhikr.source ?? l10n.docMissing),
+          _Field(
+            l10n.docSource,
+            english?.source ?? dhikr.source ?? l10n.docMissing,
+          ),
           if (!dhikr.isQuran || grade.isNotEmpty)
             _Field(l10n.docGrade, grade.isEmpty ? l10n.docMissing : grade),
-          if (dhikr.virtue case final virtue?) _Field(l10n.docVirtue, virtue),
-          if (dhikr.vocabulary case final words?)
+          if (english?.virtue ?? dhikr.virtue case final virtue?)
+            _Field(l10n.docVirtue, virtue),
+          if (english?.vocabulary ?? dhikr.vocabulary case final words?)
             _Field(l10n.docVocabulary, words),
           const SizedBox(height: AppSpacing.unit * 3),
           if (canReport)
@@ -120,7 +129,7 @@ class _Field extends StatelessWidget {
     return Padding(
       padding: const EdgeInsetsDirectional.only(top: AppSpacing.unit * 2),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
             label,
@@ -129,7 +138,13 @@ class _Field extends StatelessWidget {
             ),
           ),
           const SizedBox(height: AppSpacing.unit / 2),
-          Text(value, style: theme.textTheme.bodyLarge),
+          Text(
+            value,
+            textDirection: isArabic(value)
+                ? TextDirection.rtl
+                : TextDirection.ltr,
+            style: theme.textTheme.bodyLarge,
+          ),
         ],
       ),
     );

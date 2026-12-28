@@ -3,19 +3,71 @@ import 'dart:convert';
 import 'package:adhkari/core/arabic_text.dart';
 import 'package:adhkari/core/database.dart';
 import 'package:adhkari/core/day_logic.dart';
+import 'package:adhkari/core/prayer_times.dart';
 import 'package:adhkari/core/sync.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:material_ui/material_ui.dart' show ThemeMode;
+import 'package:material_ui/material_ui.dart' show Locale, ThemeMode;
 
 class ReminderSetting {
-  const ReminderSetting({required this.minute, this.enabled = false});
+  const ReminderSetting({
+    required this.minute,
+    this.enabled = false,
+    this.prayer,
+    this.offset = defaultOffset,
+  });
+
+  /// The prayer times each reminder can follow.
+  static const prayers = {
+    WirdKind.morning: [PrayerTime.fajr, PrayerTime.sunrise],
+    WirdKind.evening: [PrayerTime.asr, PrayerTime.maghrib],
+    WirdKind.sleep: [PrayerTime.isha],
+  };
+  static const defaultOffset = 15;
+  static const maxOffset = 180;
 
   final bool enabled;
 
-  /// Minutes after midnight.
+  /// Minutes after midnight. Used while [prayer] is null or no city is chosen.
   final int minute;
 
-  Map<String, dynamic> toJson() => {'enabled': enabled, 'minute': minute};
+  /// The time the reminder follows, [offset] minutes later.
+  final PrayerTime? prayer;
+  final int offset;
+
+  ReminderSetting copyWith({bool? enabled, int? offset}) => ReminderSetting(
+    enabled: enabled ?? this.enabled,
+    minute: minute,
+    prayer: prayer,
+    offset: offset ?? this.offset,
+  );
+
+  ReminderSetting atMinute(int minute) =>
+      ReminderSetting(enabled: enabled, minute: minute, offset: offset);
+
+  ReminderSetting after(PrayerTime prayer) => ReminderSetting(
+    enabled: enabled,
+    minute: minute,
+    prayer: prayer,
+    offset: offset,
+  );
+
+  Map<String, dynamic> toJson() => {
+    'enabled': enabled,
+    'minute': minute,
+    'prayer': prayer?.name,
+    'offset': offset,
+  };
+}
+
+enum AppLanguage {
+  arabic('ar'),
+  english('en');
+
+  const AppLanguage(this.code);
+
+  final String code;
+
+  Locale get locale => Locale(code);
 }
 
 class AppSettings {
@@ -31,6 +83,10 @@ class AppSettings {
     this.reminders = defaultReminders,
     this.onboarded = false,
     this.secondsPerWord = defaultSecondsPerWord,
+    this.language = AppLanguage.arabic,
+    this.showTranslation = false,
+    this.showTransliteration = false,
+    this.prayer,
   });
 
   /// Unknown or damaged values fall back to the defaults.
@@ -64,10 +120,18 @@ class AppSettings {
         for (final MapEntry(key: kind, value: fallback)
             in defaultReminders.entries)
           kind: switch (reminders[kind.category]) {
-            {'enabled': final bool enabled, 'minute': final int m} =>
+            {'enabled': final bool enabled, 'minute': final int m} && final r =>
               ReminderSetting(
                 enabled: enabled,
                 minute: minute(m, fallback.minute),
+                prayer: ReminderSetting.prayers[kind]!
+                    .where((p) => p.name == r['prayer'])
+                    .firstOrNull,
+                offset: switch (r['offset']) {
+                  final int o when o >= 0 && o <= ReminderSetting.maxOffset =>
+                    o,
+                  _ => ReminderSetting.defaultOffset,
+                },
               ),
             _ => fallback,
           },
@@ -77,6 +141,16 @@ class AppSettings {
         'secondsPerWord',
         defaultSecondsPerWord,
       ).toDouble().clamp(0.1, 3.0),
+      language: AppLanguage.values.firstWhere(
+        (l) => l.code == json['language'],
+        orElse: () => defaults.language,
+      ),
+      showTranslation: read('showTranslation', defaults.showTranslation),
+      showTransliteration: read(
+        'showTransliteration',
+        defaults.showTransliteration,
+      ),
+      prayer: PrayerSettings.fromJson(json['prayer']),
     );
   }
 
@@ -97,6 +171,8 @@ class AppSettings {
   final bool autoAdvance;
   final bool easternDigits;
   final bool seniorMode;
+
+  /// The times chosen by the user. Use [boundsAt] to work with the clock.
   final DayBounds bounds;
   final Map<WirdKind, ReminderSetting> reminders;
   final bool onboarded;
@@ -104,10 +180,56 @@ class AppSettings {
   /// Reading speed, learned on the device from the time between counts.
   final double secondsPerWord;
 
+  final AppLanguage language;
+  final bool showTranslation;
+  final bool showTransliteration;
+
+  /// Null until a city is chosen.
+  final PrayerSettings? prayer;
+
+  /// With a city, the morning starts at Fajr and the evening at Asr of that
+  /// day. The start of the sleep time is always the user's.
+  DayBounds boundsAt(DateTime time) {
+    final times = prayer?.timesOn(time);
+    if (times == null) return bounds;
+    final fajr = times[PrayerTime.fajr]!;
+    final asr = times[PrayerTime.asr]!;
+    final day = dayKey(time);
+    // Fails in the far north, or when the phone is in another time zone.
+    if (dayKey(fajr) != day || dayKey(asr) != day) return bounds;
+    final followed = bounds.startingAt(
+      morning: fajr.hour * 60 + fajr.minute,
+      evening: asr.hour * 60 + asr.minute,
+    );
+    return followed.isValid ? followed : bounds;
+  }
+
+  /// The day a reading at [time] belongs to.
+  String dayKeyAt(DateTime time) => boundsAt(time).dayKeyAt(time);
+
+  /// When the reminder of [kind] is due on the calendar day of [date].
+  DateTime reminderOn(WirdKind kind, DateTime date) {
+    final reminder = reminders[kind]!;
+    final times = reminder.prayer == null ? null : prayer?.timesOn(date);
+    if (times != null) {
+      return times[reminder.prayer]!.add(Duration(minutes: reminder.offset));
+    }
+    // Built from calendar fields, so the wall-clock time survives DST changes.
+    return DateTime(
+      date.year,
+      date.month,
+      date.day,
+      reminder.minute ~/ 60,
+      reminder.minute % 60,
+    );
+  }
+
   double get readingFontSize =>
       seniorMode && fontSize < seniorFontSize ? seniorFontSize : fontSize;
 
-  String number(int value) => formatNumber(value, eastern: easternDigits);
+  bool get usesEasternDigits => easternDigits && language == AppLanguage.arabic;
+
+  String number(int value) => formatNumber(value, eastern: usesEasternDigits);
 
   AppSettings copyWith({
     double? fontSize,
@@ -121,6 +243,10 @@ class AppSettings {
     Map<WirdKind, ReminderSetting>? reminders,
     bool? onboarded,
     double? secondsPerWord,
+    AppLanguage? language,
+    bool? showTranslation,
+    bool? showTransliteration,
+    PrayerSettings? prayer,
   }) => AppSettings(
     fontSize: fontSize ?? this.fontSize,
     themeMode: themeMode ?? this.themeMode,
@@ -133,7 +259,19 @@ class AppSettings {
     reminders: reminders ?? this.reminders,
     onboarded: onboarded ?? this.onboarded,
     secondsPerWord: secondsPerWord ?? this.secondsPerWord,
+    language: language ?? this.language,
+    showTranslation: showTranslation ?? this.showTranslation,
+    showTransliteration: showTransliteration ?? this.showTransliteration,
+    prayer: prayer ?? this.prayer,
   );
+
+  /// English readers get the translation without having to look for it.
+  AppSettings inLanguage(AppLanguage language) => copyWith(
+    language: language,
+    showTranslation: language == AppLanguage.english,
+  );
+
+  AppSettings withoutCity() => AppSettings.fromJson(toJson()..remove('prayer'));
 
   Map<String, dynamic> toJson() => {
     'fontSize': fontSize,
@@ -152,6 +290,10 @@ class AppSettings {
     },
     'onboarded': onboarded,
     'secondsPerWord': secondsPerWord,
+    'language': language.code,
+    'showTranslation': showTranslation,
+    'showTransliteration': showTransliteration,
+    'prayer': prayer?.toJson(),
   };
 
   static const storageKey = 'settings';
@@ -190,6 +332,8 @@ class SettingsController extends Notifier<AppSettings> {
     // Only after the write: the sync reads the settings from the database.
     if (!identical(before.reminders, after.reminders) ||
         !identical(before.bounds, after.bounds) ||
+        !identical(before.prayer, after.prayer) ||
+        before.language != after.language ||
         before.easternDigits != after.easternDigits) {
       await sync();
     }

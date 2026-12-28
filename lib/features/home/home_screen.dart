@@ -24,7 +24,8 @@ class HomeScreen extends ConsumerWidget {
     final now = ref.watch(nowProvider);
     final settings = ref.watch(settingsProvider);
     final content = ref.watch(contentProvider);
-    final kind = content.available(settings.bounds.kindAt(now));
+    final bounds = settings.boundsAt(now);
+    final kind = content.available(bounds.kindAt(now));
     return Scaffold(
       appBar: AppBar(
         title: Text(l10n.appTitle),
@@ -43,7 +44,7 @@ class HomeScreen extends ConsumerWidget {
           vertical: AppSpacing.unit * 2,
         ),
         children: [
-          HorizonArc(progress: settings.bounds.arcProgressAt(now)),
+          HorizonArc(progress: bounds.arcProgressAt(now)),
           const SizedBox(height: AppSpacing.unit),
           if (kind == null)
             Text(l10n.noContent, textAlign: TextAlign.center)
@@ -144,6 +145,8 @@ class _QuickAccess extends ConsumerWidget {
     final theme = Theme.of(context);
     final content = ref.watch(contentProvider);
     final showMissing = ref.watch(showsUnreviewedProvider);
+    final settings = ref.watch(settingsProvider);
+    final next = settings.prayer?.nextAfter(ref.watch(nowProvider));
     const icons = {
       WirdKind.morning: Icons.wb_twilight,
       WirdKind.evening: Icons.nights_stay_outlined,
@@ -181,6 +184,17 @@ class _QuickAccess extends ConsumerWidget {
           icon: Icons.radio_button_checked,
           label: l10n.tabTasbih,
           onTap: () => context.go(AppRoutes.tasbih),
+        ),
+        _Entry(
+          icon: Icons.schedule,
+          label: l10n.prayerTimes,
+          note: next == null
+              ? null
+              : l10n.nextPrayer(
+                  l10n.prayerName(next.$1),
+                  l10n.timeOf(next.$2, settings),
+                ),
+          onTap: () => context.push(AppRoutes.prayerTimes),
         ),
         _Entry(
           icon: Icons.calendar_month_outlined,

@@ -215,6 +215,7 @@ class _Reading extends ConsumerWidget {
                       child: UnreviewedBadge(),
                     ),
                   DhikrText(dhikr, fontSize: settings.readingFontSize),
+                  DhikrTranslation(dhikr),
                 ],
               ),
             ),

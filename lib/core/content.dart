@@ -12,6 +12,34 @@ class QuranRef {
   final int to;
 }
 
+/// The English rendering of a dhikr. It is reviewed separately.
+class Translation {
+  const Translation({
+    required this.reviewed,
+    this.text,
+    this.transliteration,
+    this.virtue,
+    this.source,
+    this.vocabulary,
+  });
+
+  factory Translation.fromJson(Map<String, dynamic> json) => Translation(
+    text: json['text'] as String?,
+    transliteration: json['transliteration'] as String?,
+    virtue: json['virtue'] as String?,
+    source: json['source_text'] as String?,
+    vocabulary: json['vocabulary'] as String?,
+    reviewed: json['review_status'] == 'approved',
+  );
+
+  final String? text;
+  final String? transliteration;
+  final String? virtue;
+  final String? source;
+  final String? vocabulary;
+  final bool reviewed;
+}
+
 class Dhikr {
   Dhikr({
     required this.id,
@@ -28,6 +56,7 @@ class Dhikr {
     this.gradeBy,
     this.vocabulary,
     this.priority,
+    this.english,
   });
 
   factory Dhikr.fromJson(Map<String, dynamic> json) => Dhikr(
@@ -55,6 +84,10 @@ class Dhikr {
     vocabulary: json['vocabulary'] as String?,
     priority: json['priority'] as int?,
     reviewed: json['review_status'] == 'approved',
+    english: switch (json['translation_en']) {
+      final Map<String, dynamic> t => Translation.fromJson(t),
+      _ => null,
+    },
   );
 
   final String id;
@@ -75,11 +108,16 @@ class Dhikr {
   /// Set by the reviewer. 1 is the most important.
   final int? priority;
   final bool reviewed;
+  final Translation? english;
 
   bool get isQuran => quranRefs.isNotEmpty;
 
   late final List<String> words = splitWords(text);
-  late final String index = searchIndex(text);
+  late final String index = [
+    searchIndex(text),
+    normalizeForSearch(english?.text ?? ''),
+    normalizeForSearch(english?.transliteration ?? ''),
+  ].join('\n');
 }
 
 class ContentLibrary {
@@ -116,6 +154,8 @@ class ContentLibrary {
   List<Dhikr> of(WirdKind kind) => _byKind[kind]!;
 
   bool has(WirdKind kind) => of(kind).isNotEmpty;
+
+  late final bool hasEnglish = adhkar.any((d) => d.english != null);
 
   List<Dhikr> search(String query) {
     final wanted = normalizeForSearch(query);

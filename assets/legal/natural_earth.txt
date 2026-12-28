@@ -1,0 +1,4 @@
+City names, country names and coordinates: Made with Natural Earth, version 5.1.
+Free vector and raster map data @ naturalearthdata.com. Public domain.
+
+A few Arabic city names were corrected for this app. Jerusalem is listed without a country.
