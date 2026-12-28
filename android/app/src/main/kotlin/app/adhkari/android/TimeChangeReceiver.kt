@@ -1,0 +1,49 @@
+package app.adhkari.android
+
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.os.Handler
+import android.os.Looper
+import io.flutter.FlutterInjector
+import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.embedding.engine.dart.DartExecutor
+import io.flutter.plugin.common.MethodChannel
+
+/**
+ * Reminders are stored as absolute moments, so they are planned again when the clock or the time
+ * zone changes. The planning itself is in Dart: syncInBackground in lib/main.dart.
+ */
+class TimeChangeReceiver : BroadcastReceiver() {
+    private companion object {
+        const val TIMEOUT_MS = 9_000L
+    }
+
+    override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action != Intent.ACTION_TIMEZONE_CHANGED && intent.action != Intent.ACTION_TIME_CHANGED) return
+        val pending = goAsync()
+        val handler = Handler(Looper.getMainLooper())
+        val loader = FlutterInjector.instance().flutterLoader()
+        loader.startInitialization(context.applicationContext)
+        loader.ensureInitializationComplete(context.applicationContext, null)
+        val engine = FlutterEngine(context.applicationContext)
+
+        var finished = false
+        fun finish() {
+            if (finished) return
+            finished = true
+            handler.removeCallbacksAndMessages(null)
+            engine.destroy()
+            pending.finish()
+        }
+        MethodChannel(engine.dartExecutor.binaryMessenger, "adhkari/background").setMethodCallHandler { _, result ->
+            result.success(null)
+            // Posted, because the engine must not be destroyed inside its own callback.
+            handler.post(::finish)
+        }
+        handler.postDelayed(::finish, TIMEOUT_MS)
+        engine.dartExecutor.executeDartEntrypoint(
+            DartExecutor.DartEntrypoint(loader.findAppBundlePath(), "syncInBackground"),
+        )
+    }
+}

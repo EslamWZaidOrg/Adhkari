@@ -2,4 +2,11 @@
 <resources>
     <!-- Keep in sync with AppPalette.background in lib/app/tokens.dart -->
     <color name="app_background">#F4F6F8</color>
+    <color name="ic_launcher_background">#1F6177</color>
+    <!-- The home screen widget. Values are from AppPalette too. -->
+    <color name="widget_surface">#FFFFFF</color>
+    <color name="widget_text">#17212B</color>
+    <color name="widget_muted">#55616E</color>
+    <color name="widget_accent">#1F6177</color>
+    <color name="widget_on_accent">#FFFFFF</color>
 </resources>

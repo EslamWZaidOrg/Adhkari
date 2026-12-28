@@ -8,10 +8,12 @@ plugins {
 
 android {
     namespace = "app.adhkari.android"
-    compileSdk = flutter.compileSdkVersion
+    // flutter_local_notifications needs a newer SDK than Flutter's default.
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
+        isCoreLibraryDesugaringEnabled = true
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
@@ -47,11 +49,22 @@ android {
         resValues = true
     }
 
+    val keyProperties = rootProject.file("key.properties")
+    if (keyProperties.exists()) {
+        val key = Properties().apply { keyProperties.inputStream().use { load(it) } }
+        signingConfigs.create("upload") {
+            storeFile = file(key.getProperty("storeFile"))
+            storePassword = key.getProperty("storePassword")
+            keyAlias = key.getProperty("keyAlias")
+            keyPassword = key.getProperty("keyPassword")
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            // Without key.properties the build is signed with the debug key. It can be
+            // installed for testing, and the store rejects it. See docs/RELEASE.md.
+            signingConfig = signingConfigs.findByName("upload") ?: signingConfigs.getByName("debug")
         }
     }
 }
@@ -60,6 +73,10 @@ kotlin {
     compilerOptions {
         jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
     }
+}
+
+dependencies {
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
 }
 
 flutter {
