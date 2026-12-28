@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:crypto/crypto.dart';
 
+import 'quran.dart';
 import 'record.dart';
 
 const _appFields = [
@@ -23,14 +24,26 @@ const _appFields = [
 
 /// Selects what ships in the app. Production gets approved records only and
 /// refuses to build without any; development gets all but rejected ones.
-Json buildBundle(List<Json> records, {required bool production}) {
+Json buildBundle(
+  List<Json> records, {
+  required bool production,
+  required QuranText quran,
+}) {
   final kept = records
       .where(
         (r) => production
             ? r['review_status'] == ReviewStatus.approved
             : r['review_status'] != ReviewStatus.rejected,
       )
-      .map((r) => {for (final field in _appFields) field: r[field]})
+      .map(
+        (r) => {
+          for (final field in _appFields) field: r[field],
+          'quran_refs': [
+            for (final ref in (r['quran_refs'] as List).cast<Json>())
+              {...ref, 'surah_name': quran.surahName(ref['surah'] as int)},
+          ],
+        },
+      )
       .toList();
   if (production && kept.isEmpty) {
     throw StateError('No approved content. A production build is not allowed.');

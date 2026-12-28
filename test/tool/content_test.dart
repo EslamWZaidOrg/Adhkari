@@ -221,19 +221,22 @@ void main() {
 
   group('bundle', () {
     test('production refuses to build without approved content', () {
-      expect(() => buildBundle(records, production: true), throwsStateError);
+      expect(
+        () => buildBundle(records, production: true, quran: quran),
+        throwsStateError,
+      );
     });
 
     test('production keeps approved records only', () {
       review(records, fill(sheet(records), 1, approve));
-      final bundle = buildBundle(records, production: true);
+      final bundle = buildBundle(records, production: true, quran: quran);
       expect((bundle['adhkar'] as List).single['id'], 'morning-evening-001');
     });
 
     test('development keeps pending and drops rejected records', () {
       const reject = {Col.decision: 'مرفوض', Col.reviewer: 'مراجع'};
       review(records, fill(sheet(records), 1, reject));
-      final bundle = buildBundle(records, production: false);
+      final bundle = buildBundle(records, production: false, quran: quran);
       expect((bundle['adhkar'] as List).single['id'], 'morning-evening-002');
     });
   });

@@ -1,0 +1,150 @@
+import 'dart:convert';
+
+import 'package:adhkari/core/arabic_text.dart';
+import 'package:adhkari/core/day_logic.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+class QuranRef {
+  const QuranRef(this.surahName, this.from, this.to);
+
+  final String surahName;
+  final int from;
+  final int to;
+}
+
+class Dhikr {
+  Dhikr({
+    required this.id,
+    required this.kinds,
+    required this.order,
+    required this.text,
+    required this.repeat,
+    required this.reviewed,
+    this.textBefore,
+    this.quranRefs = const [],
+    this.virtue,
+    this.source,
+    this.grade,
+    this.gradeBy,
+    this.vocabulary,
+    this.priority,
+  });
+
+  factory Dhikr.fromJson(Map<String, dynamic> json) => Dhikr(
+    id: json['id'] as String,
+    kinds: {
+      for (final category in json['categories'] as List)
+        ?WirdKind.fromCategory(category as String),
+    },
+    order: json['order'] as int,
+    text: json['text'] as String,
+    textBefore: json['text_before'] as String?,
+    quranRefs: [
+      for (final ref in json['quran_refs'] as List)
+        QuranRef(
+          ref['surah_name'] as String,
+          ref['from'] as int,
+          ref['to'] as int,
+        ),
+    ],
+    repeat: json['repeat'] as int,
+    virtue: json['virtue'] as String?,
+    source: json['source_text'] as String?,
+    grade: json['grade'] as String?,
+    gradeBy: json['grade_by'] as String?,
+    vocabulary: json['vocabulary'] as String?,
+    priority: json['priority'] as int?,
+    reviewed: json['review_status'] == 'approved',
+  );
+
+  final String id;
+  final Set<WirdKind> kinds;
+  final int order;
+
+  /// For verses, one verse per line.
+  final String text;
+  final String? textBefore;
+  final List<QuranRef> quranRefs;
+  final int repeat;
+  final String? virtue;
+  final String? source;
+  final String? grade;
+  final String? gradeBy;
+  final String? vocabulary;
+
+  /// Set by the reviewer. 1 is the most important.
+  final int? priority;
+  final bool reviewed;
+
+  bool get isQuran => quranRefs.isNotEmpty;
+
+  late final List<String> words = splitWords(text);
+  late final String index = searchIndex(text);
+}
+
+class ContentLibrary {
+  ContentLibrary({required this.version, required List<Dhikr> adhkar})
+    : adhkar = List.unmodifiable(
+        [...adhkar]..sort((a, b) => a.order.compareTo(b.order)),
+      );
+
+  factory ContentLibrary.parse(String source) {
+    final json = jsonDecode(source) as Map<String, dynamic>;
+    return ContentLibrary(
+      version: json['content_version'] as String,
+      adhkar: [
+        for (final item in json['adhkar'] as List)
+          Dhikr.fromJson(item as Map<String, dynamic>),
+      ],
+    );
+  }
+
+  final String version;
+  final List<Dhikr> adhkar;
+  late final Map<String, Dhikr> _byId = {for (final d in adhkar) d.id: d};
+
+  Dhikr? byId(String id) => _byId[id];
+
+  late final Map<WirdKind, List<Dhikr>> _byKind = {
+    for (final kind in WirdKind.values)
+      kind: [
+        for (final d in adhkar)
+          if (d.kinds.contains(kind)) d,
+      ],
+  };
+
+  List<Dhikr> of(WirdKind kind) => _byKind[kind]!;
+
+  bool has(WirdKind kind) => of(kind).isNotEmpty;
+
+  List<Dhikr> search(String query) {
+    final wanted = normalizeForSearch(query);
+    if (wanted.isEmpty) return const [];
+    return [
+      for (final d in adhkar)
+        if (d.index.contains(wanted)) d,
+    ];
+  }
+
+  /// The wird to offer when the clock says [kind]. Falls back to the closest
+  /// one that has content.
+  WirdKind? available(WirdKind kind) {
+    if (has(kind)) return kind;
+    for (final other in const [
+      WirdKind.evening,
+      WirdKind.morning,
+      WirdKind.sleep,
+    ]) {
+      if (has(other)) return other;
+    }
+    return null;
+  }
+}
+
+/// Overridden in main() after the asset is loaded.
+final contentProvider = Provider<ContentLibrary>(
+  (ref) => throw UnimplementedError('contentProvider must be overridden'),
+);
+
+/// True in the "dev" flavor, which shows unreviewed content.
+final showsUnreviewedProvider = Provider<bool>((ref) => false);

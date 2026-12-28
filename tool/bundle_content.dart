@@ -17,13 +17,18 @@ void main(List<String> args) {
   if (output.existsSync()) output.deleteSync();
 
   final records = readRecords();
-  final errors = validateRecords(records, QuranText.load());
+  final quran = QuranText.load();
+  final errors = validateRecords(records, quran);
   if (errors.isNotEmpty) {
     errors.forEach(stderr.writeln);
     exit(1);
   }
   try {
-    final bundle = buildBundle(records, production: flavor == 'prod');
+    final bundle = buildBundle(
+      records,
+      production: flavor == 'prod',
+      quran: quran,
+    );
     writeJson(output.path, bundle);
     stdout.writeln('${(bundle['adhkar'] as List).length} records in $output');
   } on StateError catch (e) {
