@@ -78,4 +78,6 @@ display 40/600 (counters, countdown, tabular figures), headline 24/600, title 18
 
 **Memorize, progress, settings, reminders, onboarding, about.** The same components; settings are grouped in `ListGroup`s.
 
+**Share picture.** A 1080 wide picture in one of three looks (midnight, ivory, emerald with a heavier frame): a thin gold frame with a rosette at each corner, the lattice only outside it, the dhikr as large as fits, who recorded it, the count and a quiet footer. It is drawn the same whatever the phone's theme, direction or text size, and a Status keeps the top 250 and bottom 300 pixels free of text.
+
 **Bottom navigation.** Four tabs. Surface color with a hairline on top; the selected tab has a gold icon, a gold label and a small gold pill indicator with 14% gold behind the icon.

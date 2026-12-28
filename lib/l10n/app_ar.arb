@@ -641,5 +641,22 @@
   "readLegend": "قريت فيه",
   "statDaysRead": "أيام قريت فيها",
   "statWirdsDone": "أوراد خلصتها",
-  "hijriNoShift": "من غير تعديل"
+  "hijriNoShift": "من غير تعديل",
+  "shareTitle": "مشاركة الذكر",
+  "sharePreview": "معاينة الصورة",
+  "shareFormat": "المقاس",
+  "shareStory": "حالة",
+  "sharePost": "منشور",
+  "shareLook": "الشكل",
+  "shareLookMidnight": "كحلي",
+  "shareLookIvory": "عاجي",
+  "shareLookEmerald": "زمردي",
+  "shareWhatsApp": "واتساب",
+  "shareWhatsAppHint": "علشان تنشرها حالة، اختار «حالتي» من جوه واتساب.",
+  "shareOtherApps": "تطبيقات تانية",
+  "shareTextOnly": "نص بس",
+  "sharePreparing": "بنجهّز الصورة…",
+  "shareNoWhatsApp": "واتساب مش موجود على الموبايل، تقدر تختار تطبيق تاني.",
+  "shareImageFailed": "مقدرناش نشارك الصورة. جرّب «نص بس».",
+  "shareStoryTooLong": "النص طويل على مقاس الحالة، فاخترنا المنشور."
 }

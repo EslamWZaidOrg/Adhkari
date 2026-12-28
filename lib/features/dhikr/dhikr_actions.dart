@@ -1,11 +1,10 @@
 import 'dart:async';
 
-import 'package:adhkari/app/tokens.dart';
 import 'package:adhkari/core/content.dart';
-import 'package:adhkari/core/platform.dart';
 import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/features/dhikr/quiet_action.dart';
 import 'package:adhkari/features/dhikr/share_text.dart';
+import 'package:adhkari/features/share/share_sheet.dart';
 import 'package:adhkari/l10n/generated/app_localizations.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -48,7 +47,6 @@ class _DhikrActionsState extends ConsumerState<DhikrActions> {
 
   Timer? _timer;
   bool _copied = false;
-  bool _failed = false;
 
   @override
   void dispose() {
@@ -67,24 +65,9 @@ class _DhikrActionsState extends ConsumerState<DhikrActions> {
   Future<void> _copy() async {
     await Clipboard.setData(ClipboardData(text: _text));
     if (!mounted) return;
-    setState(() {
-      _copied = true;
-      _failed = false;
-    });
+    setState(() => _copied = true);
     _timer?.cancel();
     _timer = Timer(_confirmation, () => setState(() => _copied = false));
-  }
-
-  Future<void> _share() async {
-    var opened = false;
-    try {
-      opened = await ref.read(platformProvider).shareText(_text);
-    } on PlatformException {
-      // Told to the user below.
-    } on MissingPluginException {
-      // Told to the user below.
-    }
-    if (mounted) setState(() => _failed = !opened);
   }
 
   @override
@@ -111,23 +94,11 @@ class _DhikrActionsState extends ConsumerState<DhikrActions> {
               child: QuietAction(
                 icon: Icons.share_outlined,
                 label: l10n.share,
-                onPressed: _share,
+                onPressed: () => showShareSheet(context, widget.dhikr),
               ),
             ),
           ],
         ),
-        if (_failed)
-          Semantics(
-            liveRegion: true,
-            child: Padding(
-              padding: const EdgeInsetsDirectional.only(top: AppSpacing.unit),
-              child: Text(
-                l10n.shareFailed,
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
-            ),
-          ),
       ],
     );
   }

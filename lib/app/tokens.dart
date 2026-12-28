@@ -70,6 +70,22 @@ class AppColors extends ThemeExtension<AppColors> {
     shadow: Color(0x145C4016),
   );
 
+  /// The second dark look of the shared picture, and only of it.
+  static const shareEmerald = AppColors(
+    background: Color(0xFF081311),
+    backgroundAlt: Color(0xFF10231F),
+    surface: Color(0xFF10231F),
+    elevated: Color(0xFF17302A),
+    gold: Color(0xFFD5AD70),
+    goldBright: Color(0xFFE9C58D),
+    text: Color(0xFFF5F1E9),
+    textSecondary: Color(0xFFB4BDB6),
+    textMuted: Color(0xFF758780),
+    border: Color(0xFF2B433C),
+    onGold: Color(0xFF081311),
+    shadow: Color(0x3D000000),
+  );
+
   /// For the hero card only.
   LinearGradient get heroGradient => LinearGradient(
     begin: Alignment.topCenter,

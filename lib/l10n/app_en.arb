@@ -399,5 +399,22 @@
   "readLegend": "You read",
   "statDaysRead": "Days you read",
   "statWirdsDone": "Adhkar sets finished",
-  "hijriNoShift": "No change"
+  "hijriNoShift": "No change",
+  "shareTitle": "Share this dhikr",
+  "sharePreview": "Picture preview",
+  "shareFormat": "Size",
+  "shareStory": "Status",
+  "sharePost": "Post",
+  "shareLook": "Style",
+  "shareLookMidnight": "Midnight",
+  "shareLookIvory": "Ivory",
+  "shareLookEmerald": "Emerald",
+  "shareWhatsApp": "WhatsApp",
+  "shareWhatsAppHint": "For your Status, choose \"My status\" inside WhatsApp.",
+  "shareOtherApps": "Other apps",
+  "shareTextOnly": "Text only",
+  "sharePreparing": "Preparing the picture…",
+  "shareNoWhatsApp": "WhatsApp is not on this phone. You can pick another app.",
+  "shareImageFailed": "We could not share the picture. Try \"Text only\".",
+  "shareStoryTooLong": "The text is too long for a Status, so Post is selected."
 }

@@ -1,6 +1,9 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+/// What happened to a shared picture.
+enum ImageShare { opened, notInstalled, failed }
+
 /// Small Android features that do not justify a package. The other side is
 /// MainActivity.kt.
 class PlatformBridge {
@@ -38,6 +41,16 @@ class PlatformBridge {
   /// Offers [text] to other apps. Returns false when no app can take it.
   Future<bool> shareText(String text) async =>
       await _channel.invokeMethod<bool>('shareText', text) ?? false;
+
+  /// Offers a PNG picture to other apps, or hands it straight to the app of
+  /// [package]. MainActivity also tries the business edition of WhatsApp.
+  Future<ImageShare> shareImage(Uint8List png, {String? package}) async {
+    final result = await _channel.invokeMethod<String>('shareImage', {
+      'bytes': png,
+      'package': ?package,
+    });
+    return ImageShare.values.asNameMap()[result] ?? ImageShare.failed;
+  }
 
   /// Opens a web address in the browser. The app itself never goes online.
   Future<bool> openLink(String url) async =>

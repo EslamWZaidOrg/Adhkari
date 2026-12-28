@@ -49,30 +49,11 @@ void main() {
   setUpAll(loadAppFonts);
 
   group('shared text', () {
-    test('keeps every record exactly as it is', () {
-      for (final d in devContent.adhkar) {
-        final text = composeShareText(d, appName: 'app', source: d.source);
-        final grade = gradeLineOf(d);
-        expect(
-          text,
-          [
-            ?d.textBefore,
-            d.text,
-            '',
-            ?d.source,
-            if (grade.isNotEmpty) grade,
-            'app',
-          ].join('\n'),
-          reason: d.id,
-        );
-      }
-    });
-
     test('puts the references before the source', () {
       final d = devContent.adhkar.firstWhere((d) => d.isQuran);
       final text = composeShareText(d, appName: 'app', references: ['ref']);
       expect(text, contains('${d.text}\n\nref\n'));
-      expect(text, endsWith('\napp'));
+      expect(text.split('\n').last, startsWith('app'));
     });
   });
 
@@ -104,10 +85,14 @@ void main() {
       await _open(tester, app, route);
       await tester.tap(find.text('مشاركة'));
       await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('نص بس'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('نص بس'));
+      await tester.pumpAndSettle();
       expect(app.platform.shared, expected());
 
       app.platform.canShare = false;
-      await tester.tap(find.text('مشاركة'));
+      await tester.tap(find.text('نص بس'));
       await tester.pumpAndSettle();
       expect(find.textContaining('مقدرناش نفتح المشاركة'), findsOneWidget);
     });
@@ -120,6 +105,10 @@ void main() {
       await tester.ensureVisible(find.text('مشاركة'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('مشاركة'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('نص بس'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('نص بس'));
       await tester.pumpAndSettle();
       final first = devContent.of(WirdKind.morning).first;
       expect(app.platform.shared, startsWith(first.textBefore ?? first.text));

@@ -2,16 +2,19 @@ package app.adhkari.android
 
 import android.app.Activity
 import android.content.ActivityNotFoundException
+import android.content.ClipData
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
 import android.view.KeyEvent
 import android.view.WindowManager
+import androidx.core.content.FileProvider
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import java.io.ByteArrayOutputStream
+import java.io.File
 import java.io.IOException
 
 /** The Android side of lib/core/platform.dart. */
@@ -20,6 +23,10 @@ class MainActivity : FlutterActivity() {
         const val SAVE_FILE = 1
         const val OPEN_FILE = 2
         const val MAX_FILE_BYTES = 10 * 1024 * 1024
+
+        // WhatsApp, then its business edition.
+        const val WHATSAPP = "com.whatsapp"
+        const val WHATSAPP_BUSINESS = "com.whatsapp.w4b"
     }
 
     private var channel: MethodChannel? = null
@@ -72,6 +79,11 @@ class MainActivity : FlutterActivity() {
                     ),
                 ),
             )
+            "shareImage" -> shareImage(
+                call.argument<ByteArray>("bytes")!!,
+                call.argument<String>("package"),
+                result,
+            )
             "openLink" -> result.success(
                 tryStart(Intent(Intent.ACTION_VIEW, Uri.parse(call.arguments as String))),
             )
@@ -97,6 +109,44 @@ class MainActivity : FlutterActivity() {
             // Some file apps do not recognise JSON files, so all types are offered.
             "openFile" -> pickFile(Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*"), OPEN_FILE, result)
             else -> result.notImplemented()
+        }
+    }
+
+    /** Answers "opened", "notInstalled" or "failed". */
+    private fun shareImage(bytes: ByteArray, target: String?, result: MethodChannel.Result) {
+        Thread {
+            try {
+                val folder = File(cacheDir, "share")
+                folder.mkdirs()
+                folder.listFiles()?.forEach { it.delete() }
+                // A new name, so that no app shows an older picture it remembers.
+                val file = File(folder, "adhkari-${System.currentTimeMillis()}.png")
+                file.writeBytes(bytes)
+                val uri = FileProvider.getUriForFile(this, "$packageName.share", file)
+                runOnUiThread { result.success(send(uri, target)) }
+            } catch (e: Exception) {
+                runOnUiThread { result.success("failed") }
+            }
+        }.start()
+    }
+
+    private fun send(uri: Uri, target: String?): String {
+        val intent = Intent(Intent.ACTION_SEND)
+            .setType("image/png")
+            .putExtra(Intent.EXTRA_STREAM, uri)
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        // Lets the permission reach the app that is picked in the chooser.
+        intent.clipData = ClipData.newRawUri(null, uri)
+        return try {
+            if (target == null) {
+                val chooser = Intent.createChooser(intent, null)
+                if (tryStart(chooser)) "opened" else "failed"
+            } else {
+                val targets = if (target == WHATSAPP) listOf(WHATSAPP, WHATSAPP_BUSINESS) else listOf(target)
+                if (targets.any { tryStart(Intent(intent).setPackage(it)) }) "opened" else "notInstalled"
+            }
+        } catch (_: SecurityException) {
+            "failed"
         }
     }
 

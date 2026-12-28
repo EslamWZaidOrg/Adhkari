@@ -66,32 +66,29 @@ class DhikrText extends StatelessWidget {
               ),
             ),
           if (before != null) const SizedBox(height: AppSpacing.unit),
-          if (dhikr.isQuran)
-            Text.rich(
-              TextSpan(children: _verses(context.colors.gold)),
-              textAlign: align,
-              textScaler: scaler,
-              style: style,
-            )
-          else
-            Text(
-              dhikr.text,
-              textAlign: align,
-              textScaler: scaler,
-              style: style,
-            ),
+          Text.rich(
+            dhikrSpan(dhikr, numberColor: context.colors.gold),
+            textAlign: align,
+            textScaler: scaler,
+            style: style,
+          ),
         ],
       ),
     );
   }
+}
 
-  List<InlineSpan> _verses(Color numberColor) {
-    final numbers = [
-      for (final ref in dhikr.quranRefs)
-        for (var aya = ref.from; aya <= ref.to; aya++) aya,
-    ];
-    final verses = dhikr.text.split('\n');
-    return [
+/// The dhikr exactly as stored, with the number of every verse as a sign in
+/// [numberColor]. The screen and the shared image draw the same spans.
+TextSpan dhikrSpan(Dhikr dhikr, {required Color numberColor}) {
+  if (!dhikr.isQuran) return TextSpan(text: dhikr.text);
+  final numbers = [
+    for (final ref in dhikr.quranRefs)
+      for (var aya = ref.from; aya <= ref.to; aya++) aya,
+  ];
+  final verses = dhikr.text.split('\n');
+  return TextSpan(
+    children: [
       for (final (i, verse) in verses.indexed) ...[
         TextSpan(text: verse),
         // End-of-verse sign, which encloses the digits after it.
@@ -102,8 +99,8 @@ class DhikrText extends StatelessWidget {
           style: TextStyle(color: numberColor),
         ),
       ],
-    ];
-  }
+    ],
+  );
 }
 
 /// The transliteration and the English meaning, for those who switched them on.
