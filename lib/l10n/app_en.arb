@@ -337,5 +337,35 @@
         "type": "String"
       }
     }
+  },
+  "libraryNow": "Now",
+  "removePreset": "Remove the text",
+  "presetsEmpty": "No presets yet.",
+  "tasbihDayTotal": "Total: {count}",
+  "@tasbihDayTotal": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "reviewProgress": "Easy reviews in a row: {done} of {total}",
+  "@reviewProgress": {
+    "placeholders": {
+      "done": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "memorizeHowTo": "Open any dhikr from the library and tap \"{button}\".",
+  "@memorizeHowTo": {
+    "placeholders": {
+      "button": {
+        "type": "String"
+      }
+    }
   }
 }

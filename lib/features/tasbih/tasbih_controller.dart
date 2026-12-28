@@ -1,25 +1,58 @@
 import 'dart:convert';
 
+import 'package:adhkari/core/arabic_text.dart';
 import 'package:adhkari/core/clock.dart';
+import 'package:adhkari/core/content.dart';
 import 'package:adhkari/core/database.dart';
+import 'package:drift/drift.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 class TasbihState {
-  const TasbihState({this.count = 0, this.target});
+  const TasbihState({this.count = 0, this.target, this.dhikr});
 
   final int count;
   final int? target;
 
+  /// The id of the dhikr being counted, from a preset. The content may no
+  /// longer have it.
+  final String? dhikr;
+
   bool get reached => target != null && count >= target!;
+
+  TasbihState withCount(int count) =>
+      TasbihState(count: count, target: target, dhikr: dhikr);
 }
 
 final tasbihProvider = AsyncNotifierProvider<TasbihController, TasbihState>(
   TasbihController.new,
 );
 
-final tasbihLogProvider = StreamProvider<List<TasbihEntry>>(
-  (ref) => ref.watch(databaseProvider).watchTasbihLog(),
-);
+/// The whole log, newest first. It is not cut short, so that the totals of a
+/// day are complete.
+final tasbihLogProvider = StreamProvider<List<TasbihEntry>>((ref) {
+  final db = ref.watch(databaseProvider);
+  return (db.select(db.tasbihEntries)..orderBy([
+        (t) => OrderingTerm(expression: t.id, mode: OrderingMode.desc),
+      ]))
+      .watch();
+});
+
+/// The longest text offered as a preset, in letters.
+const tasbihPresetMaxLetters = 120;
+
+/// Short adhkar that the content itself says are repeated, one for each text.
+List<Dhikr> tasbihPresets(ContentLibrary content) {
+  final seen = <String>{};
+  return [
+    for (final dhikr in content.adhkar)
+      if (dhikr.repeat > 1 &&
+          dhikr.repeat <= TasbihController.maxTarget &&
+          normalizeForSearch(dhikr.text).replaceAll(' ', '').length <=
+              tasbihPresetMaxLetters &&
+          seen.add(normalizeForSearch(dhikr.text)))
+        dhikr,
+  ];
+}
 
 class TasbihController extends AsyncNotifier<TasbihState> {
   static const storageKey = 'tasbih';
@@ -34,6 +67,7 @@ class TasbihController extends AsyncNotifier<TasbihState> {
       return TasbihState(
         count: json['count'] as int,
         target: json['target'] as int?,
+        dhikr: json['dhikr'] is String ? json['dhikr'] as String : null,
       );
     } on Object {
       return const TasbihState();
@@ -46,24 +80,44 @@ class TasbihController extends AsyncNotifier<TasbihState> {
         .read(databaseProvider)
         .writeValue(
           storageKey,
-          jsonEncode({'count': next.count, 'target': next.target}),
+          jsonEncode({
+            'count': next.count,
+            'target': next.target,
+            'dhikr': ?next.dhikr,
+          }),
         );
   }
 
   Future<void> count() async {
     final now = state.value;
     if (now == null) return;
-    await _save(TasbihState(count: now.count + 1, target: now.target));
+    await _save(now.withCount(now.count + 1));
   }
 
   Future<void> undo() async {
     final now = state.value;
     if (now == null || now.count == 0) return;
-    await _save(TasbihState(count: now.count - 1, target: now.target));
+    await _save(now.withCount(now.count - 1));
   }
 
-  Future<void> setTarget(int? target) =>
-      _save(TasbihState(count: state.value?.count ?? 0, target: target));
+  Future<void> setTarget(int? target) => _save(
+    TasbihState(
+      count: state.value?.count ?? 0,
+      target: target,
+      dhikr: state.value?.dhikr,
+    ),
+  );
+
+  /// Counts [dhikr] from zero toward its number of repeats. A count in
+  /// progress goes to the log first.
+  Future<void> choose(Dhikr dhikr) async {
+    await finish();
+    await _save(TasbihState(target: dhikr.repeat, dhikr: dhikr.id));
+  }
+
+  /// Takes the text away, with the target that came with it. The count stays.
+  Future<void> removePreset() =>
+      _save(TasbihState(count: state.value?.count ?? 0));
 
   /// Moves the current count to the log and starts from zero.
   Future<void> finish() async {
@@ -72,6 +126,6 @@ class TasbihController extends AsyncNotifier<TasbihState> {
     await ref
         .read(databaseProvider)
         .addTasbih(ref.read(clockProvider)(), now.count, now.target);
-    await _save(TasbihState(target: now.target));
+    await _save(TasbihState(target: now.target, dhikr: now.dhikr));
   }
 }
