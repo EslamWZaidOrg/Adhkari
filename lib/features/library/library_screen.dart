@@ -8,6 +8,7 @@ import 'package:adhkari/core/clock.dart';
 import 'package:adhkari/core/content.dart';
 import 'package:adhkari/core/day_logic.dart';
 import 'package:adhkari/core/settings.dart';
+import 'package:adhkari/features/dhikr/dhikr_actions.dart';
 import 'package:adhkari/features/dhikr/dhikr_screen.dart';
 import 'package:adhkari/features/dhikr/dhikr_text.dart';
 import 'package:adhkari/features/session/session_controller.dart';
@@ -17,6 +18,15 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 enum _Filter { all, daily, occasions, favorites }
+
+/// What people come to read and send on, shown before the other chapters.
+const shareableChapters = [
+  Chapter.quranDuas,
+  Chapter.istighfar,
+  Chapter.duas,
+  Chapter.dhikr,
+  Chapter.hadiths,
+];
 
 class LibraryScreen extends ConsumerStatefulWidget {
   const LibraryScreen({super.key});
@@ -131,18 +141,27 @@ class _Browse extends ConsumerWidget {
       for (final kind in WirdKind.values)
         if (kind != current && (content.has(kind) || showMissing)) wird(kind),
     ];
-    final chapters = <_Entry>[
-      for (final chapter in Chapter.values)
+    List<_Entry> entries(Iterable<Chapter> chapters) => [
+      for (final chapter in chapters)
         if (content.inChapter(chapter).isNotEmpty)
           (
             icon: AppIcons.chapter(chapter),
             title: l10n.chapterName(chapter),
-            subtitle: l10n.wirdSize(
-              settings.number(content.inChapter(chapter).length),
+            subtitle: l10n.chapterSize(
+              chapter,
+              content.inChapter(chapter).length,
+              settings,
             ),
             onTap: () => context.push(AppRoutes.chapter(chapter)),
           ),
     ];
+    final sections = [
+      (l10n.shareableChapters, entries(shareableChapters)),
+      (
+        l10n.chapters,
+        entries(Chapter.values.where((c) => !shareableChapters.contains(c))),
+      ),
+    ].where((s) => s.$2.isNotEmpty).toList();
 
     final labels = {
       _Filter.all: l10n.filterAll,
@@ -217,12 +236,13 @@ class _Browse extends ConsumerWidget {
               for (final (i, row) in grid(wirds).indexed)
                 AppEntrance(index: i + 1, child: row),
             ],
-            if (showOccasions && chapters.isNotEmpty) ...[
-              if (showDaily) const SizedBox(height: 20),
-              SectionHeader(l10n.chapters),
-              const SizedBox(height: AppSpacing.unit),
-              ...grid(chapters),
-            ],
+            if (showOccasions)
+              for (final (i, (title, cards)) in sections.indexed) ...[
+                if (i > 0 || showDaily) const SizedBox(height: 20),
+                SectionHeader(title),
+                const SizedBox(height: AppSpacing.unit),
+                ...grid(cards),
+              ],
             if (showFavorites) ...[
               if (filter == _Filter.all) ...[
                 const SizedBox(height: 20),
@@ -365,8 +385,10 @@ class ChapterScreen extends ConsumerWidget {
         header: _SectionTitle(
           icon: AppIcons.chapter(chapter),
           name: l10n.chapterName(chapter),
-          count: l10n.wirdSize(
-            ref.watch(settingsProvider).number(adhkar.length),
+          count: l10n.chapterSize(
+            chapter,
+            adhkar.length,
+            ref.watch(settingsProvider),
           ),
         ),
       ),
@@ -538,6 +560,16 @@ class DhikrTile extends ConsumerWidget {
                     fontSize: settings.readingFontSize * 0.85,
                     align: TextAlign.start,
                   ),
+                  if (namesVerses(dhikr)) ...[
+                    const SizedBox(height: AppSpacing.unit),
+                    DhikrNote(
+                      [
+                        for (final r in dhikr.quranRefs)
+                          l10n.verseReference(r, settings.number),
+                      ].join('\n'),
+                      align: TextAlign.start,
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -593,8 +625,9 @@ class DhikrTile extends ConsumerWidget {
   }
 }
 
-/// The foot of a card: the number of times, today's progress in a wird, and
-/// the place in the list.
+/// The foot of a card: the number of times, today's progress in a wird, the
+/// place in the list and the share button. A hadith names who recorded it in
+/// place of the times.
 class _TileBar extends ConsumerWidget {
   const _TileBar(this.dhikr, {this.kind, this.position});
 
@@ -628,53 +661,73 @@ class _TileBar extends ConsumerWidget {
         ),
       ),
       child: Padding(
-        padding: const EdgeInsetsDirectional.symmetric(
-          horizontal: 18,
-          vertical: 10,
-        ),
-        child: Wrap(
-          alignment: WrapAlignment.spaceBetween,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          spacing: AppSpacing.unit * 2,
-          runSpacing: AppSpacing.unit / 2,
+        padding: const EdgeInsetsDirectional.fromSTEB(18, 2, 6, 2),
+        child: Row(
           children: [
-            Wrap(
-              crossAxisAlignment: WrapCrossAlignment.center,
-              spacing: AppSpacing.unit * 2,
-              runSpacing: AppSpacing.unit / 2,
-              children: [
-                Text(
-                  l10n.timesOf(dhikr.repeat, settings),
-                  style: theme.textTheme.labelLarge?.copyWith(
-                    color: colors.gold,
-                  ),
-                ),
-                if (count >= dhikr.repeat)
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        Icons.check_circle_outline,
-                        size: AppIconSize.inline,
-                        color: colors.gold,
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsetsDirectional.symmetric(vertical: 6),
+                child: Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: AppSpacing.unit * 2,
+                  runSpacing: AppSpacing.unit / 2,
+                  children: [
+                    if (!dhikr.isCounted)
+                      DhikrNote(
+                        attributionFor(dhikr, settings),
+                        align: TextAlign.start,
+                      )
+                    else
+                      Wrap(
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        spacing: AppSpacing.unit * 2,
+                        runSpacing: AppSpacing.unit / 2,
+                        children: [
+                          Text(
+                            l10n.timesOf(dhikr.repeat, settings),
+                            style: theme.textTheme.labelLarge?.copyWith(
+                              color: colors.gold,
+                            ),
+                          ),
+                          if (count >= dhikr.repeat)
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.check_circle_outline,
+                                  size: AppIconSize.inline,
+                                  color: colors.gold,
+                                ),
+                                const SizedBox(width: 4),
+                                Text(l10n.done, style: quiet),
+                              ],
+                            )
+                          else if (count > 0)
+                            Text(
+                              l10n.progressOf(
+                                number(count),
+                                number(dhikr.repeat),
+                              ),
+                              style: quiet,
+                            ),
+                        ],
                       ),
-                      const SizedBox(width: 4),
-                      Text(l10n.done, style: quiet),
-                    ],
-                  )
-                else if (count > 0)
-                  Text(
-                    l10n.progressOf(number(count), number(dhikr.repeat)),
-                    style: quiet,
-                  ),
-              ],
-            ),
-            if (position case (final at, final total))
-              Text(
-                '${number(at)} / ${number(total)}',
-                semanticsLabel: l10n.progressOf(number(at), number(total)),
-                style: quiet,
+                    if (position case (final at, final total))
+                      Text(
+                        '${number(at)} / ${number(total)}',
+                        semanticsLabel: l10n.progressOf(
+                          number(at),
+                          number(total),
+                        ),
+                        style: quiet,
+                      ),
+                  ],
+                ),
               ),
+            ),
+            const SizedBox(width: AppSpacing.unit / 2),
+            ShareButton(dhikr, color: colors.textSecondary),
           ],
         ),
       ),

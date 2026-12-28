@@ -346,7 +346,7 @@
     }
   },
   "sourceQuran": "نص القرآن",
-  "sourceQuranBody": "مشروع تنزيل، النص العثماني، الإصدار 1.1، من غير أي تعديل.",
+  "sourceQuranBody": "مشروع تنزيل، النص العثماني، الإصدار 1.1، من غير أي تعديل. في أدعية من القرآن ممكن يظهر جزء من الآية، ومكتوب عليه كده.",
   "sourceAdhkar": "أذكار الصباح والمساء",
   "sourceAdhkarBody": "قاعدة بيانات أذكار الصباح والمساء من Seen-Arabic، رخصة MIT. منها النص والترجمة الإنجليزية.",
   "sourceFonts": "الخطوط",
@@ -505,10 +505,22 @@
   "chapterQuranDuas": "أدعية من القرآن",
   "chapterIstighfar": "استغفار وتوبة",
   "chapterHadiths": "أحاديث قصيرة",
+  "shareableChapters": "أدعية وأحاديث للنشر والقراءة",
+  "hadithCount": "{count, plural, one{حديث واحد} two{حديثين} few{{n} أحاديث} many{{n} حديثًا} other{{n} حديث}}",
+  "@hadithCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "n": {
+        "type": "String"
+      }
+    }
+  },
   "verseExcerpt": "جزء من الآية",
   "docHadith": "الحديث كامل",
   "sourceHadith": "باقي الأبواب",
-  "sourceHadithBody": "موسوعة الأحاديث النبوية HadeethEnc.com، النسخة العربية v1.9.0 والإنجليزية v1.25.0. نص كل حديث وحكمه وتخريجه منقول زي ما هو، والذكر مأخوذ حرفيًا من نص الحديث.",
+  "sourceHadithBody": "موسوعة الأحاديث النبوية HadeethEnc.com، النسخة العربية v1.9.0 والإنجليزية v1.25.0. نص كل حديث وحكمه وتخريجه منقول زي ما هو، والأذكار والأحاديث القصيرة مأخوذة حرفيًا من نص الحديث.",
   "goodMorning": "صباح الخير",
   "goodEvening": "مساء الخير",
   "goodNight": "ليلة هادئة",
@@ -651,6 +663,7 @@
   "statWirdsDone": "أوراد خلصتها",
   "hijriNoShift": "من غير تعديل",
   "shareTitle": "مشاركة الذكر",
+  "shareHadithTitle": "مشاركة الحديث",
   "sharePreview": "معاينة الصورة",
   "shareFormat": "المقاس",
   "shareStory": "حالة",

@@ -6,6 +6,7 @@ import 'package:adhkari/core/arabic_text.dart';
 import 'package:adhkari/core/content.dart';
 import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/features/dhikr/documentation_sheet.dart';
+import 'package:adhkari/features/dhikr/share_text.dart';
 import 'package:adhkari/l10n/generated/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -96,15 +97,49 @@ TextSpan dhikrSpan(Dhikr dhikr, {required Color numberColor}) {
     children: [
       for (final (i, verse) in verses.indexed) ...[
         TextSpan(text: verse),
-        // End-of-verse sign, which encloses the digits after it.
-        TextSpan(
-          text:
-              ' \u06DD${formatNumber(numbers[i], eastern: true)}'
-              '${i == verses.length - 1 ? '' : ' '}',
-          style: TextStyle(color: numberColor),
-        ),
+        // A verse that is cut before its end has no number after it.
+        if (dhikr.endsVerse(i))
+          // End-of-verse sign, which encloses the digits after it.
+          TextSpan(
+            text:
+                ' \u06DD${formatNumber(numbers[i], eastern: true)}'
+                '${i == verses.length - 1 ? '' : ' '}',
+            style: TextStyle(color: numberColor),
+          )
+        else if (i < verses.length - 1)
+          const TextSpan(text: ' '),
       ],
     ],
+  );
+}
+
+/// Who recorded [dhikr] and its grade, in the language of the app.
+String attributionFor(Dhikr dhikr, AppSettings settings) => attributionOf(
+  dhikr,
+  source: settings.language == AppLanguage.english
+      ? dhikr.english?.source ?? dhikr.source
+      : dhikr.source,
+);
+
+/// Whether the verses of [dhikr] are named under its text: always when only a
+/// part of a verse is shown.
+bool namesVerses(Dhikr dhikr) =>
+    dhikr.chapters.contains(Chapter.quranDuas) ||
+    dhikr.quranRefs.any((r) => r.isPart);
+
+/// A quiet line under a text: its verses or who recorded it.
+class DhikrNote extends StatelessWidget {
+  const DhikrNote(this.text, {this.align = TextAlign.center, super.key});
+
+  final String text;
+  final TextAlign align;
+
+  @override
+  Widget build(BuildContext context) => Text(
+    text,
+    textAlign: align,
+    textDirection: isArabic(text) ? TextDirection.rtl : TextDirection.ltr,
+    style: Theme.of(context).textTheme.bodySmall?.copyWith(height: 1.6),
   );
 }
 

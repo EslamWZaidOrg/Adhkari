@@ -12,6 +12,7 @@ import 'package:adhkari/features/dhikr/documentation_sheet.dart';
 import 'package:adhkari/features/dhikr/favorite_button.dart';
 import 'package:adhkari/features/dhikr/memorize_action.dart';
 import 'package:adhkari/features/dhikr/quiet_action.dart';
+import 'package:adhkari/features/share/share_sheet.dart';
 import 'package:adhkari/l10n/generated/app_localizations.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
@@ -140,6 +141,8 @@ class _DhikrScreenState extends ConsumerState<DhikrScreen> {
       appBar: AppBar(
         actionsPadding: const EdgeInsetsDirectional.only(end: AppSpacing.unit),
         actions: [
+          // A hadith has its share button where the counter would be.
+          if (dhikr.isCounted) ShareButton(dhikr),
           FavoriteButton(dhikr),
           IconButton(
             onPressed: () => showDocumentation(context, _current),
@@ -156,24 +159,41 @@ class _DhikrScreenState extends ConsumerState<DhikrScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              CounterButton(
-                subject: dhikr.id,
-                done: number(count),
-                total: number(dhikr.repeat),
-                progress: count / dhikr.repeat,
-                single: dhikr.repeat == 1,
-                doneLabel: !complete
-                    ? null
-                    : hasNext
-                    ? l10n.next
-                    : l10n.readAgain,
-                onTap: _count,
-              ),
+              if (!dhikr.isCounted)
+                Padding(
+                  padding: const EdgeInsetsDirectional.symmetric(
+                    horizontal: AppSpacing.screenMargin,
+                    vertical: AppSpacing.unit,
+                  ),
+                  child: SizedBox(
+                    width: double.infinity,
+                    child: FilledButton.icon(
+                      onPressed: () => showShareSheet(context, dhikr),
+                      icon: const Icon(Icons.share_outlined),
+                      label: Text(l10n.share),
+                    ),
+                  ),
+                )
+              else
+                CounterButton(
+                  subject: dhikr.id,
+                  done: number(count),
+                  total: number(dhikr.repeat),
+                  progress: count / dhikr.repeat,
+                  single: dhikr.repeat == 1,
+                  doneLabel: !complete
+                      ? null
+                      : hasNext
+                      ? l10n.next
+                      : l10n.readAgain,
+                  onTap: _count,
+                ),
               if (_chapter != null)
                 _Neighbours(
                   index: _index,
                   total: _adhkar.length,
                   onShow: _show,
+                  counted: dhikr.isCounted,
                 ),
             ],
           ),
@@ -200,7 +220,11 @@ class _DhikrScreenState extends ConsumerState<DhikrScreen> {
         // Senior mode keeps to reading; the documentation sheet still offers
         // copy and share.
         if (!ref.watch(settingsProvider).seniorMode)
-          DhikrActions(dhikr, leading: [MemorizeAction(dhikr)]),
+          DhikrActions(
+            dhikr,
+            leading: [if (dhikr.isCounted) MemorizeAction(dhikr)],
+            share: dhikr.isCounted,
+          ),
       ],
     );
   }
@@ -212,7 +236,11 @@ class _Neighbours extends ConsumerWidget {
     required this.index,
     required this.total,
     required this.onShow,
+    required this.counted,
   });
+
+  /// Whether the pages are adhkar, and not hadiths.
+  final bool counted;
 
   final int index;
   final int total;
@@ -233,7 +261,7 @@ class _Neighbours extends ConsumerWidget {
             child: QuietAction(
               icon: Icons.navigate_before,
               iconDirection: TextDirection.rtl,
-              label: l10n.previousDhikr,
+              label: counted ? l10n.previousDhikr : l10n.previous,
               onPressed: index > 0 ? () => onShow(index - 1) : null,
             ),
           ),
@@ -250,7 +278,7 @@ class _Neighbours extends ConsumerWidget {
             child: QuietAction(
               icon: Icons.navigate_next,
               iconDirection: TextDirection.rtl,
-              label: l10n.nextDhikr,
+              label: counted ? l10n.nextDhikr : l10n.next,
               onPressed: index + 1 < total ? () => onShow(index + 1) : null,
             ),
           ),

@@ -9,6 +9,7 @@ import 'package:adhkari/core/day_logic.dart';
 import 'package:adhkari/core/platform.dart';
 import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/features/dhikr/counter_button.dart';
+import 'package:adhkari/features/dhikr/dhikr_actions.dart';
 import 'package:adhkari/features/dhikr/dhikr_page.dart';
 import 'package:adhkari/features/dhikr/dhikr_pager.dart';
 import 'package:adhkari/features/dhikr/documentation_sheet.dart';
@@ -227,9 +228,6 @@ class _TopBar extends ConsumerWidget {
             tooltip: l10n.close,
             icon: const Icon(Icons.arrow_back),
           ),
-          // Balances the two buttons at the end where there is room.
-          if (MediaQuery.sizeOf(context).width >= 360)
-            const SizedBox(width: AppSpacing.minTouchTarget),
           Expanded(
             // Limited like the title of an app bar, to leave room to read.
             child: MediaQuery.withClampedTextScaling(
@@ -241,12 +239,15 @@ class _TopBar extends ConsumerWidget {
                     TextSpan(text: position, style: theme.textTheme.bodySmall),
                   ],
                 ),
-                textAlign: TextAlign.center,
+                // Beside the back button, as the three buttons at the end
+                // leave no middle to stand in.
+                textAlign: TextAlign.start,
                 semanticsLabel: l10n.positionLabel(wird, position),
                 style: theme.textTheme.titleSmall,
               ),
             ),
           ),
+          ShareButton(session.current.dhikr),
           FavoriteButton(session.current.dhikr),
           IconButton(
             onPressed: () => showDocumentation(context, session.current.dhikr),

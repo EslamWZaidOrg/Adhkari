@@ -324,7 +324,7 @@ class _FontSizeEditorState extends ConsumerState<FontSizeEditor> {
         ref
             .watch(contentProvider)
             .adhkar
-            .where((d) => !d.isQuran && d.words.length >= 6)
+            .where((d) => d.isCounted && !d.isQuran && d.words.length >= 6)
             .toList()
           ..sort((a, b) => a.text.length.compareTo(b.text.length));
     final sample = samples.firstOrNull;

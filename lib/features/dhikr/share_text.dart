@@ -7,6 +7,15 @@ const String hadeethEncSite = 'HadeethEnc.com';
 /// content/raw/sources.json.
 const String hadeethEncCredit = '$hadeethEncSite v1.9.0';
 
+/// The site that the license of the Quran text asks us to name.
+const String tanzilCredit = 'Tanzil.net';
+
+/// The sites that the text of [dhikr] comes from, as their licenses ask.
+List<String> creditsOf(Dhikr dhikr) => [
+  if (dhikr.isQuran) tanzilCredit,
+  if (citesHadeethEnc(dhikr)) hadeethEncCredit,
+];
+
 /// The grade of the record and who gave it, or an empty text.
 String gradeLineOf(Dhikr dhikr) => [?dhikr.grade, ?dhikr.gradeBy].join('، ');
 
@@ -17,20 +26,29 @@ bool citesHadeethEnc(Dhikr dhikr) =>
 /// Who recorded the dhikr, then its grade, on one line, or an empty text.
 ///
 /// The line of [source] that only names the encyclopedia and the number there
-/// is left out. What remains is one line for almost every record; the few that
+/// is left out, and so are the two lines of a record taken from Tanzil, which
+/// name its verses and the project: both are shown apart. What remains is one line for almost every record; the few that
 /// join several hadiths have one for each, and all of them are kept. Nothing
 /// inside a line is shortened.
 String attributionOf(Dhikr dhikr, {String? source}) {
-  final recorders = [
+  final lines = [
     for (final line in (source ?? '').split('\n'))
-      if (line.trim().isNotEmpty && !line.contains(hadeethEncSite)) line.trim(),
-  ].join(' ');
-  return [if (recorders.isNotEmpty) recorders, ?dhikr.grade].join(' · ');
+      if (line.trim().isNotEmpty) line.trim(),
+  ];
+  final fromTanzil = lines.any((line) => line.contains(tanzilCredit));
+  bool shownApart(String line) =>
+      line.contains(hadeethEncSite) ||
+      (fromTanzil &&
+          (line.contains(tanzilCredit) ||
+              dhikr.quranRefs.any((r) => line.contains(r.surahName))));
+  final recorders = lines.where((line) => !shownApart(line)).join(' ');
+  // The dot stays with the words before it when the line wraps.
+  return [if (recorders.isNotEmpty) recorders, ?dhikr.grade].join('\u00A0· ');
 }
 
 /// The text that is copied or shared: the dhikr exactly as stored, a blank
 /// line, its verses if it has any, who recorded it, and the app name with the
-/// site that its records come from. [warning] marks a text that no reviewer has
+/// sites that its text comes from. [warning] marks a text that no reviewer has
 /// approved. Missing fields are left out; nothing is added or changed.
 String composeShareText(
   Dhikr dhikr, {
@@ -47,6 +65,6 @@ String composeShareText(
     ...references,
     if (attribution.isNotEmpty) attribution,
     ?warning,
-    citesHadeethEnc(dhikr) ? '$appName · $hadeethEncCredit' : appName,
+    [appName, ...creditsOf(dhikr)].join(' · '),
   ].join('\n');
 }

@@ -14,7 +14,8 @@ const maxDailyDhikrLetters = 160;
 Dhikr? dhikrOfDay(ContentLibrary content, String day) {
   final candidates = [
     for (final d in content.adhkar)
-      if (!d.isQuran &&
+      if (d.isCounted &&
+          !d.isQuran &&
           (d.chapters.contains(Chapter.duas) ||
               d.chapters.contains(Chapter.dhikr)) &&
           normalizeForSearch(d.text).replaceAll(' ', '').length <=

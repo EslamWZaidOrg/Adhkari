@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:adhkari/app/labels.dart';
 import 'package:adhkari/core/content.dart';
 import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/features/dhikr/quiet_action.dart';
@@ -24,19 +25,42 @@ String shareTextFor(Dhikr dhikr, AppLocalizations l10n, AppSettings settings) =>
       ],
     );
 
-String verseLabel(AppLocalizations l10n, AppSettings settings, QuranRef ref) {
-  final number = settings.number;
-  return ref.from == ref.to
-      ? l10n.verseRef(ref.surahName, number(ref.from))
-      : l10n.verseRangeRef(ref.surahName, number(ref.from), number(ref.to));
+String verseLabel(AppLocalizations l10n, AppSettings settings, QuranRef ref) =>
+    l10n.verseReference(ref, settings.number);
+
+/// The share button of a top bar or of a card. It opens the share sheet.
+class ShareButton extends StatelessWidget {
+  const ShareButton(this.dhikr, {this.color, super.key});
+
+  final Dhikr dhikr;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    final label = AppLocalizations.of(context).share;
+    return IconButton(
+      onPressed: () => showShareSheet(context, dhikr),
+      tooltip: label,
+      color: color,
+      icon: Icon(Icons.share_outlined, semanticLabel: label),
+    );
+  }
 }
 
 /// Copy and share, after any [leading] actions of the screen.
 class DhikrActions extends ConsumerStatefulWidget {
-  const DhikrActions(this.dhikr, {this.leading = const [], super.key});
+  const DhikrActions(
+    this.dhikr, {
+    this.leading = const [],
+    this.share = true,
+    super.key,
+  });
 
   final Dhikr dhikr;
   final List<Widget> leading;
+
+  /// False where the screen already has a share button.
+  final bool share;
 
   @override
   ConsumerState<DhikrActions> createState() => _DhikrActionsState();
@@ -90,13 +114,14 @@ class _DhikrActionsState extends ConsumerState<DhikrActions> {
                 ),
               ),
             ),
-            Expanded(
-              child: QuietAction(
-                icon: Icons.share_outlined,
-                label: l10n.share,
-                onPressed: () => showShareSheet(context, widget.dhikr),
+            if (widget.share)
+              Expanded(
+                child: QuietAction(
+                  icon: Icons.share_outlined,
+                  label: l10n.share,
+                  onPressed: () => showShareSheet(context, widget.dhikr),
+                ),
               ),
-            ),
           ],
         ),
       ],

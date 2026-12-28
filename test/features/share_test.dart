@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
 
+import 'package:adhkari/app/labels.dart';
 import 'package:adhkari/app/router.dart';
 import 'package:adhkari/app/tokens.dart';
 import 'package:adhkari/core/content.dart';
@@ -10,6 +11,7 @@ import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/features/dhikr/share_text.dart';
 import 'package:adhkari/features/share/share_card.dart';
 import 'package:adhkari/features/share/share_sheet.dart';
+import 'package:adhkari/l10n/generated/app_localizations.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -137,35 +139,50 @@ void main() {
   setUpAll(loadAppFonts);
 
   group('shared text', () {
-    String compose(Dhikr d) =>
-        composeShareText(d, appName: 'app', source: d.source);
+    List<String> referencesOf(Dhikr d) => [
+      for (final r in d.quranRefs)
+        lookupAppLocalizations(const Locale('ar'))
+            .verseReference(r, (n) => '$n'),
+    ];
+    String compose(Dhikr d) => composeShareText(
+      d,
+      appName: 'app',
+      source: d.source,
+      references: referencesOf(d),
+    );
 
     test('has the text, who recorded it and the app, and nothing else', () {
       for (final d in devContent.adhkar) {
         final lines = compose(d).split('\n');
-        final site = citesHadeethEnc(d);
+        final sites = [
+          if (d.isQuran) 'Tanzil.net',
+          if (citesHadeethEnc(d)) hadeethEncCredit,
+        ];
         expect(
           compose(d),
           startsWith([?d.textBefore, d.text, ''].join('\n')),
           reason: d.id,
         );
-        expect(
-          lines.last,
-          site ? 'app · $hadeethEncCredit' : 'app',
-          reason: d.id,
-        );
+        expect(lines.last, ['app', ...sites].join(' · '), reason: d.id);
         final head = [?d.textBefore, d.text, ''].join('\n').split('\n');
         final rest = lines.sublist(head.length, lines.length - 1);
         final attribution = attributionOf(d, source: d.source);
-        expect(rest, [if (attribution.isNotEmpty) attribution], reason: d.id);
+        expect(rest, [
+          ...referencesOf(d),
+          if (attribution.isNotEmpty) attribution,
+        ], reason: d.id);
+        expect(attribution, isNot(contains('Tanzil')), reason: d.id);
         expect(attribution, isNot(contains('HadeethEnc')), reason: d.id);
         expect(attribution, isNot(contains('موسوعة الأحاديث')), reason: d.id);
         if (d.grade case final grade?) {
           expect(attribution, endsWith(grade), reason: d.id);
         }
         // Every line that names a book is kept whole.
+        final fromTanzil = (d.source ?? '').contains(tanzilCredit);
         for (final line in (d.source ?? '').split('\n')) {
           if (line.contains(hadeethEncSite)) continue;
+          // The verses and the project of a Tanzil record are shown apart.
+          if (fromTanzil) continue;
           expect(attribution, contains(line.trim()), reason: d.id);
         }
       }

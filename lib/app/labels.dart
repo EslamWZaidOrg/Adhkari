@@ -34,6 +34,20 @@ extension AppLabels on AppLocalizations {
     Chapter.hadiths => chapterHadiths,
   };
 
+  /// The verses of [ref], saying so when only a part of them is shown.
+  String verseReference(QuranRef ref, String Function(int) number) {
+    final verses = ref.from == ref.to
+        ? verseRef(ref.surahName, number(ref.from))
+        : verseRangeRef(ref.surahName, number(ref.from), number(ref.to));
+    return ref.isPart ? '$verses\u00A0· $verseExcerpt' : verses;
+  }
+
+  /// The number of records of [chapter]: hadiths are not called adhkar.
+  String chapterSize(Chapter chapter, int count, AppSettings settings) =>
+      chapter == Chapter.hadiths
+      ? hadithCount(count, settings.number(count))
+      : wirdSize(settings.number(count));
+
   /// When [dhikr] is said, in the language of the app.
   /// How many times a dhikr is said, in words for one and two.
   String timesOf(int repeat, AppSettings settings) =>

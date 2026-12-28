@@ -39,9 +39,25 @@ class DhikrPage extends ConsumerWidget {
             ),
           if (occasion != null) OccasionHeading(occasion),
           DhikrText(dhikr, fontSize: settings.readingFontSize),
+          if (namesVerses(dhikr)) ...[
+            const SizedBox(height: AppSpacing.unit * 1.5),
+            DhikrNote(
+              [
+                for (final r in dhikr.quranRefs)
+                  l10n.verseReference(r, settings.number),
+              ].join('\n'),
+            ),
+          ],
+          // Who recorded a hadith, which has no counter below to read about.
+          if (!dhikr.isCounted)
+            if (attributionFor(dhikr, settings) case final by
+                when by.isNotEmpty) ...[
+              const SizedBox(height: AppSpacing.unit * 1.5),
+              DhikrNote(by),
+            ],
           DhikrTranslation(dhikr),
           // Read once is said by the counter itself.
-          if (dhikr.repeat > 1) ...[
+          if (dhikr.isCounted && dhikr.repeat > 1) ...[
             const SizedBox(height: AppSpacing.unit * 2),
             Text(
               l10n.timesOf(dhikr.repeat, settings),

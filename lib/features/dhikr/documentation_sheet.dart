@@ -89,7 +89,8 @@ class DocumentationSheet extends ConsumerWidget {
             dhikr,
             // Senior mode has no memorization tab to put it in.
             leading: [
-              if (!settings.seniorMode) MemorizeAction(dhikr, confirm: false),
+              if (!settings.seniorMode && dhikr.isCounted)
+                MemorizeAction(dhikr, confirm: false),
             ],
           ),
           if (canReport) ...[

@@ -1,6 +1,7 @@
 import 'dart:math';
 import 'dart:ui' as ui;
 
+import 'package:adhkari/app/labels.dart';
 import 'package:adhkari/app/tokens.dart';
 import 'package:adhkari/core/arabic_text.dart';
 import 'package:adhkari/core/content.dart';
@@ -47,19 +48,16 @@ ShareCardData shareCardData(Dhikr dhikr, AppSettings settings) {
     occasion: english?.occasion ?? dhikr.occasion,
     references: [
       for (final r in dhikr.quranRefs)
-        r.from == r.to
-            ? arabic.verseRef(r.surahName, formatNumber(r.from, eastern: true))
-            : arabic.verseRangeRef(
-                r.surahName,
-                formatNumber(r.from, eastern: true),
-                formatNumber(r.to, eastern: true),
-              ),
+        arabic.verseReference(r, (n) => formatNumber(n, eastern: true)),
     ],
-    repeatLabel: dhikr.repeat > 1
+    repeatLabel: dhikr.isCounted && dhikr.repeat > 1
         ? arabic.times(dhikr.repeat, formatNumber(dhikr.repeat, eastern: true))
         : null,
     unreviewedLabel: dhikr.reviewed ? null : arabic.unreviewed,
-    site: citesHadeethEnc(dhikr) ? hadeethEncCredit : null,
+    site: switch (creditsOf(dhikr)) {
+      [] => null,
+      final sites => sites.join(' · '),
+    },
   );
 }
 
@@ -221,7 +219,7 @@ class _ShareSheetState extends ConsumerState<ShareSheet> {
           Semantics(
             header: true,
             child: Text(
-              l10n.shareTitle,
+              widget.dhikr.isCounted ? l10n.shareTitle : l10n.shareHadithTitle,
               textAlign: TextAlign.center,
               style: theme.textTheme.titleLarge,
             ),
