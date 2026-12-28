@@ -1,0 +1,217 @@
+import 'package:adhkari/app/labels.dart';
+import 'package:adhkari/app/router.dart';
+import 'package:adhkari/app/tokens.dart';
+import 'package:adhkari/app/widgets/widgets.dart';
+import 'package:adhkari/core/clock.dart';
+import 'package:adhkari/core/prayer_times.dart';
+import 'package:adhkari/core/settings.dart';
+import 'package:adhkari/features/home/layout.dart';
+import 'package:adhkari/features/prayer/countdown.dart';
+import 'package:adhkari/l10n/generated/app_localizations.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+/// The next prayer with its countdown and the times of its day. Without a
+/// chosen city it invites to choose one.
+class NextPrayerCard extends ConsumerWidget {
+  const NextPrayerCard({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final prayer = ref.watch(settingsProvider.select((s) => s.prayer));
+    return prayer == null ? const _Invitation() : _Next(prayer);
+  }
+}
+
+class _Invitation extends StatelessWidget {
+  const _Invitation();
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context).textTheme;
+    final colors = context.colors;
+    return AppCard(
+      onTap: () => context.push(AppRoutes.cities),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (!hasLargeText(context)) ...[
+            const IconTile(Icons.schedule),
+            const SizedBox(width: 12),
+          ],
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(l10n.prayerTimes, style: theme.titleMedium),
+                const SizedBox(height: 4),
+                Text(l10n.prayerIntro, style: theme.bodySmall),
+                const SizedBox(height: 8),
+                Text(
+                  l10n.chooseCity,
+                  style: theme.labelLarge?.copyWith(
+                    color: colors.gold,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Next extends ConsumerWidget {
+  const _Next(this.prayer);
+
+  final PrayerSettings prayer;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context).textTheme;
+    final colors = context.colors;
+    final settings = ref.watch(settingsProvider);
+    final now = ref.watch(nowProvider);
+    final upcoming = upcomingPrayer(prayer, now);
+    final large = hasLargeText(context);
+
+    final name = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(l10n.nextPrayerTitle, style: theme.bodySmall),
+        Text(l10n.prayerName(upcoming.next), style: theme.headlineSmall),
+      ],
+    );
+    final time = Column(
+      crossAxisAlignment: large
+          ? CrossAxisAlignment.start
+          : CrossAxisAlignment.end,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          l10n.timeOf(upcoming.at, settings),
+          style: theme.headlineSmall?.copyWith(
+            color: colors.gold,
+            fontFeatures: const [FontFeature.tabularFigures()],
+          ),
+        ),
+        Text(
+          countdownLabel(l10n, settings, now, upcoming.at),
+          style: theme.bodySmall,
+        ),
+      ],
+    );
+
+    return AppCard(
+      onTap: () => context.push(AppRoutes.prayerTimes),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.end,
+            spacing: 16,
+            runSpacing: 8,
+            children: [name, time],
+          ),
+          const Padding(
+            padding: EdgeInsetsDirectional.symmetric(vertical: 12),
+            child: Divider(height: 1),
+          ),
+          _Strip(day: upcoming.day, next: upcoming.next),
+        ],
+      ),
+    );
+  }
+}
+
+/// The six times side by side, or wrapping when the text is large. The next
+/// one has a pill around it and is bold.
+class _Strip extends ConsumerWidget {
+  const _Strip({required this.day, required this.next});
+
+  final Map<PrayerTime, DateTime> day;
+  final PrayerTime next;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final settings = ref.watch(settingsProvider);
+    final theme = Theme.of(context).textTheme;
+    final colors = context.colors;
+
+    Widget item(PrayerTime time, DateTime at) {
+      final marked = time == next;
+      final style = theme.labelSmall!.copyWith(
+        color: marked ? colors.text : colors.textSecondary,
+        fontWeight: marked ? FontWeight.w600 : FontWeight.w500,
+        fontFeatures: const [FontFeature.tabularFigures()],
+      );
+      return DecoratedBox(
+        key: marked ? const ValueKey('next-in-strip') : null,
+        decoration: BoxDecoration(
+          color: marked ? colors.gold.withValues(alpha: 0.14) : null,
+          border: Border.all(
+            color: marked ? colors.gold : colors.border.withValues(alpha: 0),
+          ),
+          borderRadius: BorderRadius.circular(AppRadius.small),
+        ),
+        child: Padding(
+          padding: const EdgeInsetsDirectional.symmetric(
+            horizontal: 2,
+            vertical: 4,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(l10n.prayerName(time), style: style),
+              // Without AM and PM: the order of the day tells them apart, and
+              // the next one is written in full above.
+              Text(l10n.timeOf(at, settings).split(' ').first, style: style),
+            ],
+          ),
+        ),
+      );
+    }
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (hasLargeText(context) || constraints.maxWidth < 300) {
+          return Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final MapEntry(:key, :value) in day.entries)
+                Padding(
+                  padding: const EdgeInsetsDirectional.only(end: 4),
+                  child: item(key, value),
+                ),
+            ],
+          );
+        }
+        return Row(
+          children: [
+            for (final MapEntry(:key, :value) in day.entries)
+              Expanded(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(
+                      minWidth: constraints.maxWidth / day.length - 4,
+                    ),
+                    child: item(key, value),
+                  ),
+                ),
+              ),
+          ],
+        );
+      },
+    );
+  }
+}

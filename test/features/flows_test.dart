@@ -6,6 +6,7 @@ import 'package:adhkari/features/dhikr/documentation_sheet.dart';
 import 'package:adhkari/features/home/home_screen.dart';
 import 'package:adhkari/features/library/library_screen.dart';
 import 'package:adhkari/features/onboarding/onboarding_screen.dart';
+import 'package:adhkari/features/prayer/prayer_times_screen.dart';
 import 'package:adhkari/features/session/session_controller.dart';
 import 'package:adhkari/features/session/session_screen.dart';
 import 'package:adhkari/features/session/session_state.dart';
@@ -263,8 +264,8 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    await tester.scrollUntilVisible(find.text('مواقيت الصلاة'), 100);
-    await tap(find.text('مواقيت الصلاة'));
+    // Without a city, the card on the home screen opens the list at once.
+    await tester.scrollUntilVisible(find.text('اختار المدينة'), 100);
     await tap(find.text('اختار المدينة'));
     await tester.enterText(find.byType(TextField), 'المنصوره');
     await tester.pumpAndSettle();
@@ -272,6 +273,9 @@ void main() {
     var stored = await AppSettings.load(app.db);
     expect(stored.prayer!.city.name, 'El Mansura');
     expect(stored.prayer!.method, PrayerMethod.egyptian);
+    // The card now names the next prayer and opens its times.
+    await tap(find.text('الصلاة الجاية'));
+    expect(find.byType(PrayerTimesScreen), findsOneWidget);
     expect(find.text('الصلاة الجاية'), findsOneWidget);
 
     await tester.scrollUntilVisible(find.text('ضبط الدقايق'), 100);

@@ -1,13 +1,22 @@
 import 'package:adhkari/app/horizon_arc.dart';
+import 'package:adhkari/app/icons.dart';
 import 'package:adhkari/app/labels.dart';
 import 'package:adhkari/app/router.dart';
 import 'package:adhkari/app/tokens.dart';
+import 'package:adhkari/app/widgets/widgets.dart';
 import 'package:adhkari/core/clock.dart';
 import 'package:adhkari/core/content.dart';
 import 'package:adhkari/core/day_logic.dart';
 import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/core/wird_planner.dart';
+import 'package:adhkari/features/dhikr/dhikr_text.dart';
+import 'package:adhkari/features/dhikr/documentation_sheet.dart';
+import 'package:adhkari/features/home/dhikr_of_day.dart';
+import 'package:adhkari/features/home/layout.dart';
+import 'package:adhkari/features/home/next_prayer_card.dart';
+import 'package:adhkari/features/home/quick_access.dart';
 import 'package:adhkari/features/home/time_sheet.dart';
+import 'package:adhkari/features/home/today_card.dart';
 import 'package:adhkari/features/progress/progress_screen.dart';
 import 'package:adhkari/features/session/session_controller.dart';
 import 'package:adhkari/l10n/generated/app_localizations.dart';
@@ -18,40 +27,158 @@ import 'package:material_ui/material_ui.dart';
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
 
+  static const _between = SizedBox(height: 16);
+  static const _section = SizedBox(height: 32);
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final now = ref.watch(nowProvider);
     final settings = ref.watch(settingsProvider);
     final content = ref.watch(contentProvider);
-    final bounds = settings.boundsAt(now);
-    final kind = content.available(bounds.kindAt(now));
+    final senior = settings.seniorMode;
+    final kind = content.available(settings.boundsAt(now).kindAt(now));
+    final rings = senior
+        ? const <WirdKind>[]
+        : [
+            for (final k in WirdKind.timed)
+              if (content.has(k)) k,
+          ];
+    final daily = senior ? null : dhikrOfDay(content, ref.watch(todayProvider));
+
     return Scaffold(
-      appBar: AppBar(
-        title: Text(l10n.appTitle),
-        actionsPadding: const EdgeInsetsDirectional.only(end: AppSpacing.unit),
-        actions: [
-          IconButton(
-            onPressed: () => context.push(AppRoutes.settings),
-            tooltip: l10n.settings,
-            icon: const Icon(Icons.settings_outlined),
+      body: SafeArea(
+        bottom: false,
+        child: ListView(
+          padding: const EdgeInsetsDirectional.fromSTEB(
+            AppSpacing.screenMargin,
+            12,
+            AppSpacing.screenMargin,
+            32,
           ),
-        ],
-      ),
-      body: ListView(
-        padding: const EdgeInsetsDirectional.symmetric(
-          horizontal: AppSpacing.screenMargin,
-          vertical: AppSpacing.unit * 2,
+          children: [
+            const AppEntrance(child: _Header()),
+            _between,
+            AppEntrance(index: 1, child: _Hero(kind)),
+            _between,
+            const AppEntrance(index: 2, child: NextPrayerCard()),
+            _section,
+            AppEntrance(
+              index: 3,
+              child: _QuickAccess(current: kind, withCalendar: rings.isEmpty),
+            ),
+            if (rings.isNotEmpty) ...[
+              _section,
+              AppEntrance(
+                index: 4,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    SectionHeader(
+                      l10n.today,
+                      trailing: TextButton(
+                        onPressed: () => context.push(AppRoutes.progress),
+                        child: Text(l10n.yourDays),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    TodayCard(rings),
+                  ],
+                ),
+              ),
+            ],
+            if (daily != null) ...[
+              _section,
+              AppEntrance(index: 5, child: _DailyDhikr(daily)),
+            ],
+          ],
         ),
+      ),
+    );
+  }
+}
+
+/// The greeting, the name of the app and the two dates.
+class _Header extends ConsumerWidget {
+  const _Header();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context).textTheme;
+    final colors = context.colors;
+    final now = ref.watch(nowProvider);
+    final settings = ref.watch(settingsProvider);
+    final greeting = switch (settings.boundsAt(now).kindAt(now)) {
+      WirdKind.morning => l10n.goodMorning,
+      WirdKind.evening => l10n.goodEvening,
+      _ => l10n.goodNight,
+    };
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    greeting,
+                    style: theme.labelLarge?.copyWith(color: colors.gold),
+                  ),
+                  Semantics(
+                    header: true,
+                    child: Text(l10n.appTitle, style: theme.headlineMedium),
+                  ),
+                ],
+              ),
+            ),
+            IconButton(
+              onPressed: () => context.push(AppRoutes.settings),
+              tooltip: l10n.settings,
+              icon: const Icon(Icons.settings_outlined),
+            ),
+          ],
+        ),
+        // Below the button, so that the line has the whole width.
+        Text(
+          [
+            l10n.hijriDate(now, settings),
+            l10n.date(now, settings, format: 'EEEE d MMMM'),
+          ].join(hasLargeText(context) ? '\n' : '  ·  '),
+          style: theme.bodySmall,
+        ),
+      ],
+    );
+  }
+}
+
+/// The arc of the day and the wird of this hour with its one button.
+class _Hero extends ConsumerWidget {
+  const _Hero(this.kind);
+
+  /// Null when there is no content at all.
+  final WirdKind? kind;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final now = ref.watch(nowProvider);
+    final bounds = ref.watch(settingsProvider).boundsAt(now);
+    final kind = this.kind;
+    return AppCard(
+      variant: AppCardVariant.hero,
+      padding: const EdgeInsetsDirectional.fromSTEB(20, 12, 20, 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          HorizonArc(progress: bounds.arcProgressAt(now)),
-          const SizedBox(height: AppSpacing.unit),
+          HorizonArc(progress: bounds.arcProgressAt(now), height: 104),
           if (kind == null)
             Text(l10n.noContent, textAlign: TextAlign.center)
           else
             _CurrentWird(kind),
-          const SizedBox(height: AppSpacing.unit * 4),
-          _QuickAccess(current: kind),
         ],
       ),
     );
@@ -66,7 +193,8 @@ class _CurrentWird extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
+    final theme = Theme.of(context).textTheme;
+    final colors = context.colors;
     final number = ref.watch(settingsProvider).number;
     final wird = l10n.wirdName(kind);
     final progress = ref.watch(wirdProgressProvider(kind));
@@ -84,31 +212,31 @@ class _CurrentWird extends ConsumerWidget {
           Text(
             l10n.welcomeBack,
             textAlign: TextAlign.center,
-            style: theme.textTheme.bodyLarge,
+            style: theme.bodyLarge,
           ),
-          const SizedBox(height: AppSpacing.unit * 2),
+          const SizedBox(height: 12),
+        ],
+        if (completed) ...[
+          Icon(Icons.check_circle_outline, color: colors.gold),
+          const SizedBox(height: 4),
         ],
         Semantics(
           header: true,
           child: Text(
             completed ? l10n.wirdDone(wird) : wird,
             textAlign: TextAlign.center,
-            style: theme.textTheme.headlineMedium?.copyWith(
-              fontWeight: FontWeight.w600,
-            ),
+            style: theme.headlineMedium,
           ),
         ),
-        const SizedBox(height: AppSpacing.unit / 2),
+        const SizedBox(height: 2),
         Text(
           started
               ? l10n.wirdProgress(number(done), number(total))
               : l10n.wirdSize(number(total)),
           textAlign: TextAlign.center,
-          style: theme.textTheme.bodyLarge?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
-          ),
+          style: theme.bodyLarge?.copyWith(color: colors.textSecondary),
         ),
-        const SizedBox(height: AppSpacing.unit * 3),
+        const SizedBox(height: 16),
         if (completed)
           OutlinedButton(
             onPressed: () => _open(context),
@@ -120,10 +248,10 @@ class _CurrentWird extends ConsumerWidget {
             child: Text(started ? l10n.resume : l10n.start),
           ),
         if (canLimit && !completed) ...[
-          const SizedBox(height: AppSpacing.unit),
+          const SizedBox(height: 4),
           TextButton.icon(
             onPressed: () => showTimeSheet(context, kind),
-            icon: const Icon(Icons.schedule),
+            icon: const Icon(Icons.schedule, size: AppIconSize.inline),
             label: Text(l10n.timeQuestion),
           ),
         ],
@@ -135,100 +263,95 @@ class _CurrentWird extends ConsumerWidget {
 }
 
 class _QuickAccess extends ConsumerWidget {
-  const _QuickAccess({required this.current});
+  const _QuickAccess({required this.current, required this.withCalendar});
 
   final WirdKind? current;
+
+  /// The calendar gets a card of its own when there are no rings to open it.
+  final bool withCalendar;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
     final content = ref.watch(contentProvider);
     final showMissing = ref.watch(showsUnreviewedProvider);
-    final settings = ref.watch(settingsProvider);
-    final next = settings.prayer?.nextAfter(ref.watch(nowProvider));
-    const icons = {
-      WirdKind.morning: Icons.wb_twilight,
-      WirdKind.evening: Icons.nights_stay_outlined,
-      WirdKind.sleep: Icons.bedtime_outlined,
-      WirdKind.waking: Icons.alarm_outlined,
-      WirdKind.afterPrayer: Icons.done_all,
-    };
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Semantics(
-          header: true,
-          child: Text(
-            l10n.quickAccess,
-            style: theme.textTheme.titleSmall?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
+    final senior = ref.watch(settingsProvider.select((s) => s.seniorMode));
+    final shortcuts = [
+      for (final kind in WirdKind.values)
+        if (kind != current)
+          if (content.has(kind))
+            Shortcut(
+              icon: AppIcons.wird(kind),
+              label: l10n.wirdName(kind),
+              onTap: () => context.push(AppRoutes.session(kind)),
+            )
+          else if (showMissing)
+            Shortcut(
+              icon: AppIcons.wird(kind),
+              label: l10n.wirdName(kind),
+              note: l10n.comingSoon,
             ),
-          ),
+      Shortcut(
+        icon: Icons.radio_button_unchecked,
+        label: l10n.tabTasbih,
+        onTap: () => context.go(AppRoutes.tasbih),
+      ),
+      if (Chapter.values.any((c) => content.inChapter(c).isNotEmpty))
+        Shortcut(
+          icon: Icons.library_books_outlined,
+          label: l10n.chapters,
+          onTap: () => context.go(AppRoutes.library),
         ),
-        for (final kind in WirdKind.values)
-          if (kind != current)
-            if (content.has(kind))
-              _Entry(
-                icon: icons[kind]!,
-                label: l10n.wirdName(kind),
-                onTap: () => context.push(AppRoutes.session(kind)),
-              )
-            else if (showMissing)
-              _Entry(
-                icon: icons[kind]!,
-                label: l10n.wirdName(kind),
-                note: l10n.comingSoon,
-              ),
-        _Entry(
-          icon: Icons.radio_button_checked,
-          label: l10n.tabTasbih,
-          onTap: () => context.go(AppRoutes.tasbih),
-        ),
-        _Entry(
-          icon: Icons.schedule,
-          label: l10n.prayerTimes,
-          note: next == null
-              ? null
-              : l10n.nextPrayer(
-                  l10n.prayerName(next.$1),
-                  l10n.timeOf(next.$2, settings),
-                ),
-          onTap: () => context.push(AppRoutes.prayerTimes),
-        ),
-        _Entry(
+      if (withCalendar)
+        Shortcut(
           icon: Icons.calendar_month_outlined,
           label: l10n.yourDays,
           onTap: () => context.push(AppRoutes.progress),
         ),
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SectionHeader(l10n.quickAccess),
+        const SizedBox(height: 8),
+        ShortcutGrid(shortcuts, large: senior),
       ],
     );
   }
 }
 
-class _Entry extends StatelessWidget {
-  const _Entry({
-    required this.icon,
-    required this.label,
-    this.note,
-    this.onTap,
-  });
+/// One short dhikr from the content, on a plain surface.
+class _DailyDhikr extends ConsumerWidget {
+  const _DailyDhikr(this.dhikr);
 
-  final IconData icon;
-  final String label;
-  final String? note;
-  final VoidCallback? onTap;
+  final Dhikr dhikr;
 
   @override
-  Widget build(BuildContext context) {
-    return ListTile(
-      contentPadding: EdgeInsets.zero,
-      enabled: onTap != null,
-      onTap: onTap,
-      leading: Icon(icon),
-      title: Text(label),
-      subtitle: note == null ? null : Text(note!),
-      trailing: onTap == null ? null : const Icon(Icons.chevron_right),
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final fontSize = ref.watch(settingsProvider).readingFontSize;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SectionHeader(l10n.dhikrOfDay),
+        const SizedBox(height: 8),
+        AppCard(
+          onTap: () => context.push(AppRoutes.dhikr(dhikr.id)),
+          padding: const EdgeInsetsDirectional.all(20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              DhikrText(dhikr, fontSize: fontSize),
+              // A missing translation is not worth a line here.
+              if (dhikr.english != null) DhikrTranslation(dhikr),
+              if (!dhikr.reviewed) ...const [
+                SizedBox(height: 12),
+                Center(child: UnreviewedBadge()),
+              ],
+            ],
+          ),
+        ),
+      ],
     );
   }
 }

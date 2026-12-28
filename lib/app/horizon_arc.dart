@@ -35,7 +35,8 @@ class HorizonArc extends StatelessWidget {
               filled: filled,
               gold: colors.gold,
               goldBright: colors.goldBright,
-              line: colors.border,
+              // Between the border and gold, so the way ahead can be seen.
+              line: Color.lerp(colors.border, colors.gold, 0.3)!,
             ),
           ),
         ),

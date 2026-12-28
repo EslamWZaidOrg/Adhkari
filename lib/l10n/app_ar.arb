@@ -424,6 +424,24 @@
   "ummAlQuraNote": "الطريقة دي بتأخّر العشاء نص ساعة في رمضان، والزيادة دي مش محسوبة هنا. ضيفها من ضبط الدقايق.",
   "hanafiAsr": "العصر على المذهب الحنفي",
   "hanafiAsrNote": "بيخلي وقت العصر متأخر عن الافتراضي.",
+  "calculationSettings": "إعدادات الحساب",
+  "prayerSummary": "{title}: {prayer} الساعة {time}، {countdown}",
+  "@prayerSummary": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "prayer": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      },
+      "countdown": {
+        "type": "String"
+      }
+    }
+  },
   "adjustTimes": "ضبط الدقايق",
   "minuteLess": "{prayer}: قلّل دقيقة",
   "@minuteLess": {

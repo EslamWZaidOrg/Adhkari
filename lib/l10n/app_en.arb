@@ -210,6 +210,24 @@
   "ummAlQuraNote": "This method moves Isha 30 minutes later in Ramadan. That is not included here, so add it in the minute adjustments.",
   "hanafiAsr": "Hanafi Asr",
   "hanafiAsrNote": "Gives a later time for Asr.",
+  "calculationSettings": "Calculation settings",
+  "prayerSummary": "{title}: {prayer} at {time}, {countdown}",
+  "@prayerSummary": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "prayer": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      },
+      "countdown": {
+        "type": "String"
+      }
+    }
+  },
   "adjustTimes": "Adjust the minutes",
   "minuteLess": "{prayer}: one minute earlier",
   "minuteMore": "{prayer}: one minute later",
