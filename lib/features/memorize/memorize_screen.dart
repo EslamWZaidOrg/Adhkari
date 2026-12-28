@@ -38,6 +38,7 @@ class MemorizeScreen extends ConsumerWidget {
       padding: const EdgeInsetsDirectional.only(bottom: 12),
       child: DhikrTile(
         entry.$2,
+        compact: true,
         subtitle: showDate
             ? l10n.dueOn(l10n.date(parseDayKey(entry.$1.dueDay), settings))
             : null,

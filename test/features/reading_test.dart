@@ -161,7 +161,9 @@ void main() {
       expect(router.canPop(), isFalse);
     });
 
-    testWidgets('the count starts over on another dhikr', (tester) async {
+    testWidgets('each dhikr keeps its own count while the screen is open', (
+      tester,
+    ) async {
       // The first counted one that has a dhikr after it.
       final at = siblings.indexWhere((d) => d.repeat > 1);
       expect(at, lessThan(siblings.length - 1));
@@ -173,12 +175,14 @@ void main() {
       final empty = tester.getSemantics(_counter).value;
       await tester.tap(_counter);
       await tester.pumpAndSettle();
-      expect(tester.getSemantics(_counter).value, isNot(empty));
+      final counted = tester.getSemantics(_counter).value;
+      expect(counted, isNot(empty));
       await tester.tap(find.text('الذكر اللي بعده'));
       await tester.pumpAndSettle();
+      expect(tester.getSemantics(_counter).value, startsWith('٠ '));
       await tester.tap(find.text('الذكر اللي قبله'));
       await tester.pumpAndSettle();
-      expect(tester.getSemantics(_counter).value, empty);
+      expect(tester.getSemantics(_counter).value, counted);
     });
 
     testWidgets('without a chapter there is nothing to move to', (

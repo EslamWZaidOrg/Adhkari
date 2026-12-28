@@ -181,14 +181,18 @@
   "favoritesEmpty": "لسه مفيش مفضلة. افتح أي ذكر واضغط على النجمة.",
   "addFavorite": "ضيف للمفضلة",
   "removeFavorite": "شيل من المفضلة",
-  "repeatTimes": "العدد: {count}",
-  "@repeatTimes": {
+  "times": "{count, plural, one{مرة واحدة} two{مرتين} few{{n} مرات} many{{n} مرة} other{{n} مرة}}",
+  "@times": {
     "placeholders": {
       "count": {
+        "type": "int"
+      },
+      "n": {
         "type": "String"
       }
     }
   },
+  "done": "تم",
   "addMemorize": "احفظه",
   "removeMemorize": "شيله من الحفظ",
   "addedToMemorize": "اتضاف للحفظ.",

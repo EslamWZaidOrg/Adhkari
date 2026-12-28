@@ -37,7 +37,10 @@ abstract final class AppRoutes {
   static const privacy = '/privacy';
   static const onboarding = '/welcome';
 
-  static String session(WirdKind kind) => '/session/${kind.category}';
+  /// With [at], the reading opens at that dhikr of the wird.
+  static String session(WirdKind kind, {String? at}) =>
+      '/session/${kind.category}'
+      '${at == null ? '' : '?at=${Uri.encodeQueryComponent(at)}'}';
   static String wird(WirdKind kind) => '/wird/${kind.category}';
   static String chapter(Chapter chapter) => '/chapter/${chapter.name}';
 
@@ -95,11 +98,14 @@ final routerProvider = Provider<GoRouter>((ref) {
       _page(AppRoutes.progress, (_) => const ProgressScreen()),
       _page(AppRoutes.sources, (_) => const SourcesScreen()),
       _page(AppRoutes.privacy, (_) => const PrivacyScreen()),
-      _page(
-        '/session/:kind',
-        (state) => SessionScreen(kindOf(state)),
-        redirect: needsWird,
-      ),
+      _page('/session/:kind', (state) {
+        final kind = kindOf(state);
+        final at = state.uri.queryParameters['at'];
+        return SessionScreen(
+          kind,
+          at: content.of(kind).any((d) => d.id == at) ? at : null,
+        );
+      }, redirect: needsWird),
       _page(
         '/wird/:kind',
         (state) => WirdListScreen(kindOf(state)),

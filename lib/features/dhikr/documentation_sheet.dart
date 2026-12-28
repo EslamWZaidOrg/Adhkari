@@ -5,6 +5,7 @@ import 'package:adhkari/core/content.dart';
 import 'package:adhkari/core/platform.dart';
 import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/features/dhikr/dhikr_actions.dart';
+import 'package:adhkari/features/dhikr/memorize_action.dart';
 import 'package:adhkari/features/dhikr/share_text.dart';
 import 'package:adhkari/l10n/generated/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -84,7 +85,13 @@ class DocumentationSheet extends ConsumerWidget {
           const SizedBox(height: AppSpacing.unit * 3),
           const Divider(),
           const SizedBox(height: AppSpacing.unit),
-          DhikrActions(dhikr),
+          DhikrActions(
+            dhikr,
+            // Senior mode has no memorization tab to put it in.
+            leading: [
+              if (!settings.seniorMode) MemorizeAction(dhikr, confirm: false),
+            ],
+          ),
           if (canReport) ...[
             const SizedBox(height: AppSpacing.unit * 2),
             OutlinedButton.icon(

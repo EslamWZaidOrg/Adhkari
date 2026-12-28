@@ -490,7 +490,7 @@ class _PresetsSheet extends ConsumerWidget {
                       children: [
                         Expanded(
                           child: Text(
-                            l10n.repeatTimes(settings.number(dhikr.repeat)),
+                            l10n.timesOf(dhikr.repeat, settings),
                             style: theme.labelMedium?.copyWith(
                               color: colors.gold,
                             ),

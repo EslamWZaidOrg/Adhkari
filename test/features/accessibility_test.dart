@@ -67,12 +67,14 @@ Future<void> _scrollThrough(
   Future<void> Function() check,
 ) async {
   await check();
-  final scrollable = find.byType(Scrollable).hitTestable();
+  // The reading screens also turn pages sideways.
+  final scrollable = find
+      .byWidgetPredicate((w) => w is Scrollable && w.axis == Axis.vertical)
+      .hitTestable();
   if (scrollable.evaluate().isEmpty) return;
   for (var i = 0; i < 12; i++) {
     final position = tester.state<ScrollableState>(scrollable.first).position;
-    if (position.axis != Axis.vertical ||
-        position.pixels >= position.maxScrollExtent) {
+    if (position.pixels >= position.maxScrollExtent) {
       return;
     }
     position.jumpTo(
