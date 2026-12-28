@@ -23,6 +23,22 @@
       "license": "CC BY 3.0, verbatim copies only",
       "retrieved": "2026-12-27",
       "sha256": "8c5aeae20363a98f6963720d29fce040ca8b56a8e75f8b564c257fce7f6d0417"
+    },
+    {
+      "file": "content/raw/hadeethenc/adhkar-ar.csv",
+      "url": "https://hadeethenc.com/ar/browse/download/ar/csv",
+      "version": "v1.9.0 (2026-12-23)",
+      "license": "Free to copy unmodified, with the source and version named",
+      "retrieved": "2026-12-28",
+      "sha256": "b582bf35c2c1cae46b5096439926a27e964b09b3bdc6eeeb6e9ec3ee565521df"
+    },
+    {
+      "file": "content/raw/hadeethenc/adhkar-en.csv",
+      "url": "https://hadeethenc.com/en/browse/download/en/csv",
+      "version": "v1.25.0 (2026-05-10)",
+      "license": "Free to copy unmodified, with the source and version named",
+      "retrieved": "2026-12-28",
+      "sha256": "3fc0f80c6864039d76aea342e16f75961369902a819fe5b0b8a10f206765e5ee"
     }
   ]
 }

@@ -49,6 +49,8 @@ class FakePlatform implements PlatformBridge {
   String? savedFile;
   String? fileToOpen;
   ({String to, String subject, String body})? email;
+  String? shared;
+  bool canShare = true;
 
   @override
   Future<void> keepScreenOn(bool on) async => screenOn = on;
@@ -62,6 +64,12 @@ class FakePlatform implements PlatformBridge {
   }) async {
     email = (to: to, subject: subject, body: body);
     return true;
+  }
+
+  @override
+  Future<bool> shareText(String text) async {
+    shared = text;
+    return canShare;
   }
 
   @override

@@ -4,10 +4,12 @@ import 'dart:io';
 import 'package:crypto/crypto.dart';
 
 import 'src/csv.dart';
+import 'src/hadeethenc.dart';
 import 'src/importer.dart';
 import 'src/owner_file.dart';
 import 'src/quran.dart';
 import 'src/record.dart';
+import 'src/review.dart';
 import 'src/translation.dart';
 
 /// Reads content/raw/ and writes content/adhkar.json. Safe to run again:
@@ -25,9 +27,10 @@ void main() {
   final seenArabic = (manifest['sources'] as List).cast<Json>().firstWhere(
     (s) => s['file'] == Paths.seenArabic,
   );
-  final rules = readJson(Paths.rules);
+  final selection = readJson(Paths.hadithSelection);
+  final rules = withHadithFlags(readJson(Paths.rules), selection);
   final quran = QuranText.load();
-  final base = importSeenArabic(
+  final morningEvening = importSeenArabic(
     items: (jsonDecode(File(Paths.seenArabic).readAsStringSync()) as List)
         .cast<Json>(),
     rules: rules,
@@ -35,6 +38,22 @@ void main() {
     commit: seenArabic['version'] as String,
     previous: readRecords(),
   );
+  final hadiths = importHadeethEnc(
+    selection: selection,
+    arabic: _hadiths(Paths.hadithArabic),
+    english: _hadiths(Paths.hadithEnglish),
+    version:
+        (manifest['sources'] as List).cast<Json>().firstWhere(
+              (s) => s['file'] == Paths.hadithArabic,
+            )['version']
+            as String,
+    quran: quran,
+    previous: morningEvening.records,
+  );
+  final base = ImportResult(hadiths.records, [
+    ...morningEvening.reopened,
+    ...hadiths.reopened,
+  ]);
   final result = _importOwnerFile(manifest, quran, base);
   final reopenedTranslations = importEnglish(
     records: result.records,
@@ -55,6 +74,11 @@ void main() {
     );
   }
 }
+
+Hadiths _hadiths(String path) => {
+  for (final row in rowsAsMaps(decodeCsv(File(path).readAsStringSync()), 'id'))
+    row['id']!: row,
+};
 
 /// Adds the file with sleep, waking and after-prayer adhkar when it exists.
 ImportResult _importOwnerFile(

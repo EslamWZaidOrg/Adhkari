@@ -1,5 +1,6 @@
 import 'package:adhkari/app/router.dart';
 import 'package:adhkari/app/tokens.dart';
+import 'package:adhkari/app/widgets/widgets.dart';
 import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/features/reminders/reminder_editor.dart';
 import 'package:adhkari/l10n/generated/app_localizations.dart';
@@ -13,32 +14,43 @@ class RemindersScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
+    final noCity = ref.watch(settingsProvider.select((s) => s.prayer == null));
     return Scaffold(
       appBar: AppBar(title: Text(l10n.reminders)),
       body: ListView(
+        padding: const EdgeInsetsDirectional.fromSTEB(
+          AppSpacing.screenMargin,
+          AppSpacing.unit,
+          AppSpacing.screenMargin,
+          AppSpacing.unit * 4,
+        ),
         children: [
-          Padding(
-            padding: const EdgeInsetsDirectional.symmetric(
-              horizontal: AppSpacing.screenMargin,
-              vertical: AppSpacing.unit,
-            ),
-            child: Text(l10n.remindersNote),
+          Text(
+            l10n.remindersNote,
+            style: Theme.of(context).textTheme.bodyMedium
+                ?.copyWith(color: context.colors.textSecondary),
           ),
-          const ReminderEditor(),
-          if (ref.watch(settingsProvider.select((s) => s.prayer == null)))
-            ListTile(
-              leading: const Icon(Icons.location_city),
-              title: Text(l10n.chooseCity),
-              subtitle: Text(l10n.linkReminders),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => context.push(AppRoutes.cities),
+          const SizedBox(height: AppSpacing.unit * 2),
+          const AppEntrance(child: ReminderEditor()),
+          const SizedBox(height: AppSpacing.unit * 4),
+          AppEntrance(
+            index: 1,
+            child: ListGroup(
+              children: [
+                if (noCity)
+                  NavRow(
+                    icon: Icons.location_city_outlined,
+                    title: l10n.chooseCity,
+                    subtitle: l10n.linkReminders,
+                    onTap: () => context.push(AppRoutes.cities),
+                  ),
+                NavRow(
+                  icon: Icons.help_outline,
+                  title: l10n.remindersTrouble,
+                  onTap: () => context.push(AppRoutes.reminderHelp),
+                ),
+              ],
             ),
-          const Divider(),
-          ListTile(
-            leading: const Icon(Icons.help_outline),
-            title: Text(l10n.remindersTrouble),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => context.push(AppRoutes.reminderHelp),
           ),
         ],
       ),

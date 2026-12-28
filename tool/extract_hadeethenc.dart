@@ -2,25 +2,48 @@ import 'dart:io';
 
 import 'src/arabic.dart';
 import 'src/csv.dart';
+import 'src/hadeethenc.dart';
 import 'src/record.dart';
 
-/// Keeps only the HadeethEnc rows that resemble one of our adhkar, unmodified.
+/// Copies the rows we need out of the full HadeethEnc files, unmodified.
 ///
-/// Usage: dart run tool/extract_hadeethenc.dart path/to/full.csv
+/// Usage: dart run tool/extract_hadeethenc.dart path/to/ar.csv path/to/en.csv
+///
+/// The files come from https://hadeethenc.com/ar/browse/download/ar/csv and
+/// https://hadeethenc.com/en/browse/download/en/csv. Afterwards update the
+/// version and sha256 in content/raw/sources.json.
 void main(List<String> args) {
-  final rows = decodeCsv(File(args.single).readAsStringSync());
-  final headerIndex = rows.indexWhere((row) => row.first == 'id');
-  final textColumn = rows[headerIndex].indexOf('hadith_text');
-  final texts = [for (final r in readRecords()) r['text'] as String];
+  final [arabicPath, englishPath] = args;
+  final arabic = decodeCsv(File(arabicPath).readAsStringSync());
+  final english = decodeCsv(File(englishPath).readAsStringSync());
+  final selected = selectedHadiths(readJson(Paths.hadithSelection));
 
-  final kept = rows
-      .skip(headerIndex + 1)
-      .where(
-        (row) => texts.any((t) => phraseOverlap(t, row[textColumn]) >= 0.5),
-      )
-      .toList();
-  File(Paths.hadeethEnc)
+  // Hadiths that resemble our morning and evening adhkar, for the reviewer.
+  final textColumn = arabic
+      .firstWhere((row) => row.first == 'id')
+      .indexOf('hadith_text');
+  final texts = [
+    for (final r in readRecords())
+      if (r['hadith'] == null) r['text'] as String,
+  ];
+  _write(
+    Paths.hadeethEnc,
+    arabic,
+    (row) => texts.any((t) => phraseOverlap(t, row[textColumn]) >= 0.5),
+  );
+  _write(Paths.hadithArabic, arabic, (row) => selected.contains(row.first));
+  _write(Paths.hadithEnglish, english, (row) => selected.contains(row.first));
+}
+
+void _write(
+  String path,
+  List<List<String>> rows,
+  bool Function(List<String>) keep,
+) {
+  final header = rows.indexWhere((row) => row.first == 'id') + 1;
+  final kept = rows.skip(header).where(keep).toList();
+  File(path)
     ..parent.createSync(recursive: true)
-    ..writeAsStringSync(encodeCsv([...rows.take(headerIndex + 1), ...kept]));
-  stdout.writeln('Kept ${kept.length} of ${rows.length - headerIndex - 1}.');
+    ..writeAsStringSync(encodeCsv([...rows.take(header), ...kept]));
+  stdout.writeln('$path: ${kept.length} of ${rows.length - header}');
 }

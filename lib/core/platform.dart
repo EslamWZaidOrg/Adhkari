@@ -35,6 +35,10 @@ class PlatformBridge {
       }) ??
       false;
 
+  /// Offers [text] to other apps. Returns false when no app can take it.
+  Future<bool> shareText(String text) async =>
+      await _channel.invokeMethod<bool>('shareText', text) ?? false;
+
   /// Opens a web address in the browser. The app itself never goes online.
   Future<bool> openLink(String url) async =>
       await _channel.invokeMethod<bool>('openLink', url) ?? false;

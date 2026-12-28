@@ -1,4 +1,5 @@
 import 'package:adhkari/app/router.dart';
+import 'package:adhkari/core/content.dart';
 import 'package:adhkari/core/day_logic.dart';
 import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/features/reminders/reminder_editor.dart';
@@ -25,6 +26,11 @@ final _routes = {
   'session': AppRoutes.session(WirdKind.morning),
   'wird list': AppRoutes.wird(WirdKind.evening),
   'dhikr': AppRoutes.dhikr(devContent.adhkar.first.id),
+  'chapter': AppRoutes.chapter(Chapter.prayer),
+  'dhikr of a chapter': AppRoutes.dhikr(
+    devContent.inChapter(Chapter.illness).first.id,
+  ),
+  'after prayer': AppRoutes.session(WirdKind.afterPrayer),
   'memorize dhikr': AppRoutes.memorizeDhikr(devContent.adhkar.last.id),
 };
 
@@ -150,9 +156,7 @@ void main() {
     );
   });
 
-  testWidgets('accents of all parts of the day have enough contrast', (
-    tester,
-  ) async {
+  testWidgets('contrast holds at all parts of the day', (tester) async {
     _useTallScreen(tester);
     final semantics = tester.ensureSemantics();
     for (final hour in [6, 12, 16, 20, 23]) {

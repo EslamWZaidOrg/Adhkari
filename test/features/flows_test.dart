@@ -6,6 +6,7 @@ import 'package:adhkari/features/dhikr/documentation_sheet.dart';
 import 'package:adhkari/features/home/home_screen.dart';
 import 'package:adhkari/features/library/library_screen.dart';
 import 'package:adhkari/features/onboarding/onboarding_screen.dart';
+import 'package:adhkari/features/prayer/prayer_times_screen.dart';
 import 'package:adhkari/features/session/session_controller.dart';
 import 'package:adhkari/features/session/session_screen.dart';
 import 'package:adhkari/features/session/session_state.dart';
@@ -263,8 +264,8 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    await tester.scrollUntilVisible(find.text('مواقيت الصلاة'), 100);
-    await tap(find.text('مواقيت الصلاة'));
+    // Without a city, the card on the home screen opens the list at once.
+    await tester.scrollUntilVisible(find.text('اختار المدينة'), 100);
     await tap(find.text('اختار المدينة'));
     await tester.enterText(find.byType(TextField), 'المنصوره');
     await tester.pumpAndSettle();
@@ -272,6 +273,9 @@ void main() {
     var stored = await AppSettings.load(app.db);
     expect(stored.prayer!.city.name, 'El Mansura');
     expect(stored.prayer!.method, PrayerMethod.egyptian);
+    // The card now names the next prayer and opens its times.
+    await tap(find.text('الصلاة الجاية'));
+    expect(find.byType(PrayerTimesScreen), findsOneWidget);
     expect(find.text('الصلاة الجاية'), findsOneWidget);
 
     await tester.scrollUntilVisible(find.text('ضبط الدقايق'), 100);
@@ -283,6 +287,7 @@ void main() {
     await tester.scrollUntilVisible(find.text('التذكيرات'), 100);
     await tap(find.text('التذكيرات'));
     await tap(find.text('أذكار المساء'));
+    await tap(find.text('غيّر الوقت'));
     await tap(find.text('بعد العصر'));
     await tap(find.text('بعدها بكام دقيقة'));
     await tap(find.text('٣٠ دقيقة'));
@@ -359,6 +364,11 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('امسح البحث'));
     await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.byType(DhikrTile),
+      300,
+      scrollable: find.byType(Scrollable).last,
+    );
     expect(find.byType(DhikrTile), findsOneWidget);
 
     await tester.tap(find.text('الحفظ'));
@@ -504,6 +514,70 @@ void main() {
       session.items.length,
       inExclusiveRange(0, ranked.of(WirdKind.morning).length),
     );
+  });
+
+  testWidgets('a chapter leads to a dhikr that can be counted', (tester) async {
+    final app = TestApp();
+    await app.pump(tester);
+    await tester.tap(find.text('الأذكار'));
+    await tester.pumpAndSettle();
+    final chapter = find.text('المرض والألم');
+    await tester.scrollUntilVisible(
+      chapter,
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tester.ensureVisible(chapter);
+    await tester.pumpAndSettle();
+    await tester.tap(chapter);
+    await tester.pumpAndSettle();
+
+    final dhikr = devContent
+        .inChapter(Chapter.illness)
+        .firstWhere((d) => d.repeat > 1);
+    expect(find.text(dhikr.occasion!), findsWidgets);
+    await tester.tap(find.text(dhikr.text));
+    await tester.pumpAndSettle();
+    for (var i = 0; i < dhikr.repeat; i++) {
+      await tester.tap(find.byKey(const ValueKey('counter')));
+      await tester.pump();
+    }
+    expect(find.text('اقرأه من الأول'), findsOneWidget);
+
+    await tester.tap(find.byIcon(Icons.info_outline));
+    await tester.pumpAndSettle();
+    expect(find.text('الحديث كامل'), findsOneWidget);
+    expect(find.text(dhikr.hadith!), findsOneWidget);
+  });
+
+  test('the adhkar after prayer start over once they were finished', () async {
+    Future<void> finish(WirdKind kind, bool startsOver) async {
+      final app = TestApp();
+      final wird = devContent.of(kind);
+      for (final d in wird) {
+        await app.db.saveStep(
+          day: '2026-03-10',
+          kind: kind,
+          dhikrId: d.id,
+          count: d.repeat,
+          skipped: false,
+          currentId: d.id,
+        );
+      }
+      await app.db.markCompleted('2026-03-10', kind, app.now);
+      final container = ProviderContainer(overrides: app.overrides);
+      final sub = container.listen(sessionProvider(kind), (_, _) {});
+      final state = await container.read(sessionProvider(kind).future);
+      expect(state.finished, !startsOver);
+      expect(state.completeCount, startsOver ? 0 : wird.length);
+      expect(await app.db.completedOn('2026-03-10'), {kind});
+      sub.close();
+      container.dispose();
+      await app.db.close();
+    }
+
+    await finish(WirdKind.afterPrayer, true);
+    await finish(WirdKind.sleep, false);
   });
 
   testWidgets('without content the app still opens', (tester) async {

@@ -23,6 +23,7 @@
 | timezone | وقت التذكير | BSD-2-Clause |
 | home_widget | الويدجت | BSD-3-Clause |
 | adhan_dart | حساب مواقيت الصلاة | MIT |
+| hijri | التاريخ الهجري (تقويم أم القرى) | BSD-2-Clause |
 | drift_dev و build_runner (تطوير فقط) | توليد كود قاعدة البيانات | MIT و BSD-3-Clause |
 | desugar_jdk_libs (أندرويد) | مطلوبة لحزمة التذكيرات | GPL-2.0 with Classpath Exception |
 | crypto (تطوير فقط) | بصمات المحتوى | BSD-3-Clause |
@@ -36,7 +37,7 @@
 |---|---|---|---|
 | [Morning-And-Evening-Adhkar-DB](https://github.com/Seen-Arabic/Morning-And-Evening-Adhkar-DB) | commit `39d422f` | MIT | مسودة أذكار الصباح والمساء (`ar.json`) وترجمتها الإنجليزية (`en.json`). روابط الصوت لا تُستورد، ولا ترجمة معاني الآيات لأن الملف لا يذكر مترجمها. |
 | [Tanzil Project](https://tanzil.net) | Uthmani 1.1 | CC BY 3.0، بدون تعديل النص، مع ذكر المصدر ورابط tanzil.net | نص كل الآيات |
-| [HadeethEnc.com](https://hadeethenc.com/ar) | v1.9.0 (2026-12-23) | النقل بلا تعديل، مع ذكر المصدر ورقم الإصدار، وبلا إعلانات غير لائقة | 28 حديثًا مشابهًا تظهر للمراجع فقط، ولا تدخل التطبيق |
+| [HadeethEnc.com](https://hadeethenc.com/ar) | العربي v1.9.0 (2026-12-23)، الإنجليزي v1.25.0 (2026-05-10) | النقل بلا تعديل، مع ذكر المصدر ورقم الإصدار، وبلا إعلانات غير لائقة | `adhkar-ar.csv` و`adhkar-en.csv`: صفوف الأحاديث التي يُقتطع منها أذكار داخل التطبيق (حسب `content/hadith_adhkar.json`). `ar-subset.csv`: أحاديث مشابهة لأذكار الصباح والمساء تظهر للمراجع فقط. |
 
 نص حقوق Tanzil معروض كاملًا داخل التطبيق في شاشة المصادر، ونسخته في `assets/legal/tanzil.txt`.
 
@@ -53,4 +54,9 @@
 
 ## الأيقونة وصور المتجر
 
-مرسومة لهذا المشروع في `store/icon.svg`، وتُولَّد ملفات PNG منها بـ `store/render.js`. أيقونات الواجهة من Material Icons (Apache-2.0) المرفقة مع Flutter.
+مرسومة بالكود لهذا المشروع، من غير أي صور منزّلة أو مولّدة بالذكاء الاصطناعي:
+
+- الأيقونة في `store/icon.svg`: نجمة ثمانية من مربعين متشابكين داخلها قوس واقف على خط الأفق وعليه قرص الشمس. نفس المسارات في `android/app/src/main/res/drawable/` (أيقونة أندرويد وشاشة التشغيل)، ومنها نسخة مبسطة لأيقونة الإشعار.
+- `store/render.js` يولّد من الأيقونة ملفات PNG وصورة المتجر `store/feature-graphic.png`. شبكة النجوم في خلفيتها مرسومة داخل السكربت، وخطها IBM Plex Sans Arabic المذكور فوق.
+
+أيقونات الواجهة من Material Icons (Apache-2.0) المرفقة مع Flutter.

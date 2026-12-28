@@ -103,7 +103,6 @@
   "previousMonth": "Previous month",
   "nextMonth": "Next month",
   "dayRead": "{date}, you read",
-  "daysThisMonth": "Days you read this month: {count}",
   "reading": "Reading",
   "fontSize": "Adhkar text size",
   "appearance": "Appearance",
@@ -118,7 +117,6 @@
   "volumeCount": "Count with the volume buttons",
   "volumeCountNote": "The volume buttons count only while you are reading.",
   "autoAdvance": "Move to the next dhikr by itself",
-  "dayTimes": "Times of the day",
   "morningStart": "Morning starts",
   "eveningStart": "Evening starts",
   "sleepStart": "Sleep time starts",
@@ -210,6 +208,24 @@
   "ummAlQuraNote": "This method moves Isha 30 minutes later in Ramadan. That is not included here, so add it in the minute adjustments.",
   "hanafiAsr": "Hanafi Asr",
   "hanafiAsrNote": "Gives a later time for Asr.",
+  "calculationSettings": "Calculation settings",
+  "prayerSummary": "{title}: {prayer} at {time}, {countdown}",
+  "@prayerSummary": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "prayer": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      },
+      "countdown": {
+        "type": "String"
+      }
+    }
+  },
   "adjustTimes": "Adjust the minutes",
   "minuteLess": "{prayer}: one minute earlier",
   "minuteMore": "{prayer}: one minute later",
@@ -225,5 +241,163 @@
   "sourceCities": "City names and places",
   "sourceCitiesBody": "Natural Earth, public domain.",
   "sourcePrayer": "Prayer time calculation",
-  "sourcePrayerBody": "The adhan_dart package, MIT license."
+  "sourcePrayerBody": "The adhan_dart package, MIT license.",
+  "chapters": "Adhkar by occasion",
+  "chapterPlaces": "Entering and leaving",
+  "chapterAdhan": "Adhan and ablution",
+  "chapterPrayer": "Within prayer",
+  "chapterFood": "Food and fasting",
+  "chapterTravel": "Travel",
+  "chapterHajj": "Hajj and Umrah",
+  "chapterNature": "Rain, wind and the new moon",
+  "chapterDistress": "Distress and worry",
+  "chapterIllness": "Illness and pain",
+  "chapterFuneral": "Funeral and graves",
+  "chapterLife": "Everyday moments",
+  "chapterDuas": "General supplications",
+  "chapterDhikr": "Dhikr at any time",
+  "docHadith": "The full hadith",
+  "sourceHadith": "The other chapters",
+  "sourceHadithBody": "Encyclopedia of Translated Prophetic Hadiths, HadeethEnc.com, Arabic v1.9.0 and English v1.25.0. Each hadith, its grade and its sources are copied unchanged, and the dhikr is taken word for word from the hadith.",
+  "goodMorning": "Good morning",
+  "goodEvening": "Good evening",
+  "goodNight": "A calm night",
+  "today": "Today",
+  "nextPrayerTitle": "Next prayer",
+  "inTime": "in {time}",
+  "@inTime": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "hoursMinutes": "{hours} h {minutes} min",
+  "@hoursMinutes": {
+    "placeholders": {
+      "hours": {
+        "type": "String"
+      },
+      "minutes": {
+        "type": "String"
+      }
+    }
+  },
+  "minutesOnly": "{minutes} min",
+  "@minutesOnly": {
+    "placeholders": {
+      "minutes": {
+        "type": "String"
+      }
+    }
+  },
+  "dhikrOfDay": "A dhikr for today",
+  "filterAll": "All",
+  "filterDaily": "Daily",
+  "filterOccasions": "Occasions",
+  "nextDhikr": "Next dhikr",
+  "previousDhikr": "Previous dhikr",
+  "presets": "Presets",
+  "todayTotal": "Today: {count}",
+  "@todayTotal": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "hijriAdjust": "Adjust the Hijri date",
+  "share": "Share",
+  "copyText": "Copy",
+  "copied": "Copied",
+  "hijriMonth1": "Muharram",
+  "hijriMonth2": "Safar",
+  "hijriMonth3": "Rabi al-Awwal",
+  "hijriMonth4": "Rabi al-Thani",
+  "hijriMonth5": "Jumada al-Ula",
+  "hijriMonth6": "Jumada al-Akhirah",
+  "hijriMonth7": "Rajab",
+  "hijriMonth8": "Shaban",
+  "hijriMonth9": "Ramadan",
+  "hijriMonth10": "Shawwal",
+  "hijriMonth11": "Dhu al-Qadah",
+  "hijriMonth12": "Dhu al-Hijjah",
+  "hijriDateLabel": "{day} {month} {year} AH",
+  "@hijriDateLabel": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "month": {
+        "type": "String"
+      },
+      "year": {
+        "type": "String"
+      }
+    }
+  },
+  "libraryNow": "Now",
+  "removePreset": "Remove the text",
+  "presetsEmpty": "No presets yet.",
+  "tasbihDayTotal": "Total: {count}",
+  "@tasbihDayTotal": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "reviewProgress": "Easy reviews in a row: {done} of {total}",
+  "@reviewProgress": {
+    "placeholders": {
+      "done": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "memorizeHowTo": "Open any dhikr from the library and tap \"{button}\".",
+  "@memorizeHowTo": {
+    "placeholders": {
+      "button": {
+        "type": "String"
+      }
+    }
+  },
+  "shareFailed": "We could not open sharing. Copy the text and send it yourself.",
+  "accessibility": "Accessibility",
+  "remindersAndPrayer": "Reminders and prayer times",
+  "dayAndDate": "Day and date",
+  "remindersOnCount": "On: {count}",
+  "@remindersOnCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "remindersOff": "All off",
+  "hijriEarlier": "Hijri date: one day earlier",
+  "hijriLater": "Hijri date: one day later",
+  "hijriNote": "Dates may differ by a day from one country to another.",
+  "editReminderTime": "Change the time",
+  "helpStepPermission": "Notification permission",
+  "helpStepReopen": "Open the app now and then",
+  "hijriMonthYear": "{month} {year} AH",
+  "@hijriMonthYear": {
+    "placeholders": {
+      "month": {
+        "type": "String"
+      },
+      "year": {
+        "type": "String"
+      }
+    }
+  },
+  "readLegend": "You read",
+  "statDaysRead": "Days you read",
+  "statWirdsDone": "Adhkar sets finished",
+  "hijriNoShift": "No change"
 }

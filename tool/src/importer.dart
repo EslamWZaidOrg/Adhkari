@@ -52,14 +52,14 @@ ImportResult mergeRecords({
     if (old == null) {
       records.add(fresh);
     } else if (old['reviewed_by'] == null) {
-      records.add(_keepTranslation(fresh, old));
+      records.add(_withTranslation(fresh, fresh, old));
     } else if ((old['origin'] as Json)['source_hash'] ==
         (fresh['origin'] as Json)['source_hash']) {
-      records.add(old);
+      records.add(_withTranslation(old, fresh, old));
     } else {
       reopened.add(fresh['id'] as String);
       records.add({
-        ..._keepTranslation(fresh, old),
+        ..._withTranslation(fresh, fresh, old),
         'grade': old['grade'],
         'grade_by': old['grade_by'],
         'priority': old['priority'],
@@ -75,12 +75,19 @@ ImportResult mergeRecords({
   return ImportResult(records, reopened);
 }
 
-/// The translation has its own reviewer. It stays while the Arabic it belongs
-/// to is the same, and is read again otherwise.
-Json _keepTranslation(Json fresh, Json old) {
-  if (old['translation_en'] == null) return fresh;
-  final record = {...fresh, 'translation_en': old['translation_en']};
-  if (contentHash(fresh) != contentHash(old)) reopenTranslation(record);
+/// The translation has its own reviewer. A reviewed one stays while its source
+/// and the Arabic it belongs to are the same, and is read again otherwise.
+Json _withTranslation(Json base, Json fresh, Json old) {
+  final before = old['translation_en'] as Json?;
+  final now = fresh['translation_en'] as Json?;
+  if (now != null &&
+      (before?['reviewed_by'] == null ||
+          before!['source_hash'] != now['source_hash'])) {
+    return {...base, 'translation_en': now};
+  }
+  if (before == null) return base;
+  final record = {...base, 'translation_en': before};
+  if (contentHash(base) != contentHash(old)) reopenTranslation(record);
   return record;
 }
 
@@ -210,6 +217,10 @@ String buildTodo(List<Json> records, Json rules) {
     ..writeln('- بلا حكم: ${ids((r) => !isQuran(r) && r['grade'] == null)}')
     ..writeln('- بلا فضل: ${ids((r) => r['virtue'] == null)}')
     ..writeln('- بلا معاني كلمات: ${ids((r) => r['vocabulary'] == null)}')
+    ..writeln(
+      '- بلا عدد في المصدر (وُضع 1): '
+      '${ids((r) => r['hadith'] != null && r['repeat'] == 1)}',
+    )
     ..writeln('- بلا أولوية: ${ids((r) => r['priority'] == null)}')
     ..writeln(
       '- بلا ترجمة إنجليزية للنص: '

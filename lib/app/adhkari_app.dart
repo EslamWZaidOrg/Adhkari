@@ -7,6 +7,7 @@ import 'package:adhkari/core/clock.dart';
 import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/core/sync.dart';
 import 'package:adhkari/l10n/generated/app_localizations.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -44,7 +45,6 @@ class _AdhkariAppState extends ConsumerState<AdhkariApp> {
 
   @override
   Widget build(BuildContext context) {
-    final dayLight = ref.watch(dayLightProvider);
     final seniorMode = ref.watch(settingsProvider.select((s) => s.seniorMode));
     return MaterialApp.router(
       debugShowCheckedModeBanner: false,
@@ -52,20 +52,15 @@ class _AdhkariAppState extends ConsumerState<AdhkariApp> {
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       locale: ref.watch(settingsProvider.select((s) => s.language.locale)),
       supportedLocales: AppLocalizations.supportedLocales,
-      theme: buildAppTheme(
-        Brightness.light,
-        dayLight,
-        largeControls: seniorMode,
-      ),
-      darkTheme: buildAppTheme(
-        Brightness.dark,
-        dayLight,
-        largeControls: seniorMode,
-      ),
+      theme: buildAppTheme(Brightness.light, largeControls: seniorMode),
+      darkTheme: buildAppTheme(Brightness.dark, largeControls: seniorMode),
       themeMode: ref.watch(settingsProvider.select((s) => s.themeMode)),
       routerConfig: ref.watch(routerProvider),
-      builder: (context, child) =>
-          seniorMode ? _LargerText(child: child!) : child!,
+      // The region covers the screens that have no app bar.
+      builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
+        value: systemOverlayStyle(Theme.of(context).brightness),
+        child: seniorMode ? _LargerText(child: child!) : child!,
+      ),
     );
   }
 }

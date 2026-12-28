@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:adhkari/app/tokens.dart';
 import 'package:adhkari/core/settings.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -26,11 +25,4 @@ class NowController extends Notifier<DateTime> {
 final todayProvider = Provider<String>((ref) {
   final now = ref.watch(nowProvider);
   return ref.watch(settingsProvider.select((s) => s.dayKeyAt(now)));
-});
-
-final dayLightProvider = Provider<DayLight>((ref) {
-  final now = ref.watch(nowProvider);
-  return ref.watch(
-    settingsProvider.select((s) => s.boundsAt(now).lightAt(now)),
-  );
 });

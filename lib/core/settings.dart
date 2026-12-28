@@ -73,7 +73,7 @@ enum AppLanguage {
 class AppSettings {
   const AppSettings({
     this.fontSize = 26,
-    this.themeMode = ThemeMode.system,
+    this.themeMode = ThemeMode.dark,
     this.haptics = true,
     this.volumeCount = false,
     this.autoAdvance = true,
@@ -87,6 +87,7 @@ class AppSettings {
     this.showTranslation = false,
     this.showTransliteration = false,
     this.prayer,
+    this.hijriAdjustment = 0,
   });
 
   /// Unknown or damaged values fall back to the defaults.
@@ -108,8 +109,12 @@ class AppSettings {
         'fontSize',
         defaults.fontSize,
       ).toDouble().clamp(minFontSize, maxFontSize),
-      themeMode:
-          ThemeMode.values.asNameMap()[json['themeMode']] ?? defaults.themeMode,
+      // A stored file without the key is from before dark became the default:
+      // its owner keeps following the system.
+      themeMode: json.containsKey('themeMode')
+          ? ThemeMode.values.asNameMap()[json['themeMode']] ??
+                defaults.themeMode
+          : ThemeMode.system,
       haptics: read('haptics', defaults.haptics),
       volumeCount: read('volumeCount', defaults.volumeCount),
       autoAdvance: read('autoAdvance', defaults.autoAdvance),
@@ -151,6 +156,12 @@ class AppSettings {
         defaults.showTransliteration,
       ),
       prayer: PrayerSettings.fromJson(json['prayer']),
+      hijriAdjustment: switch (json['hijriAdjustment']) {
+        final int days
+            when days >= -maxHijriAdjustment && days <= maxHijriAdjustment =>
+          days,
+        _ => defaults.hijriAdjustment,
+      },
     );
   }
 
@@ -158,6 +169,7 @@ class AppSettings {
   static const maxFontSize = 44.0;
   static const seniorFontSize = 34.0;
   static const defaultSecondsPerWord = 0.6;
+  static const maxHijriAdjustment = 2;
   static const defaultReminders = {
     WirdKind.morning: ReminderSetting(minute: 6 * 60),
     WirdKind.evening: ReminderSetting(minute: 17 * 60),
@@ -186,6 +198,10 @@ class AppSettings {
 
   /// Null until a city is chosen.
   final PrayerSettings? prayer;
+
+  /// Days added to the calculated Hijri date, to follow the local moon
+  /// sighting. From -[maxHijriAdjustment] to [maxHijriAdjustment].
+  final int hijriAdjustment;
 
   /// With a city, the morning starts at Fajr and the evening at Asr of that
   /// day. The start of the sleep time is always the user's.
@@ -247,6 +263,7 @@ class AppSettings {
     bool? showTranslation,
     bool? showTransliteration,
     PrayerSettings? prayer,
+    int? hijriAdjustment,
   }) => AppSettings(
     fontSize: fontSize ?? this.fontSize,
     themeMode: themeMode ?? this.themeMode,
@@ -263,6 +280,7 @@ class AppSettings {
     showTranslation: showTranslation ?? this.showTranslation,
     showTransliteration: showTransliteration ?? this.showTransliteration,
     prayer: prayer ?? this.prayer,
+    hijriAdjustment: hijriAdjustment ?? this.hijriAdjustment,
   );
 
   /// English readers get the translation without having to look for it.
@@ -294,6 +312,7 @@ class AppSettings {
     'showTranslation': showTranslation,
     'showTransliteration': showTransliteration,
     'prayer': prayer?.toJson(),
+    'hijriAdjustment': hijriAdjustment,
   };
 
   static const storageKey = 'settings';

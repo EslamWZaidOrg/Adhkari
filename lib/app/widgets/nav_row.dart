@@ -1,0 +1,82 @@
+import 'package:adhkari/app/tokens.dart';
+import 'package:adhkari/app/widgets/icon_tile.dart';
+import 'package:material_ui/material_ui.dart';
+
+/// A row that leads somewhere, inside a `ListGroup` or alone.
+class NavRow extends StatelessWidget {
+  const NavRow({
+    required this.title,
+    this.icon,
+    this.subtitle,
+    this.trailing,
+    this.onTap,
+    super.key,
+  });
+
+  final IconData? icon;
+  final String title;
+  final String? subtitle;
+
+  /// Replaces the arrow that is shown when [onTap] is set.
+  final Widget? trailing;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final theme = Theme.of(context).textTheme;
+    final icon = this.icon;
+    final subtitle = this.subtitle;
+    final end =
+        trailing ??
+        (onTap == null
+            ? null
+            : Icon(
+                Icons.chevron_right,
+                size: AppIconSize.inline,
+                color: colors.textMuted,
+              ));
+    return Semantics(
+      container: true,
+      button: onTap != null,
+      child: InkWell(
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 64),
+          child: Padding(
+            padding: const EdgeInsetsDirectional.symmetric(
+              horizontal: 16,
+              vertical: 10,
+            ),
+            child: Row(
+              children: [
+                if (icon != null) ...[
+                  IconTile(icon, size: 40),
+                  const SizedBox(width: 12),
+                ],
+                Expanded(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(title, style: theme.bodyLarge),
+                      if (subtitle != null)
+                        Text(subtitle, style: theme.bodySmall),
+                    ],
+                  ),
+                ),
+                if (end != null) ...[
+                  const SizedBox(width: AppSpacing.unit),
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 112),
+                    child: end,
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

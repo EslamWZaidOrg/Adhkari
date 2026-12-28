@@ -1,9 +1,12 @@
 import 'package:adhkari/app/labels.dart';
 import 'package:adhkari/app/router.dart';
 import 'package:adhkari/app/tokens.dart';
+import 'package:adhkari/app/widgets/widgets.dart';
 import 'package:adhkari/core/clock.dart';
 import 'package:adhkari/core/prayer_times.dart';
 import 'package:adhkari/core/settings.dart';
+import 'package:adhkari/features/home/layout.dart';
+import 'package:adhkari/features/prayer/countdown.dart';
 import 'package:adhkari/features/prayer/time_zones.dart';
 import 'package:adhkari/l10n/generated/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -30,16 +33,36 @@ class _NoCity extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    return ListView(
-      padding: const EdgeInsetsDirectional.all(AppSpacing.screenMargin),
-      children: [
-        Text(l10n.prayerIntro, style: Theme.of(context).textTheme.bodyLarge),
-        const SizedBox(height: AppSpacing.unit * 3),
-        FilledButton(
-          onPressed: () => context.push(AppRoutes.cities),
-          child: Text(l10n.chooseCity),
+    return Center(
+      child: SingleChildScrollView(
+        padding: const EdgeInsetsDirectional.all(AppSpacing.screenMargin),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Center(
+              child: StarMedallion(
+                size: 160,
+                child: Icon(
+                  Icons.schedule,
+                  size: AppIconSize.feature,
+                  color: context.colors.gold,
+                ),
+              ),
+            ),
+            const SizedBox(height: 24),
+            Text(
+              l10n.prayerIntro,
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.bodyLarge,
+            ),
+            const SizedBox(height: 24),
+            FilledButton(
+              onPressed: () => context.push(AppRoutes.cities),
+              child: Text(l10n.chooseCity),
+            ),
+          ],
         ),
-      ],
+      ),
     );
   }
 }
@@ -52,95 +75,326 @@ class _Times extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
     final settings = ref.watch(settingsProvider);
     final now = ref.watch(nowProvider);
-    final (_, nextAt) = prayer.nextAfter(now);
+    final (next, nextAt) = prayer.nextAfter(now);
+    // Large text needs the room that the icons of the rows would take.
+    final large = hasLargeText(context);
     void change(PrayerSettings Function(PrayerSettings) edit) => ref
         .read(settingsProvider.notifier)
         .change((s) => s.copyWith(prayer: edit(s.prayer!)));
 
     return ListView(
-      padding: const EdgeInsetsDirectional.only(bottom: AppSpacing.unit * 4),
+      padding: const EdgeInsetsDirectional.fromSTEB(
+        AppSpacing.screenMargin,
+        8,
+        AppSpacing.screenMargin,
+        AppSpacing.unit * 4,
+      ),
       children: [
-        ListTile(
-          leading: const Icon(Icons.location_city),
-          title: Text(l10n.cityName(prayer.city)),
-          subtitle: Text(l10n.date(now, settings, format: 'EEEE d MMMM')),
-          trailing: IconButton(
-            onPressed: () => context.push(AppRoutes.cities),
-            tooltip: l10n.changeCity,
-            icon: const Icon(Icons.edit_outlined),
+        AppEntrance(
+          child: _Hero(prayer: prayer, next: next, nextAt: nextAt),
+        ),
+        if (isOtherTimeZone(prayer.city, now)) ...[
+          const SizedBox(height: 16),
+          AppCard(
+            variant: AppCardVariant.outlined,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(Icons.info_outline, color: context.colors.gold),
+                const SizedBox(width: 12),
+                Expanded(child: Text(l10n.otherTimeZone)),
+              ],
+            ),
+          ),
+        ],
+        const SizedBox(height: 16),
+        AppEntrance(
+          index: 1,
+          child: ListGroup(
+            children: [
+              for (final MapEntry(key: time, value: at)
+                  in prayer.timesOn(now).entries)
+                _TimeRow(
+                  name: l10n.prayerName(time),
+                  time: l10n.timeOf(at, settings),
+                  next: at == nextAt,
+                  past: !at.isAfter(now),
+                ),
+            ],
           ),
         ),
-        if (isOtherTimeZone(prayer.city, now)) _Note(l10n.otherTimeZone),
-        for (final MapEntry(key: time, value: at)
-            in prayer.timesOn(now).entries)
-          ListTile(
-            title: Text(
-              l10n.prayerName(time),
-              style: at == nextAt
-                  ? const TextStyle(fontWeight: FontWeight.w600)
-                  : null,
-            ),
-            subtitle: at == nextAt ? Text(l10n.nextLabel) : null,
-            trailing: Text(
-              l10n.timeOf(at, settings),
-              style: theme.textTheme.titleMedium?.copyWith(
-                color: at == nextAt ? theme.colorScheme.primary : null,
-                fontWeight: at == nextAt ? FontWeight.w600 : null,
-              ),
-            ),
-          ),
         _Note(l10n.prayerTimesNote),
-        const Divider(),
-        ListTile(
-          title: Text(l10n.calculationMethod),
-          subtitle: Text(l10n.methodName(prayer.method.name)),
-          trailing: const Icon(Icons.chevron_right),
-          onTap: () async {
-            final picked = await showDialog<PrayerMethod>(
-              context: context,
-              builder: (_) => _MethodDialog(prayer.method),
-            );
-            if (picked != null) change((p) => p.copyWith(method: picked));
-          },
+        const SizedBox(height: 24),
+        SectionHeader(l10n.calculationSettings),
+        const SizedBox(height: 8),
+        // The same gap after the icons in all the rows.
+        ListTileTheme.merge(
+          horizontalTitleGap: 12,
+          child: ListGroup(
+            children: [
+              NavRow(
+                icon: large ? null : Icons.calculate_outlined,
+                title: l10n.calculationMethod,
+                subtitle: l10n.methodName(prayer.method.name),
+                onTap: () async {
+                  final picked = await showDialog<PrayerMethod>(
+                    context: context,
+                    builder: (_) => _MethodDialog(prayer.method),
+                  );
+                  if (picked != null) change((p) => p.copyWith(method: picked));
+                },
+              ),
+              SwitchListTile(
+                contentPadding: _rowPadding,
+                secondary: large
+                    ? null
+                    : const IconTile(Icons.wb_sunny_outlined, size: 40),
+                title: Text(l10n.hanafiAsr),
+                subtitle: Text(l10n.hanafiAsrNote),
+                value: prayer.hanafi,
+                onChanged: (on) => change((p) => p.copyWith(hanafi: on)),
+              ),
+              ExpansionTile(
+                tilePadding: _rowPadding,
+                leading: large ? null : const IconTile(Icons.tune, size: 40),
+                title: Text(l10n.adjustTimes),
+                children: [
+                  for (final time in PrayerTime.values)
+                    _Adjust(
+                      time: time,
+                      minutes: prayer.adjustments[time] ?? 0,
+                      settings: settings,
+                      onChanged: (minutes) => change(
+                        (p) => p.copyWith(
+                          adjustments: {...p.adjustments, time: minutes},
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ],
+          ),
         ),
         if (prayer.method == PrayerMethod.ummAlQura) _Note(l10n.ummAlQuraNote),
-        SwitchListTile(
-          title: Text(l10n.hanafiAsr),
-          subtitle: Text(l10n.hanafiAsrNote),
-          value: prayer.hanafi,
-          onChanged: (on) => change((p) => p.copyWith(hanafi: on)),
-        ),
-        ExpansionTile(
-          title: Text(l10n.adjustTimes),
+        const SizedBox(height: 16),
+        ListGroup(
           children: [
-            for (final time in PrayerTime.values)
-              _Adjust(
-                time: time,
-                minutes: prayer.adjustments[time] ?? 0,
-                settings: settings,
-                onChanged: (minutes) => change(
-                  (p) => p.copyWith(
-                    adjustments: {...p.adjustments, time: minutes},
+            NavRow(
+              icon: large ? null : Icons.notifications_none,
+              title: l10n.reminders,
+              onTap: () => context.push(AppRoutes.reminders),
+            ),
+            NavRow(
+              icon: large ? null : Icons.location_off_outlined,
+              title: l10n.removeCity,
+              // It acts here and leads nowhere, so no arrow.
+              trailing: const SizedBox.shrink(),
+              onTap: () => ref
+                  .read(settingsProvider.notifier)
+                  .change((s) => s.withoutCity()),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+const _rowPadding = EdgeInsetsDirectional.symmetric(horizontal: 16);
+
+/// The city, the dates and the next prayer in the middle of the star.
+class _Hero extends ConsumerWidget {
+  const _Hero({required this.prayer, required this.next, required this.nextAt});
+
+  final PrayerSettings prayer;
+  final PrayerTime next;
+  final DateTime nextAt;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context).textTheme;
+    final colors = context.colors;
+    final settings = ref.watch(settingsProvider);
+    final now = ref.watch(nowProvider);
+    final large = hasLargeText(context);
+    final name = l10n.prayerName(next);
+    final countdown = countdownLabel(l10n, settings, now, nextAt);
+    final time = l10n.timeOf(nextAt, settings);
+    final inside = Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(name, style: theme.headlineMedium),
+        Text(countdown, textAlign: TextAlign.center, style: theme.bodySmall),
+      ],
+    );
+
+    return AppCard(
+      variant: AppCardVariant.hero,
+      padding: const EdgeInsetsDirectional.fromSTEB(20, 12, 8, 24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsetsDirectional.only(top: 8),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Semantics(
+                        header: true,
+                        child: Text(
+                          l10n.cityName(prayer.city),
+                          style: theme.titleLarge,
+                        ),
+                      ),
+                      Text(
+                        l10n.date(now, settings, format: 'EEEE d MMMM'),
+                        style: theme.bodySmall,
+                      ),
+                      Text(
+                        l10n.hijriDate(now, settings),
+                        style: theme.bodySmall,
+                      ),
+                    ],
                   ),
                 ),
               ),
-          ],
+              IconButton(
+                onPressed: () => context.push(AppRoutes.cities),
+                tooltip: l10n.changeCity,
+                icon: Icon(Icons.edit_outlined, color: colors.gold),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Padding(
+            padding: const EdgeInsetsDirectional.only(end: 12),
+            // TalkBack reads the middle of the star as one sentence.
+            child: Semantics(
+              container: true,
+              label: l10n.prayerSummary(
+                l10n.nextPrayerTitle,
+                name,
+                time,
+                countdown,
+              ),
+              child: ExcludeSemantics(
+                child: Column(
+                  children: [
+                    // Large text would only shrink inside the star, so it
+                    // moves below.
+                    StarMedallion(
+                      size: large ? 128 : 224,
+                      child: large ? null : inside,
+                    ),
+                    const SizedBox(height: 12),
+                    if (large) inside,
+                    Text(
+                      time,
+                      style: theme.titleLarge?.copyWith(
+                        color: colors.gold,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// One time of the day. The next one has a gold edge, a label and bold text;
+/// the past ones are quieter.
+class _TimeRow extends StatelessWidget {
+  const _TimeRow({
+    required this.name,
+    required this.time,
+    required this.next,
+    required this.past,
+  });
+
+  final String name;
+  final String time;
+  final bool next;
+  final bool past;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context).textTheme;
+    final colors = context.colors;
+    final style = theme.titleMedium!.copyWith(
+      color: past ? colors.textSecondary : colors.text,
+      fontWeight: next
+          ? FontWeight.w600
+          : past
+          ? FontWeight.w400
+          : FontWeight.w500,
+    );
+    return MergeSemantics(
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: next ? colors.gold.withValues(alpha: 0.08) : null,
+          border: next
+              ? BorderDirectional(
+                  start: BorderSide(color: colors.gold, width: 3),
+                )
+              : null,
         ),
-        ListTile(
-          title: Text(l10n.reminders),
-          trailing: const Icon(Icons.chevron_right),
-          onTap: () => context.push(AppRoutes.reminders),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 56),
+          child: Padding(
+            padding: const EdgeInsetsDirectional.symmetric(
+              horizontal: 16,
+              vertical: 10,
+            ),
+            child: Align(
+              alignment: AlignmentDirectional.centerStart,
+              heightFactor: 1,
+              child: SizedBox(
+                width: double.infinity,
+                child: Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 16,
+                  children: [
+                    Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(name, style: style),
+                        if (next)
+                          Text(
+                            l10n.nextLabel,
+                            style: theme.labelMedium?.copyWith(
+                              color: colors.gold,
+                            ),
+                          ),
+                      ],
+                    ),
+                    Text(
+                      time,
+                      style: style.copyWith(
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
         ),
-        ListTile(
-          title: Text(l10n.removeCity),
-          onTap: () => ref
-              .read(settingsProvider.notifier)
-              .change((s) => s.withoutCity()),
-        ),
-      ],
+      ),
     );
   }
 }
@@ -152,14 +406,8 @@ class _Note extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsetsDirectional.symmetric(
-      horizontal: AppSpacing.screenMargin,
-      vertical: AppSpacing.unit,
-    ),
-    child: Text(
-      text,
-      style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
-    ),
+    padding: const EdgeInsetsDirectional.fromSTEB(16, 8, 16, 0),
+    child: Text(text, style: Theme.of(context).textTheme.bodySmall),
   );
 }
 
@@ -210,27 +458,38 @@ class _Adjust extends StatelessWidget {
         : '';
     // The mark keeps the sign on the left of the digits in both directions.
     final value = '\u200E$sign${settings.number(minutes.abs())}';
-    return ListTile(
-      title: Text(name),
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          IconButton(
-            onPressed: minutes > -PrayerSettings.maxAdjustment
-                ? () => onChanged(minutes - 1)
-                : null,
-            tooltip: l10n.minuteLess(name),
-            icon: const Icon(Icons.remove),
-          ),
-          Text(l10n.minutesShift(value)),
-          IconButton(
-            onPressed: minutes < PrayerSettings.maxAdjustment
-                ? () => onChanged(minutes + 1)
-                : null,
-            tooltip: l10n.minuteMore(name),
-            icon: const Icon(Icons.add),
-          ),
-        ],
+    // The buttons move below the name when both do not fit.
+    return Padding(
+      padding: const EdgeInsetsDirectional.fromSTEB(16, 2, 4, 2),
+      child: SizedBox(
+        width: double.infinity,
+        child: Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            Text(name, style: Theme.of(context).textTheme.bodyLarge),
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                IconButton(
+                  onPressed: minutes > -PrayerSettings.maxAdjustment
+                      ? () => onChanged(minutes - 1)
+                      : null,
+                  tooltip: l10n.minuteLess(name),
+                  icon: const Icon(Icons.remove),
+                ),
+                Text(l10n.minutesShift(value)),
+                IconButton(
+                  onPressed: minutes < PrayerSettings.maxAdjustment
+                      ? () => onChanged(minutes + 1)
+                      : null,
+                  tooltip: l10n.minuteMore(name),
+                  icon: const Icon(Icons.add),
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }

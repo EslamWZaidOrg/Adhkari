@@ -266,14 +266,6 @@
       }
     }
   },
-  "daysThisMonth": "قريت في {count} يوم الشهر ده",
-  "@daysThisMonth": {
-    "placeholders": {
-      "count": {
-        "type": "String"
-      }
-    }
-  },
   "reading": "القراءة",
   "fontSize": "حجم خط الأذكار",
   "appearance": "المظهر",
@@ -288,7 +280,6 @@
   "volumeCount": "العد بأزرار الصوت",
   "volumeCountNote": "أزرار الصوت بتعدّ وانت جوه الورد بس.",
   "autoAdvance": "انتقال تلقائي للذكر اللي بعده",
-  "dayTimes": "أوقات اليوم",
   "morningStart": "بداية الصباح",
   "eveningStart": "بداية المساء",
   "sleepStart": "بداية النوم",
@@ -424,6 +415,24 @@
   "ummAlQuraNote": "الطريقة دي بتأخّر العشاء نص ساعة في رمضان، والزيادة دي مش محسوبة هنا. ضيفها من ضبط الدقايق.",
   "hanafiAsr": "العصر على المذهب الحنفي",
   "hanafiAsrNote": "بيخلي وقت العصر متأخر عن الافتراضي.",
+  "calculationSettings": "إعدادات الحساب",
+  "prayerSummary": "{title}: {prayer} الساعة {time}، {countdown}",
+  "@prayerSummary": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "prayer": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      },
+      "countdown": {
+        "type": "String"
+      }
+    }
+  },
   "adjustTimes": "ضبط الدقايق",
   "minuteLess": "{prayer}: قلّل دقيقة",
   "@minuteLess": {
@@ -474,5 +483,163 @@
   "sourceCities": "أسماء المدن وأماكنها",
   "sourceCitiesBody": "Natural Earth، ملكية عامة.",
   "sourcePrayer": "حساب المواقيت",
-  "sourcePrayerBody": "حزمة adhan_dart، رخصة MIT."
+  "sourcePrayerBody": "حزمة adhan_dart، رخصة MIT.",
+  "chapters": "أبواب الأذكار",
+  "chapterPlaces": "الدخول والخروج",
+  "chapterAdhan": "الأذان والوضوء",
+  "chapterPrayer": "داخل الصلاة",
+  "chapterFood": "الطعام والصيام",
+  "chapterTravel": "السفر",
+  "chapterHajj": "الحج والعمرة",
+  "chapterNature": "المطر والريح والهلال",
+  "chapterDistress": "الكرب والهم",
+  "chapterIllness": "المرض والألم",
+  "chapterFuneral": "الجنازة وزيارة القبور",
+  "chapterLife": "مواقف يومية",
+  "chapterDuas": "أدعية جامعة",
+  "chapterDhikr": "ذكر في أي وقت",
+  "docHadith": "الحديث كامل",
+  "sourceHadith": "باقي الأبواب",
+  "sourceHadithBody": "موسوعة الأحاديث النبوية HadeethEnc.com، النسخة العربية v1.9.0 والإنجليزية v1.25.0. نص كل حديث وحكمه وتخريجه منقول زي ما هو، والذكر مأخوذ حرفيًا من نص الحديث.",
+  "goodMorning": "صباح الخير",
+  "goodEvening": "مساء الخير",
+  "goodNight": "ليلة هادئة",
+  "today": "النهارده",
+  "nextPrayerTitle": "الصلاة الجاية",
+  "inTime": "بعد {time}",
+  "@inTime": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "hoursMinutes": "{hours} س {minutes} د",
+  "@hoursMinutes": {
+    "placeholders": {
+      "hours": {
+        "type": "String"
+      },
+      "minutes": {
+        "type": "String"
+      }
+    }
+  },
+  "minutesOnly": "{minutes} دقيقة",
+  "@minutesOnly": {
+    "placeholders": {
+      "minutes": {
+        "type": "String"
+      }
+    }
+  },
+  "dhikrOfDay": "ذكر النهارده",
+  "filterAll": "الكل",
+  "filterDaily": "يومية",
+  "filterOccasions": "مواقف",
+  "nextDhikr": "الذكر اللي بعده",
+  "previousDhikr": "الذكر اللي قبله",
+  "presets": "أذكار جاهزة",
+  "todayTotal": "النهارده: {count}",
+  "@todayTotal": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "hijriAdjust": "تعديل التاريخ الهجري",
+  "share": "مشاركة",
+  "copyText": "نسخ",
+  "copied": "اتنسخ",
+  "hijriMonth1": "محرم",
+  "hijriMonth2": "صفر",
+  "hijriMonth3": "ربيع الأول",
+  "hijriMonth4": "ربيع الآخر",
+  "hijriMonth5": "جمادى الأولى",
+  "hijriMonth6": "جمادى الآخرة",
+  "hijriMonth7": "رجب",
+  "hijriMonth8": "شعبان",
+  "hijriMonth9": "رمضان",
+  "hijriMonth10": "شوال",
+  "hijriMonth11": "ذو القعدة",
+  "hijriMonth12": "ذو الحجة",
+  "hijriDateLabel": "{day} {month} {year} هـ",
+  "@hijriDateLabel": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "month": {
+        "type": "String"
+      },
+      "year": {
+        "type": "String"
+      }
+    }
+  },
+  "libraryNow": "دلوقتي",
+  "removePreset": "شيل الذكر",
+  "presetsEmpty": "مفيش أذكار جاهزة دلوقتي.",
+  "tasbihDayTotal": "المجموع: {count}",
+  "@tasbihDayTotal": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "reviewProgress": "مراجعات سهلة ورا بعض: {done} من {total}",
+  "@reviewProgress": {
+    "placeholders": {
+      "done": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "memorizeHowTo": "افتح أي ذكر من الأذكار واضغط «{button}».",
+  "@memorizeHowTo": {
+    "placeholders": {
+      "button": {
+        "type": "String"
+      }
+    }
+  },
+  "shareFailed": "مقدرناش نفتح المشاركة. انسخ النص وابعته بنفسك.",
+  "accessibility": "سهولة الاستخدام",
+  "remindersAndPrayer": "التذكيرات والمواقيت",
+  "dayAndDate": "اليوم والتاريخ",
+  "remindersOnCount": "شغّالة: {count}",
+  "@remindersOnCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "remindersOff": "كلها مقفولة",
+  "hijriEarlier": "رجّع التاريخ الهجري يوم",
+  "hijriLater": "قدّم التاريخ الهجري يوم",
+  "hijriNote": "ممكن التاريخ يختلف يوم من بلد للتانية.",
+  "editReminderTime": "غيّر الوقت",
+  "helpStepPermission": "إذن الإشعارات",
+  "helpStepReopen": "افتح التطبيق من وقت للتاني",
+  "hijriMonthYear": "{month} {year} هـ",
+  "@hijriMonthYear": {
+    "placeholders": {
+      "month": {
+        "type": "String"
+      },
+      "year": {
+        "type": "String"
+      }
+    }
+  },
+  "readLegend": "قريت فيه",
+  "statDaysRead": "أيام قريت فيها",
+  "statWirdsDone": "أوراد خلصتها",
+  "hijriNoShift": "من غير تعديل"
 }

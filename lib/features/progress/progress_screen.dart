@@ -1,8 +1,11 @@
 import 'package:adhkari/app/labels.dart';
 import 'package:adhkari/app/tokens.dart';
+import 'package:adhkari/app/widgets/widgets.dart';
 import 'package:adhkari/core/clock.dart';
+import 'package:adhkari/core/content.dart';
 import 'package:adhkari/core/database.dart';
 import 'package:adhkari/core/day_logic.dart';
+import 'package:adhkari/core/hijri.dart';
 import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/l10n/generated/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -23,6 +26,22 @@ final isReturningProvider = Provider<bool>((ref) {
   return daysBetween(last, ref.watch(todayProvider)) >= _absenceDays;
 });
 
+/// The wirds finished on each day.
+final completedWirdsProvider = StreamProvider<Map<String, Set<WirdKind>>>((
+  ref,
+) {
+  final db = ref.watch(databaseProvider);
+  final query = db.select(db.sessions)..where((t) => t.completedAt.isNotNull());
+  return query.watch().map((rows) {
+    final days = <String, Set<WirdKind>>{};
+    for (final row in rows) {
+      final kind = WirdKind.fromCategory(row.kind);
+      if (kind != null) (days[row.day] ??= {}).add(kind);
+    }
+    return days;
+  });
+});
+
 /// A quiet month view. No streaks, no scores.
 class ProgressScreen extends ConsumerStatefulWidget {
   const ProgressScreen({super.key});
@@ -37,99 +56,193 @@ class _ProgressScreenState extends ConsumerState<ProgressScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
+    final theme = Theme.of(context).textTheme;
+    final colors = context.colors;
     final settings = ref.watch(settingsProvider);
+    final content = ref.watch(contentProvider);
     final today = ref.watch(todayProvider);
     final days = ref.watch(readingDaysProvider).value ?? const <String>{};
+    final completed =
+        ref.watch(completedWirdsProvider).value ??
+        const <String, Set<WirdKind>>{};
     final now = parseDayKey(today);
     final month = DateTime(now.year, now.month + _offset);
     final length = DateTime(month.year, month.month + 1, 0).day;
     // The week starts on Saturday.
     final leading = (month.weekday + 1) % 7;
-    final readThisMonth = days
-        .where((d) => d.startsWith(dayKey(month).substring(0, 7)))
-        .length;
+    final prefix = dayKey(month).substring(0, 7);
+    final readThisMonth = days.where((d) => d.startsWith(prefix)).length;
+    final doneThisMonth = completed.entries
+        .where((e) => e.key.startsWith(prefix))
+        .fold(0, (sum, e) => sum + e.value.length);
+    final cells = [
+      for (var i = 0; i < leading; i++) null,
+      for (var d = 1; d <= length; d++) DateTime(month.year, month.month, d),
+    ];
+    while (cells.length % 7 != 0) {
+      cells.add(null);
+    }
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.yourDays)),
       body: ListView(
-        padding: const EdgeInsetsDirectional.all(AppSpacing.screenMargin),
+        padding: const EdgeInsetsDirectional.fromSTEB(
+          AppSpacing.screenMargin,
+          AppSpacing.unit,
+          AppSpacing.screenMargin,
+          AppSpacing.unit * 4,
+        ),
         children: [
-          Row(
-            children: [
-              IconButton(
-                onPressed: () => setState(() => _offset--),
-                tooltip: l10n.previousMonth,
-                icon: const Icon(Icons.chevron_left),
-              ),
-              Expanded(
-                child: Text(
-                  l10n.date(month, settings, format: 'MMMM y'),
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.titleLarge,
-                ),
-              ),
-              IconButton(
-                onPressed: _offset < 0 ? () => setState(() => _offset++) : null,
-                tooltip: l10n.nextMonth,
-                icon: const Icon(Icons.chevron_right),
-              ),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.unit * 2),
-          GridView.count(
-            crossAxisCount: 7,
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            children: [
-              for (var i = 0; i < 7; i++)
-                ExcludeSemantics(
-                  child: Center(
-                    child: FittedBox(
-                      child: Text(
-                        // 2000-01-01 was a Saturday.
-                        l10n.date(
-                          DateTime(2000, 1, 1 + i),
-                          settings,
-                          format: 'ccccc',
-                        ),
-                        style: theme.textTheme.labelLarge?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
+          AppEntrance(
+            child: AppCard(
+              padding: const EdgeInsetsDirectional.fromSTEB(6, 8, 6, 12),
+              child: Column(
+                children: [
+                  Row(
+                    children: [
+                      IconButton(
+                        onPressed: () => setState(() => _offset--),
+                        tooltip: l10n.previousMonth,
+                        icon: const Icon(Icons.chevron_left),
+                      ),
+                      Expanded(
+                        child: Column(
+                          children: [
+                            Semantics(
+                              header: true,
+                              child: Text(
+                                l10n.date(month, settings, format: 'MMMM y'),
+                                textAlign: TextAlign.center,
+                                style: theme.titleLarge,
+                              ),
+                            ),
+                            Text(
+                              _hijriMonths(l10n, settings, month, length),
+                              textAlign: TextAlign.center,
+                              style: theme.bodySmall,
+                            ),
+                          ],
                         ),
                       ),
+                      IconButton(
+                        onPressed: _offset < 0
+                            ? () => setState(() => _offset++)
+                            : null,
+                        tooltip: l10n.nextMonth,
+                        icon: const Icon(Icons.chevron_right),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  ExcludeSemantics(
+                    child: Row(
+                      children: [
+                        for (var i = 0; i < 7; i++)
+                          Expanded(
+                            child: Center(
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text(
+                                  // 2000-01-01 was a Saturday.
+                                  l10n.date(
+                                    DateTime(2000, 1, 1 + i),
+                                    settings,
+                                    format: 'ccccc',
+                                  ),
+                                  style: theme.labelMedium?.copyWith(
+                                    color: colors.textSecondary,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                      ],
                     ),
                   ),
-                ),
-              for (var i = 0; i < leading; i++) const SizedBox.shrink(),
-              for (var d = 1; d <= length; d++)
-                _Day(
-                  date: DateTime(month.year, month.month, d),
-                  read: days.contains(
-                    dayKey(DateTime(month.year, month.month, d)),
+                  const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 10),
+                    child: Divider(height: 16),
                   ),
-                  isToday:
-                      dayKey(DateTime(month.year, month.month, d)) == today,
-                  settings: settings,
-                ),
-            ],
+                  for (var week = 0; week < cells.length; week += 7)
+                    Row(
+                      children: [
+                        for (final date in cells.sublist(week, week + 7))
+                          Expanded(
+                            child: date == null
+                                ? const SizedBox.shrink()
+                                : _Day(
+                                    date: date,
+                                    read: days.contains(dayKey(date)),
+                                    completed: completed[dayKey(date)] ?? {},
+                                    isToday: dayKey(date) == today,
+                                    settings: settings,
+                                  ),
+                          ),
+                      ],
+                    ),
+                ],
+              ),
+            ),
           ),
           const SizedBox(height: AppSpacing.unit * 2),
-          if (readThisMonth > 0)
-            Text(
-              l10n.daysThisMonth(settings.number(readThisMonth)),
-              textAlign: TextAlign.center,
-              style: theme.textTheme.titleMedium,
+          AppEntrance(
+            index: 1,
+            child: _Legend([
+              (const _DayDisc(read: true), l10n.readLegend),
+              (const _DayDisc(isToday: true), l10n.today),
+              for (final kind in WirdKind.values)
+                if (content.has(kind))
+                  (_WirdMark(kind, size: 10), l10n.wirdName(kind)),
+            ]),
+          ),
+          if (readThisMonth > 0) ...[
+            const SizedBox(height: AppSpacing.unit * 3),
+            AppEntrance(
+              index: 2,
+              child: _Summary([
+                (settings.number(readThisMonth), l10n.statDaysRead),
+                if (doneThisMonth > 0)
+                  (settings.number(doneThisMonth), l10n.statWirdsDone),
+              ]),
             ),
+          ],
+          const SizedBox(height: AppSpacing.unit * 3),
+          const GoldDivider(),
           const SizedBox(height: AppSpacing.unit),
           Text(
             l10n.daysNote,
             textAlign: TextAlign.center,
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
+            style: theme.bodyMedium?.copyWith(color: colors.textSecondary),
           ),
         ],
       ),
+    );
+  }
+
+  /// The Hijri month or months that the Gregorian [month] runs over.
+  String _hijriMonths(
+    AppLocalizations l10n,
+    AppSettings settings,
+    DateTime month,
+    int length,
+  ) {
+    HijriDate at(int day) => hijriDateOf(
+      DateTime(month.year, month.month, day),
+      adjustment: settings.hijriAdjustment,
+    );
+    String label(String month, int year) =>
+        l10n.hijriMonthYear(month, settings.number(year));
+    final first = at(1);
+    final last = at(length);
+    final firstName = l10n.hijriMonthName(first.month);
+    final lastName = l10n.hijriMonthName(last.month);
+    if (first.year != last.year) {
+      return '${label(firstName, first.year)} – '
+          '${label(lastName, last.year)}';
+    }
+    return label(
+      first.month == last.month ? firstName : '$firstName – $lastName',
+      first.year,
     );
   }
 }
@@ -138,49 +251,255 @@ class _Day extends StatelessWidget {
   const _Day({
     required this.date,
     required this.read,
+    required this.completed,
     required this.isToday,
     required this.settings,
   });
 
   final DateTime date;
   final bool read;
+  final Set<WirdKind> completed;
   final bool isToday;
   final AppSettings settings;
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     final l10n = AppLocalizations.of(context);
+    final colors = context.colors;
     final label = l10n.date(date, settings);
+    final kinds = [
+      for (final kind in WirdKind.values)
+        if (completed.contains(kind)) kind,
+    ];
     return Semantics(
-      label: read ? l10n.dayRead(label) : label,
+      container: true,
+      label: [
+        if (read) l10n.dayRead(label) else label,
+        for (final kind in kinds) l10n.wirdDone(l10n.wirdName(kind)),
+      ].join('، '),
       excludeSemantics: true,
-      child: Padding(
-        padding: const EdgeInsets.all(3),
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: read ? scheme.primary : null,
-            border: isToday
-                ? Border.all(color: scheme.onSurface, width: 1.5)
-                : null,
-          ),
-          child: Center(
-            child: Padding(
-              padding: const EdgeInsets.all(AppSpacing.unit / 2),
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(
-                  settings.number(date.day),
-                  style: TextStyle(
-                    color: read ? scheme.onPrimary : scheme.onSurface,
-                    fontWeight: read ? FontWeight.w600 : null,
-                  ),
+      child: SizedBox(
+        height: 56,
+        child: Column(
+          children: [
+            const SizedBox(height: 2),
+            _DayDisc(
+              read: read,
+              isToday: isToday,
+              size: 36,
+              child: Text(
+                settings.number(date.day),
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  height: 1.2,
+                  fontWeight: read || isToday ? FontWeight.w600 : null,
+                  color: isToday ? colors.gold : null,
                 ),
               ),
             ),
+            const SizedBox(height: 5),
+            SizedBox(
+              height: 8,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    for (final kind in kinds)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 0.75),
+                        child: _WirdMark(kind, size: 7),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The disc behind a day: filled when something was read, outlined in gold
+/// today.
+class _DayDisc extends StatelessWidget {
+  const _DayDisc({
+    this.read = false,
+    this.isToday = false,
+    this.size = 16,
+    this.child,
+  });
+
+  final bool read;
+  final bool isToday;
+  final double size;
+  final Widget? child;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return Container(
+      width: size,
+      height: size,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: read ? colors.gold.withValues(alpha: 0.20) : null,
+        border: isToday ? Border.all(color: colors.gold, width: 1.5) : null,
+      ),
+      child: child == null
+          ? null
+          : Padding(
+              padding: const EdgeInsets.all(3),
+              child: FittedBox(fit: BoxFit.scaleDown, child: child),
+            ),
+    );
+  }
+}
+
+/// A small gold shape, a different one for each wird.
+class _WirdMark extends StatelessWidget {
+  const _WirdMark(this.kind, {required this.size});
+
+  final WirdKind kind;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => CustomPaint(
+    size: Size.square(size),
+    painter: _MarkPainter(kind, context.colors.gold),
+  );
+}
+
+class _MarkPainter extends CustomPainter {
+  const _MarkPainter(this.kind, this.color);
+
+  final WirdKind kind;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final fill = Paint()..color = color;
+    final w = size.width;
+    final h = size.height;
+    Path shape(List<Offset> points) => Path()..addPolygon(points, true);
+    switch (kind) {
+      case WirdKind.morning:
+        canvas.drawCircle(size.center(Offset.zero), w / 2, fill);
+      case WirdKind.evening:
+        canvas.drawPath(
+          shape([
+            Offset(w / 2, 0),
+            Offset(w, h / 2),
+            Offset(w / 2, h),
+            Offset(0, h / 2),
+          ]),
+          fill,
+        );
+      case WirdKind.sleep:
+        canvas.drawRect((Offset.zero & size).deflate(w * 0.08), fill);
+      case WirdKind.waking:
+        canvas.drawPath(
+          shape([Offset(w / 2, 0), Offset(w, h), Offset(0, h)]),
+          fill,
+        );
+      case WirdKind.afterPrayer:
+        canvas.drawCircle(
+          size.center(Offset.zero),
+          w / 2 - w * 0.1,
+          fill
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = w * 0.2,
+        );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_MarkPainter old) =>
+      old.kind != kind || old.color != color;
+}
+
+class _Legend extends StatelessWidget {
+  const _Legend(this.items);
+
+  final List<(Widget, String)> items;
+
+  @override
+  Widget build(BuildContext context) {
+    return Wrap(
+      alignment: WrapAlignment.center,
+      spacing: AppSpacing.unit * 2,
+      runSpacing: AppSpacing.unit,
+      children: [
+        for (final (mark, label) in items)
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ExcludeSemantics(child: mark),
+              const SizedBox(width: 6),
+              Flexible(
+                child: Text(
+                  label,
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ),
+            ],
+          ),
+      ],
+    );
+  }
+}
+
+/// The numbers of the shown month, side by side while they fit.
+class _Summary extends StatelessWidget {
+  const _Summary(this.items);
+
+  final List<(String, String)> items;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context).textTheme;
+    final colors = context.colors;
+    final tiles = [
+      for (final (value, label) in items)
+        MergeSemantics(
+          child: AppCard(
+            child: Column(
+              children: [
+                Text(
+                  value,
+                  style: theme.displaySmall?.copyWith(color: colors.gold),
+                ),
+                Text(
+                  label,
+                  textAlign: TextAlign.center,
+                  style: theme.bodySmall,
+                ),
+              ],
+            ),
           ),
         ),
+    ];
+    if (MediaQuery.textScalerOf(context).scale(14) / 14 > 1.3) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final (i, tile) in tiles.indexed) ...[
+            if (i > 0) const SizedBox(height: AppSpacing.unit * 2),
+            tile,
+          ],
+        ],
+      );
+    }
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final (i, tile) in tiles.indexed) ...[
+            if (i > 0) const SizedBox(width: AppSpacing.unit * 2),
+            Expanded(child: tile),
+          ],
+        ],
       ),
     );
   }

@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../tool/src/bundler.dart';
 import '../../tool/src/csv.dart';
+import '../../tool/src/hadeethenc.dart';
 import '../../tool/src/importer.dart';
 import '../../tool/src/owner_file.dart';
 import '../../tool/src/quran.dart';
@@ -365,6 +366,74 @@ void main() {
       review(records, fill(sheet(records), 1, reject));
       final bundle = buildBundle(records, production: false, quran: quran);
       expect((bundle['adhkar'] as List).single['id'], 'morning-evening-002');
+    });
+  });
+
+  group('hadith excerpts', () {
+    // Plain words, not religious text.
+    const source =
+        'قال: «البَيتُ كَبيرٌ، والبابُ صَغيرٌ» ثلاثًا وثلاثين. البيت بعيد.';
+
+    test('are cut out unchanged, without the marks around them', () {
+      expect(excerpt(source, 'والباب', 'صغير'), 'والبابُ صَغيرٌ');
+      expect(excerpt(source, 'البيت', 'كبير', nth: 1), 'البَيتُ كَبيرٌ');
+      expect(excerpt('He said: ‘Big house’.', 'big', 'house'), 'Big house');
+    });
+
+    test('fail when the words are missing or not clear', () {
+      expect(() => excerpt(source, 'شجرة', 'صغير'), throwsFormatException);
+      expect(() => excerpt(source, 'البيت', 'كبير'), throwsFormatException);
+      expect(() => excerpt(source, 'والباب', 'كبير'), throwsFormatException);
+    });
+
+    test('take the count from the words of the hadith only', () {
+      expect(statedCount(source, 'ثلاثا وثلاثين'), 33);
+      expect(() => statedCount(source, 'سبع مرات'), throwsFormatException);
+      expect(() => statedCount(source, 'البيت'), throwsFormatException);
+    });
+
+    test('a review survives a new import until the hadith changes', () {
+      List<Json> run(String text, List<Json> previous) => importHadeethEnc(
+        selection: const {
+          'adhkar': [
+            {
+              'hadith': 7,
+              'categories': ['food'],
+              'occasion': 'موقف',
+              'from': 'والباب',
+              'to': 'صغير',
+            },
+          ],
+        },
+        arabic: {
+          '7': {
+            'hadith_text': text,
+            'takhrij': 'مرجع',
+            'grade': 'حكم',
+            'word_meanings': '...',
+          },
+        },
+        english: const {},
+        version: 'v',
+        quran: quran,
+        previous: previous,
+      ).records;
+      final list = run(source, const []);
+      expect(list.single['vocabulary'], isNull);
+      expect(list.single['review_status'], 'pending');
+      expect(validateRecords(list, quran), isEmpty);
+      final result = review(
+        list,
+        fill(sheet(list), 1, {...approve, Col.fixOccasion: 'موقف آخر'}),
+      );
+      expect(result.refused, isEmpty);
+      expect(validateRecords(list, quran), isEmpty);
+
+      final same = run(source, list);
+      expect(same.single['review_status'], 'approved');
+      expect(same.single['occasion'], 'موقف آخر');
+      final changed = run('$source زيادة', list);
+      expect(changed.single['review_status'], 'pending');
     });
   });
 }

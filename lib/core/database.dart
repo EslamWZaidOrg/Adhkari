@@ -247,12 +247,11 @@ class AppDatabase extends _$AppDatabase {
 
   // Tasbih.
 
+  /// The whole log, newest first, so that the totals of a day are complete.
   Stream<List<TasbihEntry>> watchTasbihLog() =>
-      (select(tasbihEntries)
-            ..orderBy([
-              (t) => OrderingTerm(expression: t.id, mode: OrderingMode.desc),
-            ])
-            ..limit(100))
+      (select(tasbihEntries)..orderBy([
+            (t) => OrderingTerm(expression: t.id, mode: OrderingMode.desc),
+          ]))
           .watch();
 
   Future<void> addTasbih(DateTime at, int count, int? target) =>

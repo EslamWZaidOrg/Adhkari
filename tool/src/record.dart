@@ -14,6 +14,9 @@ abstract final class Paths {
   static const ownerFile = 'content/raw/owner/adhkar.csv';
   static const tanzil = 'content/raw/tanzil/quran-uthmani.xml';
   static const hadeethEnc = 'content/raw/hadeethenc/ar-subset.csv';
+  static const hadithSelection = 'content/hadith_adhkar.json';
+  static const hadithArabic = 'content/raw/hadeethenc/adhkar-ar.csv';
+  static const hadithEnglish = 'content/raw/hadeethenc/adhkar-en.csv';
   static const todo = 'docs/CONTENT_TODO.md';
   static const reviewCsv = 'content/review/adhkar_review.csv';
   static const translationCsv = 'content/review/translation_review.csv';
@@ -27,7 +30,11 @@ abstract final class ReviewStatus {
   static const all = {pending, approved, rejected, needsWork};
 }
 
-const allCategories = {'morning', 'evening', 'sleep', 'waking', 'after_prayer'};
+const allCategories = {
+  'morning', 'evening', 'sleep', 'waking', 'after_prayer', //
+  'places', 'adhan', 'prayer', 'food', 'travel', 'hajj', 'nature', //
+  'distress', 'illness', 'funeral', 'life', 'duas', 'dhikr',
+};
 
 String hashOf(Object? value) =>
     sha256.convert(utf8.encode(jsonEncode(value))).toString();
@@ -47,6 +54,10 @@ String contentHash(Json record) => hashOf([
     'vocabulary',
   ])
     record[key],
+  // Added later. Left out when empty, so older hashes and review sheets stay
+  // valid.
+  for (final key in const ['occasion', 'hadith'])
+    if (record[key] != null) record[key],
 ]);
 
 /// Seals an approval: the validator fails if an approved record is edited

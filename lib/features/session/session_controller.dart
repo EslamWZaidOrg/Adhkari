@@ -26,12 +26,21 @@ class SessionController extends AsyncNotifier<SessionState> {
   late Future<void> Function() _sync;
 
   @override
-  Future<SessionState> build() {
+  Future<SessionState> build() async {
     _db = ref.read(databaseProvider);
     _clock = ref.read(clockProvider);
     _sync = ref.read(syncProvider);
     // Read once: a reading keeps its day even if midnight passes meanwhile.
-    return _load(ref.read(settingsProvider).dayKeyAt(_clock()));
+    final day = ref.read(settingsProvider).dayKeyAt(_clock());
+    final loaded = await _load(day);
+    // These are read after each prayer, so a finished reading starts over.
+    if (kind == WirdKind.afterPrayer &&
+        loaded.finished &&
+        loaded.completeCount > 0) {
+      await _db.restart(day, kind);
+      return _load(day);
+    }
+    return loaded;
   }
 
   Future<SessionState> _load(String day) async {

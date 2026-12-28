@@ -16,13 +16,13 @@ class HorizonArc extends StatelessWidget {
   /// From 0 to 1.
   final double progress;
 
-  /// Draws the travelled part in the accent color.
+  /// Draws the travelled part in gold.
   final bool filled;
   final double height;
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final colors = context.colors;
     return ExcludeSemantics(
       child: SizedBox(
         height: height,
@@ -33,8 +33,10 @@ class HorizonArc extends StatelessWidget {
             painter: _ArcPainter(
               progress: progress.clamp(0, 1),
               filled: filled,
-              accent: scheme.primary,
-              line: scheme.outlineVariant,
+              gold: colors.gold,
+              goldBright: colors.goldBright,
+              // Between the border and gold, so the way ahead can be seen.
+              line: Color.lerp(colors.border, colors.gold, 0.3)!,
             ),
           ),
         ),
@@ -47,58 +49,88 @@ class _ArcPainter extends CustomPainter {
   _ArcPainter({
     required this.progress,
     required this.filled,
-    required this.accent,
+    required this.gold,
+    required this.goldBright,
     required this.line,
   });
 
-  static const _disc = 12.0;
+  static const _disc = 7.0;
+  static const _glow = 16.0;
 
   final double progress;
   final bool filled;
-  final Color accent;
+  final Color gold;
+  final Color goldBright;
   final Color line;
 
   @override
   void paint(Canvas canvas, Size size) {
     final base = size.height - AppSpacing.unit * 2;
     final oval = Rect.fromLTRB(
-      _disc,
-      _disc,
-      size.width - _disc,
-      base * 2 - _disc,
+      _glow,
+      _glow,
+      size.width - _glow,
+      base * 2 - _glow,
     );
     final stroke = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 2
+      ..strokeWidth = 1.5
       ..strokeCap = StrokeCap.round
       ..color = line;
     canvas
       ..drawArc(oval, pi, pi, false, stroke)
       ..drawLine(Offset(0, base), Offset(size.width, base), stroke);
-    if (filled) {
+    if (filled && progress > 0) {
       canvas.drawArc(
         oval,
         0,
         -pi * progress,
         false,
         stroke
-          ..color = accent
-          ..strokeWidth = 4,
+          ..strokeWidth = 2.5
+          ..color = gold
+          // Brighter towards the end of the way.
+          ..shader = LinearGradient(
+            begin: Alignment.centerRight,
+            end: Alignment.centerLeft,
+            colors: [gold, goldBright],
+          ).createShader(oval),
       );
     }
     final angle = pi * progress;
-    canvas.drawCircle(
-      oval.center +
-          Offset(cos(angle) * oval.width / 2, -sin(angle) * oval.height / 2),
-      _disc,
-      Paint()..color = accent,
-    );
+    final sun =
+        oval.center +
+        Offset(cos(angle) * oval.width / 2, -sin(angle) * oval.height / 2);
+    final halo = Rect.fromCircle(center: sun, radius: _glow);
+    canvas
+      ..drawCircle(
+        sun,
+        _glow,
+        Paint()
+          ..shader = RadialGradient(
+            colors: [
+              goldBright.withValues(alpha: 0.34),
+              goldBright.withValues(alpha: 0),
+            ],
+          ).createShader(halo),
+      )
+      ..drawCircle(
+        sun,
+        _disc,
+        Paint()
+          ..shader = LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [goldBright, gold],
+          ).createShader(Rect.fromCircle(center: sun, radius: _disc)),
+      );
   }
 
   @override
   bool shouldRepaint(_ArcPainter old) =>
       old.progress != progress ||
       old.filled != filled ||
-      old.accent != accent ||
+      old.gold != gold ||
+      old.goldBright != goldBright ||
       old.line != line;
 }

@@ -53,3 +53,4 @@ app.*.map.json
 # Generated from content/adhkar.json
 /assets/content/
 /content/review/
+test/golden/failures/

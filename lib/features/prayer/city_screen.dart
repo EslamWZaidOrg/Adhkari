@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:adhkari/app/labels.dart';
 import 'package:adhkari/app/tokens.dart';
+import 'package:adhkari/app/widgets/widgets.dart';
 import 'package:adhkari/core/clock.dart';
 import 'package:adhkari/core/prayer_times.dart';
 import 'package:adhkari/core/settings.dart';
@@ -27,8 +28,15 @@ class CityScreen extends ConsumerStatefulWidget {
 }
 
 class _CityScreenState extends ConsumerState<CityScreen> {
+  final _search = TextEditingController();
   String _query = '';
   List<City>? _suggested;
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
 
   Future<void> _choose(City city) async {
     final change = ref
@@ -44,11 +52,15 @@ class _CityScreenState extends ConsumerState<CityScreen> {
     final english =
         ref.watch(settingsProvider.select((s) => s.language)) ==
         AppLanguage.english;
+    final chosen = ref.watch(settingsProvider.select((s) => s.prayer?.city));
     final list = ref.watch(cityListProvider).value;
     final found = list == null
         ? const <City>[]
         : _query.trim().isEmpty
-        ? _suggested ??= nearbyFirst(list.cities, ref.read(clockProvider)())
+        ? _suggested ??= _withChosenFirst(
+            nearbyFirst(list.cities, ref.read(clockProvider)()),
+            chosen,
+          )
         : list.search(_query);
     return Scaffold(
       appBar: AppBar(title: Text(l10n.chooseCity)),
@@ -59,13 +71,11 @@ class _CityScreenState extends ConsumerState<CityScreen> {
               horizontal: AppSpacing.screenMargin,
               vertical: AppSpacing.unit,
             ),
-            child: TextField(
+            child: AppSearchField(
+              controller: _search,
+              hint: l10n.citySearch,
+              clearTooltip: l10n.clearSearch,
               onChanged: (text) => setState(() => _query = text),
-              textInputAction: TextInputAction.search,
-              decoration: InputDecoration(
-                labelText: l10n.citySearch,
-                prefixIcon: const Icon(Icons.search),
-              ),
             ),
           ),
           Expanded(
@@ -73,14 +83,20 @@ class _CityScreenState extends ConsumerState<CityScreen> {
                 ? const Center(child: CircularProgressIndicator())
                 : found.isEmpty
                 ? SingleChildScrollView(child: EmptyNote(l10n.cityNotFound))
-                : ListView.builder(
+                : ListView.separated(
+                    padding: const EdgeInsetsDirectional.only(bottom: 24),
                     itemCount: found.length,
+                    separatorBuilder: (_, _) => const Divider(
+                      height: 1,
+                      indent: AppSpacing.screenMargin,
+                      endIndent: AppSpacing.screenMargin,
+                    ),
                     itemBuilder: (context, i) {
                       final city = found[i];
-                      final country = list.countryName(city, english: english);
-                      return ListTile(
-                        title: Text(l10n.cityName(city)),
-                        subtitle: country.isEmpty ? null : Text(country),
+                      return _CityRow(
+                        name: l10n.cityName(city),
+                        country: list.countryName(city, english: english),
+                        selected: _isSame(city, chosen),
                         onTap: () => _choose(city),
                       );
                     },
@@ -88,6 +104,50 @@ class _CityScreenState extends ConsumerState<CityScreen> {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// The chosen city leads the suggestions, where its mark can be seen.
+List<City> _withChosenFirst(List<City> cities, City? chosen) => [
+  ...cities.where((c) => _isSame(c, chosen)),
+  ...cities.where((c) => !_isSame(c, chosen)),
+];
+
+bool _isSame(City city, City? other) =>
+    other != null &&
+    city.name == other.name &&
+    city.country == other.country &&
+    city.latitude == other.latitude &&
+    city.longitude == other.longitude;
+
+class _CityRow extends StatelessWidget {
+  const _CityRow({
+    required this.name,
+    required this.country,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String name;
+  final String country;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return ListTile(
+      selected: selected,
+      selectedColor: colors.text,
+      selectedTileColor: colors.gold.withValues(alpha: 0.08),
+      title: Text(
+        name,
+        style: selected ? const TextStyle(fontWeight: FontWeight.w600) : null,
+      ),
+      subtitle: country.isEmpty ? null : Text(country),
+      trailing: selected ? Icon(Icons.check, color: colors.gold) : null,
+      onTap: onTap,
     );
   }
 }

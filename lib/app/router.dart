@@ -39,7 +39,11 @@ abstract final class AppRoutes {
 
   static String session(WirdKind kind) => '/session/${kind.category}';
   static String wird(WirdKind kind) => '/wird/${kind.category}';
-  static String dhikr(String id) => '/dhikr/$id';
+  static String chapter(Chapter chapter) => '/chapter/${chapter.name}';
+
+  /// With a [chapter], the screen also leads to the dhikr before and after.
+  static String dhikr(String id, {Chapter? chapter}) =>
+      '/dhikr/$id${chapter == null ? '' : '?in=${chapter.name}'}';
   static String memorizeDhikr(String id) => '/memorize-dhikr/$id';
 }
 
@@ -51,6 +55,13 @@ final routerProvider = Provider<GoRouter>((ref) {
   String? needsWird(BuildContext _, GoRouterState state) {
     final kind = WirdKind.fromCategory(state.pathParameters['kind']);
     return kind != null && content.has(kind) ? null : AppRoutes.home;
+  }
+
+  String? needsChapter(BuildContext _, GoRouterState state) {
+    final chapter = Chapter.fromCategory(state.pathParameters['name']);
+    return chapter != null && content.inChapter(chapter).isNotEmpty
+        ? null
+        : AppRoutes.home;
   }
 
   String? needsDhikr(BuildContext _, GoRouterState state) =>
@@ -95,8 +106,17 @@ final routerProvider = Provider<GoRouter>((ref) {
         redirect: needsWird,
       ),
       _page(
+        '/chapter/:name',
+        (state) =>
+            ChapterScreen(Chapter.fromCategory(state.pathParameters['name'])!),
+        redirect: needsChapter,
+      ),
+      _page(
         '/dhikr/:id',
-        (state) => DhikrScreen(dhikrOf(state)),
+        (state) => DhikrScreen(
+          dhikrOf(state),
+          chapter: Chapter.fromCategory(state.uri.queryParameters['in']),
+        ),
         redirect: needsDhikr,
       ),
       _page(

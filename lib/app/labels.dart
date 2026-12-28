@@ -1,4 +1,6 @@
+import 'package:adhkari/core/content.dart';
 import 'package:adhkari/core/day_logic.dart';
+import 'package:adhkari/core/hijri.dart';
 import 'package:adhkari/core/prayer_times.dart';
 import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/l10n/generated/app_localizations.dart';
@@ -12,6 +14,27 @@ extension AppLabels on AppLocalizations {
     WirdKind.waking => wirdWaking,
     WirdKind.afterPrayer => wirdAfterPrayer,
   };
+
+  String chapterName(Chapter chapter) => switch (chapter) {
+    Chapter.places => chapterPlaces,
+    Chapter.adhan => chapterAdhan,
+    Chapter.prayer => chapterPrayer,
+    Chapter.food => chapterFood,
+    Chapter.travel => chapterTravel,
+    Chapter.hajj => chapterHajj,
+    Chapter.nature => chapterNature,
+    Chapter.distress => chapterDistress,
+    Chapter.illness => chapterIllness,
+    Chapter.funeral => chapterFuneral,
+    Chapter.life => chapterLife,
+    Chapter.duas => chapterDuas,
+    Chapter.dhikr => chapterDhikr,
+  };
+
+  /// When [dhikr] is said, in the language of the app.
+  String? occasionOf(Dhikr dhikr) => localeName == 'ar'
+      ? dhikr.occasion
+      : dhikr.english?.occasion ?? dhikr.occasion;
 
   /// Formats minutes after midnight as a 12-hour time.
   String clockTime(int minute, AppSettings settings) {
@@ -33,6 +56,34 @@ extension AppLabels on AppLocalizations {
     PrayerTime.maghrib => prayerMaghrib,
     PrayerTime.isha => prayerIsha,
   };
+
+  String hijriMonthName(int month) => [
+    hijriMonth1,
+    hijriMonth2,
+    hijriMonth3,
+    hijriMonth4,
+    hijriMonth5,
+    hijriMonth6,
+    hijriMonth7,
+    hijriMonth8,
+    hijriMonth9,
+    hijriMonth10,
+    hijriMonth11,
+    hijriMonth12,
+  ][month - 1];
+
+  /// The Hijri date of the calendar day of [date], with the user's adjustment.
+  String hijriDate(DateTime date, AppSettings settings) {
+    final hijri = hijriDateOf(date, adjustment: settings.hijriAdjustment);
+    return _digits(
+      hijriDateLabel(
+        '${hijri.day}',
+        hijriMonthName(hijri.month),
+        '${hijri.year}',
+      ),
+      settings,
+    );
+  }
 
   String cityName(City city) => localeName == 'ar' ? city.nameAr : city.name;
 
