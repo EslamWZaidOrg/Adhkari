@@ -7,7 +7,8 @@ The app does not collect any data about you and does not send anything to anyone
 Kept on your device only:
 - Your progress and the days you read on.
 - Favorites, memorization review dates and the tasbih log.
-- Your settings and reminder times.
+- Your settings and the times of reminders and notifications.
+- Which adhkar were suggested to you, so that they do not repeat.
 - The city you choose for prayer times, if you choose one. The app does not ask for your location and does not know it.
 - Your approximate reading speed, used to estimate how long the adhkar take.
 
@@ -16,7 +17,7 @@ This data is not copied to your Google account. All of it is deleted when you un
 Backup: if you choose to save a backup, a file is written where you choose. The file is not encrypted, and keeping it safe is up to you.
 
 Permissions:
-- Notifications: to show the reminders you choose. Asked for only after you choose a reminder.
+- Notifications: to show the reminders and adhkar you choose. Asked for only after you choose one.
 - Run after restart: to schedule the reminders again.
 - Vibration: while counting and for notifications.
 

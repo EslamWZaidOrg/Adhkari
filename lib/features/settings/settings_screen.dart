@@ -17,6 +17,9 @@ import 'package:adhkari/features/dhikr/dhikr_text.dart';
 import 'package:adhkari/features/reminders/reminder_editor.dart';
 import 'package:adhkari/features/settings/choice_bar.dart';
 import 'package:adhkari/features/settings/backup.dart';
+import 'package:adhkari/features/suggestions/suggestion_controller.dart';
+import 'package:adhkari/features/suggestions/suggestion_labels.dart';
+import 'package:adhkari/features/suggestions/welcome_mode_dialog.dart';
 import 'package:adhkari/features/tasbih/tasbih_controller.dart';
 import 'package:adhkari/l10n/generated/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -46,9 +49,17 @@ class SettingsScreen extends ConsumerWidget {
       onChanged: (on) => change((s) => edit(s, on)),
     );
 
-    final remindersOn = WirdKind.timed
-        .where((k) => content.has(k) && settings.reminders[k]!.enabled)
-        .length;
+    final remindersOn = settings.muted
+        ? 0
+        : WirdKind.timed
+                  .where(
+                    (k) => content.has(k) && settings.reminders[k]!.enabled,
+                  )
+                  .length +
+              [
+                settings.nudges.enabled,
+                settings.nudges.friday,
+              ].where((on) => on).length;
     final city = settings.prayer?.city;
     final readingSwitches = [
       if (settings.language == AppLanguage.arabic)
@@ -174,11 +185,17 @@ class SettingsScreen extends ConsumerWidget {
             children: [
               NavRow(
                 icon: Icons.notifications_none,
-                title: l10n.reminders,
+                title: l10n.notifications,
                 subtitle: remindersOn == 0
                     ? l10n.remindersOff
                     : l10n.remindersOnCount(settings.number(remindersOn)),
                 onTap: () => context.push(AppRoutes.reminders),
+              ),
+              NavRow(
+                icon: Icons.auto_awesome_outlined,
+                title: l10n.welcomeSetting,
+                subtitle: l10n.welcomeModeName(settings.welcome),
+                onTap: () => showWelcomeModeDialog(context),
               ),
               NavRow(
                 icon: Icons.schedule_outlined,
@@ -595,6 +612,7 @@ class _Backup extends ConsumerWidget {
       await importBackup(db, source);
       await settings.reload();
       container.invalidate(tasbihProvider);
+      container.invalidate(suggestionProvider);
       unawaited(sync());
       messenger.showSnackBar(SnackBar(content: Text(l10n.importDone)));
     } on InvalidBackup {

@@ -1,10 +1,7 @@
-import 'package:adhkari/core/content.dart';
-import 'package:adhkari/core/day_logic.dart';
 import 'package:adhkari/core/prayer_times.dart';
 import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/features/dhikr/dhikr_screen.dart';
 import 'package:adhkari/features/dhikr/dhikr_text.dart';
-import 'package:adhkari/features/home/dhikr_of_day.dart';
 import 'package:adhkari/features/home/today_card.dart';
 import 'package:adhkari/features/prayer/city_screen.dart';
 import 'package:adhkari/features/prayer/countdown.dart';
@@ -66,42 +63,6 @@ void main() {
     });
   });
 
-  group('dhikr of the day', () {
-    test('is short, general, the same all day and changes the next day', () {
-      final today = dhikrOfDay(devContent, '2026-03-10')!;
-      expect(dhikrOfDay(devContent, '2026-03-10'), same(today));
-      expect(today.isQuran, isFalse);
-      expect(
-        today.chapters.intersection({Chapter.duas, Chapter.dhikr}),
-        isNotEmpty,
-      );
-      expect(dhikrOfDay(devContent, '2026-03-11')!.id, isNot(today.id));
-    });
-
-    test('is left out when nothing fits', () {
-      final content = ContentLibrary(
-        version: 't',
-        adhkar: devContent.of(WirdKind.morning),
-      );
-      expect(
-        dhikrOfDay(
-          ContentLibrary(version: 't', adhkar: const []),
-          '2026-03-10',
-        ),
-        isNull,
-      );
-      expect(
-        content.adhkar.where(
-          (d) =>
-              d.chapters.contains(Chapter.duas) ||
-              d.chapters.contains(Chapter.dhikr),
-        ),
-        isEmpty,
-      );
-      expect(dhikrOfDay(content, '2026-03-10'), isNull);
-    });
-  });
-
   testWidgets('greets by the time of day', (tester) async {
     for (final (hour, greeting) in [
       (8, _l10n.goodMorning),
@@ -128,7 +89,7 @@ void main() {
     );
   });
 
-  testWidgets('rings and the dhikr of the day lead on', (tester) async {
+  testWidgets('rings and the suggested dhikr lead on', (tester) async {
     _tall(tester);
     await TestApp().pump(tester);
     await tester.tap(find.byType(TodayCard));

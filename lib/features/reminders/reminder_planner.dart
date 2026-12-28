@@ -32,7 +32,9 @@ List<PlannedReminder> planReminders({
   final today = settings.dayKeyAt(now);
   return [
     for (final kind in WirdKind.timed)
-      if (settings.reminders[kind]!.enabled && content.has(kind))
+      if (!settings.muted &&
+          settings.reminders[kind]!.enabled &&
+          content.has(kind))
         for (final (i, id) in reminderIds(kind).indexed)
           if (settings.reminderOn(
                 kind,

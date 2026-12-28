@@ -1,12 +1,12 @@
 import 'dart:async';
 
 import 'package:adhkari/app/adhkari_app.dart';
-import 'package:adhkari/app/router.dart';
 import 'package:adhkari/core/content.dart';
 import 'package:adhkari/core/database.dart';
-import 'package:adhkari/core/day_logic.dart';
 import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/core/sync.dart';
+import 'package:adhkari/features/reminders/link_opener.dart';
+import 'package:adhkari/features/reminders/notification_target.dart';
 import 'package:adhkari/features/reminders/reminder_service.dart';
 import 'package:adhkari/features/widget/home_widget_sync.dart';
 import 'package:flutter/foundation.dart';
@@ -30,12 +30,41 @@ Future<void> main() async {
   final db = AppDatabase();
   final reminders = ReminderService();
   final content = await _loadContent();
-  final container = ProviderContainer(
+  final settings = await AppSettings.load(db);
+  // Assigned below, before any tap can be delivered.
+  late final ProviderContainer container;
+
+  void open(NotificationTarget target) =>
+      container.read(linkOpenerProvider).open(target);
+  NotificationTarget? fromWidget(Uri? uri) => switch (uri) {
+    null => null,
+    _ => switch (kindFromWidgetUri(uri)) {
+      final kind? => WirdTarget(kind),
+      null => const HomeTarget(),
+    },
+  };
+
+  NotificationTarget? launch;
+  try {
+    await reminders.initialize(onOpen: open);
+    launch =
+        await reminders.launchTarget() ??
+        fromWidget(await HomeWidget.initiallyLaunchedFromHomeWidget());
+    HomeWidget.widgetClicked.listen((uri) {
+      if (fromWidget(uri) case final target?) open(target);
+    });
+  } on PlatformException catch (e) {
+    // Reading must work even when notifications or widgets do not.
+    debugPrint('Startup services failed: $e');
+  }
+
+  container = ProviderContainer(
     overrides: [
+      launchTargetProvider.overrideWithValue(launch),
       databaseProvider.overrideWithValue(db),
       contentProvider.overrideWithValue(content),
       showsUnreviewedProvider.overrideWithValue(!_isProduction),
-      initialSettingsProvider.overrideWithValue(await AppSettings.load(db)),
+      initialSettingsProvider.overrideWithValue(settings),
       reminderServiceProvider.overrideWithValue(reminders),
       syncProvider.overrideWith((ref) {
         final queue = _SyncQueue(() => _syncAll(db, content, reminders));
@@ -44,29 +73,9 @@ Future<void> main() async {
     ],
   );
 
-  void open(WirdKind? kind) {
-    if (kind == null || !content.has(kind)) return;
-    container.read(routerProvider)
-      ..go(AppRoutes.home)
-      ..push(AppRoutes.session(kind)).ignore();
-  }
-
-  WirdKind? launchKind;
-  try {
-    await reminders.initialize(onOpen: open);
-    launchKind =
-        await reminders.launchKind() ??
-        kindFromWidgetUri(await HomeWidget.initiallyLaunchedFromHomeWidget());
-    HomeWidget.widgetClicked.listen((uri) => open(kindFromWidgetUri(uri)));
-  } on PlatformException catch (e) {
-    // Reading must work even when notifications or widgets do not.
-    debugPrint('Startup services failed: $e');
-  }
-
   runApp(
     UncontrolledProviderScope(container: container, child: const AdhkariApp()),
   );
-  WidgetsBinding.instance.addPostFrameCallback((_) => open(launchKind));
 }
 
 /// Runs one sync at a time, and one more when something changed meanwhile.

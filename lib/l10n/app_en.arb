@@ -424,5 +424,51 @@
   "sharePreparing": "Preparing the picture…",
   "shareNoWhatsApp": "WhatsApp is not on this phone. You can pick another app.",
   "shareImageFailed": "We could not share the picture. Try \"Text only\".",
-  "shareStoryTooLong": "The text is too long for a Status, so Post is selected."
+  "shareStoryTooLong": "The text is too long for a Status, so Post is selected.",
+  "notifications": "Notifications",
+  "kindQuranDua": "Supplication from the Quran",
+  "kindHadith": "Hadith",
+  "kindDhikr": "Dhikr",
+  "kindDua": "Supplication",
+  "virtueLabel": "Its virtue",
+  "anotherOne": "Another one",
+  "welcomeSetting": "Card when the app opens",
+  "welcomeSettings": "Card settings",
+  "welcomeAlways": "Every time you open the app",
+  "welcomeDaily": "Once a day",
+  "welcomeOff": "Off",
+  "offerNudges": "Would you like a dhikr every day?",
+  "offerDismiss": "Hide this suggestion",
+  "wirdReminders": "Wird reminders",
+  "nudgesTitle": "Dhikr and dua during the day",
+  "nudgesNote": "A complete dhikr or supplication, at different times.",
+  "nudgesPerDay": "How many a day",
+  "nudgesFrom": "From",
+  "nudgesTo": "Until",
+  "nudgesWindowInvalid": "The start time has to be before the end time.",
+  "nudgesTypes": "What you receive",
+  "typeDuas": "Supplications",
+  "typeAdhkar": "Dhikr and istighfar",
+  "nudgesStop": "If the app is not opened for 7 days, these notifications stop until you open it.",
+  "nudgeChannel": "Dhikr and dua",
+  "permissionWhyNudges": "You chose to receive a notification, and the phone only delivers it if you allow notifications.",
+  "fridayTitle": "Friday reminder",
+  "fridayNote": "A weekly reminder to read some supplications.",
+  "fridayTime": "Time",
+  "fridayNotificationTitle": "Friday",
+  "fridayNotificationBody": "If you have time, read a few supplications.",
+  "muteAll": "Stop all notifications",
+  "muteAllNote": "Your choices are kept.",
+  "allMuted": "All notifications are stopped for now.",
+  "nudgesSwitch": "Send me dhikr and dua",
+  "nudgesSummary": "A day: {count}",
+  "@nudgesSummary": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "nudgesOff": "Off",
+  "fridayHeader": "Friday"
 }

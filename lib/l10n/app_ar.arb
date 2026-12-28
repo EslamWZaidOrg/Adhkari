@@ -679,5 +679,51 @@
   "sharePreparing": "بنجهّز الصورة…",
   "shareNoWhatsApp": "واتساب مش موجود على الموبايل، تقدر تختار تطبيق تاني.",
   "shareImageFailed": "مقدرناش نشارك الصورة. جرّب «نص بس».",
-  "shareStoryTooLong": "النص طويل على مقاس الحالة، فاخترنا المنشور."
+  "shareStoryTooLong": "النص طويل على مقاس الحالة، فاخترنا المنشور.",
+  "notifications": "الإشعارات",
+  "kindQuranDua": "دعاء من القرآن",
+  "kindHadith": "حديث",
+  "kindDhikr": "ذكر",
+  "kindDua": "دعاء",
+  "virtueLabel": "فضله",
+  "anotherOne": "واحد تاني",
+  "welcomeSetting": "بطاقة عند فتح التطبيق",
+  "welcomeSettings": "إعدادات البطاقة",
+  "welcomeAlways": "كل ما تفتح التطبيق",
+  "welcomeDaily": "مرة في اليوم",
+  "welcomeOff": "مقفولة",
+  "offerNudges": "تحب يوصلك ذكر كل يوم؟",
+  "offerDismiss": "اخفي الاقتراح",
+  "wirdReminders": "تذكيرات الأوراد",
+  "nudgesTitle": "ذكر ودعاء خلال اليوم",
+  "nudgesNote": "ذكر أو دعاء كامل يوصلك في أوقات متفرقة.",
+  "nudgesPerDay": "كام مرة في اليوم",
+  "nudgesFrom": "من الساعة",
+  "nudgesTo": "لحد الساعة",
+  "nudgesWindowInvalid": "لازم وقت البداية يكون قبل وقت النهاية.",
+  "nudgesTypes": "يوصلك إيه",
+  "typeDuas": "أدعية",
+  "typeAdhkar": "أذكار واستغفار",
+  "nudgesStop": "لو التطبيق ما اتفتحش ٧ أيام، الإشعارات دي بتقف لحد ما تفتحه.",
+  "nudgeChannel": "ذكر ودعاء",
+  "permissionWhyNudges": "اخترت يوصلك إشعار، والموبايل مش بيوصّله غير لما تسمح بالإشعارات.",
+  "fridayTitle": "تذكير يوم الجمعة",
+  "fridayNote": "تذكير أسبوعي تقرأ فيه شوية أدعية.",
+  "fridayTime": "الساعة",
+  "fridayNotificationTitle": "يوم الجمعة",
+  "fridayNotificationBody": "لو عندك وقت، اقرأ شوية من الأدعية.",
+  "muteAll": "إيقاف كل الإشعارات",
+  "muteAllNote": "اختياراتك بتفضل محفوظة.",
+  "allMuted": "كل الإشعارات متوقفة دلوقتي.",
+  "nudgesSwitch": "وصّلني ذكر ودعاء",
+  "nudgesSummary": "كل يوم: {count}",
+  "@nudgesSummary": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "nudgesOff": "مقفول",
+  "fridayHeader": "يوم الجمعة"
 }

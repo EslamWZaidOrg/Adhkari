@@ -9,9 +9,6 @@ import 'package:adhkari/core/content.dart';
 import 'package:adhkari/core/day_logic.dart';
 import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/core/wird_planner.dart';
-import 'package:adhkari/features/dhikr/dhikr_text.dart';
-import 'package:adhkari/features/dhikr/documentation_sheet.dart';
-import 'package:adhkari/features/home/dhikr_of_day.dart';
 import 'package:adhkari/features/home/layout.dart';
 import 'package:adhkari/features/home/next_prayer_card.dart';
 import 'package:adhkari/features/home/quick_access.dart';
@@ -19,6 +16,8 @@ import 'package:adhkari/features/home/time_sheet.dart';
 import 'package:adhkari/features/home/today_card.dart';
 import 'package:adhkari/features/progress/progress_screen.dart';
 import 'package:adhkari/features/session/session_controller.dart';
+import 'package:adhkari/features/suggestions/suggestion_controller.dart';
+import 'package:adhkari/features/suggestions/suggestion_section.dart';
 import 'package:adhkari/l10n/generated/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -44,7 +43,7 @@ class HomeScreen extends ConsumerWidget {
             for (final k in WirdKind.timed)
               if (content.has(k)) k,
           ];
-    final daily = senior ? null : dhikrOfDay(content, ref.watch(todayProvider));
+    final suggestion = senior ? null : ref.watch(suggestionProvider).value;
 
     return Scaffold(
       body: SafeArea(
@@ -87,9 +86,9 @@ class HomeScreen extends ConsumerWidget {
                 ),
               ),
             ],
-            if (daily != null) ...[
+            if (suggestion != null) ...[
               _section,
-              AppEntrance(index: 5, child: _DailyDhikr(daily)),
+              AppEntrance(index: 5, child: SuggestionSection(suggestion)),
             ],
           ],
         ),
@@ -315,42 +314,6 @@ class _QuickAccess extends ConsumerWidget {
         SectionHeader(l10n.quickAccess),
         const SizedBox(height: 8),
         ShortcutGrid(shortcuts, large: senior),
-      ],
-    );
-  }
-}
-
-/// One short dhikr from the content, on a plain surface.
-class _DailyDhikr extends ConsumerWidget {
-  const _DailyDhikr(this.dhikr);
-
-  final Dhikr dhikr;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context);
-    final fontSize = ref.watch(settingsProvider).readingFontSize;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        SectionHeader(l10n.dhikrOfDay),
-        const SizedBox(height: 8),
-        AppCard(
-          onTap: () => context.push(AppRoutes.dhikr(dhikr.id)),
-          padding: const EdgeInsetsDirectional.all(20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              DhikrText(dhikr, fontSize: fontSize),
-              // A missing translation is not worth a line here.
-              if (dhikr.english != null) DhikrTranslation(dhikr),
-              if (!dhikr.reviewed) ...const [
-                SizedBox(height: 12),
-                Center(child: UnreviewedBadge()),
-              ],
-            ],
-          ),
-        ),
       ],
     );
   }

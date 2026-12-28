@@ -8,7 +8,10 @@ import 'package:adhkari/core/platform.dart';
 import 'package:adhkari/core/prayer_times.dart';
 import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/features/prayer/city_screen.dart';
+import 'package:adhkari/features/reminders/link_opener.dart';
+import 'package:adhkari/features/reminders/notification_target.dart';
 import 'package:adhkari/features/reminders/reminder_service.dart';
+import 'package:adhkari/features/suggestions/welcome_presenter.dart';
 import 'package:adhkari/l10n/generated/app_localizations.dart';
 import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
@@ -125,6 +128,8 @@ class TestApp {
     DateTime? now,
     this.settings = const AppSettings(onboarded: true),
     this.showsUnreviewed = true,
+    this.welcome = false,
+    this.launch,
   }) : db = db ?? memoryDatabase(),
        content = content ?? devContent,
        now = now ?? DateTime(2026, 3, 10, 8);
@@ -133,6 +138,13 @@ class TestApp {
   final ContentLibrary content;
   final AppSettings settings;
   final bool showsUnreviewed;
+
+  /// Whether the welcome card may appear. Off, so that it does not surprise
+  /// tests of other things.
+  final bool welcome;
+
+  /// The notification or widget tap that started the app.
+  final NotificationTarget? launch;
   final platform = FakePlatform();
   final reminders = FakeReminders();
   DateTime now;
@@ -146,6 +158,8 @@ class TestApp {
     platformProvider.overrideWithValue(platform),
     cityListProvider.overrideWith((ref) => testCities),
     reminderServiceProvider.overrideWithValue(reminders),
+    welcomeEnabledProvider.overrideWithValue(welcome),
+    launchTargetProvider.overrideWithValue(launch),
   ];
 
   Future<void> pump(WidgetTester tester) async {

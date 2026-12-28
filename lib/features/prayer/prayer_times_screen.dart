@@ -183,7 +183,7 @@ class _Times extends ConsumerWidget {
           children: [
             NavRow(
               icon: large ? null : Icons.notifications_none,
-              title: l10n.reminders,
+              title: l10n.notifications,
               onTap: () => context.push(AppRoutes.reminders),
             ),
             NavRow(
