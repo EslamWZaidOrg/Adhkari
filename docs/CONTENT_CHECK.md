@@ -14,7 +14,7 @@ review: all 382 records stay `pending`, and no text was changed.
 | Texts and quoted virtues cut from hadiths | all verbatim, except the 6 tasbih records whose words come from another hadith (already asked in the review sheet) |
 | English texts | 212 of 212 verbatim |
 | Letters of the 313 other records against independent copies of the hadith books | 282 found exactly; the other 31 were read next to the nearest narration, or are verses. They are known differences in wording, spelling or the evening form, and no text is cut short |
-| Vowel marks, word by word, against the same copies | 10 records with a likely mistake, in the source itself |
+| Vowel marks, word by word, against the same copies | 11 records with a likely mistake, in the source itself |
 
 The independent copies are the npm packages `hadith` 1.3.0, `sahih-al-bukhari`
 3.1.7, `sahih-muslim` 1.1.2 and `@kazishariar/hisnul-muslim-data` 1.0.3. They
