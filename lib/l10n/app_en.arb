@@ -242,5 +242,82 @@
   "chapterDhikr": "Dhikr at any time",
   "docHadith": "The full hadith",
   "sourceHadith": "The other chapters",
-  "sourceHadithBody": "Encyclopedia of Translated Prophetic Hadiths, HadeethEnc.com, Arabic v1.9.0 and English v1.25.0. Each hadith, its grade and its sources are copied unchanged, and the dhikr is taken word for word from the hadith."
+  "sourceHadithBody": "Encyclopedia of Translated Prophetic Hadiths, HadeethEnc.com, Arabic v1.9.0 and English v1.25.0. Each hadith, its grade and its sources are copied unchanged, and the dhikr is taken word for word from the hadith.",
+  "goodMorning": "Good morning",
+  "goodEvening": "Good evening",
+  "goodNight": "A calm night",
+  "today": "Today",
+  "nextPrayerTitle": "Next prayer",
+  "inTime": "in {time}",
+  "@inTime": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "hoursMinutes": "{hours} h {minutes} min",
+  "@hoursMinutes": {
+    "placeholders": {
+      "hours": {
+        "type": "String"
+      },
+      "minutes": {
+        "type": "String"
+      }
+    }
+  },
+  "minutesOnly": "{minutes} min",
+  "@minutesOnly": {
+    "placeholders": {
+      "minutes": {
+        "type": "String"
+      }
+    }
+  },
+  "dhikrOfDay": "A dhikr for today",
+  "filterAll": "All",
+  "filterDaily": "Daily",
+  "filterOccasions": "Occasions",
+  "nextDhikr": "Next dhikr",
+  "previousDhikr": "Previous dhikr",
+  "presets": "Presets",
+  "todayTotal": "Today: {count}",
+  "@todayTotal": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "hijriAdjust": "Adjust the Hijri date",
+  "share": "Share",
+  "copyText": "Copy",
+  "copied": "Copied",
+  "hijriMonth1": "Muharram",
+  "hijriMonth2": "Safar",
+  "hijriMonth3": "Rabi al-Awwal",
+  "hijriMonth4": "Rabi al-Thani",
+  "hijriMonth5": "Jumada al-Ula",
+  "hijriMonth6": "Jumada al-Akhirah",
+  "hijriMonth7": "Rajab",
+  "hijriMonth8": "Shaban",
+  "hijriMonth9": "Ramadan",
+  "hijriMonth10": "Shawwal",
+  "hijriMonth11": "Dhu al-Qadah",
+  "hijriMonth12": "Dhu al-Hijjah",
+  "hijriDateLabel": "{day} {month} {year} AH",
+  "@hijriDateLabel": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "month": {
+        "type": "String"
+      },
+      "year": {
+        "type": "String"
+      }
+    }
+  }
 }

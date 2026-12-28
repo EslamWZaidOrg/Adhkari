@@ -1,3 +1,4 @@
+import 'package:adhkari/app/tokens.dart';
 import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/l10n/generated/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -25,34 +26,37 @@ class AppShell extends ConsumerWidget {
     final destinations = [
       NavigationDestination(
         icon: const Icon(Icons.home_outlined),
-        selectedIcon: const Icon(Icons.home),
         label: l10n.tabHome,
       ),
       NavigationDestination(
         icon: const Icon(Icons.library_books_outlined),
-        selectedIcon: const Icon(Icons.library_books),
         label: l10n.tabLibrary,
       ),
       NavigationDestination(
         icon: const Icon(Icons.psychology_outlined),
-        selectedIcon: const Icon(Icons.psychology),
         label: l10n.tabMemorize,
       ),
       NavigationDestination(
         icon: const Icon(Icons.radio_button_unchecked),
-        selectedIcon: const Icon(Icons.radio_button_checked),
         label: l10n.tabTasbih,
       ),
     ];
     return Scaffold(
       body: shell,
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: selected < 0 ? 0 : selected,
-        onDestinationSelected: (index) => shell.goBranch(
-          branches[index],
-          initialLocation: branches[index] == shell.currentIndex,
+      // A hairline parts the bar from the screen.
+      bottomNavigationBar: DecoratedBox(
+        position: DecorationPosition.foreground,
+        decoration: BoxDecoration(
+          border: Border(top: BorderSide(color: context.colors.border)),
         ),
-        destinations: [for (final i in branches) destinations[i]],
+        child: NavigationBar(
+          selectedIndex: selected < 0 ? 0 : selected,
+          onDestinationSelected: (index) => shell.goBranch(
+            branches[index],
+            initialLocation: branches[index] == shell.currentIndex,
+          ),
+          destinations: [for (final i in branches) destinations[i]],
+        ),
       ),
     );
   }

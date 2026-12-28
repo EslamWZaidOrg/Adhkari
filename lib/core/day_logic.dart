@@ -1,5 +1,3 @@
-import 'package:adhkari/app/tokens.dart';
-
 /// The groups of adhkar tied to a part of the day or an occasion.
 enum WirdKind {
   morning('morning'),
@@ -59,17 +57,6 @@ class DayBounds {
           ? DateTime(time.year, time.month, time.day - 1)
           : DateTime(time.year, time.month, time.day),
     );
-  }
-
-  DayLight lightAt(DateTime time) {
-    final minute = time.hour * 60 + time.minute;
-    return switch (kindAt(time)) {
-      WirdKind.morning =>
-        minute < (morning + evening) / 2 ? DayLight.morning : DayLight.day,
-      WirdKind.evening =>
-        minute < (evening + sleep) / 2 ? DayLight.afternoon : DayLight.evening,
-      _ => DayLight.night,
-    };
   }
 
   /// How far the light has travelled along the arc, from 0 to 1. The night

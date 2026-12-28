@@ -491,5 +491,82 @@
   "chapterDhikr": "ذكر في أي وقت",
   "docHadith": "الحديث كامل",
   "sourceHadith": "باقي الأبواب",
-  "sourceHadithBody": "موسوعة الأحاديث النبوية HadeethEnc.com، النسخة العربية v1.9.0 والإنجليزية v1.25.0. نص كل حديث وحكمه وتخريجه منقول زي ما هو، والذكر مأخوذ حرفيًا من نص الحديث."
+  "sourceHadithBody": "موسوعة الأحاديث النبوية HadeethEnc.com، النسخة العربية v1.9.0 والإنجليزية v1.25.0. نص كل حديث وحكمه وتخريجه منقول زي ما هو، والذكر مأخوذ حرفيًا من نص الحديث.",
+  "goodMorning": "صباح الخير",
+  "goodEvening": "مساء الخير",
+  "goodNight": "ليلة هادئة",
+  "today": "النهارده",
+  "nextPrayerTitle": "الصلاة الجاية",
+  "inTime": "بعد {time}",
+  "@inTime": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "hoursMinutes": "{hours} س {minutes} د",
+  "@hoursMinutes": {
+    "placeholders": {
+      "hours": {
+        "type": "String"
+      },
+      "minutes": {
+        "type": "String"
+      }
+    }
+  },
+  "minutesOnly": "{minutes} دقيقة",
+  "@minutesOnly": {
+    "placeholders": {
+      "minutes": {
+        "type": "String"
+      }
+    }
+  },
+  "dhikrOfDay": "ذكر النهارده",
+  "filterAll": "الكل",
+  "filterDaily": "يومية",
+  "filterOccasions": "مواقف",
+  "nextDhikr": "الذكر اللي بعده",
+  "previousDhikr": "الذكر اللي قبله",
+  "presets": "أذكار جاهزة",
+  "todayTotal": "النهارده: {count}",
+  "@todayTotal": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "hijriAdjust": "تعديل التاريخ الهجري",
+  "share": "مشاركة",
+  "copyText": "نسخ",
+  "copied": "اتنسخ",
+  "hijriMonth1": "محرم",
+  "hijriMonth2": "صفر",
+  "hijriMonth3": "ربيع الأول",
+  "hijriMonth4": "ربيع الآخر",
+  "hijriMonth5": "جمادى الأولى",
+  "hijriMonth6": "جمادى الآخرة",
+  "hijriMonth7": "رجب",
+  "hijriMonth8": "شعبان",
+  "hijriMonth9": "رمضان",
+  "hijriMonth10": "شوال",
+  "hijriMonth11": "ذو القعدة",
+  "hijriMonth12": "ذو الحجة",
+  "hijriDateLabel": "{day} {month} {year} هـ",
+  "@hijriDateLabel": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "month": {
+        "type": "String"
+      },
+      "year": {
+        "type": "String"
+      }
+    }
+  }
 }
