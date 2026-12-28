@@ -4,7 +4,6 @@ import 'package:adhkari/core/arabic_text.dart';
 import 'package:adhkari/core/clock.dart';
 import 'package:adhkari/core/content.dart';
 import 'package:adhkari/core/database.dart';
-import 'package:drift/drift.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 class TasbihState {
@@ -27,15 +26,9 @@ final tasbihProvider = AsyncNotifierProvider<TasbihController, TasbihState>(
   TasbihController.new,
 );
 
-/// The whole log, newest first. It is not cut short, so that the totals of a
-/// day are complete.
-final tasbihLogProvider = StreamProvider<List<TasbihEntry>>((ref) {
-  final db = ref.watch(databaseProvider);
-  return (db.select(db.tasbihEntries)..orderBy([
-        (t) => OrderingTerm(expression: t.id, mode: OrderingMode.desc),
-      ]))
-      .watch();
-});
+final tasbihLogProvider = StreamProvider<List<TasbihEntry>>(
+  (ref) => ref.watch(databaseProvider).watchTasbihLog(),
+);
 
 /// The longest text offered as a preset, in letters.
 const tasbihPresetMaxLetters = 120;
