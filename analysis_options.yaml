@@ -1,10 +1,10 @@
 include: package:flutter_lints/flutter.yaml
 
 analyzer:
+  exclude:
+    - build/**
+    - android/**
   errors:
     # assets/content/ is generated during the build, and the build itself fails
     # when an asset is missing.
     asset_does_not_exist: ignore
-  exclude:
-    - build/**
-    - android/**

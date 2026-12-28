@@ -1,0 +1,87 @@
+name: Release
+
+# Started by hand from the Actions tab. Steps are in docs/RELEASE.md.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  FLUTTER_VERSION: 3.50.4
+
+jobs:
+  aab:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Check that all secrets are set
+        env:
+          KEYSTORE: ${{ secrets.UPLOAD_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.UPLOAD_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.UPLOAD_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.UPLOAD_KEY_PASSWORD }}
+          SUPPORT_EMAIL: ${{ secrets.SUPPORT_EMAIL }}
+        run: |
+          for name in KEYSTORE KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD SUPPORT_EMAIL; do
+            if [ -z "${!name}" ]; then
+              echo "::error::$name is missing. See docs/RELEASE.md"
+              exit 1
+            fi
+          done
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+      - run: flutter pub get --enforce-lockfile
+      - run: flutter analyze
+      - run: dart run tool/validate_content.dart
+      - run: dart run tool/bundle_content.dart dev
+      - run: flutter test
+      - name: Write the signing key
+        env:
+          KEYSTORE: ${{ secrets.UPLOAD_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.UPLOAD_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.UPLOAD_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.UPLOAD_KEY_PASSWORD }}
+        run: |
+          umask 077
+          base64 --decode <<<"$KEYSTORE" > "$RUNNER_TEMP/upload.jks"
+          {
+            echo "storeFile=$RUNNER_TEMP/upload.jks"
+            echo "storePassword=$KEYSTORE_PASSWORD"
+            echo "keyAlias=$KEY_ALIAS"
+            echo "keyPassword=$KEY_PASSWORD"
+          } > android/key.properties
+      # Fails when there is no approved content.
+      - name: Build
+        env:
+          SUPPORT_EMAIL: ${{ secrets.SUPPORT_EMAIL }}
+        run: |
+          flutter build appbundle --release --flavor prod --dart-define=SUPPORT_EMAIL="$SUPPORT_EMAIL"
+          flutter build apk --release --flavor prod --dart-define=SUPPORT_EMAIL="$SUPPORT_EMAIL"
+      - name: Check that the app does not ask for internet access
+        run: tool/check_no_internet.sh build/app/outputs/flutter-apk/app-prod-release.apk
+      - name: Check the signature
+        run: |
+          owner="$(keytool -printcert -jarfile build/app/outputs/bundle/prodRelease/app-prod-release.aab)"
+          if ! grep -q "Owner:" <<<"$owner" || grep -q "CN=Android Debug" <<<"$owner"; then
+            echo "::error::The bundle is not signed with the upload key"
+            exit 1
+          fi
+      - uses: actions/upload-artifact@v7
+        with:
+          name: adhkari-release
+          path: |
+            build/app/outputs/bundle/prodRelease/app-prod-release.aab
+            build/app/outputs/flutter-apk/app-prod-release.apk
+          if-no-files-found: error
+          retention-days: 14
+      - name: Delete the signing key
+        if: always()
+        run: rm -f android/key.properties "$RUNNER_TEMP/upload.jks"

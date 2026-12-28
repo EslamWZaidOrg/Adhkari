@@ -60,6 +60,7 @@ abstract final class AppSpacing {
 
 abstract final class AppMotion {
   static const Duration standard = Duration(milliseconds: 200);
+  static const Duration slow = Duration(milliseconds: 250);
 }
 
 abstract final class AppFonts {

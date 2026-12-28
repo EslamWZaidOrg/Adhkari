@@ -1,8 +1,19 @@
 import 'package:adhkari/app/app_shell.dart';
 import 'package:adhkari/app/tokens.dart';
+import 'package:adhkari/core/content.dart';
+import 'package:adhkari/core/day_logic.dart';
+import 'package:adhkari/core/settings.dart';
+import 'package:adhkari/features/dhikr/dhikr_screen.dart';
 import 'package:adhkari/features/home/home_screen.dart';
 import 'package:adhkari/features/library/library_screen.dart';
+import 'package:adhkari/features/memorize/memorize_dhikr_screen.dart';
 import 'package:adhkari/features/memorize/memorize_screen.dart';
+import 'package:adhkari/features/onboarding/onboarding_screen.dart';
+import 'package:adhkari/features/progress/progress_screen.dart';
+import 'package:adhkari/features/reminders/reminder_help_screen.dart';
+import 'package:adhkari/features/reminders/reminders_screen.dart';
+import 'package:adhkari/features/session/session_screen.dart';
+import 'package:adhkari/features/settings/about_screens.dart';
 import 'package:adhkari/features/settings/settings_screen.dart';
 import 'package:adhkari/features/tasbih/tasbih_screen.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -15,10 +26,41 @@ abstract final class AppRoutes {
   static const memorize = '/memorize';
   static const tasbih = '/tasbih';
   static const settings = '/settings';
+  static const reminders = '/reminders';
+  static const reminderHelp = '/reminder-help';
+  static const progress = '/progress';
+  static const sources = '/sources';
+  static const privacy = '/privacy';
+  static const onboarding = '/welcome';
+
+  static String session(WirdKind kind) => '/session/${kind.category}';
+  static String wird(WirdKind kind) => '/wird/${kind.category}';
+  static String dhikr(String id) => '/dhikr/$id';
+  static String memorizeDhikr(String id) => '/memorize-dhikr/$id';
 }
 
 final routerProvider = Provider<GoRouter>((ref) {
+  final content = ref.watch(contentProvider);
+
+  /// Links can come from an old widget or notification, so a wird or dhikr
+  /// that does not exist leads home.
+  String? needsWird(BuildContext _, GoRouterState state) {
+    final kind = WirdKind.fromCategory(state.pathParameters['kind']);
+    return kind != null && content.has(kind) ? null : AppRoutes.home;
+  }
+
+  String? needsDhikr(BuildContext _, GoRouterState state) =>
+      content.byId(state.pathParameters['id']!) == null ? AppRoutes.home : null;
+
+  WirdKind kindOf(GoRouterState state) =>
+      WirdKind.fromCategory(state.pathParameters['kind'])!;
+  Dhikr dhikrOf(GoRouterState state) =>
+      content.byId(state.pathParameters['id']!)!;
+
   final router = GoRouter(
+    initialLocation: ref.read(settingsProvider).onboarded
+        ? AppRoutes.home
+        : AppRoutes.onboarding,
     routes: [
       StatefulShellRoute.indexedStack(
         builder: (context, state, shell) => AppShell(shell: shell),
@@ -29,12 +71,35 @@ final routerProvider = Provider<GoRouter>((ref) {
           _branch(AppRoutes.tasbih, const TasbihScreen()),
         ],
       ),
-      GoRoute(
-        path: AppRoutes.settings,
-        pageBuilder: (context, state) =>
-            _fadePage(context, state, const SettingsScreen()),
+      _page(AppRoutes.onboarding, (_) => const OnboardingScreen()),
+      _page(AppRoutes.settings, (_) => const SettingsScreen()),
+      _page(AppRoutes.reminders, (_) => const RemindersScreen()),
+      _page(AppRoutes.reminderHelp, (_) => const ReminderHelpScreen()),
+      _page(AppRoutes.progress, (_) => const ProgressScreen()),
+      _page(AppRoutes.sources, (_) => const SourcesScreen()),
+      _page(AppRoutes.privacy, (_) => const PrivacyScreen()),
+      _page(
+        '/session/:kind',
+        (state) => SessionScreen(kindOf(state)),
+        redirect: needsWird,
+      ),
+      _page(
+        '/wird/:kind',
+        (state) => WirdListScreen(kindOf(state)),
+        redirect: needsWird,
+      ),
+      _page(
+        '/dhikr/:id',
+        (state) => DhikrScreen(dhikrOf(state)),
+        redirect: needsDhikr,
+      ),
+      _page(
+        '/memorize-dhikr/:id',
+        (state) => MemorizeDhikrScreen(dhikrOf(state)),
+        redirect: needsDhikr,
       ),
     ],
+    errorBuilder: (context, state) => const HomeScreen(),
   );
   ref.onDispose(router.dispose);
   return router;
@@ -42,6 +107,16 @@ final routerProvider = Provider<GoRouter>((ref) {
 
 StatefulShellBranch _branch(String path, Widget screen) => StatefulShellBranch(
   routes: [GoRoute(path: path, builder: (context, state) => screen)],
+);
+
+GoRoute _page(
+  String path,
+  Widget Function(GoRouterState) build, {
+  GoRouterRedirect? redirect,
+}) => GoRoute(
+  path: path,
+  redirect: redirect,
+  pageBuilder: (context, state) => _fadePage(context, state, build(state)),
 );
 
 Page<void> _fadePage(BuildContext context, GoRouterState state, Widget child) {

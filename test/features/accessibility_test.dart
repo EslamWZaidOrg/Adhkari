@@ -1,0 +1,138 @@
+import 'package:adhkari/app/router.dart';
+import 'package:adhkari/core/day_logic.dart';
+import 'package:adhkari/core/settings.dart';
+import 'package:adhkari/features/reminders/reminder_editor.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../support/app.dart';
+
+final _routes = {
+  'home': AppRoutes.home,
+  'library': AppRoutes.library,
+  'memorize': AppRoutes.memorize,
+  'tasbih': AppRoutes.tasbih,
+  'settings': AppRoutes.settings,
+  'reminders': AppRoutes.reminders,
+  'reminder help': AppRoutes.reminderHelp,
+  'progress': AppRoutes.progress,
+  'sources': AppRoutes.sources,
+  'privacy': AppRoutes.privacy,
+  'onboarding': AppRoutes.onboarding,
+  'session': AppRoutes.session(WirdKind.morning),
+  'wird list': AppRoutes.wird(WirdKind.evening),
+  'dhikr': AppRoutes.dhikr(devContent.adhkar.first.id),
+  'memorize dhikr': AppRoutes.memorizeDhikr(devContent.adhkar.last.id),
+};
+
+Future<void> _open(WidgetTester tester, TestApp app, String route) async {
+  await app.pump(tester);
+  final container = ProviderScope.containerOf(
+    tester.element(find.byType(NavigationBar)),
+  );
+  container.read(routerProvider).go(route);
+  await tester.pumpAndSettle();
+}
+
+/// Visits everything in the first scrollable list.
+Future<void> _scrollThrough(
+  WidgetTester tester,
+  Future<void> Function() check,
+) async {
+  await check();
+  final scrollable = find.byType(Scrollable).hitTestable();
+  if (scrollable.evaluate().isEmpty) return;
+  for (var i = 0; i < 12; i++) {
+    final position = tester.state<ScrollableState>(scrollable.first).position;
+    if (position.axis != Axis.vertical ||
+        position.pixels >= position.maxScrollExtent) {
+      return;
+    }
+    position.jumpTo(
+      (position.pixels + position.viewportDimension * 0.8).clamp(
+        0,
+        position.maxScrollExtent,
+      ),
+    );
+    await tester.pumpAndSettle();
+    await check();
+  }
+}
+
+/// Tall enough to show everything without scrolling. The test font draws solid
+/// boxes, which makes the contrast measurement exact.
+void _useTallScreen(WidgetTester tester) {
+  tester.view.physicalSize = const Size(600, 6000);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+}
+
+void main() {
+  for (final MapEntry(key: name, value: route) in _routes.entries) {
+    testWidgets('$name: labels, touch targets and contrast', (tester) async {
+      _useTallScreen(tester);
+      final semantics = tester.ensureSemantics();
+      for (final mode in [ThemeMode.light, ThemeMode.dark]) {
+        final app = TestApp(
+          settings: AppSettings(onboarded: true, themeMode: mode),
+        );
+        await _open(tester, app, route);
+        await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+        await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+        await expectLater(tester, meetsGuideline(textContrastGuideline));
+      }
+      semantics.dispose();
+    });
+
+    testWidgets('$name: no overflow on a small phone at 200% text', (
+      tester,
+    ) async {
+      useSmallScreen(tester, textScale: 2);
+      for (final senior in [false, true]) {
+        final app = TestApp(
+          settings: AppSettings(onboarded: true, seniorMode: senior),
+        );
+        await _open(tester, app, route);
+        await _scrollThrough(
+          tester,
+          () async => expect(tester.takeException(), isNull),
+        );
+      }
+    });
+  }
+
+  testWidgets('accents of all parts of the day have enough contrast', (
+    tester,
+  ) async {
+    _useTallScreen(tester);
+    final semantics = tester.ensureSemantics();
+    for (final hour in [6, 12, 16, 20, 23]) {
+      for (final mode in [ThemeMode.light, ThemeMode.dark]) {
+        final app = TestApp(
+          now: DateTime(2026, 3, 10, hour),
+          settings: AppSettings(onboarded: true, themeMode: mode),
+        );
+        await _open(tester, app, AppRoutes.session(WirdKind.evening));
+        await expectLater(tester, meetsGuideline(textContrastGuideline));
+      }
+    }
+    semantics.dispose();
+  });
+
+  testWidgets('senior mode hides the memorization tab', (tester) async {
+    await TestApp(
+      settings: const AppSettings(onboarded: true, seniorMode: true),
+    ).pump(tester);
+    expect(find.text('الحفظ'), findsNothing);
+    await tester.tap(
+      find.descendant(
+        of: find.byType(NavigationBar),
+        matching: find.text('السبحة'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('tasbih-counter')), findsOneWidget);
+    expect(find.byType(ReminderEditor), findsNothing);
+  });
+}

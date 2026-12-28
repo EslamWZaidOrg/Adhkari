@@ -24,7 +24,7 @@ jobs:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: true
       - run: flutter pub get --enforce-lockfile
-      - run: dart format --output=none --set-exit-if-changed lib test tool
+      - run: dart format --output=none --set-exit-if-changed lib test tool store
       - run: flutter analyze
       - run: dart run tool/validate_content.dart
       - name: Check that the import is reproducible
@@ -33,7 +33,12 @@ jobs:
           git diff --exit-code content docs/CONTENT_TODO.md
       # Tests need the generated content asset.
       - run: dart run tool/bundle_content.dart dev
-      - run: flutter test
+      - run: flutter test --exclude-tags golden
+      # A zone with daylight saving time.
+      - run: flutter test test/core test/features/session_test.dart
+        env:
+          TZ: Africa/Cairo
+      - run: flutter test --tags golden
 
   apk:
     runs-on: ubuntu-latest

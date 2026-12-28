@@ -6,5 +6,364 @@
   "tabMemorize": "الحفظ",
   "tabTasbih": "السبحة",
   "settings": "الإعدادات",
-  "sectionUnderConstruction": "القسم ده لسه بيتجهّز."
+  "wirdMorning": "أذكار الصباح",
+  "wirdEvening": "أذكار المساء",
+  "wirdSleep": "أذكار النوم",
+  "wirdWaking": "أذكار الاستيقاظ",
+  "wirdAfterPrayer": "أذكار بعد الصلاة",
+  "start": "ابدأ",
+  "resume": "كمّل",
+  "readAgain": "اقرأه من الأول",
+  "comingSoon": "قريبًا",
+  "quickAccess": "وصول سريع",
+  "welcomeBack": "أهلًا برجوعك. نبدأ من هنا.",
+  "noContent": "مفيش أذكار متاحة في النسخة دي.",
+  "progressOf": "{done} من {total}",
+  "@progressOf": {
+    "placeholders": {
+      "done": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "outOf": "من {total}",
+  "@outOf": {
+    "placeholders": {
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "wirdProgress": "قريت {done} من {total}",
+  "@wirdProgress": {
+    "placeholders": {
+      "done": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "wirdSize": "{total} ذكر",
+  "@wirdSize": {
+    "placeholders": {
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "wirdDone": "خلصت {wird}",
+  "@wirdDone": {
+    "placeholders": {
+      "wird": {
+        "type": "String"
+      }
+    }
+  },
+  "positionLabel": "{wird}، الذكر {position}",
+  "@positionLabel": {
+    "placeholders": {
+      "wird": {
+        "type": "String"
+      },
+      "position": {
+        "type": "String"
+      }
+    }
+  },
+  "counterLabel": "العداد",
+  "dhikrCompleted": "اكتمل الذكر",
+  "next": "التالي",
+  "previous": "السابق",
+  "undo": "تراجع",
+  "skip": "تخطٍّ",
+  "close": "إغلاق",
+  "retry": "حاول تاني",
+  "loadError": "معرفناش نفتح الورد. جرّب تاني، ولو المشكلة فضلت اقفل التطبيق وافتحه.",
+  "allSkipped": "اتخطّيت كل الأذكار.",
+  "backHome": "رجوع للرئيسية",
+  "returnToSkipped": "ارجع للي اتخطّيته ({count})",
+  "@returnToSkipped": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "continueFullWird": "كمّل الورد الكامل",
+  "timeQuestion": "معاك وقت قد إيه؟",
+  "minutesOption": "{minutes} دقايق",
+  "@minutesOption": {
+    "placeholders": {
+      "minutes": {
+        "type": "String"
+      }
+    }
+  },
+  "fullWird": "الورد كامل",
+  "selectionSize": "{count} ذكر، حوالي {minutes} دقيقة",
+  "@selectionSize": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      },
+      "minutes": {
+        "type": "String"
+      }
+    }
+  },
+  "timeNote": "دي أذكار مختارة على قد وقتك، والورد الكامل موجود دايمًا.",
+  "documentation": "التوثيق",
+  "docVerses": "الآيات",
+  "docSource": "المصدر",
+  "docGrade": "الحكم",
+  "docVirtue": "الفضل",
+  "docVocabulary": "معاني الكلمات",
+  "docMissing": "لسه ما اتسجّلش.",
+  "verseRef": "سورة {surah}، آية {aya}",
+  "@verseRef": {
+    "placeholders": {
+      "surah": {
+        "type": "String"
+      },
+      "aya": {
+        "type": "String"
+      }
+    }
+  },
+  "verseRangeRef": "سورة {surah}، الآيات من {from} إلى {to}",
+  "@verseRangeRef": {
+    "placeholders": {
+      "surah": {
+        "type": "String"
+      },
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "unreviewed": "لم يُراجع",
+  "reportMistake": "بلّغ عن خطأ",
+  "reportSubject": "بلاغ عن خطأ في {id}",
+  "@reportSubject": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "reportBody": "رقم الذكر: {id}\nإصدار المحتوى: {content}\nإصدار التطبيق: {app}\n\nالخطأ:\n",
+  "@reportBody": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      },
+      "content": {
+        "type": "String"
+      },
+      "app": {
+        "type": "String"
+      }
+    }
+  },
+  "noEmailApp": "مفيش تطبيق بريد على الموبايل. ثبّت واحد وجرّب تاني.",
+  "searchHint": "دوّر في الأذكار",
+  "clearSearch": "امسح البحث",
+  "noResults": "مفيش نتايج. جرّب كلمة تانية أو جزء منها.",
+  "favorites": "المفضلة",
+  "favoritesEmpty": "لسه مفيش مفضلة. افتح أي ذكر واضغط على النجمة.",
+  "addFavorite": "ضيف للمفضلة",
+  "removeFavorite": "شيل من المفضلة",
+  "repeatTimes": "العدد: {count}",
+  "@repeatTimes": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "addMemorize": "احفظه",
+  "removeMemorize": "شيله من الحفظ",
+  "addedToMemorize": "اتضاف للحفظ.",
+  "dueToday": "للمراجعة النهارده",
+  "learning": "مواعيدها جاية",
+  "dueOn": "المراجعة الجاية: {date}",
+  "@dueOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "memorizeEmpty": "اختار ذكر تحفظه، وهنفكّرك تراجعه في مواعيد متباعدة.",
+  "chooseDhikr": "اختار ذكر",
+  "nothingDue": "مفيش مراجعة النهارده.",
+  "levelLabel": "مستوى الإخفاء",
+  "levelFull": "كامل",
+  "levelQuarter": "ربع",
+  "levelHalf": "نص",
+  "levelFirst": "أول كلمة",
+  "hiddenWord": "كلمة مخفية، اضغط لكشفها",
+  "revealHint": "اضغط على المكان الفاضي يكشف الكلمة.",
+  "howWasIt": "كان عامل إيه؟",
+  "easy": "سهل",
+  "needsReview": "محتاج مراجعة",
+  "reviewSaved": "المراجعة الجاية: {date}",
+  "@reviewSaved": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "tasbihTarget": "الهدف: {target}",
+  "@tasbihTarget": {
+    "placeholders": {
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "tasbihNoTarget": "من غير هدف",
+  "setTarget": "حدّد الهدف",
+  "targetField": "الهدف (سيبه فاضي لو مش عايز)",
+  "targetInvalid": "اكتب رقم من ١ لـ ١٠٠٠٠٠.",
+  "save": "احفظ",
+  "cancel": "إلغاء",
+  "tasbihReset": "احفظ وابدأ من جديد",
+  "tasbihLog": "السجل",
+  "tasbihLogEmpty": "السجل فاضي.",
+  "clearLog": "امسح السجل",
+  "clearLogConfirm": "هتمسح السجل كله. مش هينفع يرجع.",
+  "targetReached": "وصلت للهدف",
+  "tasbihEntry": "{count}، {date}",
+  "@tasbihEntry": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "yourDays": "أيامك",
+  "daysNote": "الأيام المعلّمة هي اللي قريت فيها. مفيش حاجة بتضيع لو فات يوم.",
+  "previousMonth": "الشهر اللي فات",
+  "nextMonth": "الشهر الجاي",
+  "dayRead": "{date}، قريت فيه",
+  "@dayRead": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "daysThisMonth": "قريت في {count} يوم الشهر ده",
+  "@daysThisMonth": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "reading": "القراءة",
+  "fontSize": "حجم خط الأذكار",
+  "appearance": "المظهر",
+  "themeSystem": "حسب النظام",
+  "themeLight": "فاتح",
+  "themeDark": "داكن",
+  "easternDigits": "أرقام عربية (٠١٢٣)",
+  "seniorMode": "وضع كبار السن",
+  "seniorModeNote": "خط أكبر، وأزرار أكبر، واختيارات أقل.",
+  "counting": "العد",
+  "haptics": "اهتزاز مع العد",
+  "volumeCount": "العد بأزرار الصوت",
+  "volumeCountNote": "أزرار الصوت بتعدّ وانت جوه الورد بس.",
+  "autoAdvance": "انتقال تلقائي للذكر اللي بعده",
+  "dayTimes": "أوقات اليوم",
+  "morningStart": "بداية الصباح",
+  "eveningStart": "بداية المساء",
+  "sleepStart": "بداية النوم",
+  "boundsInvalid": "لازم الصباح ييجي قبل المساء، والمساء قبل النوم.",
+  "reminders": "التذكيرات",
+  "remindersNote": "تذكير واحد لكل ورد، ومش هيوصلك لو خلصته. ممكن يتأخر شوية عشان يوفّر البطارية.",
+  "reminderTime": "وقت التذكير",
+  "reminderChannel": "تذكيرات الأذكار",
+  "reminderTitle": "وقت {wird}",
+  "@reminderTitle": {
+    "placeholders": {
+      "wird": {
+        "type": "String"
+      }
+    }
+  },
+  "reminderBody": "الورد مستنيك وقت ما تكون فاضي.",
+  "snooze": "فكّرني بعد نص ساعة",
+  "permissionTitle": "محتاجين إذنك للإشعارات",
+  "permissionWhy": "اخترت تذكير، والموبايل مش بيوصّله غير لما تسمح بالإشعارات. مش بنبعت أي حاجة تانية.",
+  "allow": "اسمح",
+  "notNow": "مش دلوقتي",
+  "permissionDenied": "الإشعارات مقفولة، فالتذكير مش هيوصل. افتحها من إعدادات الموبايل.",
+  "openSettings": "افتح الإعدادات",
+  "remindersTrouble": "التذكير مش بيوصل؟",
+  "troubleStatusOn": "إذن الإشعارات مفتوح.",
+  "troubleStatusOff": "إذن الإشعارات مقفول.",
+  "sendTest": "ابعت إشعار تجربة",
+  "testTitle": "إشعار تجربة",
+  "testBody": "تمام، الإشعارات شغالة.",
+  "testSent": "اتبعت. المفروض تشوفه دلوقتي.",
+  "batteryTitle": "إعدادات البطارية",
+  "batteryNote": "بعض الموبايلات بتقفل التطبيقات عشان توفّر البطارية، فالتذكير بيتأخر أو مايوصلش. افتح إعدادات البطارية واختار إن «أذكاري» يشتغل من غير قيود.",
+  "batteryOpen": "افتح إعدادات البطارية",
+  "batteryUnavailable": "مقدرناش نفتحها. دوّر على «البطارية» في إعدادات الموبايل.",
+  "reopenNote": "التذكيرات بتتجدد كل ما تفتح التطبيق، ولمدة ٣٠ يوم من آخر مرة فتحته.",
+  "backup": "النسخة الاحتياطية",
+  "backupNote": "الملف فيه تقدمك ومفضلتك وإعداداتك. بيتحفظ في المكان اللي تختاره انت.",
+  "exportBackup": "احفظ نسخة",
+  "importBackup": "رجّع نسخة",
+  "exportDone": "النسخة اتحفظت.",
+  "importConfirm": "هنبدّل كل بياناتك الحالية باللي في الملف.",
+  "importDone": "رجّعنا بياناتك.",
+  "importFailed": "الملف ده مش نسخة احتياطية سليمة من أذكاري. بياناتك زي ما هي.",
+  "backupError": "حصلت مشكلة في الملف. جرّب مكان تاني.",
+  "replace": "بدّل",
+  "about": "عن التطبيق",
+  "sources": "المصادر والتراخيص",
+  "privacy": "سياسة الخصوصية",
+  "openLicenses": "تراخيص البرمجيات والخطوط",
+  "versionInfo": "الإصدار {app}، المحتوى {content}",
+  "@versionInfo": {
+    "placeholders": {
+      "app": {
+        "type": "String"
+      },
+      "content": {
+        "type": "String"
+      }
+    }
+  },
+  "sourceQuran": "نص القرآن",
+  "sourceQuranBody": "مشروع تنزيل، النص العثماني، الإصدار 1.1، من غير أي تعديل.",
+  "sourceAdhkar": "أذكار الصباح والمساء",
+  "sourceAdhkarBody": "قاعدة بيانات أذكار الصباح والمساء من Seen-Arabic، رخصة MIT.",
+  "sourceFonts": "الخطوط",
+  "sourceFontsBody": "Amiri وAmiri Quran وIBM Plex Sans Arabic، رخصة SIL OFL 1.1.",
+  "skipIntro": "تخطٍّ",
+  "introFontTitle": "الخط مريح لعينك؟",
+  "introFontBody": "حرّك المؤشر لحد ما تقرأ براحة. تقدر تغيّره بعدين.",
+  "introRemindersTitle": "تحب نفكّرك؟",
+  "introRemindersBody": "كله اختياري، وتقدر تغيّره في أي وقت.",
+  "introReadyTitle": "كل حاجة جاهزة",
+  "introReadyBody": "اضغط ابدأ، وبعدها اضغط على مساحة العد مع كل مرة. مكانك بيتحفظ لوحده.",
+  "am": "ص",
+  "pm": "م",
+  "widgetEmpty": "افتح أذكاري"
 }
