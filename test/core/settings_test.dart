@@ -91,4 +91,22 @@ void main() {
       '2 Ramadan 1448 AH',
     );
   });
+
+  test('shares are counted for each day and in all', () {
+    var stats = const ShareStats();
+    stats = stats.sharedOn('2026-03-19').sharedOn('2026-03-19');
+    expect((stats.total, stats.on('2026-03-19')), (2, 2));
+    expect(stats.on('2026-03-20'), 0);
+    stats = stats.sharedOn('2026-03-20');
+    expect((stats.total, stats.on('2026-03-20')), (3, 1));
+    final again = ShareStats.fromJson(stats.toJson());
+    expect((again.total, again.lastDay), (3, '2026-03-20'));
+    expect(ShareStats.fromJson({'total': -4, 'lastDay': 5}).total, 0);
+  });
+
+  test('a look chosen before ivory came first is forgotten once', () {
+    final json = const SharePrefs(look: 'midnight').toJson();
+    expect(SharePrefs.fromJson(json).look, 'midnight');
+    expect(SharePrefs.fromJson(json..remove('looks')).look, isNull);
+  });
 }

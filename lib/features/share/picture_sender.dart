@@ -169,14 +169,20 @@ mixin PictureSender<T extends ConsumerStatefulWidget> on ConsumerState<T> {
     }
   }
 
-  /// Whoever shares by themselves hears the quiet suggestion again.
+  /// Counts it, and whoever shares by themselves hears the quiet suggestion
+  /// again.
   void _noteShared() {
     onSent();
-    if (ref.read(settingsProvider).sendOffer.dismissals == 0) return;
+    final day = ref.read(todayProvider);
     unawaited(
       ref
           .read(settingsProvider.notifier)
-          .change((s) => s.copyWith(sendOffer: s.sendOffer.shared())),
+          .change(
+            (s) => s.copyWith(
+              sendOffer: s.sendOffer.shared(),
+              shareStats: s.shareStats.sharedOn(day),
+            ),
+          ),
     );
   }
 

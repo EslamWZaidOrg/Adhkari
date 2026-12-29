@@ -104,6 +104,54 @@ class AppIconBadge extends StatelessWidget {
       CustomPaint(size: Size.square(size), painter: const _IconPainter());
 }
 
+/// The open book of the icon alone, without its plate, on any background. The
+/// mark fills the width of [size]; in the dark its navy turns to ivory, so that
+/// it can be seen.
+class AppMark extends StatelessWidget {
+  const AppMark({required this.size, super.key});
+
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => CustomPaint(
+    size: Size(size, size * _MarkPainter.view.height / _MarkPainter.view.width),
+    painter: _MarkPainter(
+      dark: Theme.of(context).brightness == Brightness.dark,
+    ),
+  );
+}
+
+class _MarkPainter extends CustomPainter {
+  const _MarkPainter({required this.dark});
+
+  /// What the book and its rays cover of the 108 units of the icon.
+  static const view = Rect.fromLTWH(24.5, 28, 59, 48);
+  static const _Shade _ivory = (48, Color(0xFFFFF8E6), 73, Color(0xFFF1DDB4));
+
+  final bool dark;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas
+      ..save()
+      ..scale(size.width / view.width)
+      ..translate(-view.left, -view.top);
+    for (final (shade, path) in _mark) {
+      canvas.drawPath(path, _shaded(dark && shade == _navy ? _ivory : shade));
+    }
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_MarkPainter old) => old.dark != dark;
+}
+
+Paint _shaded(_Shade shade) => Paint()
+  ..shader = ui.Gradient.linear(Offset(54, shade.$1), Offset(54, shade.$3), [
+    shade.$2,
+    shade.$4,
+  ]);
+
 class _IconPainter extends CustomPainter {
   const _IconPainter();
 
@@ -116,19 +164,13 @@ class _IconPainter extends CustomPainter {
       ..scale(size.width / view.width, size.height / view.height)
       ..translate(-view.left, -view.top);
 
-    Paint shaded(_Shade shade) => Paint()
-      ..shader = ui.Gradient.linear(
-        Offset(54, shade.$1),
-        Offset(54, shade.$3),
-        [shade.$2, shade.$4],
-      );
     final plate = RRect.fromRectAndRadius(
       view.deflate(0.6),
       const Radius.circular(17),
     );
-    canvas.drawRRect(plate, shaded(_paper));
+    canvas.drawRRect(plate, _shaded(_paper));
     for (final (shade, path) in _mark) {
-      canvas.drawPath(path, shaded(shade));
+      canvas.drawPath(path, _shaded(shade));
     }
     canvas
       ..drawRRect(

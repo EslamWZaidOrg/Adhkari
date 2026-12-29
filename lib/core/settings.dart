@@ -278,8 +278,10 @@ class SharePrefs {
       _ => fallback,
     };
     return SharePrefs(
-      look: switch (json['look']) {
-        final String name => name,
+      // Ivory became the first look: a choice from before that is forgotten
+      // once.
+      look: switch ((json['looks'], json['look'])) {
+        (_looks, final String name) => name,
         _ => null,
       },
       format: ShareFormat.values.asNameMap()[json['format']] ?? defaults.format,
@@ -297,6 +299,9 @@ class SharePrefs {
       qr: flag('qr', defaults.qr),
     );
   }
+
+  /// Raised when the choice of a look has to start over.
+  static const _looks = 2;
 
   /// The name of the look, or null until one is picked: then it is the first.
   final String? look;
@@ -348,6 +353,7 @@ class SharePrefs {
   );
 
   Map<String, dynamic> toJson() => {
+    'looks': _looks,
     'look': look,
     'format': format.name,
     'virtue': virtue,
@@ -452,6 +458,46 @@ class AppOffer {
   AppOffer doneOn(String day) => AppOffer(enabled: enabled, doneDay: day);
 
   Map<String, dynamic> toJson() => {'enabled': enabled, 'doneDay': doneDay};
+}
+
+/// How often the user shared something, counted on the phone only.
+@immutable
+class ShareStats {
+  const ShareStats({this.total = 0, this.lastDay, this.onLastDay = 0});
+
+  /// Damaged values fall back to the defaults.
+  factory ShareStats.fromJson(Object? json) {
+    if (json is! Map<String, dynamic>) return const ShareStats();
+    int count(String key) => switch (json[key]) {
+      final int n when n >= 0 => n,
+      _ => 0,
+    };
+    return ShareStats(
+      total: count('total'),
+      lastDay: switch (json['lastDay']) {
+        final String day => day,
+        _ => null,
+      },
+      onLastDay: count('onLastDay'),
+    );
+  }
+
+  final int total;
+
+  /// The day key of the last share, and how many there were on that day.
+  final String? lastDay;
+  final int onLastDay;
+
+  int on(String day) => lastDay == day ? onLastDay : 0;
+
+  ShareStats sharedOn(String day) =>
+      ShareStats(total: total + 1, lastDay: day, onLastDay: on(day) + 1);
+
+  Map<String, dynamic> toJson() => {
+    'total': total,
+    'lastDay': lastDay,
+    'onLastDay': onLastDay,
+  };
 }
 
 /// The two weekly pictures.
@@ -598,6 +644,7 @@ class AppSettings {
     this.pictures = const SharePictures(),
     this.sendOffer = const SendOffer(),
     this.appOffer = const AppOffer(),
+    this.shareStats = const ShareStats(),
   });
 
   /// Unknown or damaged values fall back to the defaults.
@@ -687,6 +734,7 @@ class AppSettings {
       pictures: SharePictures.fromJson(json['pictures'], on: reminded),
       sendOffer: SendOffer.fromJson(json['sendOffer']),
       appOffer: AppOffer.fromJson(json['appOffer']),
+      shareStats: ShareStats.fromJson(json['shareStats']),
     );
   }
 
@@ -753,6 +801,8 @@ class AppSettings {
   final SendOffer sendOffer;
 
   final AppOffer appOffer;
+
+  final ShareStats shareStats;
 
   /// With a city, the morning starts at Fajr and the evening at Asr of that
   /// day. The start of the sleep time is always the user's.
@@ -827,6 +877,7 @@ class AppSettings {
     SharePictures? pictures,
     SendOffer? sendOffer,
     AppOffer? appOffer,
+    ShareStats? shareStats,
   }) => AppSettings(
     fontSize: fontSize ?? this.fontSize,
     themeMode: themeMode ?? this.themeMode,
@@ -856,6 +907,7 @@ class AppSettings {
     pictures: pictures ?? this.pictures,
     sendOffer: sendOffer ?? this.sendOffer,
     appOffer: appOffer ?? this.appOffer,
+    shareStats: shareStats ?? this.shareStats,
   );
 
   /// English readers get the translation without having to look for it.
@@ -903,6 +955,7 @@ class AppSettings {
     'pictures': pictures.toJson(),
     'sendOffer': sendOffer.toJson(),
     'appOffer': appOffer.toJson(),
+    'shareStats': shareStats.toJson(),
   };
 
   static const storageKey = 'settings';
