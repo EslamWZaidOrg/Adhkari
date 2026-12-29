@@ -36,7 +36,7 @@ android {
         create("dev") {
             dimension = "content"
             applicationIdSuffix = ".dev"
-            resValue("string", "app_name", "أذكاري (تجريبي)")
+            resValue("string", "app_name", "أذكاري")
         }
         // Ships approved content only.
         create("prod") {
