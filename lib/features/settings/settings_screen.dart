@@ -9,6 +9,7 @@ import 'package:adhkari/core/content.dart';
 import 'package:adhkari/core/day_logic.dart';
 import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/features/dhikr/dhikr_text.dart';
+import 'package:adhkari/features/share/app_share_sheet.dart';
 import 'package:adhkari/l10n/generated/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -62,6 +63,7 @@ class SettingsScreen extends ConsumerWidget {
         );
 
     final groups = <Widget>[
+      const ShareAppRow(),
       ListGroup(
         children: [
           page(

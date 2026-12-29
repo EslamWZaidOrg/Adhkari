@@ -881,5 +881,18 @@
   "dailyFridayNotification": "صورة الجمعة جاهزة",
   "dailyPictures": "صور الخميس والجمعة",
   "dailyPicturesNote": "إشعار بصورة جاهزة، تدوس عليه وتبعتها.",
-  "dailyPicturesAsk": "صورة جاهزة تبعتها يوم الخميس ويوم الجمعة."
+  "dailyPicturesAsk": "صورة جاهزة تبعتها يوم الخميس ويوم الجمعة.",
+  "shareShowQr": "كود التحميل",
+  "inviteScan": "امسح الكود ونزّله",
+  "inviteAction": "ابعت التطبيق لحد بتحبه",
+  "inviteSubtitle": "صورة ورسالة جاهزين",
+  "inviteLineAdhkar": "أذكار الصباح والمساء بمصادرها",
+  "inviteLinePrayer": "مواقيت الصلاة واتجاه القبلة",
+  "inviteLineOffline": "من غير إعلانات، وشغّال من غير نت",
+  "inviteTextPlain": "حبيت أقولك على «تطبيق أذكاري»: أذكار الصباح والمساء بمصادرها، ومواقيت الصلاة والقبلة، من غير إعلانات وشغّال من غير نت.",
+  "inviteTextLink": "حبيت أبعتلك «تطبيق أذكاري»: أذكار الصباح والمساء بمصادرها، ومواقيت الصلاة والقبلة، من غير إعلانات وشغّال من غير نت.\nنزّله من هنا:\n{link}",
+  "@inviteTextLink": {"placeholders": {"link": {"type": "String"}}},
+  "inviteSendDhikr": "ابعت ذكر لحد بتحبه",
+  "inviteNotNow": "مش دلوقتي",
+  "inviteOfferSetting": "اقترح أبعت ذكر بعد ما أخلّص الورد"
 }

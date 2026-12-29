@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:adhkari/app/adhkari_app.dart';
+import 'package:adhkari/core/app_link.dart';
 import 'package:adhkari/core/clock.dart';
 import 'package:adhkari/core/compass.dart';
 import 'package:adhkari/core/content.dart';
@@ -188,6 +189,7 @@ class TestApp {
     this.welcome = false,
     this.ask = false,
     this.launch,
+    this.link,
   }) : db = db ?? memoryDatabase(),
        content = content ?? devContent,
        now = now ?? DateTime(2026, 3, 10, 8);
@@ -207,6 +209,9 @@ class TestApp {
 
   /// The notification or widget tap that started the app.
   final NotificationTarget? launch;
+
+  /// The public link of the app, or null as long as there is none.
+  final String? link;
   final platform = FakePlatform();
   final reminders = FakeReminders();
   final compass = FakeCompass();
@@ -225,6 +230,7 @@ class TestApp {
     welcomeEnabledProvider.overrideWithValue(welcome),
     launchTargetProvider.overrideWithValue(launch),
     reminderAskEnabledProvider.overrideWithValue(ask),
+    appLinkProvider.overrideWithValue(link),
   ];
 
   Future<void> pump(WidgetTester tester) async {

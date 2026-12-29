@@ -17,6 +17,7 @@ import 'package:adhkari/features/reminders/reminder_editor.dart';
 import 'package:adhkari/features/settings/backup.dart';
 import 'package:adhkari/features/settings/choice_bar.dart';
 import 'package:adhkari/features/settings/settings_screen.dart';
+import 'package:adhkari/features/share/app_share_sheet.dart';
 import 'package:adhkari/features/suggestions/suggestion_controller.dart';
 import 'package:adhkari/features/suggestions/suggestion_labels.dart';
 import 'package:adhkari/features/suggestions/welcome_mode_dialog.dart';
@@ -193,6 +194,18 @@ class CountingSettingsScreen extends ConsumerWidget {
                 (s, on) => s.copyWith(volumeCount: on),
                 note: l10n.volumeCountNote,
               ),
+            if (!settings.seniorMode)
+              _Toggle(
+                l10n.inviteOfferSetting,
+                settings.sendOffer.enabled,
+                // Turned on again, it starts afresh.
+                (s, on) => s.copyWith(
+                  sendOffer: s.sendOffer.copyWith(
+                    enabled: on,
+                    dismissals: on ? 0 : null,
+                  ),
+                ),
+              ),
           ],
         ),
       ],
@@ -284,6 +297,7 @@ class AboutSettingsScreen extends ConsumerWidget {
     return SettingsPage(
       title: l10n.aboutAndSources,
       children: [
+        const ShareAppRow(),
         ListGroup(
           children: [
             NavRow(

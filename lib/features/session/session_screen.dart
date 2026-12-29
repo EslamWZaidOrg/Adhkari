@@ -19,6 +19,7 @@ import 'package:adhkari/features/dhikr/quiet_action.dart';
 import 'package:adhkari/features/session/reading_controller.dart';
 import 'package:adhkari/features/session/session_controller.dart';
 import 'package:adhkari/features/session/session_state.dart';
+import 'package:adhkari/features/share/send_offer.dart';
 import 'package:adhkari/l10n/generated/app_localizations.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
@@ -530,6 +531,8 @@ class _Finished extends ConsumerWidget {
                 ),
               ],
             ),
+            // Under everything that ends the reading, so it delays nothing.
+            if (!onlySkipped) SendOfferCard(session.items),
           ],
         ),
       ),

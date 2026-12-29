@@ -30,6 +30,7 @@
 | home_widget | الويدجت | BSD-3-Clause |
 | adhan_dart | حساب مواقيت الصلاة | MIT |
 | hijri | التاريخ الهجري (تقويم أم القرى) | BSD-2-Clause |
+| qr | رسم كود التحميل (QR) في صور المشاركة، على الجهاز | BSD-3-Clause |
 | drift_dev و build_runner (تطوير فقط) | توليد كود قاعدة البيانات | MIT و BSD-3-Clause |
 | desugar_jdk_libs (أندرويد) | مطلوبة لحزمة التذكيرات | GPL-2.0 with Classpath Exception |
 | androidx.core (أندرويد، `FileProvider`) | تسليم صورة المشاركة للتطبيقات. تأتي مع إضافات Flutter الموجودة | Apache-2.0 |
@@ -67,3 +68,8 @@
 - `store/render.js` يولّد من الأيقونة ملفات PNG وصورة المتجر `store/feature-graphic.png`. شبكة النجوم في خلفيتها مرسومة داخل السكربت، وخطها IBM Plex Sans Arabic المذكور فوق.
 
 أيقونات الواجهة من Material Icons (Apache-2.0) المرفقة مع Flutter.
+
+## صفحة التطبيق (`site/`)
+
+مرسومة بالكود لهذا المشروع. فيها نسخ من `store/icon.svg` ومن خطي IBM Plex Sans Arabic (Regular وSemiBold) كما هما مع رخصتهما (SIL OFL 1.1)، وصور صغيرة من `store/screenshots/`. يولّدها `store/render_site.js` ومعها صورة المعاينة `site/preview.png`. لا شعارات ولا طلبات خارجية.
+

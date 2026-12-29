@@ -20,6 +20,7 @@ import 'package:adhkari/features/reminders/blocked_notice.dart';
 import 'package:adhkari/features/session/session_controller.dart';
 import 'package:adhkari/features/share_today/nudge_offer.dart';
 import 'package:adhkari/features/share_today/share_today_card.dart';
+import 'package:adhkari/features/share/app_share_sheet.dart';
 import 'package:adhkari/features/suggestions/suggestion_controller.dart';
 import 'package:adhkari/l10n/generated/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -97,6 +98,9 @@ class HomeScreen extends ConsumerWidget {
               ),
             ),
             if (shared != null && !senior) const NudgeOffer(),
+            // After everything else: there when it is looked for.
+            _section,
+            const ShareAppRow(),
           ],
         ),
       ),
