@@ -13,8 +13,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// The next prayer with its countdown and the times of its day. Without a
-/// chosen city it invites to choose one.
+/// The next prayer with its countdown, the times of its day and the way to the
+/// qibla. Without a chosen city it invites to choose one.
 class NextPrayerCard extends ConsumerWidget {
   const NextPrayerCard({super.key});
 
@@ -33,9 +33,9 @@ class _Invitation extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context).textTheme;
     final colors = context.colors;
-    return AppCard(
+    return _Frame(
       onTap: () => context.push(AppRoutes.cities),
-      child: Row(
+      top: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (!hasLargeText(context)) ...[
@@ -66,6 +66,71 @@ class _Invitation extends StatelessWidget {
   }
 }
 
+/// The card of the prayers: what is in [top] leads on with a tap, and the
+/// qibla has its own button at the foot.
+class _Frame extends StatelessWidget {
+  const _Frame({required this.top, required this.onTap, this.more});
+
+  final Widget top;
+  final VoidCallback onTap;
+
+  /// A second way on, beside the qibla.
+  final Widget? more;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final qibla = FilledButton.tonalIcon(
+      onPressed: () => context.push(AppRoutes.qibla),
+      style: FilledButton.styleFrom(
+        backgroundColor: context.colors.gold.withValues(alpha: 0.14),
+        foregroundColor: context.colors.text,
+      ),
+      icon: const Icon(AppIcons.compass, size: AppIconSize.inline),
+      label: Text(l10n.qibla),
+    );
+    final more = this.more;
+    return AppCard(
+      padding: EdgeInsetsDirectional.zero,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Semantics(
+            container: true,
+            button: true,
+            child: InkWell(
+              onTap: onTap,
+              borderRadius: BorderRadius.circular(AppRadius.large),
+              child: Padding(
+                padding: const EdgeInsetsDirectional.fromSTEB(16, 16, 16, 12),
+                child: top,
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsetsDirectional.fromSTEB(16, 0, 16, 16),
+            child: more == null
+                ? qibla
+                : hasLargeText(context) ||
+                      MediaQuery.sizeOf(context).width < 340
+                ? Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [qibla, const SizedBox(height: 4), more],
+                  )
+                : Row(
+                    children: [
+                      Expanded(child: qibla),
+                      const SizedBox(width: 8),
+                      Expanded(child: more),
+                    ],
+                  ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _Next extends ConsumerWidget {
   const _Next(this.prayer);
 
@@ -86,7 +151,7 @@ class _Next extends ConsumerWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         Text(l10n.nextPrayerTitle, style: theme.bodySmall),
-        Text(l10n.prayerName(upcoming.next), style: theme.headlineSmall),
+        Text(l10n.prayerName(upcoming.next), style: theme.headlineMedium),
       ],
     );
     final time = Column(
@@ -97,21 +162,38 @@ class _Next extends ConsumerWidget {
       children: [
         Text(
           l10n.timeOf(upcoming.at, settings),
-          style: theme.headlineSmall?.copyWith(
+          style: theme.headlineMedium?.copyWith(
             color: colors.gold,
             fontFeatures: const [FontFeature.tabularFigures()],
           ),
         ),
-        Text(
-          countdownLabel(l10n, settings, now, upcoming.at),
-          style: theme.bodySmall,
+        const SizedBox(height: 2),
+        DecoratedBox(
+          decoration: BoxDecoration(
+            color: colors.gold.withValues(alpha: 0.12),
+            borderRadius: BorderRadius.circular(AppRadius.small),
+          ),
+          child: Padding(
+            padding: const EdgeInsetsDirectional.symmetric(
+              horizontal: 10,
+              vertical: 3,
+            ),
+            child: Text(
+              countdownLabel(l10n, settings, now, upcoming.at),
+              style: theme.labelMedium,
+            ),
+          ),
         ),
       ],
     );
 
-    return AppCard(
+    return _Frame(
       onTap: () => context.push(AppRoutes.prayerTimes),
-      child: Column(
+      more: OutlinedButton(
+        onPressed: () => context.push(AppRoutes.prayerTimes),
+        child: Text(l10n.homeAllTimes, textAlign: TextAlign.center),
+      ),
+      top: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Wrap(

@@ -1,26 +1,21 @@
-import 'package:adhkari/app/horizon_arc.dart';
 import 'package:adhkari/app/icons.dart';
 import 'package:adhkari/app/labels.dart';
 import 'package:adhkari/app/router.dart';
 import 'package:adhkari/app/tokens.dart';
+import 'package:adhkari/app/widgets/app_icon_badge.dart';
 import 'package:adhkari/app/widgets/widgets.dart';
 import 'package:adhkari/core/clock.dart';
 import 'package:adhkari/core/content.dart';
-import 'package:adhkari/core/database.dart';
 import 'package:adhkari/core/day_logic.dart';
 import 'package:adhkari/core/settings.dart';
-import 'package:adhkari/core/wird_planner.dart';
+import 'package:adhkari/features/home/hero_card.dart';
 import 'package:adhkari/features/home/layout.dart';
 import 'package:adhkari/features/home/next_prayer_card.dart';
+import 'package:adhkari/features/home/notice_card.dart';
 import 'package:adhkari/features/home/quick_access.dart';
-import 'package:adhkari/features/home/time_sheet.dart';
 import 'package:adhkari/features/home/today_card.dart';
-import 'package:adhkari/features/progress/progress_screen.dart';
-import 'package:adhkari/features/reminders/blocked_notice.dart';
-import 'package:adhkari/features/session/session_controller.dart';
-import 'package:adhkari/features/share_today/nudge_offer.dart';
 import 'package:adhkari/features/share_today/share_today_card.dart';
-import 'package:adhkari/features/share/app_share_sheet.dart';
+import 'package:adhkari/features/share_today/shares_card.dart';
 import 'package:adhkari/features/suggestions/suggestion_controller.dart';
 import 'package:adhkari/l10n/generated/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -40,14 +35,13 @@ class HomeScreen extends ConsumerWidget {
     final settings = ref.watch(settingsProvider);
     final content = ref.watch(contentProvider);
     final senior = settings.seniorMode;
-    final kind = content.available(settings.boundsAt(now).kindAt(now));
+    final hour = settings.boundsAt(now).kindAt(now);
+    final kind = content.available(hour);
     final wirds = [
       for (final k in WirdKind.values)
         if (content.has(k)) k,
     ];
     final shared = ref.watch(suggestionProvider).value;
-    final offersApp =
-        !senior && settings.appOffer.showsOn(ref.watch(todayProvider));
 
     return Scaffold(
       body: SafeArea(
@@ -61,23 +55,26 @@ class HomeScreen extends ConsumerWidget {
           ),
           children: [
             const AppEntrance(child: _Header()),
-            const BlockedNotice(),
             _between,
-            AppEntrance(index: 1, child: _Hero(kind)),
+            AppEntrance(index: 1, child: HeroCard(kind)),
+            AppEntrance(index: 2, child: HomeNoticeCard(kind ?? hour)),
             _between,
             const AppEntrance(index: 2, child: NextPrayerCard()),
-            if (shared != null) ...[
+            // Always as many children: a lazy list matches them by place, and
+            // the picture arrives a moment after the rest.
+            if (shared == null) ...const [
+              SizedBox.shrink(),
+              SizedBox.shrink(),
+            ] else ...[
               _between,
               AppEntrance(index: 3, child: ShareTodayCard(shared)),
             ],
-            if (offersApp) ...[
-              _between,
-              const AppEntrance(index: 3, child: DailyAppOffer()),
-            ],
+            _between,
+            AppEntrance(index: 4, child: SharesCard(shared)),
             if (wirds.isNotEmpty) ...[
               _section,
               AppEntrance(
-                index: 4,
+                index: 5,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -103,9 +100,6 @@ class HomeScreen extends ConsumerWidget {
                 ],
               ),
             ),
-            if (shared != null && !senior) const NudgeOffer(),
-            // After everything else: there when it is looked for.
-            if (!offersApp) ...[_section, const ShareAppRow()],
           ],
         ),
       ),
@@ -113,7 +107,8 @@ class HomeScreen extends ConsumerWidget {
   }
 }
 
-/// The greeting, the name of the app and the two dates.
+/// The mark of the app beside the greeting and its name, the settings and the
+/// two dates.
 class _Header extends ConsumerWidget {
   const _Header();
 
@@ -133,8 +128,13 @@ class _Header extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            // Its room goes to the words on a narrow phone with large text.
+            if (!hasLargeText(context) ||
+                MediaQuery.sizeOf(context).width >= 360) ...[
+              const ExcludeSemantics(child: AppIconBadge(size: 48)),
+              const SizedBox(width: 12),
+            ],
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -145,7 +145,7 @@ class _Header extends ConsumerWidget {
                   ),
                   Semantics(
                     header: true,
-                    child: Text(l10n.appTitle, style: theme.headlineMedium),
+                    child: Text(l10n.appTitle, style: theme.headlineSmall),
                   ),
                 ],
               ),
@@ -157,6 +157,7 @@ class _Header extends ConsumerWidget {
             ),
           ],
         ),
+        const SizedBox(height: 8),
         // Below the button, so that the line has the whole width.
         Text(
           [
@@ -168,123 +169,4 @@ class _Header extends ConsumerWidget {
       ],
     );
   }
-}
-
-/// The arc of the day and the wird of this hour with its one button.
-class _Hero extends ConsumerWidget {
-  const _Hero(this.kind);
-
-  /// Null when there is no content at all.
-  final WirdKind? kind;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context);
-    final now = ref.watch(nowProvider);
-    final bounds = ref.watch(settingsProvider).boundsAt(now);
-    final kind = this.kind;
-    final finished =
-        kind != null && isWirdFinished(ref.watch(wirdProgressProvider(kind)));
-    return AppCard(
-      variant: AppCardVariant.hero,
-      padding: const EdgeInsetsDirectional.fromSTEB(20, 8, 20, 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          // A finished wird closes the arc, quietly.
-          HorizonArc(
-            progress: finished ? 1 : bounds.arcProgressAt(now),
-            filled: finished,
-            height: 68,
-          ),
-          if (kind == null)
-            Text(l10n.noContent, textAlign: TextAlign.center)
-          else
-            _CurrentWird(kind),
-        ],
-      ),
-    );
-  }
-}
-
-class _CurrentWird extends ConsumerWidget {
-  const _CurrentWird(this.kind);
-
-  final WirdKind kind;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context).textTheme;
-    final colors = context.colors;
-    final number = ref.watch(settingsProvider).number;
-    final wird = l10n.wirdName(kind);
-    final progress = ref.watch(wirdProgressProvider(kind));
-    final total = progress?.total ?? ref.watch(contentProvider).of(kind).length;
-    final done = progress?.done ?? 0;
-    final completed = isWirdFinished(progress);
-    final started = (progress?.started ?? false) && !completed;
-    final canLimit = canLimitTime(ref.watch(contentProvider).of(kind));
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (ref.watch(isReturningProvider)) ...[
-          Text(
-            l10n.welcomeBack,
-            textAlign: TextAlign.center,
-            style: theme.bodyLarge,
-          ),
-          const SizedBox(height: 12),
-        ],
-        if (completed) ...[
-          const Center(child: ExcludeSemantics(child: DoneMark(size: 32))),
-          const SizedBox(height: 8),
-        ],
-        Semantics(
-          header: true,
-          child: Text(
-            completed ? l10n.wirdDone(wird) : wird,
-            textAlign: TextAlign.center,
-            style: theme.headlineMedium,
-          ),
-        ),
-        const SizedBox(height: 2),
-        Text(
-          started
-              ? l10n.wirdProgress(number(done), number(total))
-              : l10n.wirdSize(number(total)),
-          textAlign: TextAlign.center,
-          style: theme.bodyLarge?.copyWith(color: colors.textSecondary),
-        ),
-        const SizedBox(height: 12),
-        if (completed)
-          OutlinedButton(
-            // It stays finished until the first count.
-            onPressed: () async {
-              await ref
-                  .read(databaseProvider)
-                  .restart(ref.read(todayProvider), kind);
-              if (context.mounted) _open(context);
-            },
-            child: Text(l10n.readAgain),
-          )
-        else
-          FilledButton(
-            onPressed: () => _open(context),
-            child: Text(started ? l10n.resume : l10n.start),
-          ),
-        if (canLimit && !completed) ...[
-          const SizedBox(height: 4),
-          TextButton.icon(
-            onPressed: () => showTimeSheet(context, kind),
-            icon: const Icon(AppIcons.clock, size: AppIconSize.inline),
-            label: Text(l10n.timeQuestion),
-          ),
-        ],
-      ],
-    );
-  }
-
-  void _open(BuildContext context) => context.push(AppRoutes.session(kind));
 }

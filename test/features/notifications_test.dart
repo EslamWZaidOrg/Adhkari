@@ -186,8 +186,8 @@ void main() {
             }
             // The end of the home screen was reached.
             expect(
-              find.text(lookupAppLocalizations(language.locale).offerNudges),
-              senior ? findsNothing : findsOneWidget,
+              find.text(lookupAppLocalizations(language.locale).yourDays),
+              findsOneWidget,
             );
             await app.kill(tester);
           }

@@ -273,3 +273,24 @@ abstract final class QrColors {
   static const ink = Color(0xFF10151C);
   static const paper = Color(0xFFFFFFFF);
 }
+
+/// The calm backgrounds of the card of the wird of this hour, one for each time
+/// of day. A test keeps the text on them readable.
+extension AppDayGradients on AppColors {
+  bool get _dark => background.computeLuminance() < 0.2;
+
+  LinearGradient get morningGradient =>
+      _day(const Color(0xFFFCEFD0), const Color(0xFF3A2F1F));
+
+  LinearGradient get eveningGradient =>
+      _day(const Color(0xFFF8E3D4), const Color(0xFF3A272A));
+
+  LinearGradient get nightGradient =>
+      _day(const Color(0xFFE2E8F4), const Color(0xFF1F2D4A));
+
+  LinearGradient _day(Color light, Color dark) => LinearGradient(
+    begin: AlignmentDirectional.topStart,
+    end: AlignmentDirectional.bottomEnd,
+    colors: [_dark ? dark : light, surface],
+  );
+}

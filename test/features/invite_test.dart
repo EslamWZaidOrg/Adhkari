@@ -32,6 +32,14 @@ void _phone(WidgetTester tester) {
   addTearDown(tester.view.reset);
 }
 
+/// Tall enough for the whole home screen: the card of the shares is under the
+/// picture.
+void _tall(WidgetTester tester) {
+  tester.view.devicePixelRatio = 1;
+  tester.view.physicalSize = const Size(412, 3000);
+  addTearDown(tester.view.reset);
+}
+
 Future<void> _go(WidgetTester tester, String route) async {
   ProviderScope.containerOf(tester.element(find.byType(Scaffold).last))
       .read(routerProvider)
@@ -214,7 +222,7 @@ void main() {
     testWidgets('opens from the home screen, the settings and about', (
       tester,
     ) async {
-      _phone(tester);
+      _tall(tester);
       // The row is on the home screen when the daily suggestion is not.
       final app = TestApp(
         settings: const AppSettings(
@@ -318,7 +326,7 @@ void main() {
     });
 
     testWidgets('is waved away until tomorrow', (tester) async {
-      _phone(tester);
+      _tall(tester);
       final app = TestApp();
       await app.pump(tester);
       expect(card, findsOneWidget);
@@ -331,7 +339,7 @@ void main() {
     });
 
     testWidgets('goes only after the app was really sent', (tester) async {
-      _phone(tester);
+      _tall(tester);
       final app = TestApp();
       await app.pump(tester);
       await _tap(tester, find.text(_ar.inviteDailyAction));
