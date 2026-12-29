@@ -162,6 +162,40 @@ abstract final class AppIcons {
   /// Phosphor `prohibit`.
   static const IconData blocked = IconData(0xe3de, fontFamily: _regular);
 
+  // The wird of the user.
+  /// Phosphor `list-heart`.
+  static const IconData myWird = IconData(
+    0xebde,
+    fontFamily: _regular,
+    matchTextDirection: true,
+  );
+
+  /// Phosphor `list-plus`.
+  static const IconData addToWird = IconData(
+    0xe2f8,
+    fontFamily: _regular,
+    matchTextDirection: true,
+  );
+
+  /// Phosphor `list-checks`.
+  static const IconData inWird = IconData(
+    0xeadc,
+    fontFamily: _regular,
+    matchTextDirection: true,
+  );
+
+  /// Phosphor `trash`.
+  static const IconData trash = IconData(0xe4a6, fontFamily: _regular);
+
+  /// Phosphor `dots-six-vertical`.
+  static const IconData drag = IconData(0xeae2, fontFamily: _regular);
+
+  /// Phosphor `caret-up`.
+  static const IconData moveUp = IconData(0xe13c, fontFamily: _regular);
+
+  /// Phosphor `caret-down`.
+  static const IconData moveDown = IconData(0xe136, fontFamily: _regular);
+
   // Settings, times and places.
   /// Phosphor `clock`.
   static const IconData clock = IconData(0xe19a, fontFamily: _regular);

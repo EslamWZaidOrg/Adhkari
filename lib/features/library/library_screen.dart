@@ -11,6 +11,7 @@ import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/features/dhikr/dhikr_actions.dart';
 import 'package:adhkari/features/dhikr/dhikr_screen.dart';
 import 'package:adhkari/features/dhikr/dhikr_text.dart';
+import 'package:adhkari/features/my_wird/my_wird_controller.dart';
 import 'package:adhkari/features/session/session_controller.dart';
 import 'package:adhkari/l10n/generated/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -162,6 +163,24 @@ class _Browse extends ConsumerWidget {
             onTap: () => context.push(AppRoutes.chapter(chapter)),
           ),
     ];
+    final mine = ref.watch(myWirdProvider);
+    final myCounts = ref.watch(myWirdCountsProvider);
+    final myCard = (
+      icon: AppIcons.myWird,
+      glyph: null,
+      title: l10n.myWird,
+      subtitle: mine == null || mine.isEmpty
+          ? l10n.myWirdHint
+          : [
+              l10n.myWirdSize(mine.length, settings.number(mine.length)),
+              if (myWirdDone(mine, myCounts) case final done when done > 0)
+                l10n.wirdProgress(
+                  settings.number(done),
+                  settings.number(mine.length),
+                ),
+            ].join(' · '),
+      onTap: () => context.push(AppRoutes.myWird),
+    );
     final sections = [
       (l10n.shareableChapters, entries(shareableChapters)),
       (
@@ -243,8 +262,15 @@ class _Browse extends ConsumerWidget {
                     ),
                   ),
                 ),
+              Padding(
+                padding: const EdgeInsetsDirectional.only(bottom: 12),
+                child: AppEntrance(
+                  index: 1,
+                  child: _SectionCard(myCard, wide: !large),
+                ),
+              ),
               for (final (i, row) in grid(wirds).indexed)
-                AppEntrance(index: i + 1, child: row),
+                AppEntrance(index: i + 2, child: row),
             ],
             if (showOccasions)
               for (final (i, (title, cards)) in sections.indexed) ...[
@@ -356,7 +382,7 @@ class WirdListScreen extends ConsumerWidget {
         header: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            _SectionTitle(
+            SectionTitle(
               icon: AppIcons.wird(kind),
               name: l10n.wirdName(kind),
               count: l10n.wirdSize(
@@ -392,7 +418,7 @@ class ChapterScreen extends ConsumerWidget {
       body: DhikrList(
         adhkar,
         chapter: chapter,
-        header: _SectionTitle(
+        header: SectionTitle(
           icon: AppIcons.chapter(chapter),
           glyph: AppIcons.chapterGlyph(chapter),
           name: l10n.chapterName(chapter),
@@ -408,8 +434,9 @@ class ChapterScreen extends ConsumerWidget {
 }
 
 /// The calm head of a list of adhkar.
-class _SectionTitle extends StatelessWidget {
-  const _SectionTitle({
+class SectionTitle extends StatelessWidget {
+  const SectionTitle({
+    super.key,
     required this.icon,
     this.glyph,
     required this.name,
@@ -451,8 +478,12 @@ class DhikrList extends StatelessWidget {
     this.header,
     this.chapter,
     this.kind,
+    this.tile,
     super.key,
   });
+
+  /// Builds the card at an index, in place of the usual one.
+  final Widget Function(int)? tile;
 
   final List<Dhikr> adhkar;
   final Widget? header;
@@ -483,12 +514,13 @@ class DhikrList extends StatelessWidget {
         separatorBuilder: (_, _) => const SizedBox(height: 12),
         itemBuilder: (_, i) => i < extra
             ? header!
-            : DhikrTile(
-                adhkar[i - extra],
-                chapter: chapter,
-                kind: kind,
-                position: ordered ? (i - extra + 1, adhkar.length) : null,
-              ),
+            : tile?.call(i - extra) ??
+                  DhikrTile(
+                    adhkar[i - extra],
+                    chapter: chapter,
+                    kind: kind,
+                    position: ordered ? (i - extra + 1, adhkar.length) : null,
+                  ),
       ),
     );
   }
@@ -505,8 +537,13 @@ class DhikrTile extends ConsumerWidget {
     this.kind,
     this.position,
     this.compact = false,
+    this.tally,
     super.key,
   });
+
+  /// The number of times and today's count in a wird of the user, whose card
+  /// opens its reading.
+  final ({int times, int count})? tally;
 
   final Dhikr dhikr;
   final Chapter? chapter;
@@ -595,7 +632,7 @@ class DhikrTile extends ConsumerWidget {
               ),
             ),
             const Divider(height: 1),
-            _TileBar(dhikr, kind: kind, position: position),
+            _TileBar(dhikr, kind: kind, position: position, tally: tally),
           ],
         ),
       );
@@ -650,8 +687,9 @@ class DhikrTile extends ConsumerWidget {
 /// place in the list and the share button. A hadith names who recorded it in
 /// place of the times.
 class _TileBar extends ConsumerWidget {
-  const _TileBar(this.dhikr, {this.kind, this.position});
+  const _TileBar(this.dhikr, {this.kind, this.position, this.tally});
 
+  final ({int times, int count})? tally;
   final Dhikr dhikr;
   final WirdKind? kind;
   final (int, int)? position;
@@ -667,9 +705,14 @@ class _TileBar extends ConsumerWidget {
       color: colors.textSecondary,
     );
     final kind = this.kind;
-    final count = kind == null
-        ? 0
-        : ref.watch(wirdCountsProvider(kind).select((c) => c[dhikr.id] ?? 0));
+    final int count =
+        tally?.count ??
+        (kind == null
+            ? 0
+            : ref.watch(
+                wirdCountsProvider(kind).select((c) => c[dhikr.id] ?? 0),
+              ));
+    final times = tally?.times ?? dhikr.repeat;
     final position = this.position;
     return Ink(
       decoration: BoxDecoration(
@@ -706,12 +749,12 @@ class _TileBar extends ConsumerWidget {
                         runSpacing: AppSpacing.unit / 2,
                         children: [
                           Text(
-                            l10n.timesOf(dhikr.repeat, settings),
+                            l10n.timesOf(times, settings),
                             style: theme.textTheme.labelLarge?.copyWith(
                               color: colors.gold,
                             ),
                           ),
-                          if (count >= dhikr.repeat)
+                          if (count >= times)
                             Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
@@ -726,10 +769,7 @@ class _TileBar extends ConsumerWidget {
                             )
                           else if (count > 0)
                             Text(
-                              l10n.progressOf(
-                                number(count),
-                                number(dhikr.repeat),
-                              ),
+                              l10n.progressOf(number(count), number(times)),
                               style: quiet,
                             ),
                         ],

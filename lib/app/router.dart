@@ -8,6 +8,8 @@ import 'package:adhkari/features/home/home_screen.dart';
 import 'package:adhkari/features/library/library_screen.dart';
 import 'package:adhkari/features/memorize/memorize_dhikr_screen.dart';
 import 'package:adhkari/features/memorize/memorize_screen.dart';
+import 'package:adhkari/features/my_wird/add_adhkar_screen.dart';
+import 'package:adhkari/features/my_wird/my_wird_screen.dart';
 import 'package:adhkari/features/onboarding/onboarding_screen.dart';
 import 'package:adhkari/features/prayer/city_screen.dart';
 import 'package:adhkari/features/prayer/month_screen.dart';
@@ -40,6 +42,13 @@ abstract final class AppRoutes {
   static const sources = '/sources';
   static const privacy = '/privacy';
   static const onboarding = '/welcome';
+  static const myWird = '/my-wird';
+  static const myWirdAdd = '/my-wird/add';
+
+  /// With [at], the reading of the user's wird opens at that dhikr.
+  static String myWirdReading({String? at}) =>
+      '/my-wird/read'
+      '${at == null ? '' : '?at=${Uri.encodeQueryComponent(at)}'}';
 
   /// With [at], the reading opens at that dhikr of the wird.
   static String session(WirdKind kind, {String? at}) =>
@@ -101,6 +110,12 @@ final routerProvider = Provider<GoRouter>((ref) {
           _branch(AppRoutes.memorize, const MemorizeScreen()),
           _branch(AppRoutes.tasbih, const TasbihScreen()),
         ],
+      ),
+      _page(AppRoutes.myWird, (_) => const MyWirdScreen()),
+      _page(AppRoutes.myWirdAdd, (_) => const AddAdhkarScreen()),
+      _page(
+        '/my-wird/read',
+        (state) => MyWirdReadingScreen(at: state.uri.queryParameters['at']),
       ),
       _page(AppRoutes.onboarding, (_) => const OnboardingScreen()),
       _page(AppRoutes.settings, (_) => const SettingsScreen()),

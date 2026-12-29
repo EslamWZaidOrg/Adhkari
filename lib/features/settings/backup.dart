@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:adhkari/core/database.dart';
 import 'package:adhkari/core/day_logic.dart';
+import 'package:adhkari/core/my_wird.dart';
 import 'package:drift/drift.dart';
 
 const _app = 'adhkari';
@@ -27,6 +28,10 @@ Future<String> exportBackup(AppDatabase db, DateTime now) async {
     'memo_cards': await dump(db.memoCards),
     'tasbih': await dump(db.tasbihEntries),
     'values': await dump(db.keyValues),
+    // Added later: files without them are still read.
+    'my_wird': await dump(db.myWirdItems),
+    'my_wird_days': await dump(db.myWirdDays),
+    'my_wird_counts': await dump(db.myWirdCounts),
   });
 }
 
@@ -45,14 +50,30 @@ Future<void> importBackup(AppDatabase db, String source) async {
     final sessions = read('sessions', Session.fromJson);
     final counts = read('counts', Count.fromJson);
     final cards = read('memo_cards', MemoCard.fromJson);
+    // A file made before the wird of the user says nothing about it, so what
+    // is on the device stays.
+    final hasMyWird = json.containsKey('my_wird');
+    final items = hasMyWird
+        ? read('my_wird', MyWirdItem.fromJson)
+        : <MyWirdItem>[];
+    final myDays = hasMyWird
+        ? read('my_wird_days', MyWirdDay.fromJson)
+        : <MyWirdDay>[];
+    final myCounts = hasMyWird
+        ? read('my_wird_counts', MyWirdCount.fromJson)
+        : <MyWirdCount>[];
     final days = [
       ...sessions.map((s) => s.day),
       ...counts.map((c) => c.day),
       ...cards.map((c) => c.dueDay),
+      ...myDays.map((d) => d.day),
+      ...myCounts.map((c) => c.day),
     ];
     if (days.any((d) => !_isDay(d)) ||
         counts.any((c) => c.count < 0) ||
-        cards.any((c) => c.step < 0)) {
+        cards.any((c) => c.step < 0) ||
+        myCounts.any((c) => c.count < 0) ||
+        items.any((i) => i.times < 1 || i.times > maxMyWirdTimes)) {
       throw const InvalidBackup();
     }
     for (final session in sessions) {
@@ -67,6 +88,11 @@ Future<void> importBackup(AppDatabase db, String source) async {
       (db.memoCards, cards),
       (db.tasbihEntries, read('tasbih', TasbihEntry.fromJson)),
       (db.keyValues, read('values', KeyValue.fromJson)),
+      if (hasMyWird) ...[
+        (db.myWirdItems, items),
+        (db.myWirdDays, myDays),
+        (db.myWirdCounts, myCounts),
+      ],
     ];
   } on Object {
     throw const InvalidBackup();

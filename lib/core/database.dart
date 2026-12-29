@@ -69,18 +69,72 @@ class KeyValues extends Table {
   Set<Column> get primaryKey => {key};
 }
 
+/// The adhkar of a wird that the user built, in the user's order. There is one
+/// for now, [AppDatabase.myWirdId]; the column leaves room for more.
+class MyWirdItems extends Table {
+  IntColumn get wird => integer()();
+  TextColumn get dhikrId => text()();
+  IntColumn get position => integer()();
+
+  /// How many times the user wants to say it.
+  IntColumn get times => integer()();
+
+  @override
+  Set<Column> get primaryKey => {wird, dhikrId};
+}
+
+/// One day of a wird of the user: the place reached and when it was finished.
+/// Kept apart from [Sessions], so that it is not counted in the calendar.
+class MyWirdDays extends Table {
+  IntColumn get wird => integer()();
+  TextColumn get day => text()();
+  TextColumn get currentId => text().nullable()();
+  DateTimeColumn get completedAt => dateTime().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {wird, day};
+}
+
+class MyWirdCounts extends Table {
+  IntColumn get wird => integer()();
+  TextColumn get day => text()();
+  TextColumn get dhikrId => text()();
+  IntColumn get count => integer()();
+  BoolColumn get skipped => boolean().withDefault(const Constant(false))();
+
+  @override
+  Set<Column> get primaryKey => {wird, day, dhikrId};
+}
+
 @DriftDatabase(
-  tables: [Sessions, Counts, Favorites, MemoCards, TasbihEntries, KeyValues],
+  tables: [
+    Sessions,
+    Counts,
+    Favorites,
+    MemoCards,
+    TasbihEntries,
+    KeyValues,
+    MyWirdItems,
+    MyWirdDays,
+    MyWirdCounts,
+  ],
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor])
     : super(executor ?? driftDatabase(name: 'adhkari'));
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
+    onUpgrade: (m, from, to) async {
+      if (from < 2) {
+        await m.createTable(myWirdItems);
+        await m.createTable(myWirdDays);
+        await m.createTable(myWirdCounts);
+      }
+    },
     beforeOpen: (details) async {
       // The reminder receiver may open the file while the app is running.
       await customStatement('PRAGMA busy_timeout = 5000');
@@ -264,6 +318,150 @@ class AppDatabase extends _$AppDatabase {
       );
 
   Future<void> clearTasbihLog() => delete(tasbihEntries).go();
+
+  // The wird of the user.
+
+  static const myWirdId = 1;
+
+  SimpleSelectStatement<$MyWirdItemsTable, MyWirdItem> _myWird() =>
+      select(myWirdItems)
+        ..where((t) => t.wird.equals(myWirdId))
+        ..orderBy([
+          (t) => OrderingTerm(expression: t.position),
+          (t) => OrderingTerm(expression: t.dhikrId),
+        ]);
+
+  Future<List<MyWirdItem>> myWird() => _myWird().get();
+
+  Stream<List<MyWirdItem>> watchMyWird() => _myWird().watch();
+
+  /// Adds the adhkar that are not in the wird yet at its end, in the given
+  /// order, each with its number of times.
+  Future<void> addToMyWird(Iterable<(String, int)> adhkar) =>
+      transaction(() async {
+        final items = await myWird();
+        final ids = {for (final i in items) i.dhikrId};
+        var position = items.isEmpty ? 0 : items.last.position + 1;
+        for (final (id, times) in adhkar) {
+          if (!ids.add(id)) continue;
+          await into(myWirdItems).insert(
+            MyWirdItemsCompanion.insert(
+              wird: myWirdId,
+              dhikrId: id,
+              position: position++,
+              times: times,
+            ),
+          );
+        }
+      });
+
+  Future<void> removeFromMyWird(String id) => (delete(
+    myWirdItems,
+  )..where((t) => t.wird.equals(myWirdId) & t.dhikrId.equals(id))).go();
+
+  /// Puts a removed item back where it was, with its number of times.
+  Future<void> restoreMyWirdItem(MyWirdItem item) => transaction(() async {
+    final items = [
+      for (final i in await myWird())
+        if (i.dhikrId != item.dhikrId) i,
+    ];
+    var at = items.indexWhere((i) => i.position >= item.position);
+    if (at < 0) at = items.length;
+    await _writeMyWird(items..insert(at, item));
+  });
+
+  Future<void> setMyWirdTimes(String id, int times) =>
+      (update(myWirdItems)
+            ..where((t) => t.wird.equals(myWirdId) & t.dhikrId.equals(id)))
+          .write(MyWirdItemsCompanion(times: Value(times)));
+
+  /// Puts the adhkar of [ids] in that order. Items that are not named, such as
+  /// those the content no longer has, keep their places.
+  Future<void> orderMyWird(List<String> ids) => transaction(() async {
+    final items = await myWird();
+    final byId = {for (final i in items) i.dhikrId: i};
+    final named = [for (final id in ids) ?byId[id]];
+    final moved = {for (final i in named) i.dhikrId};
+    var next = 0;
+    await _writeMyWird([
+      for (final i in items) moved.contains(i.dhikrId) ? named[next++] : i,
+    ]);
+  });
+
+  Future<void> _writeMyWird(List<MyWirdItem> items) async {
+    for (final (position, item) in items.indexed) {
+      await into(myWirdItems)
+          .insertOnConflictUpdate(item.copyWith(position: position));
+    }
+  }
+
+  Future<MyWirdDay?> myWirdDay(String day) =>
+      (select(myWirdDays)
+            ..where((t) => t.wird.equals(myWirdId) & t.day.equals(day)))
+          .getSingleOrNull();
+
+  SimpleSelectStatement<$MyWirdCountsTable, MyWirdCount> _myWirdCounts(
+    String day,
+  ) =>
+      select(myWirdCounts)
+        ..where((t) => t.wird.equals(myWirdId) & t.day.equals(day));
+
+  Future<List<MyWirdCount>> myWirdCountsOn(String day) =>
+      _myWirdCounts(day).get();
+
+  Stream<List<MyWirdCount>> watchMyWirdCountsOn(String day) =>
+      _myWirdCounts(day).watch();
+
+  Future<void> saveMyWirdPosition(String day, String currentId) =>
+      into(myWirdDays).insert(
+        MyWirdDaysCompanion.insert(
+          wird: myWirdId,
+          day: day,
+          currentId: Value(currentId),
+        ),
+        onConflict: DoUpdate(
+          (_) => MyWirdDaysCompanion(currentId: Value(currentId)),
+        ),
+      );
+
+  /// As [saveStep], for the wird of the user.
+  Future<void> saveMyWirdStep({
+    required String day,
+    required String dhikrId,
+    required int count,
+    required bool skipped,
+    required String currentId,
+  }) => transaction(() async {
+    await into(myWirdCounts).insertOnConflictUpdate(
+      MyWirdCountsCompanion.insert(
+        wird: myWirdId,
+        day: day,
+        dhikrId: dhikrId,
+        count: count,
+        skipped: Value(skipped),
+      ),
+    );
+    await saveMyWirdPosition(day, currentId);
+  });
+
+  Future<void> completeMyWird(String day, DateTime at) =>
+      (update(myWirdDays)..where(
+            (t) =>
+                t.wird.equals(myWirdId) &
+                t.day.equals(day) &
+                t.completedAt.isNull(),
+          ))
+          .write(MyWirdDaysCompanion(completedAt: Value(at)));
+
+  /// Starts the day over. It stays marked as completed.
+  Future<void> restartMyWird(String day) => transaction(() async {
+    await (delete(
+      myWirdCounts,
+    )..where((t) => t.wird.equals(myWirdId) & t.day.equals(day))).go();
+    await (update(myWirdDays)
+          ..where((t) => t.wird.equals(myWirdId) & t.day.equals(day)))
+        .write(const MyWirdDaysCompanion(currentId: Value(null)));
+  });
 }
 
 /// Overridden in main() and in tests.

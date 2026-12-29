@@ -16,6 +16,7 @@ import 'package:adhkari/features/dhikr/dhikr_pager.dart';
 import 'package:adhkari/features/dhikr/documentation_sheet.dart';
 import 'package:adhkari/features/dhikr/favorite_button.dart';
 import 'package:adhkari/features/dhikr/quiet_action.dart';
+import 'package:adhkari/features/session/reading_controller.dart';
 import 'package:adhkari/features/session/session_controller.dart';
 import 'package:adhkari/features/session/session_state.dart';
 import 'package:adhkari/l10n/generated/app_localizations.dart';
@@ -25,7 +26,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-class SessionScreen extends ConsumerStatefulWidget {
+/// The reading of one wird of the content.
+class SessionScreen extends StatelessWidget {
   const SessionScreen(this.kind, {this.at, super.key});
 
   final WirdKind kind;
@@ -34,10 +36,41 @@ class SessionScreen extends ConsumerStatefulWidget {
   final String? at;
 
   @override
-  ConsumerState<SessionScreen> createState() => _SessionScreenState();
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return ReadingScreen(
+      sessionProvider(kind),
+      name: l10n.wirdName(kind),
+      backLabel: l10n.backHome,
+      at: at,
+    );
+  }
 }
 
-class _SessionScreenState extends ConsumerState<SessionScreen> {
+/// A wird read one dhikr at a time with a counter, to its closing view.
+class ReadingScreen extends ConsumerStatefulWidget {
+  const ReadingScreen(
+    this.provider, {
+    required this.name,
+    required this.backLabel,
+    this.at,
+    super.key,
+  });
+
+  final AsyncNotifierProvider<ReadingController, SessionState> provider;
+
+  /// The name of the wird.
+  final String name;
+
+  /// The button of the closing view that leaves the reading.
+  final String backLabel;
+  final String? at;
+
+  @override
+  ConsumerState<ReadingScreen> createState() => _ReadingScreenState();
+}
+
+class _ReadingScreenState extends ConsumerState<ReadingScreen> {
   /// After a dhikr is completed, taps are ignored for a moment so that a fast
   /// reader does not count the next one by accident.
   static const _settleTime = Duration(milliseconds: 400);
@@ -45,11 +78,10 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
   late final PlatformBridge _platform;
   Timer? _settling;
 
-  /// Whether the reading stands where [SessionScreen.at] asked for.
+  /// Whether the reading stands where [ReadingScreen.at] asked for.
   late bool _placed = widget.at == null;
 
-  SessionController get _controller =>
-      ref.read(sessionProvider(widget.kind).notifier);
+  ReadingController get _controller => ref.read(widget.provider.notifier);
 
   @override
   void initState() {
@@ -66,7 +98,7 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
 
   Future<void> _openAt(String id) async {
     try {
-      await ref.read(sessionProvider(widget.kind).future);
+      await ref.read(widget.provider.future);
       await _controller.openAt(id);
     } finally {
       // A reading that failed to load shows its own message.
@@ -85,13 +117,13 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
   }
 
   Future<void> _count() async {
-    final session = ref.read(sessionProvider(widget.kind)).value;
+    final session = ref.read(widget.provider).value;
     if (session == null || (_settling?.isActive ?? false)) return;
     if (session.finished || session.current.isComplete) return;
     // A volume key must not count behind a sheet.
     if (!(ModalRoute.of(context)?.isCurrent ?? true)) return;
 
-    final completes = session.current.count + 1 >= session.current.dhikr.repeat;
+    final completes = session.current.count + 1 >= session.current.times;
     if (completes) {
       _settling = Timer(_settleTime, () {});
       SemanticsService.sendAnnouncement(
@@ -114,27 +146,61 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final session = ref.watch(sessionProvider(widget.kind));
+    final session = ref.watch(widget.provider);
     return Scaffold(
       body: SafeArea(
         child: switch (session) {
           // Not the stored dhikr for a moment and then the one asked for.
           AsyncData() when !_placed => const SizedBox.shrink(),
+          // Only a wird of the user can have nothing left to read.
+          AsyncData(value: final s) when s.items.isEmpty => _Nothing(
+            backLabel: widget.backLabel,
+          ),
           AsyncData(value: final s) when s.finished => _Finished(
             session: s,
             controller: _controller,
+            name: widget.name,
+            backLabel: widget.backLabel,
           ),
           AsyncData(value: final s) => _Reading(
             session: s,
+            name: widget.name,
             controller: _controller,
             onCount: _count,
             onNext: _next,
           ),
           AsyncError() => _LoadError(
-            onRetry: () => ref.invalidate(sessionProvider(widget.kind)),
+            onRetry: () => ref.invalidate(widget.provider),
           ),
           _ => const SizedBox.shrink(),
         },
+      ),
+    );
+  }
+}
+
+class _Nothing extends StatelessWidget {
+  const _Nothing({required this.backLabel});
+
+  final String backLabel;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Center(
+      child: SingleChildScrollView(
+        padding: const EdgeInsetsDirectional.all(AppSpacing.screenMargin),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(l10n.myWirdNothing, textAlign: TextAlign.center),
+            const SizedBox(height: AppSpacing.unit * 2),
+            FilledButton(
+              onPressed: () => context.pop(),
+              child: Text(backLabel),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -167,13 +233,15 @@ class _LoadError extends StatelessWidget {
 class _Reading extends StatelessWidget {
   const _Reading({
     required this.session,
+    required this.name,
     required this.controller,
     required this.onCount,
     required this.onNext,
   });
 
   final SessionState session;
-  final SessionController controller;
+  final String name;
+  final ReadingController controller;
   final VoidCallback onCount;
   final VoidCallback onNext;
 
@@ -181,7 +249,7 @@ class _Reading extends StatelessWidget {
   Widget build(BuildContext context) {
     return Column(
       children: [
-        _TopBar(session: session),
+        _TopBar(session: session, name: name),
         _Progress(value: session.completeCount / session.items.length),
         Expanded(
           child: DhikrPager(
@@ -189,8 +257,12 @@ class _Reading extends StatelessWidget {
             index: session.index,
             onSwiped: controller.goTo,
             page: (context, i) {
-              final dhikr = session.items[i].dhikr;
-              return DhikrPage(dhikr, key: ValueKey(dhikr.id));
+              final item = session.items[i];
+              return DhikrPage(
+                item.dhikr,
+                times: item.times,
+                key: ValueKey(item.dhikr.id),
+              );
             },
           ),
         ),
@@ -203,16 +275,16 @@ class _Reading extends StatelessWidget {
 }
 
 class _TopBar extends ConsumerWidget {
-  const _TopBar({required this.session});
+  const _TopBar({required this.session, required this.name});
 
   final SessionState session;
+  final String name;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final l10n = AppLocalizations.of(context);
     final number = ref.watch(settingsProvider).number;
-    final wird = l10n.wirdName(session.kind);
     final position = l10n.progressOf(
       number(session.index + 1),
       number(session.items.length),
@@ -236,14 +308,14 @@ class _TopBar extends ConsumerWidget {
               child: Text.rich(
                 TextSpan(
                   children: [
-                    TextSpan(text: '$wird\n'),
+                    TextSpan(text: '$name\n'),
                     TextSpan(text: position, style: theme.textTheme.bodySmall),
                   ],
                 ),
                 // Beside the back button, as the three buttons at the end
                 // leave no middle to stand in.
                 textAlign: TextAlign.start,
-                semanticsLabel: l10n.positionLabel(wird, position),
+                semanticsLabel: l10n.positionLabel(name, position),
                 style: theme.textTheme.titleSmall,
               ),
             ),
@@ -310,9 +382,9 @@ class _Counter extends ConsumerWidget {
     return CounterButton(
       subject: item.dhikr.id,
       done: settings.number(item.count),
-      total: settings.number(item.dhikr.repeat),
-      progress: item.count / item.dhikr.repeat,
-      single: item.dhikr.repeat == 1,
+      total: settings.number(item.times),
+      progress: item.count / item.times,
+      single: item.times == 1,
       doneLabel: item.isComplete ? l10n.next : null,
       onTap: item.isComplete ? onNext : onCount,
     );
@@ -323,7 +395,7 @@ class _Controls extends StatelessWidget {
   const _Controls({required this.session, required this.controller});
 
   final SessionState session;
-  final SessionController controller;
+  final ReadingController controller;
 
   @override
   Widget build(BuildContext context) {
@@ -365,10 +437,17 @@ class _Controls extends StatelessWidget {
 
 /// The calm ending: the arc closes and one short sentence.
 class _Finished extends ConsumerWidget {
-  const _Finished({required this.session, required this.controller});
+  const _Finished({
+    required this.session,
+    required this.controller,
+    required this.name,
+    required this.backLabel,
+  });
 
   final SessionState session;
-  final SessionController controller;
+  final ReadingController controller;
+  final String name;
+  final String backLabel;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -409,9 +488,7 @@ class _Finished extends ConsumerWidget {
               header: true,
               liveRegion: true,
               child: Text(
-                onlySkipped
-                    ? l10n.allSkipped
-                    : l10n.wirdDone(l10n.wirdName(session.kind)),
+                onlySkipped ? l10n.allSkipped : l10n.wirdDone(name),
                 textAlign: TextAlign.center,
                 style: theme.textTheme.headlineSmall,
               ),
@@ -421,7 +498,7 @@ class _Finished extends ConsumerWidget {
             const SizedBox(height: AppSpacing.unit * 4),
             FilledButton(
               onPressed: () => context.pop(),
-              child: Text(l10n.backHome),
+              child: Text(backLabel),
             ),
             if (skipped > 0) ...[
               const SizedBox(height: AppSpacing.unit),
@@ -430,10 +507,11 @@ class _Finished extends ConsumerWidget {
                 child: Text(l10n.returnToSkipped(number(skipped))),
               ),
             ],
-            if (session.minutes != null) ...[
+            if (controller case final SessionController wird
+                when session.minutes != null) ...[
               const SizedBox(height: AppSpacing.unit),
               OutlinedButton(
-                onPressed: () => controller.limitTo(null),
+                onPressed: () => wird.limitTo(null),
                 child: Text(l10n.continueFullWird),
               ),
             ],

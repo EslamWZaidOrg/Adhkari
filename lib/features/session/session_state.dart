@@ -2,26 +2,38 @@ import 'package:adhkari/core/content.dart';
 import 'package:adhkari/core/day_logic.dart';
 
 class SessionItem {
-  const SessionItem(this.dhikr, {this.count = 0, this.skipped = false});
+  const SessionItem(
+    this.dhikr, {
+    this.count = 0,
+    this.skipped = false,
+    this._times,
+  });
 
   final Dhikr dhikr;
+  final int? _times;
+
+  /// How many times it is said in this reading: the number of the content,
+  /// unless the user chose another one for a wird of their own.
+  int get times => _times ?? dhikr.repeat;
+
   final int count;
   final bool skipped;
 
-  bool get isComplete => count >= dhikr.repeat;
+  bool get isComplete => count >= times;
   bool get isOpen => !isComplete && !skipped;
 
   SessionItem copyWith({int? count, bool? skipped}) => SessionItem(
     dhikr,
     count: count ?? this.count,
     skipped: skipped ?? this.skipped,
+    times: _times,
   );
 }
 
 /// An immutable reading of one wird. All counting rules live here.
 class SessionState {
   const SessionState({
-    required this.kind,
+    this.kind,
     required this.day,
     required this.items,
     this.index = 0,
@@ -30,7 +42,8 @@ class SessionState {
     this.finished = false,
   });
 
-  final WirdKind kind;
+  /// Null for the wird that the user built.
+  final WirdKind? kind;
   final String day;
   final List<SessionItem> items;
   final int index;
