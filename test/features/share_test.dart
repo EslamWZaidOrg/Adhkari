@@ -133,13 +133,19 @@ Map<String, dynamic>? _entryOf(Object? json, String file) {
 }
 
 void main() {
-  test('the credit names the version of the texts in the app', () {
+  test('the sources screen names the version of the texts', () {
     final sources = File('content/raw/sources.json').readAsStringSync();
     final Object? found = _entryOf(
       jsonDecode(sources),
       'content/raw/hadeethenc/adhkar-ar.csv',
     )?['version'];
-    expect(found, startsWith('${hadeethEncCredit.split(' ').last} '));
+    final version = '$found'.split(' ').first;
+    for (final locale in AppLocalizations.supportedLocales) {
+      expect(
+        lookupAppLocalizations(locale).sourceHadithBody,
+        allOf(contains(hadeethEncSite), contains(version)),
+      );
+    }
   });
 
   setUpAll(loadAppFonts);
@@ -160,16 +166,12 @@ void main() {
     test('has the text, who recorded it and the app, and nothing else', () {
       for (final d in devContent.adhkar) {
         final lines = compose(d).split('\n');
-        final sites = [
-          if (d.isQuran) 'Tanzil.net',
-          if (citesHadeethEnc(d)) hadeethEncCredit,
-        ];
         expect(
           compose(d),
           startsWith([?d.textBefore, d.text, ''].join('\n')),
           reason: d.id,
         );
-        expect(lines.last, ['app', ...sites].join(' · '), reason: d.id);
+        expect(lines.last, 'app', reason: d.id);
         final head = [?d.textBefore, d.text, ''].join('\n').split('\n');
         final rest = lines.sublist(head.length, lines.length - 1);
         final attribution = attributionOf(d, source: d.source);
@@ -401,7 +403,7 @@ void main() {
       expect(
         app.platform.shared,
         '${_dhikr.occasion}\n'
-        '${composeShareText(_dhikr, appName: 'أذكاري', source: _dhikr.source)}',
+        '${composeShareText(_dhikr, appName: 'تطبيق أذكاري', source: _dhikr.source)}',
       );
       expect(app.platform.images, isEmpty);
 

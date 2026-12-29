@@ -42,7 +42,7 @@ ShareCardData shareCardData(Dhikr dhikr, AppSettings settings, {int? times}) {
   final virtue = english?.virtue ?? dhikr.shownVirtue;
   final data = ShareCardData(
     dhikr: dhikr,
-    appName: prefs.appName ? arabic.appTitle : null,
+    appName: arabic.shareAppName,
     attribution: attributionOf(
       dhikr,
       source: prefs.source ? english?.source ?? dhikr.source : null,
@@ -61,10 +61,6 @@ ShareCardData shareCardData(Dhikr dhikr, AppSettings settings, {int? times}) {
         : dhikr.isCounted && dhikr.repeat > 1
         ? counted(dhikr.repeat)
         : null,
-    site: switch (creditsOf(dhikr)) {
-      [] => null,
-      final sites => sites.join(' · '),
-    },
     virtueLabel: virtue == null || isArabic(virtue)
         ? arabic.virtueLabel
         : lookupAppLocalizations(const Locale('en')).virtueLabel,
@@ -203,7 +199,6 @@ class _SheetState extends ConsumerState<_Sheet> {
       share.grade,
       share.verses,
       share.translation,
-      share.appName,
     );
     if (key == _plannedFor) return;
     _plannedFor = key;
@@ -303,7 +298,7 @@ class _SheetState extends ConsumerState<_Sheet> {
           ),
       ],
       title: widget.wird ? l10n.myWird : null,
-      appName: prefs.appName ? l10n.appTitle : null,
+      appName: l10n.shareAppName,
     );
   }
 
@@ -917,20 +912,9 @@ class _SheetState extends ConsumerState<_Sheet> {
                 prefs.translation,
                 (on) => prefs.copyWith(translation: on),
               ),
-            option(
-              l10n.shareShowApp,
-              prefs.appName,
-              (on) => prefs.copyWith(appName: on),
-            ),
           ],
         ),
       ),
-      if (dhikrs.any((d) => creditsOf(d).isNotEmpty))
-        Text(
-          l10n.shareSiteStays,
-          textAlign: TextAlign.center,
-          style: theme.bodySmall,
-        ),
       if (picture)
         SwitchListTile(
           value: prefs.withText,

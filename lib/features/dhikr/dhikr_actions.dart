@@ -18,7 +18,7 @@ import 'package:material_ui/material_ui.dart';
 String shareTextFor(Dhikr dhikr, AppLocalizations l10n, AppSettings settings) =>
     composeShareText(
       dhikr,
-      appName: l10n.appTitle,
+      appName: l10n.shareAppName,
       source: settings.language == AppLanguage.english
           ? dhikr.english?.source ?? dhikr.source
           : dhikr.source,

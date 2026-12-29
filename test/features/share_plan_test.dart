@@ -2,7 +2,6 @@ import 'dart:ui' as ui;
 
 import 'package:adhkari/core/content.dart';
 import 'package:adhkari/core/settings.dart';
-import 'package:adhkari/features/dhikr/share_text.dart';
 import 'package:adhkari/features/share/share_card.dart';
 import 'package:adhkari/features/share/share_frames.dart';
 import 'package:adhkari/features/share/share_sheet.dart';
@@ -213,9 +212,7 @@ void main() {
               .join('\n');
           expect(shown, contains(frame.label!));
           expect(shown, contains(data.attribution));
-          for (final site in creditsOf(dhikr)) {
-            expect(shown, contains(site));
-          }
+          expect(shown, contains('تطبيق أذكاري'));
           for (final reference in data.references) {
             expect(shown, contains(reference));
           }
@@ -249,7 +246,7 @@ void main() {
         (null, null, null),
       );
       expect(none.attribution, all.attribution);
-      expect(none.site, all.site);
+      expect(none.appName, 'تطبيق أذكاري');
     });
 
     test('the virtue stays off when it would make the text small', () {
@@ -299,7 +296,6 @@ void main() {
         grade: false,
         verses: false,
         translation: false,
-        appName: false,
         withText: true,
       );
       final loaded = AppSettings.fromJson(

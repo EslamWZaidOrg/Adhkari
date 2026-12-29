@@ -63,7 +63,7 @@ void main() {
     final route = AppRoutes.dhikr(dhikr.id);
     // The owner asked that no screen or shared text says "not reviewed".
     String expected() =>
-        composeShareText(dhikr, appName: 'أذكاري', source: dhikr.source);
+        composeShareText(dhikr, appName: 'تطبيق أذكاري', source: dhikr.source);
 
     testWidgets('copy says so, then offers to copy again', (tester) async {
       final copied = _fakeClipboard(tester);

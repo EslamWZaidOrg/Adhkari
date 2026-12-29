@@ -79,7 +79,8 @@ void main() {
 
         final text = shareTextFor(dhikr, _ar, const AppSettings());
         expect(text.contains(_ar.verseExcerpt), part);
-        expect(text.split('\n').last, '${_ar.appTitle} · $tanzilCredit');
+        expect(text.split('\n').last, _ar.shareAppName);
+        expect(text, isNot(contains(tanzilCredit)));
 
         await tester.tap(find.byTooltip(_ar.share));
         await tester.pumpAndSettle();
@@ -89,9 +90,8 @@ void main() {
         );
         expect(count(card), signs);
         expect(card.contains(_ar.verseExcerpt), part);
-        expect(card, contains(tanzilCredit));
+        expect(card, isNot(contains(tanzilCredit)));
         // The verses are named once.
-        expect(card, isNot(contains('Tanzil.net\n$tanzilCredit')));
         expect(
           RegExp(dhikr.quranRefs.single.surahName)
               .allMatches(card.replaceAll(dhikr.text, '')),
@@ -151,7 +151,7 @@ void main() {
         find.byKey(const ValueKey('sharePreviewCard')),
       );
       expect(card.data.repeatLabel, isNull);
-      expect(card.data.site, hadeethEncCredit);
+      expect(card.data.appName, _ar.shareAppName);
 
       Navigator.of(tester.element(find.byType(ShareSheet))).pop();
       await tester.pumpAndSettle();
@@ -249,24 +249,7 @@ void main() {
     });
   });
 
-  test('credits name where the text comes from', () {
-    final hadith = _hadiths.first;
-    final both = devContent.adhkar.firstWhere(
-      (d) => d.isQuran && citesHadeethEnc(d),
-    );
-    final neither = devContent.adhkar.firstWhere(
-      (d) => !d.isQuran && !citesHadeethEnc(d),
-    );
-    expect(creditsOf(_full), [tanzilCredit]);
-    expect(creditsOf(hadith), [hadeethEncCredit]);
-    expect(creditsOf(both), [tanzilCredit, hadeethEncCredit]);
-    expect(creditsOf(neither), isEmpty);
-    for (final d in [_full, hadith, both, neither]) {
-      expect(
-        shareCardData(d, const AppSettings()).site,
-        creditsOf(d).isEmpty ? null : creditsOf(d).join(' · '),
-      );
-    }
+  test('the verses of a Tanzil record are not named as its narrator', () {
     expect(attributionOf(_full, source: _full.source), isEmpty);
   });
 

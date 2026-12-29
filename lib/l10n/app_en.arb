@@ -611,10 +611,9 @@
   "shareWirdTooMany": "Your wird has more than {max} adhkar, and WhatsApp gets awkward with that many pictures. Send it as text.",
   "@shareWirdTooMany": {"placeholders": {"max": {"type": "String"}}},
   "shareChoose": "Choose what is shared",
-  "shareShowSource": "Narrator and source",
+  "shareShowSource": "Narrator",
   "shareShowGrade": "Grade",
   "shareShowVerses": "Surah and verses",
   "shareShowTranslation": "Translation",
-  "shareShowApp": "App name",
-  "shareSiteStays": "The site that the text comes from always stays, because its license asks for it."
+  "shareAppName": "Adhkari app"
 }

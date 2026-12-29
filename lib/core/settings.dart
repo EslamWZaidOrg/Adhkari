@@ -265,7 +265,6 @@ class SharePrefs {
     this.grade = true,
     this.verses = true,
     this.translation = true,
-    this.appName = true,
     this.withText = false,
   });
 
@@ -293,7 +292,6 @@ class SharePrefs {
       grade: flag('grade', defaults.grade),
       verses: flag('verses', defaults.verses),
       translation: flag('translation', defaults.translation),
-      appName: flag('appName', defaults.appName),
       withText: flag('withText', defaults.withText),
     );
   }
@@ -315,7 +313,6 @@ class SharePrefs {
   /// The surah and the numbers of the verses.
   final bool verses;
   final bool translation;
-  final bool appName;
 
   /// Whether the text is sent next to the picture.
   final bool withText;
@@ -330,7 +327,6 @@ class SharePrefs {
     bool? grade,
     bool? verses,
     bool? translation,
-    bool? appName,
     bool? withText,
   }) => SharePrefs(
     look: look ?? this.look,
@@ -342,7 +338,6 @@ class SharePrefs {
     grade: grade ?? this.grade,
     verses: verses ?? this.verses,
     translation: translation ?? this.translation,
-    appName: appName ?? this.appName,
     withText: withText ?? this.withText,
   );
 
@@ -356,7 +351,6 @@ class SharePrefs {
     'grade': grade,
     'verses': verses,
     'translation': translation,
-    'appName': appName,
     'withText': withText,
   };
 }

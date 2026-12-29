@@ -2,6 +2,7 @@ import 'dart:math';
 import 'dart:ui' as ui;
 
 import 'package:adhkari/app/tokens.dart';
+import 'package:adhkari/app/widgets/app_icon_badge.dart';
 import 'package:adhkari/app/widgets/geometric_pattern.dart';
 import 'package:adhkari/core/arabic_text.dart';
 import 'package:adhkari/core/content.dart';
@@ -75,24 +76,22 @@ enum ShareLook {
 class ShareCardData {
   const ShareCardData({
     required this.dhikr,
-    this.appName,
+    required this.appName,
     this.attribution = '',
     this.occasion,
     this.references = const [],
     this.repeatLabel,
-    this.site,
     this.virtue,
     this.virtueLabel = '',
     this.translation,
   });
 
   final Dhikr dhikr;
-  final String? appName;
+  final String appName;
   final String attribution;
   final String? occasion;
   final List<String> references;
   final String? repeatLabel;
-  final String? site;
   final String? virtue;
   final String virtueLabel;
   final String? translation;
@@ -104,7 +103,6 @@ class ShareCardData {
     occasion: occasion,
     references: references,
     repeatLabel: repeatLabel,
-    site: site,
     virtue: virtue,
     virtueLabel: virtueLabel,
     translation: translation,
@@ -605,19 +603,7 @@ List<_Block> _footer(ShareCardData data, ShareLook look, String? pageLabel) {
       _Pill(pageLabel, _ui(28, c.gold, FontWeight.w600), c.border),
       _Gap(24),
     ],
-    if (data.appName case final name?) ...[
-      _Mark(c.goldBright),
-      _Gap(10),
-      _Words(
-        TextSpan(text: name, style: _ui(34, c.gold, FontWeight.w600)),
-        direction: _directionOf(name),
-      ),
-    ],
-    if (data.site case final site?)
-      _Words(
-        TextSpan(text: site, style: _ui(24, c.textSecondary)),
-        direction: TextDirection.ltr,
-      ),
+    _AppLine(data.appName, c),
   ];
 }
 
@@ -627,17 +613,35 @@ double _footerHeight(ShareCardData data, String? pageLabel) => _footer(
   pageLabel,
 ).fold(0, (sum, b) => sum + b.height);
 
-class _Mark extends _Block {
-  _Mark(this.color);
+/// The icon of the app and its name, so that whoever gets the picture knows
+/// where it comes from.
+class _AppLine extends _Block {
+  _AppLine(String name, this.colors)
+    : _words = _Words(
+        TextSpan(text: name, style: _ui(38, colors.gold, FontWeight.w600)),
+        direction: _directionOf(name),
+      );
 
-  final Color color;
+  static const double _icon = 88;
+
+  final _Words _words;
+  final AppColors colors;
 
   @override
-  double get height => 36;
+  double get height => max(_icon, _words.height);
 
   @override
-  Widget build() =>
-      CustomPaint(size: Size.square(height), painter: _MarkPainter(color));
+  Widget build() => SizedBox(
+    height: height,
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        AppIconBadge(size: _icon, border: colors.goldBright),
+        const SizedBox(width: 20),
+        _words.build(),
+      ],
+    ),
+  );
 }
 
 /// The picture itself. Its look depends only on what it is given: not on the
@@ -771,22 +775,4 @@ class _DividerPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_DividerPainter old) => old.color != color;
-}
-
-class _MarkPainter extends CustomPainter {
-  const _MarkPainter(this.color);
-
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final center = size.center(Offset.zero);
-    final radius = size.shortestSide / 2 - 1;
-    canvas
-      ..drawPath(eightPointStar(center, radius), shareStroke(color, 2))
-      ..drawCircle(center, radius * 0.24, Paint()..color = color);
-  }
-
-  @override
-  bool shouldRepaint(_MarkPainter old) => old.color != color;
 }

@@ -866,10 +866,9 @@
   "shareWirdTooMany": "وردك فيه أكتر من {max} أذكار، وواتساب بيتلخبط مع صور كتير. ابعته نص.",
   "@shareWirdTooMany": {"placeholders": {"max": {"type": "String"}}},
   "shareChoose": "اختار اللي يظهر في المشاركة",
-  "shareShowSource": "الراوي والمصدر",
+  "shareShowSource": "الراوي",
   "shareShowGrade": "درجة الحديث",
   "shareShowVerses": "السورة ورقم الآيات",
   "shareShowTranslation": "الترجمة",
-  "shareShowApp": "اسم التطبيق",
-  "shareSiteStays": "اسم الموقع اللي النص جاي منه بيفضل ظاهر، لأن رخصته بتطلب كده."
+  "shareAppName": "تطبيق أذكاري"
 }

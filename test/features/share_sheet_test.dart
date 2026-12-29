@@ -160,7 +160,7 @@ void main() {
     expect(
       app.platform.images.last.text,
       '${_dhikr.occasion}\n'
-      '${composeShareText(_dhikr, appName: 'أذكاري', source: _dhikr.source)}',
+      '${composeShareText(_dhikr, appName: 'تطبيق أذكاري', source: _dhikr.source)}',
     );
     expect((await AppSettings.load(app.db)).share.withText, isTrue);
   });
@@ -195,7 +195,7 @@ void main() {
           d.grade != null &&
           d.occasion != null &&
           d.quranRefs.isEmpty &&
-          creditsOf(d).isNotEmpty,
+          citesHadeethEnc(d),
     );
     await _open(tester, app, d);
     ShareCardData data() => tester
@@ -215,28 +215,20 @@ void main() {
     );
     for (final label in [
       'الفضل',
-      'الراوي والمصدر',
+      'الراوي',
       'المناسبة',
-      'اسم التطبيق',
       if (d.repeat > 1) 'عدد المرات',
     ]) {
       await _tap(tester, label);
     }
     expect(data().virtue, isNull);
     expect(data().attribution, isEmpty);
-    expect(data().appName, isNull);
-    // The license of the text asks for its site.
-    expect(data().site, creditsOf(d).join(' · '));
+    // Whoever gets it always learns which app it comes from.
+    expect(data().appName, 'تطبيق أذكاري');
     await _tap(tester, 'نسخ النص');
-    expect(
-      copied.last,
-      [?d.textBefore, d.text, '', creditsOf(d).join(' · ')].join('\n'),
-    );
+    expect(copied.last, [?d.textBefore, d.text, '', 'تطبيق أذكاري'].join('\n'));
     final stored = (await AppSettings.load(app.db)).share;
-    expect(
-      (stored.virtue, stored.source, stored.grade, stored.appName),
-      (false, false, false, false),
-    );
+    expect((stored.virtue, stored.source, stored.grade), (false, false, false));
   });
 
   testWidgets('swiping changes the look and remembers it', (tester) async {
@@ -282,7 +274,7 @@ void main() {
     expect(
       copied.single,
       '${_dhikr.occasion}\n'
-      '${composeShareText(_dhikr, appName: 'أذكاري', source: _dhikr.source)}',
+      '${composeShareText(_dhikr, appName: 'تطبيق أذكاري', source: _dhikr.source)}',
     );
     expect(find.text('اتنسخ'), findsOneWidget);
   });
@@ -331,11 +323,8 @@ void main() {
         expect(text, contains(attributionOf(d, source: d.source)));
       }
       expect('في وردي'.allMatches(text), hasLength(3));
-      final sites = {for (final d in adhkar) ...creditsOf(d)};
-      expect(text.split('\n').last, ['أذكاري', ...sites].join(' · '));
-      for (final site in sites) {
-        expect(site.allMatches(text.split('\n').last), hasLength(1));
-      }
+      expect(text.split('\n').last, 'تطبيق أذكاري');
+      expect('تطبيق أذكاري'.allMatches(text), hasLength(1));
     });
 
     testWidgets('more than ten are offered as text', (tester) async {
