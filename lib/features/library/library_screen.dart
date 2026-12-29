@@ -9,8 +9,9 @@ import 'package:adhkari/core/content.dart';
 import 'package:adhkari/core/day_logic.dart';
 import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/features/dhikr/dhikr_actions.dart';
-import 'package:adhkari/features/dhikr/dhikr_screen.dart';
 import 'package:adhkari/features/dhikr/dhikr_text.dart';
+import 'package:adhkari/features/home/layout.dart';
+import 'package:adhkari/features/memorize/memorize_screen.dart';
 import 'package:adhkari/features/my_wird/my_wird_controller.dart';
 import 'package:adhkari/features/session/session_controller.dart';
 import 'package:adhkari/l10n/generated/app_localizations.dart';
@@ -18,7 +19,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-enum _Filter { all, daily, occasions, favorites }
+enum _Filter { all, daily, occasions }
 
 /// What people come to read and send on, shown before the other chapters.
 const shareableChapters = [
@@ -51,10 +52,32 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final searching = _query.text.trim().isNotEmpty;
+    // Beside the title when there is room, on a line of its own when not.
+    final below =
+        hasLargeText(context) || MediaQuery.sizeOf(context).width < 340;
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.tabLibrary)),
+      appBar: AppBar(
+        title: Text(l10n.tabLibrary),
+        actions: [
+          if (!below)
+            const Padding(
+              padding: EdgeInsetsDirectional.only(end: AppSpacing.screenMargin),
+              child: _SavedButton(),
+            ),
+        ],
+      ),
       body: Column(
         children: [
+          if (below)
+            const Padding(
+              padding: EdgeInsetsDirectional.symmetric(
+                horizontal: AppSpacing.screenMargin,
+              ),
+              child: Align(
+                alignment: AlignmentDirectional.centerEnd,
+                child: _SavedButton(),
+              ),
+            ),
           Padding(
             padding: const EdgeInsetsDirectional.symmetric(
               horizontal: AppSpacing.screenMargin,
@@ -75,6 +98,46 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                     onFilter: (filter) => setState(() => _filter = filter),
                   ),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Opens the favorites and the memorization, with the reviews that wait.
+class _SavedButton extends ConsumerWidget {
+  const _SavedButton();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final colors = context.colors;
+    final due = ref.watch(dueCountProvider);
+    final number = ref.watch(settingsProvider).number;
+    return OutlinedButton(
+      onPressed: () => context.push(AppRoutes.saved),
+      style: OutlinedButton.styleFrom(
+        minimumSize: const Size(48, AppSpacing.minTouchTarget),
+        padding: const EdgeInsetsDirectional.symmetric(horizontal: 14),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(AppIcons.saved, size: AppIconSize.inline),
+          const SizedBox(width: 8),
+          Flexible(child: Text(l10n.savedTitle)),
+          // The reviews that wait, inside the button so nothing is cut off.
+          if (due > 0) ...[
+            const SizedBox(width: 8),
+            Badge(
+              backgroundColor: colors.gold,
+              textColor: colors.onGold,
+              label: Text(
+                number(due),
+                semanticsLabel: l10n.savedDue(number(due)),
+              ),
+            ),
+          ],
         ],
       ),
     );
@@ -125,13 +188,8 @@ class _Browse extends ConsumerWidget {
     final content = ref.watch(contentProvider);
     final settings = ref.watch(settingsProvider);
     final showMissing = ref.watch(showsUnreviewedProvider);
-    final favorites = ref.watch(favoritesProvider).value ?? const {};
     final now = ref.watch(nowProvider);
     final current = content.available(settings.boundsAt(now).kindAt(now));
-    final saved = [
-      for (final d in content.adhkar)
-        if (favorites.contains(d.id)) d,
-    ];
 
     _Entry wird(WirdKind kind) => (
       icon: AppIcons.wird(kind),
@@ -193,14 +251,9 @@ class _Browse extends ConsumerWidget {
       _Filter.all: l10n.filterAll,
       _Filter.daily: l10n.filterDaily,
       _Filter.occasions: l10n.filterOccasions,
-      _Filter.favorites: l10n.favorites,
     };
     final showDaily = filter == _Filter.all || filter == _Filter.daily;
     final showOccasions = filter == _Filter.all || filter == _Filter.occasions;
-    final showFavorites =
-        filter == _Filter.favorites ||
-        (filter == _Filter.all && saved.isNotEmpty);
-
     // Read outside the LayoutBuilder, whose context does not see it change.
     final bottomRoom = MediaQuery.paddingOf(context).bottom;
 
@@ -279,20 +332,6 @@ class _Browse extends ConsumerWidget {
                 const SizedBox(height: AppSpacing.unit),
                 ...grid(cards),
               ],
-            if (showFavorites) ...[
-              if (filter == _Filter.all) ...[
-                const SizedBox(height: 20),
-                SectionHeader(l10n.favorites),
-                const SizedBox(height: AppSpacing.unit),
-              ],
-              if (saved.isEmpty)
-                EmptyNote(l10n.favoritesEmpty, icon: AppIcons.star),
-              for (final d in saved)
-                Padding(
-                  padding: const EdgeInsetsDirectional.only(bottom: 12),
-                  child: DhikrTile(d),
-                ),
-            ],
           ],
         );
       },
@@ -818,10 +857,7 @@ class EmptyNote extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           if (icon != null) ...[
-            StarMedallion(
-              size: 112,
-              child: Icon(icon, color: context.colors.gold),
-            ),
+            IconTile(icon, size: 80),
             const SizedBox(height: 16),
           ],
           Text(

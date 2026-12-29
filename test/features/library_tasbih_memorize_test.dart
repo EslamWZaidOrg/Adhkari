@@ -2,8 +2,10 @@ import 'package:adhkari/app/router.dart';
 import 'package:adhkari/core/arabic_text.dart';
 import 'package:adhkari/core/content.dart';
 import 'package:adhkari/core/day_logic.dart';
+import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/features/dhikr/dhikr_text.dart';
 import 'package:adhkari/features/library/library_screen.dart';
+import 'package:adhkari/features/library/saved_screen.dart';
 import 'package:adhkari/features/tasbih/tasbih_controller.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -138,9 +140,8 @@ void main() {
     expect(chapter, findsOneWidget);
     expect(wird, findsNothing);
 
-    await tester.tap(find.widgetWithText(ChoiceChip, 'المفضلة'));
-    await tester.pumpAndSettle();
-    expect(find.byType(EmptyNote), findsOneWidget);
+    // The favorites are behind the saved button, not a filter too.
+    expect(find.widgetWithText(ChoiceChip, 'المفضلة'), findsNothing);
 
     await tester.tap(find.widgetWithText(ChoiceChip, 'مواقف'));
     await tester.pumpAndSettle();
@@ -150,12 +151,77 @@ void main() {
     expect(find.byType(DhikrTile), findsWidgets);
   });
 
-  testWidgets('the empty memorize tab leads to the library', (tester) async {
+  testWidgets('the empty memorization leads to the library', (tester) async {
     await _open(tester, TestApp(), AppRoutes.memorize);
     expect(find.textContaining('«احفظه»'), findsOneWidget);
     await tester.tap(find.text('اختار ذكر'));
     await tester.pumpAndSettle();
     expect(find.byType(LibraryScreen), findsOneWidget);
+  });
+
+  testWidgets('the saved button opens favorites and the memorization', (
+    tester,
+  ) async {
+    final app = TestApp();
+    final dhikr = devContent.of(WirdKind.morning).first;
+    await app.db.setFavorite(dhikr.id, app.now, on: true);
+    await _open(tester, app, AppRoutes.library);
+    await tester.tap(find.text('المحفوظة'));
+    await tester.pumpAndSettle();
+    expect(find.byType(SavedScreen), findsOneWidget);
+    expect(find.byType(DhikrTile), findsOneWidget);
+    await tester.tap(find.text('الحفظ'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('«احفظه»'), findsOneWidget);
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    expect(find.byType(LibraryScreen), findsOneWidget);
+    expect(find.byType(SavedScreen), findsNothing);
+  });
+
+  testWidgets('no favorites yet leads to choosing a dhikr', (tester) async {
+    await _open(tester, TestApp(), AppRoutes.saved);
+    expect(find.byType(EmptyNote), findsOneWidget);
+    await tester.tap(find.text('اختار ذكر'));
+    await tester.pumpAndSettle();
+    expect(find.byType(LibraryScreen), findsOneWidget);
+  });
+
+  testWidgets('a link with nothing beneath it goes back to the library', (
+    tester,
+  ) async {
+    await _open(tester, TestApp(), AppRoutes.memorize);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byType(LibraryScreen), findsOneWidget);
+  });
+
+  testWidgets('due reviews are marked on the saved button', (tester) async {
+    final semantics = tester.ensureSemantics();
+    final app = TestApp();
+    await app.db.saveMemoCard(
+      devContent.adhkar.first.id,
+      0,
+      dayKey(DateTime(2026, 3, 10)),
+    );
+    await _open(tester, app, AppRoutes.library);
+    expect(
+      find.descendant(of: find.byType(Badge), matching: find.text('١')),
+      findsOneWidget,
+    );
+    expect(
+      find.bySemanticsLabel(RegExp('المحفوظة.*١ للمراجعة', dotAll: true)),
+      findsOneWidget,
+    );
+    semantics.dispose();
+  });
+
+  testWidgets('senior mode shows only favorites and no badge', (tester) async {
+    final app = TestApp(
+      settings: const AppSettings(onboarded: true, seniorMode: true),
+    );
+    await _open(tester, app, AppRoutes.saved);
+    expect(find.text('الحفظ'), findsNothing);
   });
 
   testWidgets('review progress is read out', (tester) async {

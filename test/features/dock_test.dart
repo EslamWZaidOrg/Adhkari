@@ -7,6 +7,7 @@ import 'package:adhkari/app/widgets/glyphs.dart';
 import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/features/home/home_screen.dart';
 import 'package:adhkari/features/library/library_screen.dart';
+import 'package:adhkari/features/prayer/prayer_times_screen.dart';
 import 'package:adhkari/features/tasbih/tasbih_screen.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -62,7 +63,7 @@ void main() {
   testWidgets('says which tab is selected and where it is', (tester) async {
     final semantics = tester.ensureSemantics();
     await TestApp().pump(tester);
-    const labels = ['الرئيسية', 'الأذكار', 'الحفظ', 'السبحة'];
+    const labels = ['الرئيسية', 'الأذكار', 'الصلاة', 'السبحة'];
     for (var i = 0; i < labels.length; i++) {
       await tester.tap(_tab(labels[i]));
       await tester.pumpAndSettle();
@@ -115,18 +116,18 @@ void main() {
     expect(find.byType(LibraryScreen), findsOneWidget);
   });
 
-  testWidgets('has three tabs in senior mode', (tester) async {
+  testWidgets('has the same four tabs in senior mode', (tester) async {
     final semantics = tester.ensureSemantics();
     await TestApp(
       settings: const AppSettings(onboarded: true, seniorMode: true),
     ).pump(tester);
-    expect(_tab('الحفظ'), findsNothing);
+    expect(_tab('الصلاة'), findsOneWidget);
     await tester.tap(_tab('السبحة'));
     await tester.pumpAndSettle();
-    expect(tester.getSemantics(_tab('السبحة')).label, contains('من 3'));
+    expect(tester.getSemantics(_tab('السبحة')).label, contains('من 4'));
     expect(
       _halo(tester).width,
-      closeTo(_dock(tester).width / 3 - 2 * BottomDock.haloInset, 0.5),
+      closeTo(_dock(tester).width / 4 - 2 * BottomDock.haloInset, 0.5),
     );
     semantics.dispose();
   });
@@ -179,10 +180,12 @@ void main() {
 
   testWidgets('hides nothing at the end of a tab', (tester) async {
     useSmallScreen(tester, textScale: 2);
-    await TestApp().pump(tester);
+    await TestApp(settings: AppSettings(onboarded: true, prayer: cairo))
+        .pump(tester);
     for (final (route, screen) in [
       (AppRoutes.home, HomeScreen),
       (AppRoutes.library, LibraryScreen),
+      (AppRoutes.prayerTab, PrayerTimesScreen),
       (AppRoutes.tasbih, TasbihScreen),
     ]) {
       await _go(tester, route);

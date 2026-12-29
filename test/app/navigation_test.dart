@@ -1,6 +1,6 @@
 import 'package:adhkari/features/home/home_screen.dart';
 import 'package:adhkari/features/library/library_screen.dart';
-import 'package:adhkari/features/memorize/memorize_screen.dart';
+import 'package:adhkari/features/prayer/prayer_times_screen.dart';
 import 'package:adhkari/features/settings/settings_screen.dart';
 import 'package:adhkari/features/tasbih/tasbih_screen.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -22,7 +22,7 @@ void main() {
     await pumpApp(tester);
     const tabs = {
       'الأذكار': LibraryScreen,
-      'الحفظ': MemorizeScreen,
+      'الصلاة': PrayerTimesScreen,
       'السبحة': TasbihScreen,
       'الرئيسية': HomeScreen,
     };

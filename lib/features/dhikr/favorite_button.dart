@@ -11,7 +11,7 @@ final favoritesProvider = StreamProvider<Set<String>>(
   (ref) => ref.watch(databaseProvider).watchFavorites(),
 );
 
-/// The star of the top bar of a reading screen.
+/// The bookmark of the top bar of a reading screen.
 class FavoriteButton extends ConsumerWidget {
   const FavoriteButton(this.dhikr, {super.key});
 
@@ -28,7 +28,7 @@ class FavoriteButton extends ConsumerWidget {
           .setFavorite(dhikr.id, ref.read(clockProvider)(), on: !isFavorite),
       tooltip: isFavorite ? l10n.removeFavorite : l10n.addFavorite,
       icon: Icon(
-        isFavorite ? AppIcons.starFill : AppIcons.star,
+        isFavorite ? AppIcons.savedFill : AppIcons.saved,
         color: isFavorite ? context.colors.gold : null,
       ),
     );

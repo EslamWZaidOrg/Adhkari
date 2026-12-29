@@ -19,8 +19,22 @@ final memoCardsProvider = StreamProvider<List<MemoCard>>(
   (ref) => ref.watch(databaseProvider).watchMemoCards(),
 );
 
-class MemorizeScreen extends ConsumerWidget {
-  const MemorizeScreen({super.key});
+/// How many reviews are waiting today. Senior mode does not press.
+final dueCountProvider = Provider<int>((ref) {
+  if (ref.watch(settingsProvider.select((s) => s.seniorMode))) return 0;
+  final content = ref.watch(contentProvider);
+  final today = ref.watch(todayProvider);
+  return (ref.watch(memoCardsProvider).value ?? const <MemoCard>[])
+      .where(
+        (c) =>
+            content.byId(c.dhikrId) != null && c.dueDay.compareTo(today) <= 0,
+      )
+      .length;
+});
+
+/// What is being memorized: today's reviews, then what waits for its day.
+class MemorizeView extends ConsumerWidget {
+  const MemorizeView({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -50,40 +64,37 @@ class MemorizeScreen extends ConsumerWidget {
     void openLibrary() => context.go(AppRoutes.library);
     final bottomRoom = MediaQuery.paddingOf(context).bottom;
 
-    return Scaffold(
-      appBar: AppBar(title: Text(l10n.tabMemorize)),
-      body: cards.isEmpty
-          ? _Welcome(onChoose: openLibrary)
-          : ListView(
-              padding: EdgeInsetsDirectional.fromSTEB(
-                AppSpacing.screenMargin,
-                AppSpacing.unit,
-                AppSpacing.screenMargin,
-                AppSpacing.unit * 4 + bottomRoom,
-              ),
-              children: [
-                AppEntrance(
-                  child: _DueCard(
-                    count: due.length,
-                    number: settings.number(due.length),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                for (final entry in due) tile(entry),
-                if (later.isNotEmpty) ...[
-                  const SizedBox(height: 20),
-                  SectionHeader(l10n.learning),
-                  const SizedBox(height: AppSpacing.unit),
-                  for (final entry in later) tile(entry, showDate: true),
-                ],
-                const SizedBox(height: AppSpacing.unit),
-                OutlinedButton(
-                  onPressed: openLibrary,
-                  child: Text(l10n.chooseDhikr),
-                ),
-              ],
+    return cards.isEmpty
+        ? _Welcome(onChoose: openLibrary)
+        : ListView(
+            padding: EdgeInsetsDirectional.fromSTEB(
+              AppSpacing.screenMargin,
+              AppSpacing.unit,
+              AppSpacing.screenMargin,
+              AppSpacing.unit * 4 + bottomRoom,
             ),
-    );
+            children: [
+              AppEntrance(
+                child: _DueCard(
+                  count: due.length,
+                  number: settings.number(due.length),
+                ),
+              ),
+              const SizedBox(height: 16),
+              for (final entry in due) tile(entry),
+              if (later.isNotEmpty) ...[
+                const SizedBox(height: 20),
+                SectionHeader(l10n.learning),
+                const SizedBox(height: AppSpacing.unit),
+                for (final entry in later) tile(entry, showDate: true),
+              ],
+              const SizedBox(height: AppSpacing.unit),
+              OutlinedButton(
+                onPressed: openLibrary,
+                child: Text(l10n.chooseDhikr),
+              ),
+            ],
+          );
   }
 }
 
@@ -176,15 +187,8 @@ class _Welcome extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              StarMedallion(
-                size: 176,
-                child: Icon(
-                  AppIcons.memorize,
-                  size: AppIconSize.feature + 8,
-                  color: context.colors.gold,
-                ),
-              ),
-              const SizedBox(height: 32),
+              const IconTile(AppIcons.memorize, size: 96),
+              const SizedBox(height: 24),
               Text(
                 l10n.memorizeEmpty,
                 textAlign: TextAlign.center,
