@@ -945,5 +945,15 @@
   "familyReplaceTitle": "تستبدل وردك؟",
   "familyReplaceBody": "وردك الحالي هيتشال ويتحط الورد ده مكانه. وتقدر ترجعه بعدها.",
   "familyReplaceConfirm": "استبدل",
-  "familySaved": "اتحفظ في وردك"
+  "familySaved": "اتحفظ في وردك",
+  "inviteDailyParents": "والدك ووالدتك عندهم التطبيق؟",
+  "inviteDailyFriend": "مين من صحابك هيفرح بالتطبيق؟",
+  "inviteDailyFamily": "جروب العيلة وصلهم التطبيق؟",
+  "inviteDailyMissed": "حد بقالك كتير ما كلمتوش؟",
+  "inviteDailyAction": "ابعتله تطبيق أذكاري",
+  "inviteNotToday": "مش النهارده",
+  "inviteDailySetting": "اقترح كل يوم أبعت التطبيق لحد",
+  "inviteFile": "ابعت ملف التطبيق نفسه",
+  "inviteFileNote": "يتنزّل على موبايل أندرويد تاني، حتى من غير نت. أندرويد هيطلب منه يسمح بالتثبيت.",
+  "inviteFileFailed": "ماعرفناش نجهّز الملف. ممكن المساحة الفاضية قليلة."
 }

@@ -215,7 +215,13 @@ void main() {
       tester,
     ) async {
       _phone(tester);
-      final app = TestApp();
+      // The row is on the home screen when the daily suggestion is not.
+      final app = TestApp(
+        settings: const AppSettings(
+          onboarded: true,
+          appOffer: AppOffer(enabled: false),
+        ),
+      );
       await app.pump(tester);
       for (final route in [null, AppRoutes.settings, AppRoutes.settingsAbout]) {
         if (route != null) await _go(tester, route);
@@ -291,6 +297,103 @@ void main() {
         await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
       });
     }
+  });
+
+  group('the daily suggestion of the app', () {
+    final card = find.byType(DailyAppOffer);
+    Future<AppOffer> stored(TestApp app) async =>
+        (await AppSettings.load(app.db)).appOffer;
+
+    test('comes back every day until it is turned off', () {
+      const offer = AppOffer();
+      expect(offer.showsOn('2026-03-10'), isTrue);
+      final done = offer.doneOn('2026-03-10');
+      expect(done.showsOn('2026-03-10'), isFalse);
+      expect(done.showsOn('2026-03-11'), isTrue);
+      expect(const AppOffer(enabled: false).showsOn('2026-03-10'), isFalse);
+      expect(AppOffer.fromJson(done.toJson()).doneDay, '2026-03-10');
+      expect(AppOffer.fromJson(const {'doneDay': 3}).toJson(), offer.toJson());
+      final old = const AppSettings().toJson()..remove('appOffer');
+      expect(AppSettings.fromJson(old).appOffer.enabled, isTrue);
+    });
+
+    testWidgets('is waved away until tomorrow', (tester) async {
+      _phone(tester);
+      final app = TestApp();
+      await app.pump(tester);
+      expect(card, findsOneWidget);
+      // Not twice on one screen.
+      expect(find.byType(ShareAppRow), findsNothing);
+      await _tap(tester, find.byTooltip(_ar.inviteNotToday));
+      expect(card, findsNothing);
+      expect((await stored(app)).doneDay, app.settings.dayKeyAt(app.now));
+      expect((await stored(app)).enabled, isTrue);
+    });
+
+    testWidgets('goes only after the app was really sent', (tester) async {
+      _phone(tester);
+      final app = TestApp();
+      await app.pump(tester);
+      await _tap(tester, find.text(_ar.inviteDailyAction));
+      expect(_invite, findsOneWidget);
+      await tester.tapAt(const Offset(10, 10));
+      await tester.pumpAndSettle();
+      expect(card, findsOneWidget);
+      await _tap(tester, find.text(_ar.inviteDailyAction));
+      await _tap(tester, find.text(_ar.shareTextOnly));
+      await tester.tapAt(const Offset(10, 10));
+      await tester.pumpAndSettle();
+      expect(card, findsNothing);
+    });
+
+    testWidgets('is not shown in senior mode, when off or on a used day', (
+      tester,
+    ) async {
+      _phone(tester);
+      for (final settings in [
+        const AppSettings(onboarded: true, seniorMode: true),
+        const AppSettings(onboarded: true, appOffer: AppOffer(enabled: false)),
+        AppSettings(
+          onboarded: true,
+          appOffer: AppOffer(
+            doneDay: const AppSettings().dayKeyAt(DateTime(2026, 3, 10, 8)),
+          ),
+        ),
+      ]) {
+        await TestApp(settings: settings).pump(tester);
+        expect(card, findsNothing);
+        await tester.pumpWidget(const SizedBox());
+      }
+    });
+  });
+
+  group('the file of the app', () {
+    Future<TestApp> open(WidgetTester tester, {bool? result = true}) async {
+      _phone(tester);
+      final app = TestApp()..platform.appFileResult = result;
+      await app.pump(tester);
+      showAppShareSheet(tester.element(find.byType(NavigationBar))).ignore();
+      await tester.pumpAndSettle();
+      return app;
+    }
+
+    testWidgets('is handed over', (tester) async {
+      final app = await open(tester);
+      await _tap(tester, find.text(_ar.inviteFile));
+      expect(app.platform.appFiles, 1);
+      expect(find.text(_ar.inviteFileFailed), findsNothing);
+    });
+
+    testWidgets('says so when it fails', (tester) async {
+      await open(tester, result: false);
+      await _tap(tester, find.text(_ar.inviteFile));
+      expect(find.text(_ar.inviteFileFailed), findsOneWidget);
+    });
+
+    testWidgets('is not offered from a store version', (tester) async {
+      await open(tester, result: null);
+      expect(find.text(_ar.inviteFile), findsNothing);
+    });
   });
 
   group('after a finished wird', () {

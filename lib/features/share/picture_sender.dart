@@ -52,6 +52,7 @@ enum _Message {
   saved,
   saveFailed,
   copied,
+  appFileFailed,
 }
 
 /// The sending half of a share sheet. The sheet says what the pictures and the
@@ -94,6 +95,19 @@ mixin PictureSender<T extends ConsumerStatefulWidget> on ConsumerState<T> {
       // As above.
     }
   }
+
+  /// Called after something was really handed over.
+  void onSent() {}
+
+  /// Hands over the file of the app itself.
+  Future<void> sendAppFile() => _run(
+    () => _reporting(() async {
+      final opened = await ref.read(platformProvider).shareApp();
+      if (!opened) return _Message.appFileFailed;
+      _noteShared();
+      return null;
+    }, _Message.appFileFailed),
+  );
 
   /// Forgets what was said after the last thing that was sent.
   void clearMessage() => _message = null;
@@ -160,6 +174,7 @@ mixin PictureSender<T extends ConsumerStatefulWidget> on ConsumerState<T> {
 
   /// Whoever shares by themselves hears the quiet suggestion again.
   void _noteShared() {
+    onSent();
     if (ref.read(settingsProvider).sendOffer.dismissals == 0) return;
     unawaited(
       ref
@@ -271,6 +286,7 @@ mixin PictureSender<T extends ConsumerStatefulWidget> on ConsumerState<T> {
       _Message.saved => l10n.shareSaved,
       _Message.saveFailed => l10n.shareSaveFailed,
       _Message.copied => l10n.copied,
+      _Message.appFileFailed => l10n.inviteFileFailed,
       null => null,
     };
     if (message == null) return null;

@@ -425,6 +425,36 @@ class SendOffer {
   };
 }
 
+/// The daily suggestion on the home screen to send the app to someone.
+@immutable
+class AppOffer {
+  const AppOffer({this.enabled = true, this.doneDay});
+
+  /// Damaged values fall back to the defaults.
+  factory AppOffer.fromJson(Object? json) => json is! Map<String, dynamic>
+      ? const AppOffer()
+      : AppOffer(
+          enabled: json['enabled'] != false,
+          doneDay: switch (json['doneDay']) {
+            final String day => day,
+            _ => null,
+          },
+        );
+
+  /// Turned off for good in the settings.
+  final bool enabled;
+
+  /// The day key of the last day on which the app was sent or the suggestion
+  /// was waved away. It comes back on the next day.
+  final String? doneDay;
+
+  bool showsOn(String day) => enabled && doneDay != day;
+
+  AppOffer doneOn(String day) => AppOffer(enabled: enabled, doneDay: day);
+
+  Map<String, dynamic> toJson() => {'enabled': enabled, 'doneDay': doneDay};
+}
+
 /// The two weekly pictures.
 enum ShareSlot {
   thursday(DateTime.thursday),
@@ -536,6 +566,7 @@ class AppSettings {
     this.share = const SharePrefs(),
     this.pictures = const SharePictures(),
     this.sendOffer = const SendOffer(),
+    this.appOffer = const AppOffer(),
   });
 
   /// Unknown or damaged values fall back to the defaults.
@@ -624,6 +655,7 @@ class AppSettings {
       share: SharePrefs.fromJson(json['share']),
       pictures: SharePictures.fromJson(json['pictures'], on: reminded),
       sendOffer: SendOffer.fromJson(json['sendOffer']),
+      appOffer: AppOffer.fromJson(json['appOffer']),
     );
   }
 
@@ -688,6 +720,8 @@ class AppSettings {
 
   final SharePictures pictures;
   final SendOffer sendOffer;
+
+  final AppOffer appOffer;
 
   /// With a city, the morning starts at Fajr and the evening at Asr of that
   /// day. The start of the sleep time is always the user's.
@@ -761,6 +795,7 @@ class AppSettings {
     SharePrefs? share,
     SharePictures? pictures,
     SendOffer? sendOffer,
+    AppOffer? appOffer,
   }) => AppSettings(
     fontSize: fontSize ?? this.fontSize,
     themeMode: themeMode ?? this.themeMode,
@@ -789,6 +824,7 @@ class AppSettings {
     share: share ?? this.share,
     pictures: pictures ?? this.pictures,
     sendOffer: sendOffer ?? this.sendOffer,
+    appOffer: appOffer ?? this.appOffer,
   );
 
   /// English readers get the translation without having to look for it.
@@ -835,6 +871,7 @@ class AppSettings {
     'share': share.toJson(),
     'pictures': pictures.toJson(),
     'sendOffer': sendOffer.toJson(),
+    'appOffer': appOffer.toJson(),
   };
 
   static const storageKey = 'settings';

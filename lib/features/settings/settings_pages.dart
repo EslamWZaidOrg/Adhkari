@@ -196,6 +196,14 @@ class CountingSettingsScreen extends ConsumerWidget {
               ),
             if (!settings.seniorMode)
               _Toggle(
+                l10n.inviteDailySetting,
+                settings.appOffer.enabled,
+                (s, on) => s.copyWith(
+                  appOffer: AppOffer(enabled: on, doneDay: s.appOffer.doneDay),
+                ),
+              ),
+            if (!settings.seniorMode)
+              _Toggle(
                 l10n.inviteOfferSetting,
                 settings.sendOffer.enabled,
                 // Turned on again, it starts afresh.

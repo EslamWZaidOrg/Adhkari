@@ -190,6 +190,9 @@ abstract final class AppIcons {
   /// Phosphor `dots-three-outline`.
   static const IconData moreApps = IconData(0xe204, fontFamily: _regular);
 
+  /// Phosphor `file-arrow-up`.
+  static const IconData appFile = IconData(0xe61e, fontFamily: _regular);
+
   /// Phosphor `gift`.
   static const IconData gift = IconData(0xe276, fontFamily: _regular);
 

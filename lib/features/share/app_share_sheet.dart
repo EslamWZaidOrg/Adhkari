@@ -1,12 +1,18 @@
 import 'package:adhkari/app/icons.dart';
+import 'package:adhkari/app/tokens.dart';
+import 'package:adhkari/app/widgets/app_icon_badge.dart';
 import 'package:adhkari/app/widgets/widgets.dart';
 import 'package:adhkari/core/app_link.dart';
+import 'package:adhkari/core/clock.dart';
+import 'package:adhkari/core/day_logic.dart';
+import 'package:adhkari/core/platform.dart';
 import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/features/home/layout.dart';
 import 'package:adhkari/features/share/invite_card.dart';
 import 'package:adhkari/features/share/picture_sender.dart';
 import 'package:adhkari/features/share/share_card.dart';
 import 'package:adhkari/l10n/generated/app_localizations.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -35,6 +41,99 @@ class ShareAppRow extends StatelessWidget {
       ],
     );
   }
+}
+
+/// Whether the file of the app can be sent from this phone.
+final canShareAppProvider = FutureProvider<bool>((ref) async {
+  try {
+    return await ref.watch(platformProvider).canShareApp();
+  } on PlatformException {
+    return false;
+  } on MissingPluginException {
+    return false;
+  }
+});
+
+/// Once a day on the home screen: send the app to someone, each day someone
+/// else. It goes when the app was sent or it was waved away, and comes back on
+/// the next day. The settings turn it off for good.
+class DailyAppOffer extends ConsumerWidget {
+  const DailyAppOffer({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final colors = context.colors;
+    final theme = Theme.of(context).textTheme;
+    final day = ref.watch(todayProvider);
+    final titles = [
+      l10n.inviteDailyParents,
+      l10n.inviteDailyFriend,
+      l10n.inviteDailyFamily,
+      l10n.inviteDailyMissed,
+    ];
+    final title = titles[daysBetween('2000-01-01', day) % titles.length];
+    return AppCard(
+      padding: EdgeInsetsDirectional.zero,
+      child: Row(
+        children: [
+          Expanded(
+            child: Semantics(
+              button: true,
+              child: InkWell(
+                borderRadius: BorderRadius.circular(AppRadius.large),
+                onTap: () => showAppShareSheet(context),
+                child: Padding(
+                  padding: const EdgeInsetsDirectional.fromSTEB(16, 14, 4, 14),
+                  child: Row(
+                    children: [
+                      if (!hasLargeText(context)) ...[
+                        ExcludeSemantics(
+                          child: AppIconBadge(size: 44, border: colors.border),
+                        ),
+                        const SizedBox(width: 12),
+                      ],
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(title, style: theme.titleSmall),
+                            const SizedBox(height: 2),
+                            Text(
+                              l10n.inviteDailyAction,
+                              style: theme.bodySmall?.copyWith(
+                                color: colors.gold,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+          IconButton(
+            onPressed: () => markAppOfferDone(ref),
+            tooltip: l10n.inviteNotToday,
+            color: colors.textSecondary,
+            icon: const Icon(AppIcons.close, size: AppIconSize.inline),
+          ),
+          const SizedBox(width: 4),
+        ],
+      ),
+    );
+  }
+}
+
+/// Nothing more is suggested today.
+void markAppOfferDone(WidgetRef ref) {
+  final day = ref.read(todayProvider);
+  ref
+      .read(settingsProvider.notifier)
+      .change((s) => s.copyWith(appOffer: s.appOffer.doneOn(day)))
+      .ignore();
 }
 
 /// The invitation text in the language of the app. It speaks of getting the
@@ -74,6 +173,9 @@ class _AppShareSheetState extends ConsumerState<AppShareSheet>
   /// The link can be tapped only in the text.
   @override
   bool get sendsTextWithPictures => true;
+
+  @override
+  void onSent() => markAppOfferDone(ref);
 
   void _remember(SharePrefs Function(SharePrefs) edit) {
     setState(clearMessage);
@@ -124,6 +226,20 @@ class _AppShareSheetState extends ConsumerState<AppShareSheet>
         ),
         const SizedBox(height: 12),
         ...sendChoices,
+        // For someone near, or while the app is in no store.
+        if (ref.watch(canShareAppProvider).value ?? false) ...[
+          const SizedBox(height: 16),
+          ListGroup(
+            children: [
+              NavRow(
+                icon: hasLargeText(context) ? null : AppIcons.appFile,
+                title: l10n.inviteFile,
+                subtitle: l10n.inviteFileNote,
+                onTap: busy ? null : sendAppFile,
+              ),
+            ],
+          ),
+        ],
       ],
     );
   }

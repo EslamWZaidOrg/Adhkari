@@ -690,5 +690,15 @@
   "familyReplaceTitle": "Replace your wird?",
   "familyReplaceBody": "Your wird is taken out and this one takes its place. You can undo it right after.",
   "familyReplaceConfirm": "Replace",
-  "familySaved": "Saved in your wird"
+  "familySaved": "Saved in your wird",
+  "inviteDailyParents": "Do your parents have the app?",
+  "inviteDailyFriend": "Which friend would like the app?",
+  "inviteDailyFamily": "Does the family group have the app?",
+  "inviteDailyMissed": "Someone you have not talked to in a while?",
+  "inviteDailyAction": "Send them the Adhkari app",
+  "inviteNotToday": "Not today",
+  "inviteDailySetting": "Suggest sending the app every day",
+  "inviteFile": "Send the app file itself",
+  "inviteFileNote": "Installs on another Android phone, even offline. Android will ask them to allow it.",
+  "inviteFileFailed": "The file could not be prepared. Free space may be low."
 }

@@ -46,6 +46,8 @@ class HomeScreen extends ConsumerWidget {
         if (content.has(k)) k,
     ];
     final shared = ref.watch(suggestionProvider).value;
+    final offersApp =
+        !senior && settings.appOffer.showsOn(ref.watch(todayProvider));
 
     return Scaffold(
       body: SafeArea(
@@ -67,6 +69,10 @@ class HomeScreen extends ConsumerWidget {
             if (shared != null) ...[
               _between,
               AppEntrance(index: 3, child: ShareTodayCard(shared)),
+            ],
+            if (offersApp) ...[
+              _between,
+              const AppEntrance(index: 3, child: DailyAppOffer()),
             ],
             if (wirds.isNotEmpty) ...[
               _section,
@@ -99,8 +105,7 @@ class HomeScreen extends ConsumerWidget {
             ),
             if (shared != null && !senior) const NudgeOffer(),
             // After everything else: there when it is looked for.
-            _section,
-            const ShareAppRow(),
+            if (!offersApp) ...[_section, const ShareAppRow()],
           ],
         ),
       ),

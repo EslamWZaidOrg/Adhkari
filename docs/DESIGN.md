@@ -73,6 +73,10 @@ A finished current wird: the arc is complete in gold, a check in a gold disc, th
 
 The picture card ("share today"): a small view of the finished picture (the share card itself, in the look, size and details chosen last), a title, a line that says it is ready, one outlined button that opens the share sheet and a quiet "another one". Tapping the picture opens the whole dhikr. From Thursday 17:00 until the sunset of Friday (18:00 without a city) it shows the picture of that day, and the title says so. With large text or on a narrow screen the title, the picture and the buttons stand under one another; senior mode has a larger picture and only the button. The welcome card shows the same text. Without content there is no card.
 
+The daily suggestion of the app: one compact card under the picture card with the app icon, a question that changes every day, one gold line and a close button. The whole card opens the sheet that sends the app. It goes for the day when the app was sent or it was closed, and then the quiet row at the end of the screen takes its place. Never in senior mode or on the first day.
+
+The sheet that sends the app ends with one row for the file of the app itself, only when the phone has it whole.
+
 "Today" rings: each opens its wird and says it in full to a screen reader. Under the ring the short name (morning, evening...) and the count; when finished the ring is full, a check in a gold disc replaces the icon and the count becomes "done". Side by side while they fit, three to a line when they do not, and rows with the full names with large text or in senior mode.
 
 Shortcuts: only what has no ring and no tab of its own nearby (my wird, the qibla, the tasbih, best adhkar, supplications from the Quran, the calendar), a two-column grid, one column with large text, on a narrow screen or in senior mode. The list is `homeShortcuts`, one entry each.
