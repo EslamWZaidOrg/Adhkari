@@ -11,9 +11,12 @@ import 'package:material_ui/material_ui.dart';
 
 /// The text of one dhikr as both reading screens show it, scrolling on its own.
 class DhikrPage extends ConsumerWidget {
-  const DhikrPage(this.dhikr, {this.footer = const [], super.key});
+  const DhikrPage(this.dhikr, {this.times, this.footer = const [], super.key});
 
   final Dhikr dhikr;
+
+  /// The number of times of this reading, when it is not that of the content.
+  final int? times;
 
   /// Follows the text on the screen of a single dhikr.
   final List<Widget> footer;
@@ -27,6 +30,7 @@ class DhikrPage extends ConsumerWidget {
         ? dhikr.english
         : null;
     final virtue = english?.virtue ?? dhikr.shownVirtue;
+    final times = this.times ?? dhikr.repeat;
     return ReadingScroll(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -51,10 +55,10 @@ class DhikrPage extends ConsumerWidget {
             ],
           DhikrTranslation(dhikr),
           // Read once is said by the counter itself.
-          if (dhikr.isCounted && dhikr.repeat > 1) ...[
+          if (dhikr.isCounted && times > 1) ...[
             const SizedBox(height: AppSpacing.unit * 2),
             Text(
-              l10n.timesOf(dhikr.repeat, settings),
+              l10n.timesOf(times, settings),
               textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.labelLarge
                   ?.copyWith(color: context.colors.gold),

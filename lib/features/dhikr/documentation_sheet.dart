@@ -81,6 +81,8 @@ class DocumentationSheet extends ConsumerWidget {
           const SizedBox(height: AppSpacing.unit),
           DhikrActions(
             dhikr,
+            // A snack bar would be hidden behind the sheet.
+            confirm: false,
             // Senior mode has no memorization tab to put it in.
             leading: [
               if (!settings.seniorMode && dhikr.isCounted)
