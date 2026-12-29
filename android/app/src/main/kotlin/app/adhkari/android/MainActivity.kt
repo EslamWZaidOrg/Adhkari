@@ -1,5 +1,6 @@
 package app.adhkari.android
 
+import android.annotation.TargetApi
 import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.ClipData
@@ -216,7 +217,7 @@ class MainActivity : FlutterActivity() {
     }
 
     /** Android 10 and later need no permission to add a picture of one's own. */
-    @androidx.annotation.RequiresApi(Build.VERSION_CODES.Q)
+    @TargetApi(Build.VERSION_CODES.Q)
     private fun addToGallery(bytes: ByteArray, name: String): Boolean {
         val values = ContentValues().apply {
             put(MediaStore.Images.Media.DISPLAY_NAME, name)
