@@ -71,7 +71,7 @@
 
 ## صفحة التطبيق (`site/`)
 
-مرسومة بالكود لهذا المشروع. فيها نسخ من `store/icon.svg` ومن خطي IBM Plex Sans Arabic (Regular وSemiBold) كما هما مع رخصتهما (SIL OFL 1.1)، وصور صغيرة من `store/screenshots/`. يولّدها `store/render_site.js` ومعها صورة المعاينة `site/preview.png`. لا شعارات ولا طلبات خارجية.
+مرسومة بالكود لهذا المشروع. فيها نسخ من `store/icon.svg` ومن خطي IBM Plex Sans Arabic (Regular وSemiBold) كما هما مع رخصتهما (SIL OFL 1.1)، وصور صغيرة من `store/screenshots/`، ونسخة من `assets/images/tilawa.webp` (كارت برنامج التلاوة). يولّدها `store/render_site.js` ومعها صورة المعاينة `site/preview-book.png`. رسومات الأيقونات جوه `site/index.html` هي أشكال من Phosphor (MIT، الإصدار 2.1.2 المذكور فوق). لا شعارات ولا طلبات خارجية.
 
 ## كارت برنامج التلاوة
 

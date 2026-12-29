@@ -121,7 +121,7 @@ Shortcuts: only what has no ring and no tab of its own nearby (my wird, the qibl
 
 **After a finished wird.** Under everything that ends the reading, one outlined card: a small picture of a short dhikr just read, "send a dhikr to someone you love" and a close button. At most once a day, not in senior mode, not when all was skipped, and it rests after three dismissals in a row.
 
-**Web page** (`site/`). The same tokens (light and dark by the system), type and icon; Arabic first with an English button. A wird link shows its card above everything else.
+**Web page** (`site/`). The same tokens (light and dark by the system), type and icon; Arabic first with an English button. In order: the first screen (the icon large in a soft gold light, the name, the promise, one large download button with the version, "always the latest" and the size under it, and on a wide screen a phone picture beside them), how to install in three numbered steps, six features with icon tiles, the screenshots, privacy, one quiet button that sends the address of the page, and last the card of the recitation site with its picture and a button that opens it in a new tab. A wird link shows its card above everything else, and there the download is only a quiet outlined button. The link preview (`preview-book.png`) is midnight with soft gold rays, the icon large, the name and the promise, all inside the middle square, because chats show it small or cropped. No ornament of the old logo anywhere.
 
 **Sharing my wird.** A share button on its screen opens the same sheet: one picture for each dhikr with "in my wird: n times", or the whole wird as text with the app name once at the end. With more than ten adhkar only the text is offered, and the sheet says why.
 
