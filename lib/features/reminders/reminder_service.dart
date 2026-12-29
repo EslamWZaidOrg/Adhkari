@@ -204,11 +204,7 @@ class ReminderService {
     final name = l10n.prayerName(prayer.prayer);
     final title = before == Duration.zero
         ? l10n.prayerNowTitle(name)
-        : l10n.prayerSoonTitle(
-            before.inMinutes,
-            settings.number(before.inMinutes),
-            name,
-          );
+        : l10n.prayerSoonTitle(name);
     final body = l10n.prayerAlertBody(l10n.timeOf(prayer.time, settings), city);
     // Long enough to be seen, and gone before it is old news.
     final kept = before == Duration.zero

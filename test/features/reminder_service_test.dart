@@ -144,10 +144,7 @@ void main() {
         prayerAlerts: on.prayerAlerts.copyWith(before: 10),
       );
       await sync(service, early);
-      expect(
-        scheduled().first['title'],
-        l10n.prayerSoonTitle(10, '١٠', 'الفجر'),
-      );
+      expect(scheduled().first['title'], l10n.prayerSoonTitle('الفجر'));
       expect(
         (scheduled().first['platformSpecifics']! as Map)['timeoutAfter'],
         const Duration(minutes: 25).inMilliseconds,
