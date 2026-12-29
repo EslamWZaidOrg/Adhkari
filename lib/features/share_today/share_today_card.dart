@@ -5,6 +5,7 @@ import 'package:adhkari/app/widgets/widgets.dart';
 import 'package:adhkari/core/content.dart';
 import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/features/home/layout.dart';
+import 'package:adhkari/features/share/picture_sender.dart';
 import 'package:adhkari/features/share/share_card.dart';
 import 'package:adhkari/features/share/share_sheet.dart';
 import 'package:adhkari/features/suggestions/suggestion_controller.dart';
@@ -145,7 +146,7 @@ class _SharePreviewState extends ConsumerState<SharePreview> {
   @override
   Widget build(BuildContext context) {
     final settings = ref.watch(settingsProvider);
-    final look = shareLookOf(settings, Theme.of(context).brightness);
+    final look = chosenLook(context, settings);
     final key = (widget.dhikr.id, settings.share, settings.language, look);
     if (key != _plannedFor) {
       _plannedFor = key;

@@ -30,10 +30,15 @@ class LinkOpener {
         _ref.read(clockProvider)().difference(at) < const Duration(seconds: 10);
   }
 
-  void open(NotificationTarget target) {
+  /// Takes away what may cover a screen that a link is about to open.
+  void makeWay() {
     _openedAt = _ref.read(clockProvider)();
     _ref.read(welcomePresenterProvider).dismiss();
     _ref.read(reminderAskProvider).dismiss();
+  }
+
+  void open(NotificationTarget target) {
+    makeWay();
     final content = _ref.read(contentProvider);
     final router = _ref.read(routerProvider);
     final location = switch (target) {

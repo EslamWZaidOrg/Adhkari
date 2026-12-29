@@ -476,6 +476,7 @@ class DhikrList extends StatelessWidget {
   const DhikrList(
     this.adhkar, {
     this.header,
+    this.footer,
     this.chapter,
     this.kind,
     this.tile,
@@ -487,6 +488,9 @@ class DhikrList extends StatelessWidget {
 
   final List<Dhikr> adhkar;
   final Widget? header;
+
+  /// Comes after the last card.
+  final Widget? footer;
 
   /// Lets the reader turn through the other adhkar of the chapter.
   final Chapter? chapter;
@@ -510,10 +514,12 @@ class DhikrList extends StatelessWidget {
           AppSpacing.screenMargin,
           AppSpacing.unit * 4 + MediaQuery.paddingOf(context).bottom,
         ),
-        itemCount: adhkar.length + extra,
+        itemCount: adhkar.length + extra + (footer == null ? 0 : 1),
         separatorBuilder: (_, _) => const SizedBox(height: 12),
         itemBuilder: (_, i) => i < extra
             ? header!
+            : i == adhkar.length + extra
+            ? footer!
             : tile?.call(i - extra) ??
                   DhikrTile(
                     adhkar[i - extra],

@@ -13,12 +13,21 @@ class PlatformBridge {
   PlatformBridge() {
     _channel.setMethodCallHandler((call) async {
       if (call.method == 'volumeKey') onVolumeKey?.call();
+      if (call.method == 'incoming') onIncoming?.call();
     });
   }
 
   static const _channel = MethodChannel('adhkari/platform');
 
   void Function()? onVolumeKey;
+
+  /// Called when another app hands a link or a text to the running app.
+  void Function()? onIncoming;
+
+  /// The link or text that another app handed to this one, once, or null. It
+  /// can be anything, from anyone.
+  Future<String?> takeIncomingText() =>
+      _channel.invokeMethod<String>('takeIncoming');
 
   Future<void> keepScreenOn(bool on) =>
       _channel.invokeMethod('keepScreenOn', on);

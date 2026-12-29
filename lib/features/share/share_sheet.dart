@@ -76,11 +76,6 @@ ShareCardData shareCardData(
   return prefs.virtue == true || comfortable ? withVirtue : data;
 }
 
-/// The look chosen last, or the one that follows the appearance of the app.
-ShareLook shareLookOf(AppSettings settings, Brightness brightness) =>
-    ShareLook.values.asNameMap()[settings.share.look] ??
-    (brightness == Brightness.dark ? ShareLook.midnight : ShareLook.ivory);
-
 Future<void> showShareSheet(BuildContext context, Dhikr dhikr) =>
     showShareModal(context, ShareSheet(dhikr));
 

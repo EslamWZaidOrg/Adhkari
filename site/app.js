@@ -4,7 +4,7 @@ const STORE_URL = '';
 
 // The code of a wird sent by a friend comes after "#w=", so it never reaches a
 // server. Nothing but these characters is accepted.
-const WIRD = /^#w=([A-Za-z0-9_-]{1,4000})$/;
+const WIRD = /^#w=([A-Za-z0-9_-]{1,6000})$/;
 
 const english = {
   skip: 'Skip to the content',

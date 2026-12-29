@@ -9,6 +9,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
+import android.os.Bundle
 import android.os.Environment
 import android.provider.MediaStore
 import android.provider.Settings
@@ -44,6 +45,25 @@ class MainActivity : FlutterActivity() {
     private var fileResult: MethodChannel.Result? = null
     private var bytesToSave: ByteArray? = null
 
+    // A link or text that IncomingActivity brought, until Dart takes it.
+    private var incoming: String? = null
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        // A recreated activity, or one opened from the recent apps, gets the
+        // old intent again.
+        if (savedInstanceState == null && intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0) {
+            incoming = IncomingActivity.textOf(intent)
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        val text = IncomingActivity.textOf(intent) ?: return
+        incoming = text
+        channel?.invokeMethod("incoming", null)
+    }
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         channel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "adhkari/platform").apply {
@@ -66,6 +86,10 @@ class MainActivity : FlutterActivity() {
 
     private fun onCall(call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
+            "takeIncoming" -> {
+                result.success(incoming)
+                incoming = null
+            }
             "keepScreenOn" -> {
                 val flag = WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
                 if (call.arguments as Boolean) window.addFlags(flag) else window.clearFlags(flag)

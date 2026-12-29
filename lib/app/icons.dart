@@ -227,6 +227,12 @@ abstract final class AppIcons {
   /// Phosphor `caret-down`.
   static const IconData moveDown = IconData(0xe136, fontFamily: _regular);
 
+  /// Phosphor `qr-code`.
+  static const IconData qrCode = IconData(0xe3e6, fontFamily: _regular);
+
+  /// Phosphor `clipboard-text`.
+  static const IconData paste = IconData(0xe198, fontFamily: _regular);
+
   // Settings, times and places.
   /// Phosphor `clock`.
   static const IconData clock = IconData(0xe19a, fontFamily: _regular);

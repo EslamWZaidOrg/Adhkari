@@ -9,7 +9,9 @@ import 'package:adhkari/features/library/library_screen.dart';
 import 'package:adhkari/features/memorize/memorize_dhikr_screen.dart';
 import 'package:adhkari/features/memorize/memorize_screen.dart';
 import 'package:adhkari/features/my_wird/add_adhkar_screen.dart';
+import 'package:adhkari/features/my_wird/incoming_wird.dart';
 import 'package:adhkari/features/my_wird/my_wird_screen.dart';
+import 'package:adhkari/features/my_wird/received_wird_screen.dart';
 import 'package:adhkari/features/onboarding/onboarding_screen.dart';
 import 'package:adhkari/features/prayer/city_screen.dart';
 import 'package:adhkari/features/prayer/month_screen.dart';
@@ -52,6 +54,7 @@ abstract final class AppRoutes {
   static const onboarding = '/welcome';
   static const myWird = '/my-wird';
   static const myWirdAdd = '/my-wird/add';
+  static const wirdReceived = '/wird-received';
 
   /// With [at], the reading of the user's wird opens at that dhikr.
   static String myWirdReading({String? at}) =>
@@ -124,6 +127,15 @@ final routerProvider = Provider<GoRouter>((ref) {
       _page(
         '/my-wird/read',
         (state) => MyWirdReadingScreen(at: state.uri.queryParameters['at']),
+      ),
+      _page(
+        AppRoutes.wirdReceived,
+        (_) => const ReceivedWirdScreen(),
+        redirect: (context, _) =>
+            ProviderScope.containerOf(context).read(receivedWirdProvider) ==
+                null
+            ? AppRoutes.home
+            : null,
       ),
       _page(AppRoutes.onboarding, (_) => const OnboardingScreen()),
       _page(AppRoutes.settings, (_) => const SettingsScreen()),
