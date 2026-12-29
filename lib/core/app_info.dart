@@ -3,4 +3,4 @@
 const supportEmail = String.fromEnvironment('SUPPORT_EMAIL');
 
 /// Keep in sync with "version" in pubspec.yaml (checked by a test).
-const appVersion = '1.7.0';
+const appVersion = '1.7.1';
