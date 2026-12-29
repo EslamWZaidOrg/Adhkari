@@ -131,6 +131,18 @@ class FakePlatform implements PlatformBridge {
       if (installed.contains(p)) p,
   };
 
+  /// The icons that "installed" apps have, by package.
+  Map<String, Uint8List> icons = const {};
+
+  /// Every package an icon was asked for.
+  final iconRequests = <String>[];
+
+  @override
+  Future<Uint8List?> appIcon(String package) async {
+    iconRequests.add(package);
+    return icons[package];
+  }
+
   @override
   Future<ImageSave> saveImage(Uint8List png, String name) async {
     saved.add(name);

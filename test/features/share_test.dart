@@ -332,8 +332,11 @@ void main() {
       // Ivory is the look until one is picked.
       _expectNear(color, AppColors.light.elevated);
 
-      await _tap(tester, find.byTooltip('الشكل اللي بعده'));
-      await tester.pumpAndSettle();
+      // Past sage, which follows ivory, to midnight.
+      for (var i = 0; i < 2; i++) {
+        await _tap(tester, find.byTooltip('الشكل اللي بعده'));
+        await tester.pumpAndSettle();
+      }
       await _tap(tester, find.text('منشور'));
       await tester.pumpAndSettle();
       await _tap(tester, find.text('تطبيقات تانية'));
@@ -469,7 +472,7 @@ void main() {
         );
         await tester.pumpAndSettle();
         // One after ivory, which is the first in a light and in a dark app.
-        final next = english ? 'Midnight' : 'كحلي';
+        final next = english ? 'Sage' : 'فستقي';
         expect(find.text(next), findsOneWidget);
         for (final label in [
           english ? 'Post' : 'منشور',
