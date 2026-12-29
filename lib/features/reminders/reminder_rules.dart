@@ -73,3 +73,17 @@ bool shouldShowBlockedNotice({
     !settings.muted &&
     !settings.blockedNoticeDone &&
     anyReminderOn(settings, content);
+
+/// Whether to offer on the home screen to make the prayer alerts exact.
+bool shouldShowOnTimeNotice({
+  required AppSettings settings,
+  required bool allowed,
+  required bool exact,
+}) =>
+    settings.onboarded &&
+    allowed &&
+    !exact &&
+    !settings.muted &&
+    !settings.onTimeNoticeDone &&
+    settings.prayer != null &&
+    settings.prayerAlerts.enabled;

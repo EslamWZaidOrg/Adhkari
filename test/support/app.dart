@@ -103,6 +103,8 @@ class FakePlatform implements PlatformBridge {
 
 class FakeReminders extends Fake implements ReminderService {
   bool allowed = false;
+  bool exact = true;
+  int exactRequests = 0;
   bool grants = true;
   int requests = 0;
   int tests = 0;
@@ -110,6 +112,14 @@ class FakeReminders extends Fake implements ReminderService {
 
   @override
   Future<bool> isAllowed() async => allowed;
+  @override
+  Future<bool> isExactAllowed() async => exact;
+  @override
+  Future<bool> requestExact() async {
+    exactRequests++;
+    return exact = grants;
+  }
+
   @override
   Future<bool> requestPermission() async {
     requests++;

@@ -66,6 +66,9 @@ class ReminderService {
   /// The language of the scheduled texts.
   AppLanguage? _language;
 
+  /// How the scheduled alarms were set.
+  AndroidScheduleMode? _mode;
+
   AndroidFlutterLocalNotificationsPlugin? get _android =>
       _plugin.resolvePlatformSpecificImplementation();
 
@@ -98,6 +101,21 @@ class ReminderService {
   Future<bool> requestPermission() async =>
       await _android?.requestNotificationsPermission() ?? false;
 
+  /// Whether alarms may be exact. Always so on Android 11 and older. Android 12
+  /// and newer need a permission that the user gives in the system settings.
+  Future<bool> isExactAllowed() async =>
+      await _android?.canScheduleExactNotifications() ?? false;
+
+  /// Opens the page of that permission and waits for the user to come back.
+  Future<bool> requestExact() async =>
+      await _android?.requestExactAlarmsPermission() ?? false;
+
+  /// Without the permission Android 12 and newer deliver within an hour. Older
+  /// versions could hold an inexact alarm for many hours.
+  Future<AndroidScheduleMode> _scheduleMode() async => await isExactAllowed()
+      ? AndroidScheduleMode.exactAllowWhileIdle
+      : AndroidScheduleMode.inexactAllowWhileIdle;
+
   Future<void> openSettings() async => _plugin.openAppNotificationSettings();
 
   Future<void> sendTest(AppLocalizations l10n) => _plugin.show(
@@ -117,12 +135,14 @@ class ReminderService {
     required DateTime now,
   }) async {
     final l10n = lookupAppLocalizations(settings.language.locale);
-    if (_language != settings.language) {
+    final mode = await _scheduleMode();
+    if (_language != settings.language || _mode != mode) {
       _scheduled.clear();
       _nudges.clear();
       _prayers.clear();
     }
     _language = settings.language;
+    _mode = mode;
     final completed = await db.completedOn(settings.dayKeyAt(now));
     final plan = {
       for (final r in planReminders(
@@ -343,15 +363,6 @@ class ReminderService {
         l10n,
         withSnooze: false,
       );
-
-  /// Android 12 and newer deliver an inexact alarm within an hour. Older
-  /// versions may delay it by many hours, but let every app use exact alarms
-  /// without a permission. This app never declares that permission, so newer
-  /// versions always answer false here.
-  Future<AndroidScheduleMode> _scheduleMode() async =>
-      await _android?.canScheduleExactNotifications() ?? false
-      ? AndroidScheduleMode.exactAllowWhileIdle
-      : AndroidScheduleMode.inexactAllowWhileIdle;
 
   Future<void> _schedule(
     int id,

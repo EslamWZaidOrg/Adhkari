@@ -157,7 +157,7 @@ void main() {
     },
   );
 
-  test('everything is exact where Android asks no permission for it', () async {
+  test('everything is exact where Android allows it', () async {
     exactAllowed = true;
     await sync(
       ReminderService(),
@@ -177,6 +177,30 @@ void main() {
       {'exactAllowWhileIdle'},
     );
   });
+
+  test(
+    'a change of the exact alarm permission sets every alarm again',
+    () async {
+      final service = ReminderService();
+      final on = AppSettings(
+        nudges: const NudgeSettings(enabled: true),
+        prayer: cairo,
+        prayerAlerts: const PrayerAlerts(enabled: true),
+      );
+      Set<Object?> modes() => {
+        for (final call in scheduled())
+          (call['platformSpecifics']! as Map)['scheduleMode'],
+      };
+      await sync(service, on);
+      final all = scheduled().length;
+      expect(modes(), {'inexactAllowWhileIdle'});
+      calls.clear();
+      exactAllowed = true;
+      await sync(service, on);
+      expect(scheduled(), hasLength(all));
+      expect(modes(), {'exactAllowWhileIdle'});
+    },
+  );
 
   test('no notification carries the review label', () async {
     final service = ReminderService();

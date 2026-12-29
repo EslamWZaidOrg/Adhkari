@@ -7,6 +7,7 @@ import 'package:adhkari/core/clock.dart';
 import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/core/sync.dart';
 import 'package:adhkari/features/reminders/link_opener.dart';
+import 'package:adhkari/features/reminders/on_time.dart';
 import 'package:adhkari/features/reminders/reminder_ask.dart';
 import 'package:adhkari/features/reminders/reminder_editor.dart';
 import 'package:adhkari/features/suggestions/welcome_presenter.dart';
@@ -36,7 +37,9 @@ class _AdhkariAppState extends ConsumerState<AdhkariApp> {
       onResume: () {
         ref.read(nowProvider.notifier).refresh();
         // The user may come back from the system settings.
-        ref.invalidate(notificationsAllowedProvider);
+        ref
+          ..invalidate(notificationsAllowedProvider)
+          ..invalidate(exactAlarmsAllowedProvider);
         _sync();
         final hiddenAt = _hiddenAt;
         _hiddenAt = null;

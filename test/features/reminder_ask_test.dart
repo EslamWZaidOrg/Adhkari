@@ -9,6 +9,7 @@ import 'package:adhkari/features/prayer/city_screen.dart';
 import 'package:adhkari/features/prayer/prayer_times_screen.dart';
 import 'package:adhkari/features/reminders/link_opener.dart';
 import 'package:adhkari/features/reminders/notification_target.dart';
+import 'package:adhkari/features/reminders/on_time.dart';
 import 'package:adhkari/features/reminders/reminder_ask.dart';
 import 'package:adhkari/features/suggestions/welcome_dialog.dart';
 import 'package:adhkari/l10n/generated/app_localizations.dart';
@@ -256,6 +257,62 @@ void main() {
     await _tap(tester, find.byTooltip(_l10n.blockedNoticeDismiss));
     expect(find.text(_l10n.blockedNotice), findsNothing);
     expect((await AppSettings.load(app.db)).blockedNoticeDone, isTrue);
+  });
+
+  group('alerts on time', () {
+    TestApp late({bool alerts = true}) =>
+        TestApp(
+            settings: AppSettings(
+              onboarded: true,
+              remindersAsked: true,
+              prayer: cairo,
+              prayerAlerts: PrayerAlerts(enabled: alerts),
+            ),
+          )
+          ..reminders.allowed = true
+          ..reminders.exact = false;
+
+    testWidgets('the home notice opens the permission, then goes', (
+      tester,
+    ) async {
+      _tall(tester);
+      final app = late();
+      await app.pump(tester);
+      await _tap(tester, find.text(_l10n.onTimeNotice));
+      expect(app.reminders.exactRequests, 1);
+      expect(find.text(_l10n.onTimeNotice), findsNothing);
+    });
+
+    testWidgets('the home notice can be hidden for good', (tester) async {
+      _tall(tester);
+      final app = late();
+      await app.pump(tester);
+      await _tap(tester, find.byTooltip(_l10n.blockedNoticeDismiss));
+      expect(find.text(_l10n.onTimeNotice), findsNothing);
+      expect((await AppSettings.load(app.db)).onTimeNoticeDone, isTrue);
+    });
+
+    testWidgets('both screens offer it until it is allowed', (tester) async {
+      _tall(tester);
+      final app = late();
+      await app.pump(tester);
+      for (final route in [AppRoutes.prayerTimes, AppRoutes.reminders]) {
+        app.reminders.exact = false;
+        _container(tester).invalidate(exactAlarmsAllowedProvider);
+        await _go(tester, route);
+        await _tap(tester, find.text(_l10n.onTimeAllow).last);
+        expect(find.text(_l10n.onTimeTitle), findsNothing);
+      }
+      expect(app.reminders.exactRequests, 2);
+    });
+
+    testWidgets('nothing is said without prayer alerts', (tester) async {
+      _tall(tester);
+      await late(alerts: false).pump(tester);
+      expect(find.text(_l10n.onTimeNotice), findsNothing);
+      await _go(tester, AppRoutes.reminders);
+      expect(find.text(_l10n.onTimeTitle), findsNothing);
+    });
   });
 
   group('prayer alerts', () {

@@ -24,5 +24,5 @@
 | شراء داخل التطبيق | لا |
 | تسجيل دخول | لا |
 | الفئة | الكتب والمراجع، أو نمط الحياة |
-| الأذونات | `POST_NOTIFICATIONS` و`RECEIVE_BOOT_COMPLETED` و`VIBRATE` فقط |
-| تنبيهات دقيقة (exact alarms) | لا |
+| الأذونات | `POST_NOTIFICATIONS` و`RECEIVE_BOOT_COMPLETED` و`VIBRATE` و`SCHEDULE_EXACT_ALARM` فقط |
+| تنبيهات دقيقة (exact alarms) | نعم، اختيارية: `SCHEDULE_EXACT_ALARM` عشان تنبيه الصلاة يوصل في ميعاده. المستخدم بيسمح بيها من إعدادات الموبايل. مش بنستخدم `USE_EXACT_ALARM` |

@@ -480,7 +480,7 @@
   "prayerAlertsHeader": "Prayer alerts",
   "prayerAlertsSwitch": "Alert me at prayer times",
   "prayerAlertsNeedCity": "You will choose your city first.",
-  "prayerAlertsNote": "With your phone's usual notification sound, not an adhan. Android can deliver it late to save battery, sometimes by up to an hour, so do not rely on it alone. If the app is not opened for 14 days, these alerts stop until you open it.",
+  "prayerAlertsNote": "With your phone's usual notification sound, not an adhan. If the app is not opened for 14 days, these alerts stop until you open it.",
   "prayerAlertWhen": "When to alert",
   "prayerAlertAtTime": "At the prayer time",
   "prayerAlertBefore": "{count, plural, other{{number} minutes before}}",
@@ -500,5 +500,9 @@
   "askEnable": "Turn on reminders",
   "blockedNotice": "Notifications are off. Allow them",
   "blockedNoticeDismiss": "Hide this notice",
-  "nothingArrives": "No notification will arrive until you allow notifications."
+  "nothingArrives": "No notification will arrive until you allow notifications.",
+  "onTimeTitle": "Prayer alerts can be up to an hour late",
+  "onTimeBody": "Android delays them to save battery. Allow “Alarms & reminders” for Adhkari in the phone settings so that they come on time.",
+  "onTimeAllow": "Open settings",
+  "onTimeNotice": "Get prayer alerts on time"
 }

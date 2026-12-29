@@ -1,3 +1,4 @@
+import 'package:adhkari/features/reminders/on_time.dart';
 import 'package:adhkari/app/icons.dart';
 import 'package:adhkari/app/labels.dart';
 import 'package:adhkari/app/router.dart';
@@ -133,6 +134,7 @@ class _Times extends ConsumerWidget {
         ),
         _Note(l10n.prayerTimesNote),
         if (settings.prayerAlerts.enabled) _Note(l10n.prayerAlertsNote),
+        const OnTimeCard(),
         const SizedBox(height: 24),
         SectionHeader(l10n.calculationSettings),
         const SizedBox(height: 8),

@@ -273,6 +273,7 @@ class AppSettings {
     this.prayerAlerts = const PrayerAlerts(),
     this.remindersAsked = false,
     this.blockedNoticeDone = false,
+    this.onTimeNoticeDone = false,
   });
 
   /// Unknown or damaged values fall back to the defaults.
@@ -355,6 +356,7 @@ class AppSettings {
       prayerAlerts: PrayerAlerts.fromJson(json['prayerAlerts']),
       remindersAsked: read('remindersAsked', defaults.remindersAsked),
       blockedNoticeDone: read('blockedNoticeDone', defaults.blockedNoticeDone),
+      onTimeNoticeDone: read('onTimeNoticeDone', defaults.onTimeNoticeDone),
     );
   }
 
@@ -413,6 +415,7 @@ class AppSettings {
 
   /// The notice that notifications are blocked was dismissed.
   final bool blockedNoticeDone;
+  final bool onTimeNoticeDone;
 
   /// With a city, the morning starts at Fajr and the evening at Asr of that
   /// day. The start of the sleep time is always the user's.
@@ -482,6 +485,7 @@ class AppSettings {
     PrayerAlerts? prayerAlerts,
     bool? remindersAsked,
     bool? blockedNoticeDone,
+    bool? onTimeNoticeDone,
   }) => AppSettings(
     fontSize: fontSize ?? this.fontSize,
     themeMode: themeMode ?? this.themeMode,
@@ -506,6 +510,7 @@ class AppSettings {
     prayerAlerts: prayerAlerts ?? this.prayerAlerts,
     remindersAsked: remindersAsked ?? this.remindersAsked,
     blockedNoticeDone: blockedNoticeDone ?? this.blockedNoticeDone,
+    onTimeNoticeDone: onTimeNoticeDone ?? this.onTimeNoticeDone,
   );
 
   /// English readers get the translation without having to look for it.
@@ -548,6 +553,7 @@ class AppSettings {
     'prayerAlerts': prayerAlerts.toJson(),
     'remindersAsked': remindersAsked,
     'blockedNoticeDone': blockedNoticeDone,
+    'onTimeNoticeDone': onTimeNoticeDone,
   };
 
   static const storageKey = 'settings';

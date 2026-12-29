@@ -4,6 +4,7 @@ import 'package:adhkari/app/tokens.dart';
 import 'package:adhkari/app/widgets/widgets.dart';
 import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/features/reminders/nudge_editor.dart';
+import 'package:adhkari/features/reminders/on_time.dart';
 import 'package:adhkari/features/reminders/prayer_editor.dart';
 import 'package:adhkari/features/reminders/reminder_editor.dart';
 import 'package:adhkari/features/reminders/reminder_service.dart';
@@ -87,6 +88,7 @@ class _RemindersScreenState extends ConsumerState<RemindersScreen> {
           section,
           SectionHeader(l10n.prayerAlertsHeader),
           Text(l10n.prayerAlertsNote, style: note),
+          const OnTimeCard(),
           gap,
           const AppEntrance(child: PrayerEditor()),
           section,
