@@ -51,7 +51,7 @@ abstract final class AppRoutes {
 }
 
 /// The navigators that a welcome card has to know about: the one of the whole
-/// app and the one of the home tab, which holds its sheets.
+/// app and the one of the home tab, which holds what is pushed above that tab.
 final navigatorKeysProvider = Provider(
   (ref) =>
       (root: GlobalKey<NavigatorState>(), home: GlobalKey<NavigatorState>()),

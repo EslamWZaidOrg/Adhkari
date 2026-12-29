@@ -1,3 +1,4 @@
+import 'package:adhkari/app/icons.dart';
 import 'package:adhkari/app/router.dart';
 import 'package:adhkari/app/tokens.dart';
 import 'package:adhkari/app/widgets/widgets.dart';
@@ -63,7 +64,7 @@ class SuggestionSection extends ConsumerWidget {
                         onPressed: () =>
                             ref.read(suggestionProvider.notifier).next(),
                         icon: const Icon(
-                          Icons.autorenew,
+                          AppIcons.refresh,
                           size: AppIconSize.inline,
                         ),
                         label: Text(l10n.anotherOne),
@@ -103,10 +104,7 @@ class _Offer extends ConsumerWidget {
                   done();
                   context.push(AppRoutes.reminders);
                 },
-                icon: const Icon(
-                  Icons.notifications_none,
-                  size: AppIconSize.inline,
-                ),
+                icon: const Icon(AppIcons.bell, size: AppIconSize.inline),
                 label: Text(l10n.offerNudges),
               ),
             ),
@@ -115,7 +113,7 @@ class _Offer extends ConsumerWidget {
             onPressed: done,
             tooltip: l10n.offerDismiss,
             color: context.colors.textSecondary,
-            icon: const Icon(Icons.close, size: AppIconSize.inline),
+            icon: const Icon(AppIcons.close, size: AppIconSize.inline),
           ),
         ],
       ),

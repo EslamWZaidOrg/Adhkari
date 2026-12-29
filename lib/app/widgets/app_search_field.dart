@@ -1,3 +1,4 @@
+import 'package:adhkari/app/icons.dart';
 import 'package:adhkari/app/tokens.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -29,12 +30,12 @@ class AppSearchField extends StatelessWidget {
         decoration: InputDecoration(
           hintText: hint,
           hintMaxLines: 1,
-          prefixIcon: const Icon(Icons.search, size: AppIconSize.inline),
+          prefixIcon: const Icon(AppIcons.search, size: AppIconSize.inline),
           suffixIcon: value.text.isEmpty
               ? null
               : IconButton(
                   tooltip: clearTooltip,
-                  icon: const Icon(Icons.close, size: AppIconSize.inline),
+                  icon: const Icon(AppIcons.close, size: AppIconSize.inline),
                   onPressed: () {
                     controller.clear();
                     onChanged?.call('');

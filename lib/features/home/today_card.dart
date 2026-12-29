@@ -73,7 +73,7 @@ class _Progress extends ConsumerWidget {
       size: stacked ? 48 : 60,
       stroke: 3,
       child: Icon(
-        completed ? Icons.check : AppIcons.wird(kind),
+        completed ? AppIcons.check : AppIcons.wird(kind),
         semanticLabel: completed ? l10n.wirdDone(name) : null,
         size: AppIconSize.normal,
         color: completed ? colors.gold : colors.textSecondary,

@@ -1,3 +1,4 @@
+import 'package:adhkari/app/icons.dart';
 import 'package:adhkari/app/labels.dart';
 import 'package:adhkari/app/router.dart';
 import 'package:adhkari/core/day_logic.dart';
@@ -309,7 +310,7 @@ void main() {
         ..reminders.allowed = true;
       await app.pump(tester);
       await _go(tester, AppRoutes.prayerTimes);
-      expect(find.byIcon(Icons.notifications_off_outlined), findsNWidgets(5));
+      expect(find.byIcon(AppIcons.bellOff), findsNWidgets(5));
       await _tap(
         tester,
         find.byTooltip(_l10n.prayerAlertOff(_l10n.prayerMaghrib)),
@@ -317,7 +318,7 @@ void main() {
       var stored = await AppSettings.load(app.db);
       expect(stored.prayerAlerts.enabled, isTrue);
       expect(stored.prayerAlerts.prayers, {PrayerTime.maghrib});
-      expect(find.byIcon(Icons.notifications_active_outlined), findsOneWidget);
+      expect(find.byIcon(AppIcons.bellActive), findsOneWidget);
       await _tap(tester, find.text(_l10n.removeCity));
       stored = await AppSettings.load(app.db);
       expect(stored.prayerAlerts.enabled, isFalse);

@@ -1,3 +1,4 @@
+import 'package:adhkari/app/icons.dart';
 import 'package:adhkari/app/labels.dart';
 import 'package:adhkari/app/tokens.dart';
 import 'package:adhkari/app/widgets/widgets.dart';
@@ -119,13 +120,13 @@ class NudgeEditor extends ConsumerWidget {
                 ),
               ),
               time(
-                Icons.schedule_outlined,
+                AppIcons.clock,
                 l10n.nudgesFrom,
                 nudges.from,
                 (m) => nudges.copyWith(from: m),
               ),
               time(
-                Icons.bedtime_outlined,
+                AppIcons.sleep,
                 l10n.nudgesTo,
                 nudges.to,
                 (m) => nudges.copyWith(to: m),
@@ -190,7 +191,7 @@ class FridayEditor extends ConsumerWidget {
         ),
         if (nudges.friday)
           NavRow(
-            icon: Icons.schedule_outlined,
+            icon: AppIcons.clock,
             title: l10n.fridayTime,
             subtitle: l10n.clockTime(nudges.fridayMinute, settings),
             onTap: () async {

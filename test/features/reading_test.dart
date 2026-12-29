@@ -61,13 +61,9 @@ void main() {
     final chapter = Chapter.distress;
     final dhikr = devContent.inChapter(chapter).first;
     final route = AppRoutes.dhikr(dhikr.id);
-    // The test content is not reviewed, and the shared text must say so.
-    String expected() => composeShareText(
-      dhikr,
-      appName: 'أذكاري',
-      warning: 'لم يُراجع',
-      source: dhikr.source,
-    );
+    // The owner asked that no screen or shared text says "not reviewed".
+    String expected() =>
+        composeShareText(dhikr, appName: 'أذكاري', source: dhikr.source);
 
     testWidgets('copy says so, then offers to copy again', (tester) async {
       final copied = _fakeClipboard(tester);

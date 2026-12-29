@@ -1,3 +1,4 @@
+import 'package:adhkari/app/icons.dart';
 import 'package:adhkari/core/content.dart';
 import 'package:adhkari/core/day_logic.dart';
 import 'package:adhkari/core/prayer_times.dart';
@@ -189,6 +190,9 @@ void main() {
         ),
       ).pump(tester);
       await tester.scrollUntilVisible(find.text('ابدأ'), 100);
+      // Clear of the bottom dock.
+      await tester.ensureVisible(find.text('ابدأ'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('ابدأ'));
       await tester.pumpAndSettle();
       while (!_session(tester).finished) {
@@ -220,9 +224,9 @@ void main() {
     expect(
       find.descendant(
         of: find.byType(DocumentationSheet),
-        matching: find.text('لم يُراجع'),
+        matching: find.textContaining('لم يُراجع'),
       ),
-      findsOneWidget,
+      findsNothing,
     );
   });
 
@@ -544,7 +548,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('التالي'), findsOneWidget);
 
-    await tester.tap(find.byIcon(Icons.info_outline));
+    await tester.tap(find.byIcon(AppIcons.info));
     await tester.pumpAndSettle();
     expect(find.text('الحديث كامل'), findsOneWidget);
     expect(find.text(dhikr.hadith!), findsOneWidget);

@@ -1,3 +1,4 @@
+import 'package:adhkari/app/icons.dart';
 import 'package:adhkari/app/labels.dart';
 import 'package:adhkari/app/router.dart';
 import 'package:adhkari/app/widgets/widgets.dart';
@@ -63,7 +64,7 @@ class PrayerEditor extends ConsumerWidget {
                 title: Text(lead(minutes)),
                 selected: minutes == alerts.before,
                 trailing: minutes == alerts.before
-                    ? const Icon(Icons.check)
+                    ? const Icon(AppIcons.check)
                     : null,
                 onTap: () => Navigator.of(context).pop(minutes),
               ),
@@ -100,7 +101,7 @@ class PrayerEditor extends ConsumerWidget {
         ),
         if (on) ...[
           NavRow(
-            icon: Icons.more_time,
+            icon: AppIcons.moreTime,
             title: l10n.prayerAlertWhen,
             subtitle: lead(alerts.before),
             onTap: pickLead,
@@ -118,7 +119,7 @@ class PrayerEditor extends ConsumerWidget {
                   togglePrayerAlert(context, ref, on: value!, prayer: prayer),
             ),
           NavRow(
-            icon: Icons.location_city_outlined,
+            icon: AppIcons.city,
             title: l10n.changeCity,
             onTap: () => context.push(AppRoutes.cities),
           ),

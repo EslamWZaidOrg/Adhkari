@@ -1,3 +1,4 @@
+import 'package:adhkari/app/icons.dart';
 import 'package:adhkari/app/tokens.dart';
 import 'package:adhkari/app/widgets/progress_ring.dart';
 import 'package:adhkari/core/settings.dart';
@@ -59,7 +60,7 @@ class _CounterButtonState extends ConsumerState<CounterButton> {
       content = Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.check, size: 40, color: colors.gold),
+          Icon(AppIcons.check, size: 40, color: colors.gold),
           // Wraps instead of shrinking to one long line inside the ring.
           ConstrainedBox(
             constraints: BoxConstraints(maxWidth: size * 0.8),
@@ -78,7 +79,7 @@ class _CounterButtonState extends ConsumerState<CounterButton> {
       content = Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.check, size: 40, color: colors.text),
+          Icon(AppIcons.check, size: 40, color: colors.text),
           Text(
             l10n.times(1, widget.total),
             style: theme.textTheme.labelLarge?.copyWith(

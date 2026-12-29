@@ -1,3 +1,4 @@
+import 'package:adhkari/app/icons.dart';
 import 'package:adhkari/core/clock.dart';
 import 'package:adhkari/core/content.dart';
 import 'package:adhkari/core/database.dart';
@@ -32,9 +33,7 @@ class MemorizeAction extends ConsumerWidget {
         if (!confirm) return;
         messenger.showSnackBar(SnackBar(content: Text(l10n.addedToMemorize)));
       },
-      icon: memorizing
-          ? Icons.remove_circle_outline
-          : Icons.psychology_outlined,
+      icon: memorizing ? AppIcons.removeCircle : AppIcons.memorize,
       label: memorizing ? l10n.removeMemorize : l10n.addMemorize,
     );
   }

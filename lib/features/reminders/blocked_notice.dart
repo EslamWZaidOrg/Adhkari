@@ -1,3 +1,4 @@
+import 'package:adhkari/app/icons.dart';
 import 'package:adhkari/app/tokens.dart';
 import 'package:adhkari/core/content.dart';
 import 'package:adhkari/core/settings.dart';
@@ -42,10 +43,7 @@ class BlockedNotice extends ConsumerWidget {
                   }
                   ref.invalidate(notificationsAllowedProvider);
                 },
-                icon: const Icon(
-                  Icons.notifications_off_outlined,
-                  size: AppIconSize.inline,
-                ),
+                icon: const Icon(AppIcons.bellOff, size: AppIconSize.inline),
                 label: Text(l10n.blockedNotice),
               ),
             ),
@@ -56,7 +54,7 @@ class BlockedNotice extends ConsumerWidget {
                 .change((s) => s.copyWith(blockedNoticeDone: true)),
             tooltip: l10n.blockedNoticeDismiss,
             color: context.colors.textSecondary,
-            icon: const Icon(Icons.close, size: AppIconSize.inline),
+            icon: const Icon(AppIcons.close, size: AppIconSize.inline),
           ),
         ],
       ),

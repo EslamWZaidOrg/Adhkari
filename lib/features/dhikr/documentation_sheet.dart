@@ -1,3 +1,4 @@
+import 'package:adhkari/app/icons.dart';
 import 'package:adhkari/app/tokens.dart';
 import 'package:adhkari/core/app_info.dart';
 import 'package:adhkari/core/arabic_text.dart';
@@ -52,13 +53,6 @@ class DocumentationSheet extends ConsumerWidget {
             header: true,
             child: Text(l10n.documentation, style: theme.textTheme.titleLarge),
           ),
-          if (!dhikr.reviewed) ...[
-            const SizedBox(height: AppSpacing.unit),
-            const Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: UnreviewedBadge(),
-            ),
-          ],
           if (dhikr.isQuran)
             _Field(
               l10n.docVerses,
@@ -97,7 +91,7 @@ class DocumentationSheet extends ConsumerWidget {
             const SizedBox(height: AppSpacing.unit * 2),
             OutlinedButton.icon(
               onPressed: () => _report(context, ref),
-              icon: const Icon(Icons.flag_outlined),
+              icon: const Icon(AppIcons.report),
               label: Text(l10n.reportMistake),
             ),
           ],
@@ -192,35 +186,6 @@ class _Field extends StatelessWidget {
           const SizedBox(height: AppSpacing.unit),
           body,
         ],
-      ),
-    );
-  }
-}
-
-/// Shown on content that no human has reviewed yet (development builds only).
-class UnreviewedBadge extends StatelessWidget {
-  const UnreviewedBadge({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = context.colors;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        border: Border.all(color: colors.border),
-        borderRadius: BorderRadius.circular(AppRadius.small),
-      ),
-      child: Padding(
-        padding: const EdgeInsetsDirectional.symmetric(
-          horizontal: 10,
-          vertical: 2,
-        ),
-        child: Text(
-          AppLocalizations.of(context).unreviewed,
-          style: theme.textTheme.labelMedium?.copyWith(
-            color: colors.textSecondary,
-          ),
-        ),
       ),
     );
   }

@@ -1,3 +1,4 @@
+import 'package:adhkari/app/icons.dart';
 import 'package:adhkari/app/tokens.dart';
 import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/features/suggestions/suggestion_labels.dart';
@@ -33,9 +34,7 @@ Future<void> showWelcomeModeDialog(BuildContext context) => showDialog<void>(
                 child: Row(
                   children: [
                     Icon(
-                      mode == current
-                          ? Icons.radio_button_checked
-                          : Icons.radio_button_unchecked,
+                      mode == current ? AppIcons.radioOn : AppIcons.radioOff,
                       color: context.colors.gold,
                     ),
                     const SizedBox(width: 12),

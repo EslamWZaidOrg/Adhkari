@@ -1,6 +1,7 @@
 import 'dart:math';
 import 'dart:ui' as ui;
 
+import 'package:adhkari/app/icons.dart';
 import 'package:adhkari/app/labels.dart';
 import 'package:adhkari/app/tokens.dart';
 import 'package:adhkari/core/arabic_text.dart';
@@ -53,7 +54,6 @@ ShareCardData shareCardData(Dhikr dhikr, AppSettings settings) {
     repeatLabel: dhikr.isCounted && dhikr.repeat > 1
         ? arabic.times(dhikr.repeat, formatNumber(dhikr.repeat, eastern: true))
         : null,
-    unreviewedLabel: dhikr.reviewed ? null : arabic.unreviewed,
     site: switch (creditsOf(dhikr)) {
       [] => null,
       final sites => sites.join(' · '),
@@ -282,7 +282,7 @@ class _ShareSheetState extends ConsumerState<ShareSheet> {
             onPressed: _busy
                 ? null
                 : () => _sendPicture(package: whatsAppPackage),
-            icon: Icon(_busy ? Icons.hourglass_empty : Icons.send_outlined),
+            icon: Icon(_busy ? AppIcons.busy : AppIcons.send),
             label: Text(
               _busy ? l10n.sharePreparing : l10n.shareWhatsApp,
               textAlign: TextAlign.center,
@@ -309,12 +309,12 @@ class _ShareSheetState extends ConsumerState<ShareSheet> {
           const SizedBox(height: 12),
           OutlinedButton.icon(
             onPressed: _busy ? null : _sendPicture,
-            icon: const Icon(Icons.image_outlined),
+            icon: const Icon(AppIcons.image),
             label: Text(l10n.shareOtherApps, textAlign: TextAlign.center),
           ),
           TextButton.icon(
             onPressed: _busy ? null : _sendText,
-            icon: const Icon(Icons.notes_outlined),
+            icon: const Icon(AppIcons.text),
             label: Text(l10n.shareTextOnly, textAlign: TextAlign.center),
           ),
         ],
@@ -340,7 +340,7 @@ class _Swatch extends StatelessWidget {
     child: SizedBox.square(
       dimension: 24,
       child: selected
-          ? Icon(Icons.check, size: 16, color: look.colors.gold)
+          ? Icon(AppIcons.check, size: 16, color: look.colors.gold)
           : null,
     ),
   );

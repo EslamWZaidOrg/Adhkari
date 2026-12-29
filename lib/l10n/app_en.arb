@@ -51,7 +51,6 @@
   "docMissing": "Not recorded yet.",
   "verseRef": "Surah {surah}, verse {aya}",
   "verseRangeRef": "Surah {surah}, verses {from} to {to}",
-  "unreviewed": "Not reviewed",
   "reportMistake": "Report a mistake",
   "reportSubject": "Mistake in {id}",
   "reportBody": "Dhikr: {id}\nContent version: {content}\nApp version: {app}\n\nThe mistake:\n",

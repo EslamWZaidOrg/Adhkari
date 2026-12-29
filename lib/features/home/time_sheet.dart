@@ -1,3 +1,4 @@
+import 'package:adhkari/app/icons.dart';
 import 'package:adhkari/app/router.dart';
 import 'package:adhkari/app/tokens.dart';
 import 'package:adhkari/core/content.dart';
@@ -13,6 +14,8 @@ import 'package:material_ui/material_ui.dart';
 Future<void> showTimeSheet(BuildContext context, WirdKind kind) =>
     showModalBottomSheet<void>(
       context: context,
+      // Above the bottom dock.
+      useRootNavigator: true,
       isScrollControlled: true,
       useSafeArea: true,
       showDragHandle: true,
@@ -46,7 +49,7 @@ class _TimeSheet extends ConsumerWidget {
             settings.number(time),
           ),
         ),
-        trailing: const Icon(Icons.chevron_right),
+        trailing: const Icon(AppIcons.next),
         onTap: () async {
           final router = GoRouter.of(context);
           final navigator = Navigator.of(context);

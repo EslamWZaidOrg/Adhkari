@@ -1,14 +1,14 @@
 import 'dart:convert';
 
-import 'package:adhkari/core/database.dart';
-import 'package:adhkari/l10n/generated/app_localizations.dart';
 import 'package:adhkari/app/labels.dart';
-import 'package:adhkari/features/reminders/prayer_planner.dart';
+import 'package:adhkari/core/database.dart';
 import 'package:adhkari/core/prayer_times.dart';
 import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/features/reminders/notification_target.dart';
 import 'package:adhkari/features/reminders/nudge_planner.dart';
+import 'package:adhkari/features/reminders/prayer_planner.dart';
 import 'package:adhkari/features/reminders/reminder_service.dart';
+import 'package:adhkari/l10n/generated/app_localizations.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -161,7 +161,7 @@ void main() {
       service,
       const AppSettings(nudges: NudgeSettings(enabled: true)),
     );
-    final label = lookupAppLocalizations(const Locale('ar')).unreviewed;
+    const label = 'لم يُراجع';
     for (final arguments in scheduled()) {
       expect(arguments['body'], isNot(contains(label)));
     }

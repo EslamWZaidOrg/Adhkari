@@ -1,3 +1,4 @@
+import 'package:adhkari/app/icons.dart';
 import 'package:adhkari/app/router.dart';
 import 'package:adhkari/app/tokens.dart';
 import 'package:adhkari/app/widgets/widgets.dart';
@@ -107,7 +108,7 @@ class _RemindersScreenState extends ConsumerState<RemindersScreen> {
             children: [
               if (allowed ?? false)
                 NavRow(
-                  icon: Icons.notifications_active_outlined,
+                  icon: AppIcons.bellActive,
                   title: l10n.sendTest,
                   onTap: () async {
                     final messenger = ScaffoldMessenger.of(context);
@@ -119,13 +120,13 @@ class _RemindersScreenState extends ConsumerState<RemindersScreen> {
                 ),
               if (noCity)
                 NavRow(
-                  icon: Icons.location_city_outlined,
+                  icon: AppIcons.city,
                   title: l10n.chooseCity,
                   subtitle: l10n.linkReminders,
                   onTap: () => context.push(AppRoutes.cities),
                 ),
               NavRow(
-                icon: Icons.help_outline,
+                icon: AppIcons.help,
                 title: l10n.remindersTrouble,
                 onTap: () => context.push(AppRoutes.reminderHelp),
               ),
@@ -154,7 +155,7 @@ class _Permission extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Icon(
-                allowed ? Icons.check_circle_outline : Icons.block,
+                allowed ? AppIcons.checkCircle : AppIcons.blocked,
                 color: context.colors.gold,
                 size: AppIconSize.inline,
               ),

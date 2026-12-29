@@ -34,6 +34,8 @@ void main() {
     ThemeMode mode = ThemeMode.dark,
     Future<void> Function()? before,
   }) async {
+    // Tests draw shadows as black blocks; the pictures need the real ones.
+    debugDisableShadows = false;
     tester.view.physicalSize = const Size(1080, 1920);
     tester.view.devicePixelRatio = 2.625;
     addTearDown(tester.view.reset);
@@ -66,6 +68,7 @@ void main() {
       find.byType(MaterialApp),
       matchesGoldenFile('screenshots/$name.png'),
     );
+    debugDisableShadows = true;
   }
 
   testWidgets('home', (t) => shoot(t, '1_home', AppRoutes.home));

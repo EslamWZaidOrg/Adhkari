@@ -66,14 +66,14 @@ class ReminderChoices extends ConsumerWidget {
               ),
             ),
         row(
-          Icons.auto_awesome_outlined,
+          AppIcons.sparkle,
           l10n.askDhikr,
           l10n.askDhikrNote(settings.number(settings.nudges.perDay)),
           choice.dhikr,
           (on) => onChanged(choice.copyWith(dhikr: on)),
         ),
         row(
-          Icons.schedule_outlined,
+          AppIcons.mosque,
           l10n.askPrayer,
           settings.prayer == null ? l10n.askPrayerCity : l10n.askPrayerNote,
           choice.prayer,

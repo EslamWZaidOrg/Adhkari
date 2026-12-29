@@ -253,7 +253,7 @@ class _ReminderSheet extends ConsumerWidget {
             children: [
               if (prayer == null)
                 NavRow(
-                  icon: Icons.schedule_outlined,
+                  icon: AppIcons.clock,
                   title: l10n.reminderTime,
                   subtitle: l10n.clockTime(reminder.minute, settings),
                   onTap: () async {
@@ -265,13 +265,13 @@ class _ReminderSheet extends ConsumerWidget {
                 )
               else ...[
                 NavRow(
-                  icon: Icons.more_time,
+                  icon: AppIcons.moreTime,
                   title: l10n.reminderOffset,
                   subtitle: _offsetLabel(l10n, settings, reminder.offset),
                   onTap: pickOffset,
                 ),
                 NavRow(
-                  icon: Icons.schedule_outlined,
+                  icon: AppIcons.clock,
                   title: l10n.reminderToday,
                   subtitle: l10n.timeOf(
                     settings.reminderOn(kind, ref.watch(nowProvider)),

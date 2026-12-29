@@ -1,3 +1,4 @@
+import 'package:adhkari/app/icons.dart';
 import 'package:adhkari/app/labels.dart';
 import 'package:adhkari/app/tokens.dart';
 import 'package:adhkari/app/widgets/widgets.dart';
@@ -103,7 +104,7 @@ class _ProgressScreenState extends ConsumerState<ProgressScreen> {
                       IconButton(
                         onPressed: () => setState(() => _offset--),
                         tooltip: l10n.previousMonth,
-                        icon: const Icon(Icons.chevron_left),
+                        icon: const Icon(AppIcons.previous),
                       ),
                       Expanded(
                         child: Column(
@@ -129,7 +130,7 @@ class _ProgressScreenState extends ConsumerState<ProgressScreen> {
                             ? () => setState(() => _offset++)
                             : null,
                         tooltip: l10n.nextMonth,
-                        icon: const Icon(Icons.chevron_right),
+                        icon: const Icon(AppIcons.next),
                       ),
                     ],
                   ),

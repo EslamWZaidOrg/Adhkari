@@ -149,7 +149,6 @@
       }
     }
   },
-  "unreviewed": "لم يُراجع",
   "reportMistake": "بلّغ عن خطأ",
   "reportSubject": "بلاغ عن خطأ في {id}",
   "@reportSubject": {

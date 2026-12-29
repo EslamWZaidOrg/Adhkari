@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:adhkari/app/icons.dart';
 import 'package:adhkari/app/router.dart';
 import 'package:adhkari/app/tokens.dart';
 import 'package:adhkari/core/content.dart';
@@ -147,7 +148,7 @@ class _DhikrScreenState extends ConsumerState<DhikrScreen> {
           IconButton(
             onPressed: () => showDocumentation(context, _current),
             tooltip: l10n.documentation,
-            icon: const Icon(Icons.info_outline),
+            icon: const Icon(AppIcons.info),
           ),
         ],
       ),
@@ -169,7 +170,7 @@ class _DhikrScreenState extends ConsumerState<DhikrScreen> {
                     width: double.infinity,
                     child: FilledButton.icon(
                       onPressed: () => showShareSheet(context, dhikr),
-                      icon: const Icon(Icons.share_outlined),
+                      icon: const Icon(AppIcons.share),
                       label: Text(l10n.share),
                     ),
                   ),
@@ -259,7 +260,7 @@ class _Neighbours extends ConsumerWidget {
         children: [
           Expanded(
             child: QuietAction(
-              icon: Icons.navigate_before,
+              icon: AppIcons.previous,
               iconDirection: TextDirection.rtl,
               label: counted ? l10n.previousDhikr : l10n.previous,
               onPressed: index > 0 ? () => onShow(index - 1) : null,
@@ -276,7 +277,7 @@ class _Neighbours extends ConsumerWidget {
           ),
           Expanded(
             child: QuietAction(
-              icon: Icons.navigate_next,
+              icon: AppIcons.next,
               iconDirection: TextDirection.rtl,
               label: counted ? l10n.nextDhikr : l10n.next,
               onPressed: index + 1 < total ? () => onShow(index + 1) : null,

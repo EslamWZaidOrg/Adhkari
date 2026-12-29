@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:adhkari/app/icons.dart';
 import 'package:adhkari/app/labels.dart';
 import 'package:adhkari/app/tokens.dart';
 import 'package:adhkari/app/widgets/widgets.dart';
@@ -146,7 +147,7 @@ class _CityRow extends StatelessWidget {
         style: selected ? const TextStyle(fontWeight: FontWeight.w600) : null,
       ),
       subtitle: country.isEmpty ? null : Text(country),
-      trailing: selected ? Icon(Icons.check, color: colors.gold) : null,
+      trailing: selected ? Icon(AppIcons.check, color: colors.gold) : null,
       onTap: onTap,
     );
   }

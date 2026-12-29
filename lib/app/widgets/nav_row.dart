@@ -1,3 +1,4 @@
+import 'package:adhkari/app/icons.dart';
 import 'package:adhkari/app/tokens.dart';
 import 'package:adhkari/app/widgets/icon_tile.dart';
 import 'package:material_ui/material_ui.dart';
@@ -32,7 +33,7 @@ class NavRow extends StatelessWidget {
         (onTap == null
             ? null
             : Icon(
-                Icons.chevron_right,
+                AppIcons.next,
                 size: AppIconSize.inline,
                 color: colors.textMuted,
               ));

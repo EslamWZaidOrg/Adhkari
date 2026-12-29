@@ -1,3 +1,4 @@
+import 'package:adhkari/app/icons.dart';
 import 'package:adhkari/app/labels.dart';
 import 'package:adhkari/app/router.dart';
 import 'package:adhkari/app/tokens.dart';
@@ -44,7 +45,7 @@ class _NoCity extends StatelessWidget {
               child: StarMedallion(
                 size: 160,
                 child: Icon(
-                  Icons.schedule,
+                  AppIcons.clock,
                   size: AppIconSize.feature,
                   color: context.colors.gold,
                 ),
@@ -103,7 +104,7 @@ class _Times extends ConsumerWidget {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(Icons.info_outline, color: context.colors.gold),
+                Icon(AppIcons.info, color: context.colors.gold),
                 const SizedBox(width: 12),
                 Expanded(child: Text(l10n.otherTimeZone)),
               ],
@@ -141,7 +142,7 @@ class _Times extends ConsumerWidget {
           child: ListGroup(
             children: [
               NavRow(
-                icon: large ? null : Icons.calculate_outlined,
+                icon: large ? null : AppIcons.calculate,
                 title: l10n.calculationMethod,
                 subtitle: l10n.methodName(prayer.method.name),
                 onTap: () async {
@@ -156,7 +157,7 @@ class _Times extends ConsumerWidget {
                 contentPadding: _rowPadding,
                 secondary: large
                     ? null
-                    : const IconTile(Icons.wb_sunny_outlined, size: 40),
+                    : const IconTile(AppIcons.sun, size: 40),
                 title: Text(l10n.hanafiAsr),
                 subtitle: Text(l10n.hanafiAsrNote),
                 value: prayer.hanafi,
@@ -164,7 +165,7 @@ class _Times extends ConsumerWidget {
               ),
               ExpansionTile(
                 tilePadding: _rowPadding,
-                leading: large ? null : const IconTile(Icons.tune, size: 40),
+                leading: large ? null : const IconTile(AppIcons.tune, size: 40),
                 title: Text(l10n.adjustTimes),
                 children: [
                   for (final time in PrayerTime.values)
@@ -188,12 +189,12 @@ class _Times extends ConsumerWidget {
         ListGroup(
           children: [
             NavRow(
-              icon: large ? null : Icons.notifications_none,
+              icon: large ? null : AppIcons.bell,
               title: l10n.notifications,
               onTap: () => context.push(AppRoutes.reminders),
             ),
             NavRow(
-              icon: large ? null : Icons.location_off_outlined,
+              icon: large ? null : AppIcons.cityOff,
               title: l10n.removeCity,
               // It acts here and leads nowhere, so no arrow.
               trailing: const SizedBox.shrink(),
@@ -274,7 +275,7 @@ class _Hero extends ConsumerWidget {
               IconButton(
                 onPressed: () => context.push(AppRoutes.cities),
                 tooltip: l10n.changeCity,
-                icon: Icon(Icons.edit_outlined, color: colors.gold),
+                icon: Icon(AppIcons.edit, color: colors.gold),
               ),
             ],
           ),
@@ -424,11 +425,7 @@ class _Bell extends ConsumerWidget {
       tooltip: on ? l10n.prayerAlertOn(name) : l10n.prayerAlertOff(name),
       color: on ? colors.gold : colors.textSecondary,
       // The shape says it too, not only the color.
-      icon: Icon(
-        on
-            ? Icons.notifications_active_outlined
-            : Icons.notifications_off_outlined,
-      ),
+      icon: Icon(on ? AppIcons.bellActive : AppIcons.bellOff),
     );
   }
 }
@@ -460,7 +457,7 @@ class _MethodDialog extends StatelessWidget {
           ListTile(
             title: Text(l10n.methodName(method.name)),
             selected: method == current,
-            trailing: method == current ? const Icon(Icons.check) : null,
+            trailing: method == current ? const Icon(AppIcons.check) : null,
             onTap: () => Navigator.of(context).pop(method),
           ),
       ],
@@ -510,7 +507,7 @@ class _Adjust extends StatelessWidget {
                       ? () => onChanged(minutes - 1)
                       : null,
                   tooltip: l10n.minuteLess(name),
-                  icon: const Icon(Icons.remove),
+                  icon: const Icon(AppIcons.remove),
                 ),
                 Text(l10n.minutesShift(value)),
                 IconButton(
@@ -518,7 +515,7 @@ class _Adjust extends StatelessWidget {
                       ? () => onChanged(minutes + 1)
                       : null,
                   tooltip: l10n.minuteMore(name),
-                  icon: const Icon(Icons.add),
+                  icon: const Icon(AppIcons.add),
                 ),
               ],
             ),

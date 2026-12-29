@@ -1,3 +1,4 @@
+import 'package:adhkari/app/icons.dart';
 import 'package:adhkari/app/labels.dart';
 import 'package:adhkari/app/tokens.dart';
 import 'package:adhkari/app/widgets/widgets.dart';
@@ -91,7 +92,7 @@ class _MemorizeDhikrScreenState extends ConsumerState<MemorizeDhikrScreen> {
           IconButton(
             onPressed: () => showDocumentation(context, dhikr),
             tooltip: l10n.documentation,
-            icon: const Icon(Icons.info_outline),
+            icon: const Icon(AppIcons.info),
           ),
         ],
       ),
@@ -126,10 +127,6 @@ class _MemorizeDhikrScreenState extends ConsumerState<MemorizeDhikrScreen> {
               style: theme.bodySmall,
             ),
             const SizedBox(height: 16),
-            if (!dhikr.reviewed) ...const [
-              Center(child: UnreviewedBadge()),
-              SizedBox(height: 16),
-            ],
             if (occasion != null) ...[
               Text(
                 occasion,
