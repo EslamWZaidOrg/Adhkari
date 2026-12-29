@@ -79,7 +79,7 @@ void main() {
 
     app.compass.add(96);
     await tester.pumpAndSettle();
-    expect(find.text('لف يمين ٤٠°'), findsOneWidget);
+    expect(find.text('لف على يمينك ٤٠°'), findsOneWidget);
     expect(find.text('إنت متجه للقبلة'), findsNothing);
     expect(buzzes, isEmpty);
 
@@ -93,7 +93,7 @@ void main() {
     expect(buzzes, hasLength(1));
 
     await _say(tester, app, 176);
-    expect(find.text('لف شمال ٤٠°'), findsOneWidget);
+    expect(find.text('لف على شمالك ٤٠°'), findsOneWidget);
     await _say(tester, app, 136);
     expect(buzzes, hasLength(2));
   });
@@ -113,19 +113,19 @@ void main() {
     await _open(tester, app);
     app.compass.add(96);
     await tester.pumpAndSettle();
-    final first = find.bySemanticsLabel('لف يمين ٤٠°');
+    final first = find.bySemanticsLabel('لف على يمينك ٤٠°');
     expect(first, findsOneWidget);
     expect(tester.getSemantics(first).flagsCollection.isLiveRegion, isTrue);
 
     // Soon after, the words on the screen change and the spoken ones do not.
     app.now = app.now.add(const Duration(seconds: 1));
     await _say(tester, app, 110);
-    expect(find.text('لف يمين ٢٦°'), findsOneWidget);
-    expect(find.bySemanticsLabel('لف يمين ٤٠°'), findsOneWidget);
+    expect(find.text('لف على يمينك ٢٦°'), findsOneWidget);
+    expect(find.bySemanticsLabel('لف على يمينك ٤٠°'), findsOneWidget);
 
     app.now = app.now.add(const Duration(seconds: 4));
     await _say(tester, app, 110);
-    expect(find.bySemanticsLabel('لف يمين ٢٥°'), findsOneWidget);
+    expect(find.bySemanticsLabel('لف على يمينك ٢٥°'), findsOneWidget);
 
     // Facing it is said at once.
     await _say(tester, app, 136);
