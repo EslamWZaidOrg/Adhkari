@@ -2,11 +2,13 @@ import 'dart:convert';
 
 import 'package:adhkari/app/labels.dart';
 import 'package:adhkari/core/database.dart';
+import 'package:adhkari/core/day_logic.dart';
 import 'package:adhkari/core/prayer_times.dart';
 import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/features/reminders/notification_target.dart';
 import 'package:adhkari/features/reminders/nudge_planner.dart';
 import 'package:adhkari/features/reminders/prayer_planner.dart';
+import 'package:adhkari/features/reminders/reminder_planner.dart';
 import 'package:adhkari/features/reminders/reminder_service.dart';
 import 'package:adhkari/features/reminders/share_planner.dart';
 import 'package:adhkari/l10n/generated/app_localizations.dart';
@@ -108,6 +110,25 @@ void main() {
 
     await sync(service, on.copyWith(muted: true));
     expect(pending, isEmpty);
+  });
+
+  test('a time that passes while planning does not stop the others', () async {
+    final on = AppSettings(
+      reminders: {
+        ...AppSettings.defaultReminders,
+        WirdKind.evening: const ReminderSetting(minute: 17 * 60, enabled: true),
+      },
+      pictures: const SharePictures(thursday: true, friday: true),
+    );
+    await ReminderService().sync(
+      db: db,
+      settings: on,
+      content: devContent,
+      now: DateTime(today.year, today.month, today.day - 8),
+    );
+    final ids = {for (final a in scheduled()) a['id']! as int};
+    expect(ids.where((id) => !isShareId(id)).length, reminderDays);
+    expect(ids.where(isShareId).length, 2 * shareWeeks);
   });
 
   test(

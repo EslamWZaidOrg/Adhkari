@@ -236,7 +236,7 @@ class ReminderService {
       },
       body: full,
       payload: NotificationTarget.sharePayload(share.dhikr.id),
-      scheduledDate: tz.TZDateTime.from(at, tz.UTC),
+      scheduledDate: _momentOf(at),
       notificationDetails: NotificationDetails(
         android: AndroidNotificationDetails(
           'share_pictures',
@@ -323,7 +323,7 @@ class ReminderService {
       title: title,
       body: body,
       payload: NotificationTarget.prayerPayload,
-      scheduledDate: tz.TZDateTime.from(at, tz.UTC),
+      scheduledDate: _momentOf(at),
       notificationDetails: NotificationDetails(
         android: AndroidNotificationDetails(
           'prayer_times',
@@ -393,7 +393,7 @@ class ReminderService {
       payload: dhikr == null
           ? NotificationTarget.chapterPayload(Chapter.duas)
           : NotificationTarget.dhikrPayload(dhikr.id),
-      scheduledDate: tz.TZDateTime.from(at, tz.UTC),
+      scheduledDate: _momentOf(at),
       notificationDetails: NotificationDetails(
         android: AndroidNotificationDetails(
           'dhikr_dua',
@@ -449,7 +449,7 @@ class ReminderService {
     body: l10n.reminderBody,
     payload: kind.category,
     // An absolute moment. A change of time zone triggers a new plan.
-    scheduledDate: tz.TZDateTime.from(at, tz.UTC),
+    scheduledDate: _momentOf(at),
     notificationDetails: _details(l10n, withSnooze: withSnooze),
     androidScheduleMode: await _scheduleMode(),
   );
@@ -474,4 +474,12 @@ class ReminderService {
       ],
     ),
   );
+}
+
+/// The moment to schedule. The plan was made a little earlier, and one that has
+/// come in the meantime is refused by the plugin, which would stop all the
+/// notifications after it. It arrives a few seconds late instead.
+tz.TZDateTime _momentOf(DateTime at) {
+  final soon = DateTime.now().add(const Duration(seconds: 5));
+  return tz.TZDateTime.from(at.isBefore(soon) ? soon : at, tz.UTC);
 }
