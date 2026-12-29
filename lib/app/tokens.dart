@@ -150,6 +150,22 @@ class AppColors extends ThemeExtension<AppColors> {
     shadow: Color(0x3D000000),
   );
 
+  /// The sage look of the shared picture, and only of it.
+  static const shareSage = AppColors(
+    background: Color(0xFFE4EDE3),
+    backgroundAlt: Color(0xFFF6FAF4),
+    surface: Color(0xFFF6FAF4),
+    elevated: Color(0xFFF8FBF6),
+    gold: Color(0xFF2F5D45),
+    goldBright: Color(0xFF6A957A),
+    text: Color(0xFF17261E),
+    textSecondary: Color(0xFF47584E),
+    textMuted: Color(0xFF7D8F83),
+    border: Color(0xFFC3D3C4),
+    onGold: Color(0xFFFFFFFF),
+    shadow: Color(0x3D000000),
+  );
+
   /// For the hero card only.
   LinearGradient get heroGradient => LinearGradient(
     begin: Alignment.topCenter,
@@ -272,4 +288,25 @@ abstract final class AppFonts {
 abstract final class QrColors {
   static const ink = Color(0xFF10151C);
   static const paper = Color(0xFFFFFFFF);
+}
+
+/// The calm backgrounds of the card of the wird of this hour, one for each time
+/// of day. A test keeps the text on them readable.
+extension AppDayGradients on AppColors {
+  bool get _dark => background.computeLuminance() < 0.2;
+
+  LinearGradient get morningGradient =>
+      _day(const Color(0xFFFCEFD0), const Color(0xFF3A2F1F));
+
+  LinearGradient get eveningGradient =>
+      _day(const Color(0xFFF8E3D4), const Color(0xFF3A272A));
+
+  LinearGradient get nightGradient =>
+      _day(const Color(0xFFE2E8F4), const Color(0xFF1F2D4A));
+
+  LinearGradient _day(Color light, Color dark) => LinearGradient(
+    begin: AlignmentDirectional.topStart,
+    end: AlignmentDirectional.bottomEnd,
+    colors: [_dark ? dark : light, surface],
+  );
 }

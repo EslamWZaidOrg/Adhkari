@@ -49,16 +49,42 @@ class InviteCard extends StatelessWidget {
           color: color,
         );
 
+    final link = this.link;
+    final plate = link == null
+        ? null
+        : QrPlate(
+            link,
+            border: colors.goldBright,
+            module: 6,
+            key: const ValueKey('inviteQr'),
+          );
     final body = Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        AppIconBadge(size: 240, border: colors.goldBright),
+        if (plate == null)
+          const AppIconBadge(size: 220)
+        else
+          // The icon on the right and the code beside it, equally large.
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              AppIconBadge(size: plate.side),
+              const SizedBox(width: 40),
+              plate,
+            ],
+          ),
         const SizedBox(height: 24),
         Text(
           l10n.shareAppName,
           textAlign: TextAlign.center,
           style: style(84, colors.gold, FontWeight.w600),
         ),
+        if (plate != null)
+          Text(
+            l10n.inviteScan,
+            textAlign: TextAlign.center,
+            style: style(40, colors.textSecondary),
+          ),
         const SizedBox(height: 16),
         const SizedBox(
           width: 432,
@@ -87,31 +113,11 @@ class InviteCard extends StatelessWidget {
       ],
     );
 
-    final link = this.link;
     return ShareCanvas(
       look: look,
       format: format,
-      linked: link != null,
       body: body,
-      footer: link == null
-          ? const SizedBox.shrink()
-          : Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                QrPlate(
-                  link,
-                  border: colors.goldBright,
-                  symbol: 250,
-                  key: const ValueKey('inviteQr'),
-                ),
-                const SizedBox(height: 16),
-                Text(
-                  l10n.inviteScan,
-                  textAlign: TextAlign.center,
-                  style: style(36, colors.gold, FontWeight.w600),
-                ),
-              ],
-            ),
+      footer: const SizedBox.shrink(),
     );
   }
 }

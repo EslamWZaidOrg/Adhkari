@@ -27,16 +27,28 @@ Future<void> showShareModal(BuildContext context, Widget sheet) =>
       builder: (context) => sheet,
     );
 
-/// The look that was picked, or the one that suits the theme of the app.
-ShareLook chosenLook(BuildContext context, AppSettings settings) =>
-    ShareLook.values.asNameMap()[settings.share.look] ??
-    (Theme.of(context).brightness == Brightness.dark
-        ? ShareLook.midnight
-        : ShareLook.ivory);
+/// The icon of an installed app, asked of Android once and kept.
+final appIconProvider = FutureProvider.family<Uint8List?, String>((
+  ref,
+  package,
+) async {
+  try {
+    return await ref.watch(platformProvider).appIcon(package);
+  } on PlatformException {
+    return null;
+  } on MissingPluginException {
+    return null;
+  }
+});
+
+/// The look that was picked, or the first one.
+ShareLook chosenLook(AppSettings settings) =>
+    ShareLook.values.asNameMap()[settings.share.look] ?? ShareLook.values.first;
 
 String shareLookName(AppLocalizations l10n, ShareLook look) => switch (look) {
   ShareLook.midnight => l10n.shareLookMidnight,
   ShareLook.ivory => l10n.shareLookIvory,
+  ShareLook.sage => l10n.lookNewSage,
   ShareLook.emerald => l10n.shareLookEmerald,
   ShareLook.plain => l10n.shareLookPlain,
   ShareLook.maroon => l10n.shareLookMaroon,
@@ -86,6 +98,7 @@ mixin PictureSender<T extends ConsumerStatefulWidget> on ConsumerState<T> {
   Future<void> _findApps() async {
     try {
       final installed = await ref.read(platformProvider).installedPackages([
+        ...whatsAppPackages,
         for (final target in ShareTarget.values) ...target.packages,
       ]);
       if (mounted) setState(() => _installed = installed);
@@ -172,14 +185,20 @@ mixin PictureSender<T extends ConsumerStatefulWidget> on ConsumerState<T> {
     }
   }
 
-  /// Whoever shares by themselves hears the quiet suggestion again.
+  /// Counts it, and whoever shares by themselves hears the quiet suggestion
+  /// again.
   void _noteShared() {
     onSent();
-    if (ref.read(settingsProvider).sendOffer.dismissals == 0) return;
+    final day = ref.read(todayProvider);
     unawaited(
       ref
           .read(settingsProvider.notifier)
-          .change((s) => s.copyWith(sendOffer: s.sendOffer.shared())),
+          .change(
+            (s) => s.copyWith(
+              sendOffer: s.sendOffer.shared(),
+              shareStats: s.shareStats.sharedOn(day),
+            ),
+          ),
     );
   }
 
@@ -303,7 +322,14 @@ mixin PictureSender<T extends ConsumerStatefulWidget> on ConsumerState<T> {
     );
   }
 
-  /// WhatsApp first, then the other apps, saving and the text.
+  /// The real icon of the first installed one of [packages], or null.
+  Uint8List? _iconOf(List<String> packages) {
+    final package = packages.where(_installed.contains).firstOrNull;
+    return package == null ? null : ref.watch(appIconProvider(package)).value;
+  }
+
+  /// WhatsApp first and largest, then the other apps with their own icons, and
+  /// below them saving and the text. To be called while building.
   List<Widget> get sendChoices {
     final l10n = AppLocalizations.of(context);
     final settings = ref.read(settingsProvider);
@@ -314,10 +340,33 @@ mixin PictureSender<T extends ConsumerStatefulWidget> on ConsumerState<T> {
             settings.number(drawing.of),
           )
         : l10n.sharePreparing;
+    final whatsApp = _iconOf(whatsAppPackages);
+    final apps = <_App>[
+      for (final target in ShareTarget.values)
+        if (target.packages.where(_installed.contains).firstOrNull
+            case final package?)
+          (
+            image: _iconOf([package]),
+            icon: target.icon,
+            label: target.label,
+            onTap: () => sendPictures(package: package),
+          ),
+    ];
+    final _App more = (
+      image: null,
+      icon: AppIcons.moreApps,
+      label: l10n.shareOtherApps,
+      onTap: sendPictures,
+    );
     return [
       FilledButton.icon(
         onPressed: busy ? null : () => sendPictures(package: whatsAppPackage),
-        icon: Icon(busy ? AppIcons.busy : AppIcons.send),
+        style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56)),
+        icon: busy
+            ? const Icon(AppIcons.busy)
+            : whatsApp == null
+            ? const Icon(AppIcons.send)
+            : _AppImage(whatsApp, fallback: AppIcons.send, size: 32),
         label: Text(
           busy ? busyLabel : l10n.shareWhatsApp,
           textAlign: TextAlign.center,
@@ -330,23 +379,17 @@ mixin PictureSender<T extends ConsumerStatefulWidget> on ConsumerState<T> {
         style: Theme.of(context).textTheme.bodySmall,
       ),
       ?said,
-      const SizedBox(height: 12),
-      _Targets([
-        for (final target in ShareTarget.values)
-          if (target.packages.where(_installed.contains).firstOrNull
-              case final package?)
-            (
-              icon: target.icon,
-              label: target.label,
-              onTap: () => sendPictures(package: package),
-            ),
+      const SizedBox(height: 8),
+      if (apps.isNotEmpty) ...[
+        _Apps([...apps, more], enabled: !busy),
+        const SizedBox(height: 8),
+      ],
+      _Tools([
+        // Alone, it would be a row of its own for nothing.
+        if (apps.isEmpty)
+          (icon: more.icon, label: more.label, onTap: more.onTap),
         (icon: AppIcons.savePicture, label: l10n.shareSave, onTap: save),
         (icon: AppIcons.copy, label: l10n.shareCopy, onTap: copyText),
-        (
-          icon: AppIcons.moreApps,
-          label: l10n.shareOtherApps,
-          onTap: sendPictures,
-        ),
         (icon: AppIcons.text, label: l10n.shareTextOnly, onTap: sendText),
       ], enabled: !busy),
     ];
@@ -675,23 +718,140 @@ class _Dots extends StatelessWidget {
   );
 }
 
-typedef _Target = ({IconData icon, String label, VoidCallback onTap});
+typedef _App = ({
+  Uint8List? image,
+  IconData icon,
+  String label,
+  VoidCallback onTap,
+});
 
-/// The compact ways to send, in columns of equal width.
-class _Targets extends StatelessWidget {
-  const _Targets(this.targets, {required this.enabled});
+typedef _Tool = ({IconData icon, String label, VoidCallback onTap});
 
-  final List<_Target> targets;
+/// The side of the icon of an app in the sheet.
+const double _appIconSide = 48;
+
+/// The icon Android gave, or the neutral one if it cannot be drawn.
+class _AppImage extends StatelessWidget {
+  const _AppImage(this.png, {required this.fallback, required this.size});
+
+  final Uint8List png;
+  final IconData fallback;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => ClipRRect(
+    borderRadius: BorderRadius.circular(size * 0.25),
+    child: Image.memory(
+      png,
+      width: size,
+      height: size,
+      filterQuality: FilterQuality.medium,
+      gaplessPlayback: true,
+      excludeFromSemantics: true,
+      errorBuilder: (_, _, _) =>
+          SizedBox.square(dimension: size, child: Icon(fallback)),
+    ),
+  );
+}
+
+/// The apps in a row of icons with their names under them, in columns of equal
+/// width.
+class _Apps extends StatelessWidget {
+  const _Apps(this.apps, {required this.enabled});
+
+  final List<_App> apps;
+  final bool enabled;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      const gap = 4.0;
+      // A name must not break inside a word: large text takes wider columns.
+      final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
+      final columns = ((box.maxWidth + gap) / (68 * scale + gap)).floor().clamp(
+        1,
+        5,
+      );
+      final width = (box.maxWidth - (columns - 1) * gap) / columns;
+      final colors = context.colors;
+      final theme = Theme.of(context).textTheme;
+      return Wrap(
+        alignment: WrapAlignment.center,
+        spacing: gap,
+        runSpacing: gap,
+        children: [
+          for (final app in apps)
+            SizedBox(
+              width: width.floorToDouble(),
+              child: Semantics(
+                button: true,
+                enabled: enabled,
+                child: InkWell(
+                  onTap: enabled ? app.onTap : null,
+                  borderRadius: BorderRadius.circular(AppRadius.small),
+                  child: Opacity(
+                    opacity: enabled ? 1 : 0.4,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 6),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (app.image case final png?)
+                            _AppImage(
+                              png,
+                              fallback: app.icon,
+                              size: _appIconSide,
+                            )
+                          else
+                            Container(
+                              width: _appIconSide,
+                              height: _appIconSide,
+                              decoration: ShapeDecoration(
+                                color: colors.surface,
+                                shape: CircleBorder(
+                                  side: BorderSide(color: colors.border),
+                                ),
+                              ),
+                              child: Icon(app.icon, color: colors.gold),
+                            ),
+                          const SizedBox(height: 4),
+                          Text(
+                            app.label,
+                            textAlign: TextAlign.center,
+                            style: theme.bodySmall?.copyWith(
+                              color: colors.text,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      );
+    },
+  );
+}
+
+/// Saving and the text: quiet buttons side by side, or under one another
+/// with large text.
+class _Tools extends StatelessWidget {
+  const _Tools(this.tools, {required this.enabled});
+
+  final List<_Tool> tools;
   final bool enabled;
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, box) {
       final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
-      // A name must not break inside a word: large text takes wider columns.
-      final columns = box.maxWidth < 340
-          ? (scale > 1.3 ? 1 : 3)
-          : (scale > 1.3 ? 2 : 4);
+      final columns = scale > 1.3
+          ? 1
+          : box.maxWidth < 340 && tools.length > 3
+          ? 2
+          : tools.length;
       final width = (box.maxWidth - (columns - 1) * AppSpacing.unit) / columns;
       final colors = context.colors;
       final theme = Theme.of(context).textTheme;
@@ -700,16 +860,16 @@ class _Targets extends StatelessWidget {
         spacing: AppSpacing.unit,
         runSpacing: AppSpacing.unit,
         children: [
-          for (final target in targets)
+          for (final tool in tools)
             SizedBox(
               width: width.floorToDouble(),
               child: OutlinedButton(
-                onPressed: enabled ? target.onTap : null,
+                onPressed: enabled ? tool.onTap : null,
                 style: OutlinedButton.styleFrom(
-                  minimumSize: const Size(AppSpacing.minTouchTarget, 60),
+                  minimumSize: const Size(AppSpacing.minTouchTarget, 56),
                   padding: const EdgeInsets.symmetric(
                     horizontal: 4,
-                    vertical: 8,
+                    vertical: 6,
                   ),
                   foregroundColor: colors.text,
                   side: BorderSide(color: colors.border),
@@ -721,13 +881,13 @@ class _Targets extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Icon(
-                      target.icon,
-                      size: AppIconSize.normal,
+                      tool.icon,
+                      size: AppIconSize.inline,
                       color: colors.gold,
                     ),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: 2),
                     Text(
-                      target.label,
+                      tool.label,
                       textAlign: TextAlign.center,
                       style: theme.labelMedium,
                     ),

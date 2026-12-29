@@ -111,10 +111,9 @@ List<DateTime?> _times(
           ),
   ];
   final prayers = prayerAlertTimes(settings, date);
-  final slot = ShareSlot.on(date);
   final pictures = [
-    if (slot != null && settings.pictures.isOn(slot))
-      shareTimeOn(settings, content, slot, date),
+    if (settings.pictures.announcedOn(date) case final picture?)
+      shareTimeOn(settings, content, picture.slot, date),
   ];
   final apart = min(width ~/ 2, 30);
   final taken = <int>[];

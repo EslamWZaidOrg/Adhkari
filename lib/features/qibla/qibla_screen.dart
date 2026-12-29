@@ -1,26 +1,53 @@
-import 'dart:async';
 import 'dart:math';
 
+import 'package:adhkari/app/back_fallback.dart';
 import 'package:adhkari/app/icons.dart';
-import 'package:adhkari/app/labels.dart';
 import 'package:adhkari/app/router.dart';
 import 'package:adhkari/app/tokens.dart';
 import 'package:adhkari/app/widgets/widgets.dart';
 import 'package:adhkari/core/clock.dart';
-import 'package:adhkari/core/compass.dart';
 import 'package:adhkari/core/prayer_times.dart';
 import 'package:adhkari/core/qibla.dart';
 import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/features/home/layout.dart';
+import 'package:adhkari/features/prayer/city_button.dart';
 import 'package:adhkari/features/qibla/compass_dial.dart';
+import 'package:adhkari/features/qibla/compass_listening.dart';
 import 'package:adhkari/l10n/generated/app_localizations.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// The direction of the Kaaba from the chosen city, with the compass of the
-/// phone where it has one.
+/// The north, east, south and west of the dial.
+List<String> compassLetters(AppLocalizations l10n) => [
+  l10n.compassNorth,
+  l10n.compassEast,
+  l10n.compassSouth,
+  l10n.compassWest,
+];
+
+/// "136°", in the digits of the app.
+String degreesLabel(double value, AppSettings settings) =>
+    '${settings.number(value.round() % 360)}°';
+
+/// Which way to turn from [heading] to [bearing], in steps of [step] degrees.
+String turnInstruction(
+  AppLocalizations l10n,
+  AppSettings settings, {
+  required double heading,
+  required double bearing,
+  int step = 1,
+}) {
+  final turn = turnBetween(heading, bearing);
+  final size = max(step, (turn.abs() / step).round() * step);
+  final degrees = degreesLabel(size.toDouble(), settings);
+  return turn > 0 ? l10n.qiblaTurnRight(degrees) : l10n.qiblaTurnLeft(degrees);
+}
+
+/// Closer than this to the qibla, the guidance asks for a gentle hand.
+const _closeWithin = 25.0;
+
 class QiblaScreen extends ConsumerWidget {
   const QiblaScreen({super.key});
 
@@ -28,8 +55,9 @@ class QiblaScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final city = ref.watch(settingsProvider.select((s) => s.prayer?.city));
-    return Scaffold(
-      appBar: AppBar(title: Text(l10n.qibla)),
+    return BackFallback(
+      location: AppRoutes.prayerTab,
+      title: l10n.qibla,
       body: city == null
           ? const _NoCity()
           : _Qibla(city, key: ValueKey((city.latitude, city.longitude))),
@@ -49,16 +77,7 @@ class _NoCity extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Center(
-              child: StarMedallion(
-                size: 160,
-                child: Icon(
-                  AppIcons.compass,
-                  size: AppIconSize.feature,
-                  color: context.colors.gold,
-                ),
-              ),
-            ),
+            const Center(child: IconTile(AppIcons.compass, size: 96)),
             const SizedBox(height: 24),
             Text(
               l10n.qiblaIntro,
@@ -86,121 +105,41 @@ class _Qibla extends ConsumerStatefulWidget {
   ConsumerState<_Qibla> createState() => _QiblaState();
 }
 
-class _QiblaState extends ConsumerState<_Qibla> {
+class _QiblaState extends ConsumerState<_Qibla> with CompassListening {
   /// How often a screen reader hears a new instruction at most.
   static const _speakEvery = Duration(seconds: 4);
 
-  late final _qibla = qiblaFrom(widget.city.latitude, widget.city.longitude);
-  late final _lifecycle = AppLifecycleListener(
-    onHide: () {
-      _hidden = true;
-      _listenIfVisible();
-    },
-    onShow: () {
-      _hidden = false;
-      _listenIfVisible();
-    },
-  );
-  StreamSubscription<CompassReading>? _readings;
-  bool _hidden = false;
-  bool _current = true;
-
-  /// Null until the compass says something.
-  double? _heading;
-  bool _lowAccuracy = false;
-  bool _noCompass = false;
-  bool _aligned = false;
   String _spoken = '';
   DateTime? _spokenAt;
 
-  bool get _known => _qibla.km >= qiblaUnknownWithinKm;
+  @override
+  City get city => widget.city;
 
   @override
-  void initState() {
-    super.initState();
-    // Creates the listener, which starts to hear from now on.
-    _lifecycle;
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    // Another screen on top of this one stops the sensor too.
-    _current = ModalRoute.isCurrentOf(context) ?? true;
-    _listenIfVisible();
-  }
-
-  void _listenIfVisible() {
-    final wanted = _known && _current && !_hidden && !_noCompass;
-    if (!wanted) {
-      _readings?.cancel();
-      _readings = null;
+  void heard(double heading, {required bool aligned, required bool changed}) {
+    final l10n = AppLocalizations.of(context);
+    final settings = ref.read(settingsProvider);
+    if (aligned && changed && settings.haptics) HapticFeedback.lightImpact();
+    final now = ref.read(clockProvider)();
+    if (!changed &&
+        _spokenAt != null &&
+        now.difference(_spokenAt!) < _speakEvery) {
       return;
     }
-    _readings ??= ref
-        .read(compassProvider)(widget.city)
-        .listen(
-          _onReading,
-          onError: (Object _) {
-            setState(() {
-              _noCompass = true;
-              _heading = null;
-              _aligned = false;
-            });
-            _listenIfVisible();
-          },
-        );
-  }
-
-  void _onReading(CompassReading reading) {
-    final heading = smoothHeading(_heading, reading.heading);
-    final aligned = isAligned(heading, _qibla.bearing, was: _aligned);
-    final settings = ref.read(settingsProvider);
-    if (aligned && !_aligned && settings.haptics) {
-      HapticFeedback.lightImpact();
-    }
-    final changedState = aligned != _aligned;
-    final now = ref.read(clockProvider)();
-    var spoken = _spoken;
-    if (changedState ||
-        _spokenAt == null ||
-        now.difference(_spokenAt!) >= _speakEvery) {
-      // Rounded, so that a small tremble is not news.
-      spoken = _instruction(heading, aligned, settings, step: 5);
-      if (spoken != _spoken) _spokenAt = now;
-    }
-    setState(() {
-      _heading = heading;
-      _lowAccuracy = reading.lowAccuracy;
-      _aligned = aligned;
+    // Rounded, so that a small tremble is not news.
+    final spoken = aligned
+        ? l10n.qiblaAligned
+        : turnInstruction(
+            l10n,
+            settings,
+            heading: heading,
+            bearing: qibla.bearing,
+            step: 5,
+          );
+    if (spoken != _spoken) {
       _spoken = spoken;
-    });
-  }
-
-  String _degrees(double value, AppSettings settings) =>
-      '${settings.number(value.round() % 360)}°';
-
-  String _instruction(
-    double heading,
-    bool aligned,
-    AppSettings settings, {
-    int step = 1,
-  }) {
-    final l10n = AppLocalizations.of(context);
-    if (aligned) return l10n.qiblaAligned;
-    final turn = turnBetween(heading, _qibla.bearing);
-    final size = max(step, (turn.abs() / step).round() * step);
-    final degrees = _degrees(size.toDouble(), settings);
-    return turn > 0
-        ? l10n.qiblaTurnRight(degrees)
-        : l10n.qiblaTurnLeft(degrees);
-  }
-
-  @override
-  void dispose() {
-    _readings?.cancel();
-    _lifecycle.dispose();
-    super.dispose();
+      _spokenAt = now;
+    }
   }
 
   @override
@@ -209,26 +148,56 @@ class _QiblaState extends ConsumerState<_Qibla> {
     final theme = Theme.of(context).textTheme;
     final colors = context.colors;
     final settings = ref.watch(settingsProvider);
-    final heading = _heading;
-    final bearing = _degrees(_qibla.bearing, settings);
+    final heading = this.heading;
+    final bearing = degreesLabel(qibla.bearing, settings);
+    final large = hasLargeText(context);
 
-    final status = !_known
-        ? _Message(l10n.qiblaAtMakkah)
-        : _noCompass
-        ? _Message(l10n.qiblaNoSensor(bearing))
-        : heading == null
-        ? _Message(l10n.qiblaWaiting)
-        : Semantics(
-            container: true,
-            liveRegion: true,
-            label: _spoken,
-            child: ExcludeSemantics(
-              child: _Instruction(
-                _instruction(heading, _aligned, settings),
-                aligned: _aligned,
-              ),
-            ),
-          );
+    final Widget status;
+    if (!known) {
+      status = _Message(l10n.qiblaAtMakkah);
+    } else if (noCompass) {
+      status = _Message(l10n.qiblaNoSensor(bearing));
+    } else if (heading == null) {
+      status = _Message(l10n.qiblaWaiting);
+    } else {
+      final turn = turnBetween(heading, qibla.bearing);
+      status = Semantics(
+        container: true,
+        liveRegion: true,
+        label: _spoken,
+        child: ExcludeSemantics(
+          child: _Instruction(
+            aligned
+                ? l10n.qiblaAligned
+                : turnInstruction(
+                    l10n,
+                    settings,
+                    heading: heading,
+                    bearing: qibla.bearing,
+                  ),
+            icon: aligned
+                ? AppIcons.check
+                : turn > 0
+                ? AppIcons.turnRight
+                : AppIcons.turnLeft,
+            guidance: aligned
+                ? l10n.qiblaGuideAligned
+                : turn.abs() <= _closeWithin
+                ? l10n.qiblaGuideClose
+                : l10n.qiblaGuideTurn,
+            aligned: aligned,
+          ),
+        ),
+      );
+    }
+
+    final facts = [
+      if (known) _Fact(l10n.qiblaDirectionLabel, bearing),
+      _Fact(
+        l10n.qiblaDistanceLabel,
+        l10n.qiblaKm(settings.number(qibla.km.round())),
+      ),
+    ];
 
     return ListView(
       padding: EdgeInsetsDirectional.fromSTEB(
@@ -238,7 +207,7 @@ class _QiblaState extends ConsumerState<_Qibla> {
         AppSpacing.unit * 3 + MediaQuery.paddingOf(context).bottom,
       ),
       children: [
-        if (_lowAccuracy && heading != null) ...[
+        if (lowAccuracy && heading != null) ...[
           AppCard(
             variant: AppCardVariant.outlined,
             child: Row(
@@ -257,90 +226,65 @@ class _QiblaState extends ConsumerState<_Qibla> {
           ),
           const SizedBox(height: 16),
         ],
+        Center(child: CityButton(widget.city)),
+        const SizedBox(height: 8),
         AppEntrance(
           child: AppCard(
             variant: AppCardVariant.hero,
             // The dial has lines of its own.
             pattern: false,
-            padding: const EdgeInsetsDirectional.fromSTEB(16, 8, 16, 20),
+            padding: const EdgeInsetsDirectional.all(16),
             child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Semantics(
-                        header: true,
-                        child: Text(
-                          l10n.cityName(widget.city),
-                          style: theme.titleLarge,
-                        ),
-                      ),
-                    ),
-                    IconButton(
-                      onPressed: () => context.push(AppRoutes.cities),
-                      tooltip: l10n.changeCity,
-                      icon: Icon(AppIcons.edit, color: colors.gold),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                LayoutBuilder(
-                  builder: (context, constraints) => Semantics(
-                    container: true,
-                    label: _known ? l10n.qiblaSummary(bearing) : null,
-                    child: ExcludeSemantics(
+                status,
+                const SizedBox(height: 16),
+                Center(
+                  child: LayoutBuilder(
+                    builder: (context, constraints) => Semantics(
+                      container: true,
+                      label: known ? l10n.qiblaSummary(bearing) : null,
                       child: CompassDial(
-                        size: min(constraints.maxWidth, 304),
+                        size: min(constraints.maxWidth, 360),
                         heading: heading ?? 0,
-                        qibla: _known ? _qibla.bearing : null,
-                        aligned: _aligned,
-                        letters: [
-                          l10n.compassNorth,
-                          l10n.compassEast,
-                          l10n.compassSouth,
-                          l10n.compassWest,
-                        ],
-                        child: _known
-                            ? Column(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Text(
-                                    bearing,
-                                    style: theme.headlineMedium?.copyWith(
-                                      color: colors.gold,
-                                    ),
-                                  ),
-                                  Text(
-                                    l10n.qiblaFromNorth,
-                                    style: theme.bodySmall,
-                                  ),
-                                ],
-                              )
-                            : null,
+                        qibla: known ? qibla.bearing : null,
+                        aligned: aligned,
+                        showTurn: heading != null,
+                        letters: compassLetters(l10n),
                       ),
                     ),
                   ),
-                ),
-                const SizedBox(height: 12),
-                status,
-                const SizedBox(height: 8),
-                const GoldDivider(),
-                const SizedBox(height: 8),
-                Text(
-                  l10n.qiblaDistance(settings.number(_qibla.km.round())),
-                  textAlign: TextAlign.center,
-                  style: theme.bodySmall,
                 ),
               ],
             ),
           ),
         ),
+        const SizedBox(height: 12),
+        // Side by side, or under one another when the words need the room.
+        if (large || facts.length == 1)
+          for (final fact in facts)
+            Padding(
+              padding: const EdgeInsetsDirectional.only(bottom: 8),
+              child: fact,
+            )
+        else
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(child: facts.first),
+                const SizedBox(width: 12),
+                Expanded(child: facts.last),
+              ],
+            ),
+          ),
         Padding(
           padding: const EdgeInsetsDirectional.fromSTEB(16, 12, 16, 0),
           child: Text(
-            _known && _qibla.km < qiblaRoughWithinKm
+            known && qibla.km < qiblaRoughWithinKm
                 ? '${l10n.qiblaNearMakkah}\n${l10n.qiblaNote}'
                 : l10n.qiblaNote,
+            textAlign: TextAlign.center,
             style: theme.bodySmall,
           ),
         ),
@@ -352,50 +296,79 @@ class _QiblaState extends ConsumerState<_Qibla> {
 /// What to do now. Facing the qibla has a filled mark and its own words, not
 /// only its own color.
 class _Instruction extends StatelessWidget {
-  const _Instruction(this.text, {required this.aligned});
+  const _Instruction(
+    this.text, {
+    required this.icon,
+    required this.guidance,
+    required this.aligned,
+  });
 
   final String text;
+  final IconData icon;
+  final String guidance;
   final bool aligned;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context).textTheme;
     final colors = context.colors;
-    // With large text the words need the whole width, so the mark goes above.
-    final large = hasLargeText(context);
-    return ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: AppSpacing.minTouchTarget),
-      child: Flex(
-        direction: large ? Axis.vertical : Axis.horizontal,
-        mainAxisSize: MainAxisSize.min,
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          if (aligned) ...[
-            Container(
-              width: 28,
-              height: 28,
-              decoration: BoxDecoration(
-                color: colors.gold,
-                shape: BoxShape.circle,
-              ),
-              child: Icon(
-                AppIcons.check,
-                size: AppIconSize.inline,
-                color: colors.onGold,
-              ),
+    return Column(
+      children: [
+        // With large text the turn mark gives its room to the words; the check
+        // of facing the qibla always stays.
+        if (aligned || !hasLargeText(context))
+          Container(
+            width: 56,
+            height: 56,
+            decoration: BoxDecoration(
+              color: aligned
+                  ? colors.gold
+                  : colors.goldBright.withValues(alpha: 0.14),
+              border: Border.all(color: colors.gold.withValues(alpha: 0.4)),
+              shape: BoxShape.circle,
             ),
-            const SizedBox(width: 8, height: 8),
-          ],
-          Flexible(
-            child: Text(
-              text,
-              textAlign: TextAlign.center,
-              style: theme.titleLarge?.copyWith(
-                color: aligned ? colors.gold : colors.text,
-              ),
+            child: Icon(
+              icon,
+              size: AppIconSize.feature,
+              color: aligned ? colors.onGold : colors.gold,
             ),
           ),
-        ],
+        const SizedBox(height: 8),
+        Text(
+          text,
+          textAlign: TextAlign.center,
+          style: theme.headlineSmall?.copyWith(
+            color: aligned ? colors.gold : colors.text,
+          ),
+        ),
+        Text(guidance, textAlign: TextAlign.center, style: theme.bodySmall),
+      ],
+    );
+  }
+}
+
+/// A number with its name.
+class _Fact extends StatelessWidget {
+  const _Fact(this.label, this.value);
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context).textTheme;
+    return MergeSemantics(
+      child: AppCard(
+        child: Column(
+          children: [
+            Text(label, textAlign: TextAlign.center, style: theme.bodySmall),
+            Text(
+              value,
+              textAlign: TextAlign.center,
+              style: theme.titleLarge?.copyWith(color: context.colors.gold),
+            ),
+          ],
+        ),
       ),
     );
   }

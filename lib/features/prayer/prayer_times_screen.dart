@@ -1,3 +1,4 @@
+import 'package:adhkari/app/back_fallback.dart';
 import 'package:adhkari/app/icons.dart';
 import 'package:adhkari/app/labels.dart';
 import 'package:adhkari/app/router.dart';
@@ -7,7 +8,9 @@ import 'package:adhkari/core/clock.dart';
 import 'package:adhkari/core/prayer_times.dart';
 import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/features/home/layout.dart';
+import 'package:adhkari/features/prayer/city_button.dart';
 import 'package:adhkari/features/prayer/countdown.dart';
+import 'package:adhkari/features/prayer/qibla_card.dart';
 import 'package:adhkari/features/prayer/time_zones.dart';
 import 'package:adhkari/features/reminders/on_time.dart';
 import 'package:adhkari/features/reminders/prayer_editor.dart';
@@ -16,54 +19,89 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+/// The times of the day, the next prayer and the qibla. It is the prayer tab,
+/// and also opens on its own from the home screen, a notification or a link.
 class PrayerTimesScreen extends ConsumerWidget {
-  const PrayerTimesScreen({super.key});
+  const PrayerTimesScreen({this.tab = false, super.key});
+
+  final bool tab;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final prayer = ref.watch(settingsProvider.select((s) => s.prayer));
-    return Scaffold(
-      appBar: AppBar(title: Text(l10n.prayerTimes)),
-      body: prayer == null ? const _NoCity() : _Times(prayer),
+    final body = prayer == null ? const _NoCity() : _Times(prayer);
+    if (tab) {
+      return Scaffold(
+        appBar: AppBar(title: Text(l10n.tabPrayer)),
+        body: body,
+      );
+    }
+    return BackFallback(
+      location: AppRoutes.home,
+      title: l10n.prayerTimes,
+      body: body,
     );
   }
 }
 
+/// Before a city is chosen: what the screen will give, and one button.
 class _NoCity extends StatelessWidget {
   const _NoCity();
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context).textTheme;
+    final large = hasLargeText(context);
+    Widget line(IconData icon, String text) => Padding(
+      padding: const EdgeInsetsDirectional.only(bottom: 12),
+      child: Row(
+        children: [
+          if (!large) ...[IconTile(icon, size: 40), const SizedBox(width: 12)],
+          Expanded(child: Text(text, style: theme.bodyMedium)),
+        ],
+      ),
+    );
     return Center(
       child: SingleChildScrollView(
-        padding: const EdgeInsetsDirectional.all(AppSpacing.screenMargin),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Center(
-              child: StarMedallion(
-                size: 160,
-                child: Icon(
-                  AppIcons.clock,
-                  size: AppIconSize.feature,
-                  color: context.colors.gold,
+        padding: EdgeInsetsDirectional.fromSTEB(
+          AppSpacing.screenMargin,
+          AppSpacing.unit * 2,
+          AppSpacing.screenMargin,
+          AppSpacing.unit * 2 + MediaQuery.paddingOf(context).bottom,
+        ),
+        child: AppEntrance(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Center(child: IconTile(AppIcons.sun, size: 96)),
+              const SizedBox(height: 24),
+              Semantics(
+                header: true,
+                child: Text(
+                  l10n.prayerWelcomeTitle,
+                  textAlign: TextAlign.center,
+                  style: theme.headlineSmall,
                 ),
               ),
-            ),
-            const SizedBox(height: 24),
-            Text(
-              l10n.prayerIntro,
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.bodyLarge,
-            ),
-            const SizedBox(height: 24),
-            FilledButton(
-              onPressed: () => context.push(AppRoutes.cities),
-              child: Text(l10n.chooseCity),
-            ),
-          ],
+              const SizedBox(height: 8),
+              Text(
+                l10n.prayerIntro,
+                textAlign: TextAlign.center,
+                style: theme.bodySmall,
+              ),
+              const SizedBox(height: 24),
+              line(AppIcons.clock, l10n.prayerWelcomeTimes),
+              line(AppIcons.compass, l10n.prayerWelcomeQibla),
+              line(AppIcons.bell, l10n.prayerWelcomeAlerts),
+              const SizedBox(height: 12),
+              FilledButton(
+                onPressed: () => context.push(AppRoutes.cities),
+                child: Text(l10n.chooseCity),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -80,7 +118,10 @@ class _Times extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final settings = ref.watch(settingsProvider);
     final now = ref.watch(nowProvider);
-    final (next, nextAt) = prayer.nextAfter(now);
+    final upcoming = upcomingPrayer(prayer, now);
+    final nextAt = upcoming.at;
+    // After the last prayer of the day, the list is the one of tomorrow.
+    final tomorrow = upcoming.day.values.first.day != now.day;
     // Large text needs the room that the icons of the rows would take.
     final large = hasLargeText(context);
     void change(PrayerSettings Function(PrayerSettings) edit) => ref
@@ -88,15 +129,15 @@ class _Times extends ConsumerWidget {
         .change((s) => s.copyWith(prayer: edit(s.prayer!)));
 
     return ListView(
-      padding: const EdgeInsetsDirectional.fromSTEB(
+      padding: EdgeInsetsDirectional.fromSTEB(
         AppSpacing.screenMargin,
         8,
         AppSpacing.screenMargin,
-        AppSpacing.unit * 4,
+        AppSpacing.unit * 4 + MediaQuery.paddingOf(context).bottom,
       ),
       children: [
         AppEntrance(
-          child: _Hero(prayer: prayer, next: next, nextAt: nextAt),
+          child: _Hero(prayer: prayer, next: upcoming.next, nextAt: nextAt),
         ),
         if (isOtherTimeZone(prayer.city, now)) ...[
           const SizedBox(height: 16),
@@ -113,12 +154,15 @@ class _Times extends ConsumerWidget {
           ),
         ],
         const SizedBox(height: 16),
+        SectionHeader(
+          tomorrow ? l10n.prayerTomorrowTimes : l10n.prayerTodayTimes,
+        ),
+        const SizedBox(height: 8),
         AppEntrance(
           index: 1,
           child: ListGroup(
             children: [
-              for (final MapEntry(key: time, value: at)
-                  in prayer.timesOn(now).entries)
+              for (final MapEntry(key: time, value: at) in upcoming.day.entries)
                 _TimeRow(
                   name: l10n.prayerName(time),
                   time: l10n.timeOf(at, settings),
@@ -133,17 +177,28 @@ class _Times extends ConsumerWidget {
           ),
         ),
         const SizedBox(height: 16),
+        AppEntrance(
+          index: 2,
+          child: QiblaCard(
+            prayer.city,
+            key: ValueKey((prayer.city.latitude, prayer.city.longitude)),
+          ),
+        ),
+        const SizedBox(height: 16),
         ListGroup(
           children: [
-            NavRow(
-              icon: large ? null : AppIcons.compass,
-              title: l10n.qibla,
-              onTap: () => context.push(AppRoutes.qibla),
-            ),
             NavRow(
               icon: large ? null : AppIcons.calendar,
               title: l10n.monthTimetable,
               onTap: () => context.push(AppRoutes.prayerMonth),
+            ),
+            NavRow(
+              icon: large ? null : AppIcons.bell,
+              title: l10n.prayerAlertsHeader,
+              subtitle: settings.prayerAlerts.enabled
+                  ? l10n.prayerAlertsOn
+                  : l10n.prayerAlertsOff,
+              onTap: () => context.push(AppRoutes.reminders),
             ),
           ],
         ),
@@ -207,9 +262,9 @@ class _Times extends ConsumerWidget {
         ListGroup(
           children: [
             NavRow(
-              icon: large ? null : AppIcons.bell,
-              title: l10n.notifications,
-              onTap: () => context.push(AppRoutes.reminders),
+              icon: large ? null : AppIcons.city,
+              title: l10n.changeCity,
+              onTap: () => context.push(AppRoutes.cities),
             ),
             NavRow(
               icon: large ? null : AppIcons.cityOff,
@@ -229,7 +284,21 @@ class _Times extends ConsumerWidget {
 
 const _rowPadding = EdgeInsetsDirectional.symmetric(horizontal: 16);
 
-/// The city, the dates and the next prayer in the middle of the star.
+/// How much of the way from the prayer before to the next one has passed.
+double _passed(PrayerSettings prayer, DateTime now, DateTime nextAt) {
+  DateTime? before;
+  for (var offset = -1; offset <= 0; offset++) {
+    final day = prayer.timesOn(DateTime(now.year, now.month, now.day + offset));
+    for (final MapEntry(:key, :value) in day.entries) {
+      if (key != PrayerTime.sunrise && !value.isAfter(now)) before = value;
+    }
+  }
+  if (before == null) return 0;
+  final whole = nextAt.difference(before).inSeconds;
+  return whole <= 0 ? 0 : (now.difference(before).inSeconds / whole);
+}
+
+/// The city, the dates, and the next prayer with the time left.
 class _Hero extends ConsumerWidget {
   const _Hero({required this.prayer, required this.next, required this.nextAt});
 
@@ -244,95 +313,110 @@ class _Hero extends ConsumerWidget {
     final colors = context.colors;
     final settings = ref.watch(settingsProvider);
     final now = ref.watch(nowProvider);
-    final large = hasLargeText(context);
     final name = l10n.prayerName(next);
     final countdown = countdownLabel(l10n, settings, now, nextAt);
     final time = l10n.timeOf(nextAt, settings);
-    final inside = Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(name, style: theme.headlineMedium),
-        Text(countdown, textAlign: TextAlign.center, style: theme.bodySmall),
-      ],
-    );
 
     return AppCard(
       variant: AppCardVariant.hero,
-      padding: const EdgeInsetsDirectional.fromSTEB(20, 12, 8, 24),
+      padding: const EdgeInsetsDirectional.fromSTEB(20, 8, 20, 20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsetsDirectional.only(top: 8),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            // The button has room of its own, so its mark lines up.
+            child: Transform.translate(
+              offset: Offset(
+                Directionality.of(context) == TextDirection.rtl ? 8 : -8,
+                0,
+              ),
+              child: CityButton(prayer.city),
+            ),
+          ),
+          Text(
+            [
+              l10n.date(now, settings, format: 'EEEE d MMMM'),
+              l10n.hijriDate(now, settings),
+            ].join(hasLargeText(context) ? '\n' : ' · '),
+            style: theme.bodySmall,
+          ),
+          const SizedBox(height: 16),
+          // TalkBack reads the next prayer as one sentence.
+          Semantics(
+            container: true,
+            label: l10n.prayerSummary(
+              l10n.nextPrayerTitle,
+              name,
+              time,
+              countdown,
+            ),
+            child: ExcludeSemantics(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(l10n.nextPrayerTitle, style: theme.bodySmall),
+                  Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.end,
+                    spacing: 16,
                     children: [
-                      Semantics(
-                        header: true,
-                        child: Text(
-                          l10n.cityName(prayer.city),
-                          style: theme.titleLarge,
+                      Text(name, style: theme.displaySmall),
+                      Text(
+                        time,
+                        style: theme.headlineMedium?.copyWith(
+                          color: colors.gold,
+                          fontFeatures: const [FontFeature.tabularFigures()],
                         ),
-                      ),
-                      Text(
-                        l10n.date(now, settings, format: 'EEEE d MMMM'),
-                        style: theme.bodySmall,
-                      ),
-                      Text(
-                        l10n.hijriDate(now, settings),
-                        style: theme.bodySmall,
                       ),
                     ],
                   ),
-                ),
-              ),
-              IconButton(
-                onPressed: () => context.push(AppRoutes.cities),
-                tooltip: l10n.changeCity,
-                icon: Icon(AppIcons.edit, color: colors.gold),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          Padding(
-            padding: const EdgeInsetsDirectional.only(end: 12),
-            // TalkBack reads the middle of the star as one sentence.
-            child: Semantics(
-              container: true,
-              label: l10n.prayerSummary(
-                l10n.nextPrayerTitle,
-                name,
-                time,
-                countdown,
-              ),
-              child: ExcludeSemantics(
-                child: Column(
-                  children: [
-                    // Large text would only shrink inside the star, so it
-                    // moves below.
-                    StarMedallion(
-                      size: large ? 128 : 224,
-                      child: large ? null : inside,
+                  const SizedBox(height: 8),
+                  _Passed(_passed(prayer, now, nextAt)),
+                  const SizedBox(height: 8),
+                  Text(
+                    countdown,
+                    textAlign: TextAlign.center,
+                    style: theme.titleMedium?.copyWith(
+                      fontFeatures: const [FontFeature.tabularFigures()],
                     ),
-                    const SizedBox(height: 12),
-                    if (large) inside,
-                    Text(
-                      time,
-                      style: theme.titleLarge?.copyWith(
-                        color: colors.gold,
-                        fontFeatures: const [FontFeature.tabularFigures()],
-                      ),
-                    ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// A gold line that fills from the start as the next prayer comes.
+class _Passed extends StatelessWidget {
+  const _Passed(this.value);
+
+  final double value;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(4),
+      child: ColoredBox(
+        color: colors.border,
+        child: SizedBox(
+          height: 8,
+          child: FractionallySizedBox(
+            alignment: AlignmentDirectional.centerStart,
+            widthFactor: value.clamp(0.02, 1),
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: colors.goldGradient,
+                borderRadius: BorderRadius.circular(4),
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -376,7 +460,7 @@ class _TimeRow extends StatelessWidget {
             : null,
       ),
       child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 56),
+        constraints: const BoxConstraints(minHeight: 52),
         child: Padding(
           padding: const EdgeInsetsDirectional.fromSTEB(16, 4, 4, 4),
           child: Row(

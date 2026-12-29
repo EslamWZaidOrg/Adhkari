@@ -66,7 +66,7 @@ class _Gallery extends StatelessWidget {
             const SizedBox(height: 120, child: GeometricPattern()),
             const GeometricPattern(child: Text('over a pattern')),
             const GoldDivider(),
-            const Align(child: StarMedallion(child: Text('12:34'))),
+            const Align(child: Medallion(child: Text('12:34'))),
             const Align(
               child: ProgressRing(value: 0.4, child: Text('100 / 100')),
             ),

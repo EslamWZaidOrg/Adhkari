@@ -8,7 +8,9 @@ import 'package:adhkari/core/clock.dart';
 import 'package:adhkari/core/content.dart';
 import 'package:adhkari/core/day_logic.dart';
 import 'package:adhkari/core/settings.dart';
+import 'package:adhkari/features/reminders/reminder_editor.dart';
 import 'package:adhkari/features/dhikr/dhikr_text.dart';
+import 'package:adhkari/features/settings/tilawa_card.dart';
 import 'package:adhkari/features/share/app_share_sheet.dart';
 import 'package:adhkari/l10n/generated/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -49,7 +51,11 @@ class SettingsScreen extends ConsumerWidget {
               [
                 settings.nudges.enabled,
                 settings.nudges.friday,
+                settings.pictures.any,
                 settings.prayerAlerts.enabled,
+                // On from the start, so counted only once it can arrive.
+                settings.message.enabled &&
+                    (ref.watch(notificationsAllowedProvider).value ?? false),
               ].where((on) => on).length;
     final city = settings.prayer?.city;
 
@@ -112,6 +118,7 @@ class SettingsScreen extends ConsumerWidget {
           ),
         ],
       ),
+      const TilawaCard(),
       ListGroup(
         children: [
           page(

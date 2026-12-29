@@ -7,6 +7,8 @@ import android.content.ClipData
 import android.content.ContentValues
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -131,6 +133,7 @@ class MainActivity : FlutterActivity() {
             "installedPackages" -> result.success(
                 (call.arguments as List<*>).filterIsInstance<String>().filter(::isInstalled),
             )
+            "appIcon" -> appIcon(call.arguments as String, result)
             "saveImage" -> saveImage(
                 call.argument<ByteArray>("bytes")!!,
                 call.argument<String>("name")!!,
@@ -242,6 +245,26 @@ class MainActivity : FlutterActivity() {
         true
     } catch (_: PackageManager.NameNotFoundException) {
         false
+    }
+
+    /** The icon of an installed app as a PNG, or null. No logo of it is shipped with this app. */
+    private fun appIcon(name: String, result: MethodChannel.Result) {
+        Thread {
+            val png = try {
+                val side = 144
+                val bitmap = Bitmap.createBitmap(side, side, Bitmap.Config.ARGB_8888)
+                val icon = packageManager.getApplicationIcon(name)
+                icon.setBounds(0, 0, side, side)
+                icon.draw(Canvas(bitmap))
+                val bytes = ByteArrayOutputStream()
+                bitmap.compress(Bitmap.CompressFormat.PNG, 100, bytes)
+                bytes.toByteArray()
+            } catch (e: Exception) {
+                // Not installed, among other things.
+                null
+            }
+            runOnUiThread { result.success(png) }
+        }.start()
     }
 
     /** Answers "saved", "cancelled" or "failed". */

@@ -250,6 +250,7 @@ void main() {
       expect(find.byType(OnboardingScreen), findsOneWidget);
       expect(find.byType(ReceivedWirdScreen), findsNothing);
       await tap(tester, find.text(_ar.next));
+      await tap(tester, find.text(_ar.next));
       await tap(tester, find.text(_ar.notNow));
       await tap(tester, filled(_ar.start));
       expectPreview();

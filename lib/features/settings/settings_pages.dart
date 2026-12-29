@@ -16,6 +16,7 @@ import 'package:adhkari/core/sync.dart';
 import 'package:adhkari/features/reminders/reminder_editor.dart';
 import 'package:adhkari/features/settings/backup.dart';
 import 'package:adhkari/features/settings/choice_bar.dart';
+import 'package:adhkari/features/settings/theme_choice.dart';
 import 'package:adhkari/features/settings/settings_screen.dart';
 import 'package:adhkari/features/share/app_share_sheet.dart';
 import 'package:adhkari/features/suggestions/suggestion_controller.dart';
@@ -119,30 +120,7 @@ class AppearanceSettingsScreen extends ConsumerWidget {
             onSelected: (language) => change((s) => s.inLanguage(language)),
           ),
         ),
-        _Titled(
-          l10n.appearance,
-          ChoiceBar<ThemeMode>(
-            choices: [
-              (
-                value: ThemeMode.system,
-                label: l10n.themeSystem,
-                icon: AppIcons.themeAuto,
-              ),
-              (
-                value: ThemeMode.light,
-                label: l10n.themeLight,
-                icon: AppIcons.sun,
-              ),
-              (
-                value: ThemeMode.dark,
-                label: l10n.themeDark,
-                icon: AppIcons.moon,
-              ),
-            ],
-            selected: settings.themeMode,
-            onSelected: (mode) => change((s) => s.copyWith(themeMode: mode)),
-          ),
-        ),
+        _Titled(l10n.appearance, const ThemeChoice()),
       ],
     );
   }

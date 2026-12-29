@@ -12,6 +12,7 @@ import 'package:adhkari/features/session/session_controller.dart';
 import 'package:adhkari/features/session/session_screen.dart';
 import 'package:adhkari/features/session/session_state.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:adhkari/features/share/share_sheet.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -239,6 +240,26 @@ void main() {
     final app = TestApp(settings: const AppSettings());
     await app.pump(tester);
     expect(find.byType(OnboardingScreen), findsOneWidget);
+    // The look is changed on the spot; light is the start.
+    expect(
+      Theme.of(tester.element(find.byType(OnboardingScreen))).brightness,
+      Brightness.light,
+    );
+    await tester.tap(find.text('داكن'));
+    await tester.pumpAndSettle();
+    expect(
+      Theme.of(tester.element(find.byType(OnboardingScreen))).brightness,
+      Brightness.dark,
+    );
+    await tester.tap(find.text('التالي'));
+    await tester.pumpAndSettle();
+    // The picture of the day can be sent at once.
+    await tester.tap(find.text('جرّب تبعت دي دلوقتي'));
+    await tester.pumpAndSettle();
+    expect(find.byType(ShareSheet), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byType(ShareSheet), findsNothing);
     await tester.tap(find.text('التالي'));
     await tester.pumpAndSettle();
     expect(app.reminders.requests, 0);
@@ -255,12 +276,15 @@ void main() {
     expect(find.byType(HomeScreen), findsOneWidget);
     final stored = await AppSettings.load(app.db);
     expect(stored.onboarded, isTrue);
+    expect(stored.themeMode, ThemeMode.dark);
+    expect(stored.pictures.daily, isTrue);
     expect(stored.remindersAsked, isTrue);
     expect(stored.reminders[WirdKind.morning]!.enabled, isTrue);
     expect(stored.reminders[WirdKind.evening]!.enabled, isTrue);
     expect(stored.reminders[WirdKind.sleep]!.enabled, isFalse);
     expect(stored.nudges.enabled, isTrue);
-    expect(stored.nudges.perDay, 2);
+    expect(stored.nudges.perDay, 1);
+    expect(stored.message.enabled, isTrue);
     expect(stored.prayerAlerts.enabled, isFalse);
   });
 
@@ -289,7 +313,8 @@ void main() {
     // The card now names the next prayer and opens its times.
     await tap(find.text('الصلاة الجاية'));
     expect(find.byType(PrayerTimesScreen), findsOneWidget);
-    expect(find.text('الصلاة الجاية'), findsOneWidget);
+    // Over the hero, and on the row of that prayer.
+    expect(find.text('الصلاة الجاية'), findsNWidgets(2));
 
     await tester.scrollUntilVisible(find.text('ضبط الدقايق'), 100);
     await tap(find.text('ضبط الدقايق'));
@@ -297,8 +322,9 @@ void main() {
     stored = await AppSettings.load(app.db);
     expect(stored.prayer!.adjustments, {PrayerTime.fajr: 1});
 
-    await tester.scrollUntilVisible(find.text('الإشعارات'), 100);
-    await tap(find.text('الإشعارات'));
+    // The row of the alerts stands above the calculation settings.
+    await tester.scrollUntilVisible(find.text('تنبيهات الصلاة'), -100);
+    await tap(find.text('تنبيهات الصلاة'));
     await tap(find.text('أذكار المساء'));
     await tap(find.byTooltip('غيّر الوقت: أذكار المساء'));
     await tap(find.text('بعد العصر'));
@@ -365,14 +391,11 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('امسح البحث'));
     await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(
-      find.byType(DhikrTile),
-      300,
-      scrollable: find.byType(Scrollable).last,
-    );
+    await tester.tap(find.text('المحفوظة'));
+    await tester.pumpAndSettle();
     expect(find.byType(DhikrTile), findsOneWidget);
 
-    await tester.tap(find.text('الحفظ'));
+    await tester.tap(find.textContaining('الحفظ'));
     await tester.pumpAndSettle();
     await tester.tap(find.byType(DhikrTile).last);
     await tester.pumpAndSettle();
@@ -447,8 +470,8 @@ void main() {
     );
     await app.pump(tester);
     expect(find.text('أهلًا برجوعك. نبدأ من هنا.'), findsOneWidget);
-    await tester.scrollUntilVisible(find.text('أيامك'), 100);
-    await tester.ensureVisible(find.text('أيامك'));
+    // The last thing on the home screen.
+    await tester.drag(find.byType(ListView), const Offset(0, -3000));
     await tester.pumpAndSettle();
     await tester.tap(find.text('أيامك'));
     await tester.pumpAndSettle();
@@ -461,7 +484,16 @@ void main() {
     await app.pump(tester);
     await tester.tap(find.byTooltip('الإعدادات'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('النسخة الاحتياطية'));
+    // Under the card of the other program.
+    final backup = find.text('النسخة الاحتياطية');
+    await tester.scrollUntilVisible(
+      backup,
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tester.ensureVisible(backup);
+    await tester.pumpAndSettle();
+    await tester.tap(backup);
     await tester.pumpAndSettle();
     await tester.tap(find.text('احفظ نسخة'));
     await tester.pumpAndSettle();

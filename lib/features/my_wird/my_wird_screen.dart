@@ -133,7 +133,7 @@ class _Empty extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               ExcludeSemantics(
-                child: StarMedallion(
+                child: Medallion(
                   size: 128,
                   child: Icon(
                     AppIcons.myWird,

@@ -7,26 +7,25 @@ import 'package:qr/qr.dart';
 /// The free margin around the symbol that scanners ask for, in modules.
 const int _quiet = 4;
 
-/// A QR code of [link] in dark modules on a light plate, in every look. The
-/// symbol itself is at least [symbol] pixels wide and each module a whole
-/// number of pixels, so that it stays sharp in the PNG. Error correction M, and
-/// nothing is laid over it.
+/// A QR code of [link] in dark modules on a light plate, in every look. Each
+/// module is a whole number of pixels, so that it stays sharp in the PNG. The
+/// lowest error correction gives the fewest, largest modules for the size: the
+/// picture is read from a screen, and nothing is ever laid over the code.
 class QrPlate extends StatelessWidget {
-  QrPlate(this.link, {required this.border, this.symbol = 150, super.key})
+  QrPlate(this.link, {required this.border, this.module = 4, super.key})
     : _image = QrImage(
         QrCode(
           payload: QrPayload.fromString(link),
-          errorCorrectLevel: QrErrorCorrectLevel.medium,
+          errorCorrectLevel: QrErrorCorrectLevel.low,
         ),
       );
 
   final String link;
   final Color border;
-  final double symbol;
-  final QrImage _image;
 
   /// The pixels of one module.
-  int get module => (symbol / _image.moduleCount).ceil();
+  final int module;
+  final QrImage _image;
 
   /// The side of the plate, the quiet zone included.
   double get side => ((_image.moduleCount + 2 * _quiet) * module).toDouble();

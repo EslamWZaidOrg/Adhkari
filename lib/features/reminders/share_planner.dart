@@ -1,4 +1,5 @@
-/// When the two weekly pictures are announced. Pure, so that it can be tested.
+/// When the pictures to share are announced: one of the day, and in its place
+/// the weekly ones on Thursday and Friday. Pure, so that it can be tested.
 library;
 
 import 'package:adhkari/core/content.dart';
@@ -12,11 +13,13 @@ import 'package:adhkari/features/share_today/share_pick.dart';
 const shareWeeks = 4;
 
 /// Ids from 1400 to 1499, apart from all other notifications. Ten for each
-/// slot, more than the weeks that are planned.
+/// weekly slot, then forty for the days: more than are planned.
 const _shareBase = 1400;
 const _idWeeks = 10;
+const _dailyBase = _shareBase + 40;
+const _idDays = 40;
 
-/// How far a weekly picture keeps after a wird reminder or a prayer alert.
+/// How far a picture keeps after a wird reminder or a prayer alert.
 const shareSpacing = Duration(minutes: 10);
 
 /// How long after its time a notification may still be on its way.
@@ -28,7 +31,9 @@ class PlannedShare {
   const PlannedShare(this.id, this.slot, this.at, this.dhikr);
 
   final int id;
-  final ShareSlot slot;
+
+  /// Null for the picture of the day.
+  final ShareSlot? slot;
 
   /// Local time.
   final DateTime at;
@@ -41,7 +46,7 @@ class PlannedShare {
 DateTime shareTimeOn(
   AppSettings settings,
   ContentLibrary content,
-  ShareSlot slot,
+  ShareSlot? slot,
   DateTime date,
 ) {
   final minute = settings.pictures.minuteOf(slot);
@@ -60,22 +65,29 @@ DateTime shareTimeOn(
   return at;
 }
 
-/// Every weekly notification from yesterday to the end of the planned weeks.
+/// Every notification from yesterday to the end of the planned weeks.
 Iterable<PlannedShare> _all(
   DateTime now,
   AppSettings settings,
   ContentLibrary content,
 ) sync* {
   if (settings.muted || !settings.pictures.any) return;
+  final pool = dailySharePool(content);
   for (var i = -1; i < shareWeeks * 7; i++) {
     final date = DateTime(now.year, now.month, now.day + i);
-    final slot = ShareSlot.on(date);
-    if (slot == null || !settings.pictures.isOn(slot)) continue;
-    final dhikr = weeklyShare(content, slot, date);
+    final announced = settings.pictures.announcedOn(date);
+    if (announced == null) continue;
+    final slot = announced.slot;
+    // The same record as on the home screen of that day.
+    final dhikr = slot == null
+        ? dailyShare(pool, dayKey(date))
+        : weeklyShare(content, slot, date);
     if (dhikr == null) continue;
-    final week = daysBetween('2000-01-06', dayKey(date)) ~/ 7;
+    final days = daysBetween('2000-01-06', dayKey(date));
     yield PlannedShare(
-      _shareBase + slot.index * _idWeeks + week % _idWeeks,
+      slot == null
+          ? _dailyBase + days % _idDays
+          : _shareBase + slot.index * _idWeeks + days ~/ 7 % _idWeeks,
       slot,
       shareTimeOn(settings, content, slot, date),
       dhikr,

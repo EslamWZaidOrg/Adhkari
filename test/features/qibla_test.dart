@@ -9,6 +9,13 @@ import 'package:material_ui/material_ui.dart';
 
 import '../support/app.dart';
 
+/// Tall enough for the whole of a screen.
+void _tall(WidgetTester tester) {
+  tester.view.physicalSize = const Size(600, 1600);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+}
+
 Future<ProviderContainer> _open(WidgetTester tester, TestApp app) async {
   await app.pump(tester);
   final container = ProviderScope.containerOf(
@@ -147,6 +154,7 @@ void main() {
   testWidgets('a phone without a compass gets the angle from north', (
     tester,
   ) async {
+    _tall(tester);
     final app = _app();
     await _open(tester, app);
     app.compass.fail();
@@ -188,6 +196,114 @@ void main() {
     expect(app.compass.listening, isFalse);
   });
 
+  testWidgets('the prayer tab listens only while it is the one shown', (
+    tester,
+  ) async {
+    final app = _app();
+    await app.pump(tester);
+    expect(app.compass.started, 0);
+    Finder tab(String label) => find.descendant(
+      of: find.byType(NavigationBar),
+      matching: find.text(label),
+    );
+    Future<void> go(String label) async {
+      await tester.tap(tab(label));
+      await tester.pumpAndSettle();
+    }
+
+    await go('الصلاة');
+    expect(app.compass.listening, isTrue);
+    await go('الرئيسية');
+    expect(app.compass.listening, isFalse);
+    await go('السبحة');
+    expect(app.compass.listening, isFalse);
+    await go('الصلاة');
+    expect(app.compass.listening, isTrue);
+
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(NavigationBar)),
+    );
+    container.read(routerProvider).push(AppRoutes.cities).ignore();
+    await tester.pumpAndSettle();
+    expect(app.compass.listening, isFalse);
+    container.read(routerProvider).pop();
+    await tester.pumpAndSettle();
+    expect(app.compass.listening, isTrue);
+
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+    await tester.pumpAndSettle();
+    expect(app.compass.listening, isFalse);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    expect(app.compass.listening, isTrue);
+  });
+
+  testWidgets('the small compass opens the full one and both keep reading', (
+    tester,
+  ) async {
+    _tall(tester);
+    final app = _app();
+    await app.pump(tester);
+    await tester.tap(
+      find.descendant(
+        of: find.byType(NavigationBar),
+        matching: find.text('الصلاة'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    app.compass.add(96);
+    await tester.pumpAndSettle();
+    expect(find.text('لف على يمينك ٤٠°'), findsOneWidget);
+
+    await tester.tap(find.text('افتح البوصلة'));
+    await tester.pumpAndSettle();
+    expect(app.compass.listening, isTrue);
+    expect(app.compass.started, 1);
+    await _say(tester, app, 136);
+    expect(find.text('إنت متجه للقبلة'), findsOneWidget);
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    expect(app.compass.listening, isTrue);
+  });
+
+  testWidgets('the small compass says that there is none', (tester) async {
+    _tall(tester);
+    final app = _app();
+    await app.pump(tester);
+    await tester.tap(
+      find.descendant(
+        of: find.byType(NavigationBar),
+        matching: find.text('الصلاة'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    app.compass.fail();
+    await tester.pumpAndSettle();
+    expect(find.text('موبايلك مفيهوش بوصلة'), findsOneWidget);
+    expect(app.compass.listening, isFalse);
+  });
+
+  testWidgets('the prayer tab without a city invites to choose one', (
+    tester,
+  ) async {
+    final app = TestApp();
+    await app.pump(tester);
+    await tester.tap(
+      find.descendant(
+        of: find.byType(NavigationBar),
+        matching: find.text('الصلاة'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(app.compass.started, 0);
+    expect(find.byType(FilledButton), findsOneWidget);
+    await tester.tap(find.text('اختار المدينة'));
+    await tester.pumpAndSettle();
+    expect(find.byType(CityScreen), findsOneWidget);
+  });
+
   testWidgets('in Makkah it gives no direction', (tester) async {
     final app = _app(prayer: _city('Makkah'));
     await _open(tester, app);
@@ -197,6 +313,7 @@ void main() {
   });
 
   testWidgets('near Makkah it warns that the place matters', (tester) async {
+    _tall(tester);
     final app = _app(prayer: _city('Jeddah'));
     await _open(tester, app);
     expect(find.textContaining('إنت قريب من مكة'), findsOneWidget);

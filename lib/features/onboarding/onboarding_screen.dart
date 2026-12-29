@@ -1,6 +1,7 @@
-import 'package:adhkari/app/horizon_arc.dart';
+import 'package:adhkari/app/icons.dart';
 import 'package:adhkari/app/router.dart';
 import 'package:adhkari/app/tokens.dart';
+import 'package:adhkari/app/widgets/app_icon_badge.dart';
 import 'package:adhkari/app/widgets/widgets.dart';
 import 'package:adhkari/core/clock.dart';
 import 'package:adhkari/core/content.dart';
@@ -10,12 +11,19 @@ import 'package:adhkari/features/reminders/reminder_ask.dart';
 import 'package:adhkari/features/reminders/reminder_choices.dart';
 import 'package:adhkari/features/reminders/reminder_rules.dart';
 import 'package:adhkari/features/settings/settings_screen.dart';
+import 'package:adhkari/features/settings/theme_choice.dart';
+import 'package:adhkari/features/share/share_sheet.dart';
+import 'package:adhkari/features/share_today/share_pick.dart';
+import 'package:adhkari/features/share_today/share_today_card.dart';
+import 'package:adhkari/features/suggestions/suggestion_labels.dart';
 import 'package:adhkari/l10n/generated/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Three optional steps: font size, reminders, start.
+enum _Step { look, share, reminders, ready }
+
+/// Optional steps: the look, sharing, reminders, start.
 class OnboardingScreen extends ConsumerStatefulWidget {
   const OnboardingScreen({super.key});
 
@@ -24,7 +32,19 @@ class OnboardingScreen extends ConsumerStatefulWidget {
 }
 
 class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
-  static const _steps = 3;
+  /// Without a record to share that step is left out.
+  late final List<_Step> _steps = [
+    _Step.look,
+    if (_toShare != null) _Step.share,
+    _Step.reminders,
+    _Step.ready,
+  ];
+
+  /// The record of the day, as the home screen offers it.
+  late final Dhikr? _toShare = dailyShare(
+    dailySharePool(ref.read(contentProvider)),
+    ref.read(todayProvider),
+  );
   int _step = 0;
 
   /// Null until the reminders step is first shown.
@@ -70,14 +90,32 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     final l10n = AppLocalizations.of(context);
     final colors = context.colors;
     final theme = Theme.of(context).textTheme;
-    final last = _step == _steps - 1;
+    final step = _steps[_step];
+    final last = step == _Step.ready;
+    final reminders = step == _Step.reminders;
     final choice = _choice ??= ReminderChoice.of(
       ref.read(settingsProvider),
       ref.read(contentProvider),
     );
-    final (title, body, child) = switch (_step) {
-      0 => (l10n.introFontTitle, l10n.introFontBody, const FontSizeEditor()),
-      1 => (
+    final (title, body, child) = switch (step) {
+      _Step.look => (
+        l10n.introLookTitle,
+        l10n.introLookBody,
+        const Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            ThemeChoice(),
+            SizedBox(height: AppSpacing.unit * 2),
+            FontSizeEditor(),
+          ],
+        ),
+      ),
+      _Step.share => (
+        l10n.introShareTitle,
+        l10n.introShareBody,
+        _ShareSample(_toShare!),
+      ),
+      _Step.reminders => (
         l10n.introRemindersTitle,
         l10n.askBody,
         ReminderChoices(
@@ -85,7 +123,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           onChanged: (c) => setState(() => _choice = c),
         ),
       ),
-      _ => (l10n.introReadyTitle, l10n.introReadyBody, null),
+      _Step.ready => (l10n.introReadyTitle, l10n.introReadyBody, null),
     };
     // The two answers of the reminders step.
     final answer = [
@@ -153,14 +191,17 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                       ),
                       child: AppEntrance(
                         child: Column(
-                          // The first and last steps sit in the middle.
-                          mainAxisAlignment: _step == 1
+                          // The other steps sit in the middle.
+                          mainAxisAlignment: reminders
                               ? MainAxisAlignment.start
                               : MainAxisAlignment.center,
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            if (_step != 1) ...[
-                              _Hero(size: last ? 208 : 152),
+                            if (step == _Step.look) ...[
+                              const Center(child: AppIconBadge(size: 88)),
+                              const SizedBox(height: AppSpacing.unit * 2),
+                            ] else if (last) ...[
+                              const _Hero(size: 152),
                               const SizedBox(height: AppSpacing.unit),
                               Text(
                                 l10n.appTitle,
@@ -181,7 +222,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                             ],
                             // With large text they scroll with the rest, so
                             // that the choices keep their room.
-                            if (_step == 1 && hasLargeText(context)) ...[
+                            if (reminders && hasLargeText(context)) ...[
                               const SizedBox(height: AppSpacing.unit * 2),
                               ...answer,
                             ],
@@ -203,9 +244,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    _Dots(step: _step, count: _steps),
+                    _Dots(step: _step, count: _steps.length),
                     const SizedBox(height: 12),
-                    if (_step == 1) ...[
+                    if (reminders) ...[
                       if (!hasLargeText(context)) ...answer,
                     ] else
                       FilledButton(
@@ -225,7 +266,41 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   }
 }
 
-/// The signature medallion over a faint lattice, with the horizon inside.
+/// The picture of the day as it is sent, and a way to try it at once.
+class _ShareSample extends StatelessWidget {
+  const _ShareSample(this.dhikr);
+
+  final Dhikr dhikr;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    // The button stays in view on a short phone.
+    final width = (MediaQuery.sizeOf(context).height * 0.27).clamp(
+      150.0,
+      250.0,
+    );
+    return Column(
+      children: [
+        Semantics(
+          container: true,
+          image: true,
+          label: '${l10n.kindName(dhikr)}: ${dhikr.text}',
+          excludeSemantics: true,
+          child: SharePreview(dhikr, width: width),
+        ),
+        const SizedBox(height: AppSpacing.unit * 2),
+        OutlinedButton.icon(
+          onPressed: () => showShareSheet(context, dhikr),
+          icon: const Icon(AppIcons.share, size: AppIconSize.inline),
+          label: Text(l10n.introShareTry, textAlign: TextAlign.center),
+        ),
+      ],
+    );
+  }
+}
+
+/// The icon of the app over a faint lattice.
 class _Hero extends StatelessWidget {
   const _Hero({required this.size});
 
@@ -254,15 +329,8 @@ class _Hero extends StatelessWidget {
           ),
         ),
         Padding(
-          padding: const EdgeInsets.all(AppSpacing.unit),
-          child: StarMedallion(
-            size: side,
-            child: const SizedBox(
-              width: 88,
-              height: 56,
-              child: HorizonArc(progress: 0.5, height: 56),
-            ),
-          ),
+          padding: const EdgeInsets.all(AppSpacing.unit * 4),
+          child: AppIconBadge(size: side),
         ),
       ],
     );

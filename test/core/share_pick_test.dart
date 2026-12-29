@@ -139,15 +139,39 @@ void main() {
       final plan = _plan(DateTime(2026, 3, 10, 8));
       expect(plan.length, 2 * shareWeeks);
       for (final share in plan) {
-        expect(share.at.weekday, share.slot.weekday);
+        expect(share.at.weekday, share.slot!.weekday);
         expect((
           share.at.hour,
           share.at.minute,
         ), share.slot == ShareSlot.thursday ? (17, 0) : (9, 0));
-        expect(share.dhikr, weeklyShare(devContent, share.slot, share.at));
+        expect(share.dhikr, weeklyShare(devContent, share.slot!, share.at));
         expect(isShareId(share.id), isTrue);
       }
       expect({for (final s in plan) s.id}.length, plan.length);
+    });
+
+    test('every other day has the picture of the home screen at 20:00', () {
+      final plan = _plan(
+        DateTime(2026, 3, 10, 8),
+        _both.copyWith(pictures: const SharePictures().withAll(on: true)),
+      );
+      expect(plan.length, shareWeeks * 7);
+      expect({for (final s in plan) s.id}.length, plan.length);
+      final pool = dailySharePool(devContent);
+      for (final share in plan) {
+        expect(isShareId(share.id), isTrue);
+        final weekly = ShareSlot.on(share.at);
+        expect(share.slot, weekly);
+        if (weekly != null) continue;
+        expect((share.at.hour, share.at.minute), (20, 0));
+        expect(share.dhikr, dailyShare(pool, dayKey(share.at)));
+      }
+      // One picture a day, and the day has its own when the weekly is off.
+      const fridayOff = SharePictures(daily: true, thursday: true);
+      expect(fridayOff.announcedOn(DateTime(2026, 3, 13)), (slot: null));
+      expect(fridayOff.announcedOn(DateTime(2026, 3, 12)), (
+        slot: ShareSlot.thursday,
+      ));
     });
 
     test('ids stay the same from one day to the next and clash with none', () {
@@ -295,7 +319,10 @@ void main() {
         ),
       ]) {
         final migrated = read(old.toJson()..remove('pictures')).pictures;
-        expect((migrated.thursday, migrated.friday), (true, true));
+        expect(
+          (migrated.daily, migrated.thursday, migrated.friday),
+          (true, true, true),
+        );
       }
       final quiet = read(const AppSettings().toJson()..remove('pictures'));
       expect(quiet.pictures.any, isFalse);
@@ -310,6 +337,16 @@ void main() {
       expect(
         (again.thursday, again.friday, again.fridayMinute),
         (false, true, 500),
+      );
+      // From before the daily picture: it follows the weekly choice.
+      final older = SharePictures.fromJson(
+        const SharePictures(friday: true).toJson()..remove('daily'),
+      );
+      expect(older.daily, isTrue);
+      expect(
+        SharePictures.fromJson(const SharePictures().toJson()..remove('daily'))
+            .any,
+        isFalse,
       );
       final damaged = SharePictures.fromJson({
         'thursday': 'yes',

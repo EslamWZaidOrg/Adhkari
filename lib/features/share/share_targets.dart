@@ -3,9 +3,14 @@ import 'package:material_ui/material_ui.dart';
 
 const String whatsAppPackage = 'com.whatsapp';
 
+/// The editions of WhatsApp, the usual one first. Also in the queries of
+/// AndroidManifest.xml.
+const List<String> whatsAppPackages = [whatsAppPackage, 'com.whatsapp.w4b'];
+
 /// An app that the sheet names when it is installed, by any of its editions.
-/// The names are brand names, the same in both languages, and the icons are
-/// neutral: we have no license for a logo.
+/// The names are brand names, the same in both languages. We may not ship their
+/// logos, so the sheet asks Android for the icon of the installed app, and the
+/// neutral [icon] shows only when there is none.
 enum ShareTarget {
   telegram('Telegram', AppIcons.telegram, [
     'org.telegram.messenger',

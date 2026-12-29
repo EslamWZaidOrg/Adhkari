@@ -37,17 +37,6 @@ void main() {
     }
   });
 
-  test('the arc moves from 0 to 1 in the day and again at night', () {
-    double at(int hour) => bounds.arcProgressAt(DateTime(2026, 3, 10, hour));
-    expect(at(4), 0);
-    expect(at(20), greaterThan(0.9));
-    expect(at(21), 0);
-    expect(at(3), greaterThan(0.8));
-    for (var h = 0; h < 24; h++) {
-      expect(at(h), inInclusiveRange(0, 1));
-    }
-  });
-
   test('rejects times out of order', () {
     expect(const DayBounds(morning: 900, evening: 300).isValid, isFalse);
     expect(const DayBounds(evening: 1300, sleep: 1300).isValid, isFalse);

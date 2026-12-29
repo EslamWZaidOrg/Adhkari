@@ -4,6 +4,8 @@ import 'package:adhkari/core/database.dart';
 import 'package:adhkari/core/day_logic.dart';
 import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/features/dhikr/share_text.dart';
+import 'package:adhkari/features/reminders/message_planner.dart';
+import 'package:adhkari/features/reminders/notification_labels.dart';
 import 'package:adhkari/features/reminders/notification_target.dart';
 import 'package:adhkari/features/reminders/nudge_planner.dart';
 import 'package:adhkari/features/reminders/prayer_planner.dart';
@@ -66,6 +68,9 @@ class ReminderService {
 
   /// The same for the weekly pictures.
   final _shares = <int, (DateTime, String, bool)>{};
+
+  /// The same for the note of the app.
+  final _messages = <int, (DateTime, String?, WirdKind?, bool)>{};
 
   /// The language of the scheduled texts.
   AppLanguage? _language;
@@ -145,6 +150,7 @@ class ReminderService {
       _nudges.clear();
       _prayers.clear();
       _shares.clear();
+      _messages.clear();
     }
     _language = settings.language;
     _mode = mode;
@@ -186,6 +192,97 @@ class ReminderService {
     // Before the dhikr, which can wait if the time runs out in the background.
     await _syncPrayers(settings, now, l10n, pending);
     await _syncNudges(db, settings, content, now, l10n, pending);
+    await _syncMessages(db, settings, content, now, l10n, pending, completed);
+  }
+
+  Future<void> _syncMessages(
+    AppDatabase db,
+    AppSettings settings,
+    ContentLibrary content,
+    DateTime now,
+    AppLocalizations l10n,
+    Set<int> pending,
+    Set<WirdKind> completed,
+  ) async {
+    final seed = Rotation.parse(await db.readValue(rotationKey))?.seed ?? 0;
+    final plan = {
+      for (final m in planMessages(
+        now: now,
+        settings: settings,
+        content: content,
+        completedToday: completed,
+        seed: seed,
+      ))
+        m.id: m,
+    };
+    // Nothing of today is on its way after "stop all" or with the note off.
+    final late = lateMessageIds(
+      now: now,
+      settings: settings,
+      content: content,
+      seed: seed,
+    );
+    for (final id in pending) {
+      if (isMessageId(id) && !plan.containsKey(id) && !late.contains(id)) {
+        _messages.remove(id);
+        await _plugin.cancel(id: id);
+      }
+    }
+    for (final message in plan.values) {
+      final at = message.at.toUtc();
+      final planned = (
+        at,
+        message.dhikr?.id,
+        message.wird,
+        settings.usesEasternDigits,
+      );
+      if (_messages[message.id] == planned) continue;
+      await _scheduleMessage(message, at, settings, l10n);
+      _messages[message.id] = planned;
+    }
+  }
+
+  /// A whole dhikr, or a friendly word that leads to the waiting wird.
+  Future<void> _scheduleMessage(
+    PlannedMessage message,
+    DateTime at,
+    AppSettings settings,
+    AppLocalizations l10n,
+  ) async {
+    final day = _dayNumber(message.at);
+    final dhikr = message.dhikr;
+    final heading = l10n.messageTitle(day);
+    final body = dhikr == null
+        ? l10n.messageAbout(l10n.wirdName(message.wird!), day)
+        : _wordsOf(dhikr, settings, l10n);
+    await _plugin.zonedSchedule(
+      id: message.id,
+      title: dhikr == null ? heading : '$heading · ${l10n.kindName(dhikr)}',
+      body: body,
+      payload: dhikr == null
+          ? message.wird!.category
+          : NotificationTarget.dhikrPayload(dhikr.id),
+      scheduledDate: _momentOf(at),
+      notificationDetails: NotificationDetails(
+        android: AndroidNotificationDetails(
+          'app_message',
+          l10n.msgSwitch,
+          category: AndroidNotificationCategory.reminder,
+          visibility: NotificationVisibility.private,
+          largeIcon: const DrawableResourceAndroidBitmap('ic_message_large'),
+          styleInformation: BigTextStyleInformation(body),
+          actions: [
+            if (dhikr != null)
+              AndroidNotificationAction(
+                shareActionId,
+                l10n.share,
+                showsUserInterface: true,
+              ),
+          ],
+        ),
+      ),
+      androidScheduleMode: await _scheduleMode(),
+    );
   }
 
   Future<void> _syncShares(
@@ -231,8 +328,8 @@ class ReminderService {
     await _plugin.zonedSchedule(
       id: share.id,
       title: switch (share.slot) {
-        ShareSlot.thursday => l10n.dailyThursdayNotification,
-        ShareSlot.friday => l10n.dailyFridayNotification,
+        final ShareSlot slot => l10n.weeklyTitle(slot, _dayNumber(share.at)),
+        null => l10n.shareCall(share.dhikr, _dayNumber(share.at)),
       },
       body: full,
       payload: NotificationTarget.sharePayload(share.dhikr.id),
@@ -384,7 +481,7 @@ class ReminderService {
         ? l10n.fridayNotificationTitle
         : [l10n.kindName(dhikr), ?l10n.occasionOf(dhikr)].join(' · ');
     final full = dhikr == null
-        ? l10n.fridayNotificationBody
+        ? l10n.fridayBody(_dayNumber(nudge.at))
         : _wordsOf(dhikr, settings, l10n);
     await _plugin.zonedSchedule(
       id: nudge.id,
@@ -445,8 +542,8 @@ class ReminderService {
     required bool withSnooze,
   }) async => _plugin.zonedSchedule(
     id: id,
-    title: l10n.reminderTitle(l10n.wirdName(kind)),
-    body: l10n.reminderBody,
+    title: l10n.wirdCallTitle(kind, _dayNumber(at.toLocal())),
+    body: l10n.wirdCallBody(kind, _dayNumber(at.toLocal())),
     payload: kind.category,
     // An absolute moment. A change of time zone triggers a new plan.
     scheduledDate: _momentOf(at),
@@ -475,6 +572,10 @@ class ReminderService {
     ),
   );
 }
+
+/// Which day [at] is, so that the words change from day to day and a new plan
+/// of the same day keeps them.
+int _dayNumber(DateTime at) => daysBetween('2000-01-01', dayKey(at));
 
 /// The moment to schedule. The plan was made a little earlier, and one that has
 /// come in the meantime is refused by the plugin, which would stop all the

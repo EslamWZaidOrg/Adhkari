@@ -58,18 +58,6 @@ class DayBounds {
           : DateTime(time.year, time.month, time.day),
     );
   }
-
-  /// How far the light has travelled along the arc, from 0 to 1. The night
-  /// gets its own pass.
-  double arcProgressAt(DateTime time) {
-    final minute = time.hour * 60 + time.minute;
-    if (minute >= morning && minute < sleep) {
-      return (minute - morning) / (sleep - morning);
-    }
-    const fullDay = 24 * 60;
-    final sinceSleep = (minute - sleep + fullDay) % fullDay;
-    return sinceSleep / (fullDay - sleep + morning);
-  }
 }
 
 String dayKey(DateTime date) =>

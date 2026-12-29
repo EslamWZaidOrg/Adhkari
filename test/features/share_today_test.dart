@@ -70,7 +70,7 @@ void main() {
     expect(find.text(_l10n.dailyTitle), findsOneWidget);
     expect(find.byType(ShareCard), findsOneWidget);
     final first = _card(tester);
-    await _tap(tester, find.text(_l10n.dailySend));
+    await _tap(tester, find.text(_l10n.homeSendWhatsApp));
     expect(_inSheet(tester), first);
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
@@ -137,7 +137,7 @@ void main() {
       settings: const AppSettings(onboarded: true, seniorMode: true),
     ).pump(tester);
     expect(find.byType(SharePreview), findsOneWidget);
-    expect(find.text(_l10n.dailySend), findsOneWidget);
+    expect(find.text(_l10n.homeSendWhatsApp), findsOneWidget);
     expect(find.text(_l10n.dailyAnother), findsNothing);
   });
 

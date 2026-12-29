@@ -81,7 +81,7 @@ enum WelcomeMode { always, daily, off }
 class NudgeSettings {
   const NudgeSettings({
     this.enabled = false,
-    this.perDay = 2,
+    this.perDay = 1,
     this.from = 10 * 60,
     this.to = 21 * 60,
     this.types = const {...SuggestionType.values},
@@ -162,6 +162,41 @@ class NudgeSettings {
     'friday': friday,
     'fridayMinute': fridayMinute,
   };
+}
+
+/// "A note from Adhkari": one a day about noon, a dhikr or a friendly word
+/// about a wird that is still waiting. On once the user accepts reminders.
+@immutable
+class AppMessage {
+  const AppMessage({this.enabled = true, this.minute = 12 * 60});
+
+  /// Damaged values fall back to the defaults.
+  factory AppMessage.fromJson(Object? json) {
+    const defaults = AppMessage();
+    if (json is! Map<String, dynamic>) return defaults;
+    return AppMessage(
+      enabled: switch (json['enabled']) {
+        final bool value => value,
+        _ => defaults.enabled,
+      },
+      minute: switch (json['minute']) {
+        final int m when m >= 0 && m < 24 * 60 => m,
+        _ => defaults.minute,
+      },
+    );
+  }
+
+  final bool enabled;
+
+  /// Minutes after midnight. It moves away from the other notifications.
+  final int minute;
+
+  AppMessage copyWith({bool? enabled, int? minute}) => AppMessage(
+    enabled: enabled ?? this.enabled,
+    minute: minute ?? this.minute,
+  );
+
+  Map<String, dynamic> toJson() => {'enabled': enabled, 'minute': minute};
 }
 
 /// The notifications of the five prayers. They need a chosen city.
@@ -278,8 +313,10 @@ class SharePrefs {
       _ => fallback,
     };
     return SharePrefs(
-      look: switch (json['look']) {
-        final String name => name,
+      // Ivory became the first look: a choice from before that is forgotten
+      // once.
+      look: switch ((json['looks'], json['look'])) {
+        (_looks, final String name) => name,
         _ => null,
       },
       format: ShareFormat.values.asNameMap()[json['format']] ?? defaults.format,
@@ -298,8 +335,10 @@ class SharePrefs {
     );
   }
 
-  /// The name of the look, or null until one is picked: then it follows the
-  /// light or dark appearance of the app.
+  /// Raised when the choice of a look has to start over.
+  static const _looks = 2;
+
+  /// The name of the look, or null until one is picked: then it is the first.
   final String? look;
   final ShareFormat format;
 
@@ -349,6 +388,7 @@ class SharePrefs {
   );
 
   Map<String, dynamic> toJson() => {
+    'looks': _looks,
     'look': look,
     'format': format.name,
     'virtue': virtue,
@@ -455,6 +495,46 @@ class AppOffer {
   Map<String, dynamic> toJson() => {'enabled': enabled, 'doneDay': doneDay};
 }
 
+/// How often the user shared something, counted on the phone only.
+@immutable
+class ShareStats {
+  const ShareStats({this.total = 0, this.lastDay, this.onLastDay = 0});
+
+  /// Damaged values fall back to the defaults.
+  factory ShareStats.fromJson(Object? json) {
+    if (json is! Map<String, dynamic>) return const ShareStats();
+    int count(String key) => switch (json[key]) {
+      final int n when n >= 0 => n,
+      _ => 0,
+    };
+    return ShareStats(
+      total: count('total'),
+      lastDay: switch (json['lastDay']) {
+        final String day => day,
+        _ => null,
+      },
+      onLastDay: count('onLastDay'),
+    );
+  }
+
+  final int total;
+
+  /// The day key of the last share, and how many there were on that day.
+  final String? lastDay;
+  final int onLastDay;
+
+  int on(String day) => lastDay == day ? onLastDay : 0;
+
+  ShareStats sharedOn(String day) =>
+      ShareStats(total: total + 1, lastDay: day, onLastDay: on(day) + 1);
+
+  Map<String, dynamic> toJson() => {
+    'total': total,
+    'lastDay': lastDay,
+    'onLastDay': onLastDay,
+  };
+}
+
 /// The two weekly pictures.
 enum ShareSlot {
   thursday(DateTime.thursday),
@@ -468,10 +548,13 @@ enum ShareSlot {
       values.where((s) => s.weekday == date.weekday).firstOrNull;
 }
 
-/// The notifications of the two weekly pictures.
+/// The notifications that offer a picture to share: one of the day, and the two
+/// weekly ones, which take its place on their days.
 @immutable
 class SharePictures {
   const SharePictures({
+    this.daily = false,
+    this.dailyMinute = 20 * 60,
     this.thursday = false,
     this.thursdayMinute = 17 * 60,
     this.friday = false,
@@ -479,11 +562,12 @@ class SharePictures {
   });
 
   /// Damaged values fall back to the defaults. Settings from before the weekly
-  /// pictures have no key: they are [on] for who had reminders.
+  /// pictures have no key: they are [on] for who had reminders. Settings from
+  /// before the daily one follow the weekly choice.
   factory SharePictures.fromJson(Object? json, {bool on = false}) {
     const defaults = SharePictures();
     if (json is! Map<String, dynamic>) {
-      return SharePictures(thursday: on, friday: on);
+      return SharePictures(daily: on, thursday: on, friday: on);
     }
     bool flag(String key, bool fallback) => switch (json[key]) {
       final bool value => value,
@@ -493,43 +577,71 @@ class SharePictures {
       final int m when m >= 0 && m < 24 * 60 => m,
       _ => fallback,
     };
+    final thursday = flag('thursday', defaults.thursday);
+    final friday = flag('friday', defaults.friday);
     return SharePictures(
-      thursday: flag('thursday', defaults.thursday),
+      daily: flag('daily', thursday || friday),
+      dailyMinute: minute('dailyMinute', defaults.dailyMinute),
+      thursday: thursday,
       thursdayMinute: minute('thursdayMinute', defaults.thursdayMinute),
-      friday: flag('friday', defaults.friday),
+      friday: friday,
       fridayMinute: minute('fridayMinute', defaults.fridayMinute),
     );
   }
 
+  final bool daily;
+  final int dailyMinute;
   final bool thursday;
   final int thursdayMinute;
   final bool friday;
   final int fridayMinute;
 
-  bool get any => thursday || friday;
+  bool get any => daily || thursday || friday;
 
-  bool isOn(ShareSlot slot) => switch (slot) {
+  /// Whether [slot] is announced; null is the picture of the day.
+  bool isOn(ShareSlot? slot) => switch (slot) {
+    null => daily,
     ShareSlot.thursday => thursday,
     ShareSlot.friday => friday,
   };
 
-  int minuteOf(ShareSlot slot) => switch (slot) {
+  int minuteOf(ShareSlot? slot) => switch (slot) {
+    null => dailyMinute,
     ShareSlot.thursday => thursdayMinute,
     ShareSlot.friday => fridayMinute,
   };
 
-  /// One slot switched or moved, the other as it is.
-  SharePictures withSlot(ShareSlot slot, {bool? on, int? minute}) {
-    final thu = slot == ShareSlot.thursday;
+  /// What is announced on the calendar day of [date], if anything: the weekly
+  /// picture of that day when it is on, and otherwise the one of the day.
+  ({ShareSlot? slot})? announcedOn(DateTime date) {
+    final slot = ShareSlot.on(date);
+    if (slot != null && isOn(slot)) return (slot: slot);
+    return daily ? (slot: null) : null;
+  }
+
+  /// All three switched together.
+  SharePictures withAll({required bool on}) => withSlot(
+    null,
+    on: on,
+  ).withSlot(ShareSlot.thursday, on: on).withSlot(ShareSlot.friday, on: on);
+
+  /// One slot switched or moved, the others as they are.
+  SharePictures withSlot(ShareSlot? slot, {bool? on, int? minute}) {
+    bool flag(ShareSlot? s) => s == slot ? on ?? isOn(s) : isOn(s);
+    int time(ShareSlot? s) => s == slot ? minute ?? minuteOf(s) : minuteOf(s);
     return SharePictures(
-      thursday: thu ? on ?? thursday : thursday,
-      thursdayMinute: thu ? minute ?? thursdayMinute : thursdayMinute,
-      friday: thu ? friday : on ?? friday,
-      fridayMinute: thu ? fridayMinute : minute ?? fridayMinute,
+      daily: flag(null),
+      dailyMinute: time(null),
+      thursday: flag(ShareSlot.thursday),
+      thursdayMinute: time(ShareSlot.thursday),
+      friday: flag(ShareSlot.friday),
+      fridayMinute: time(ShareSlot.friday),
     );
   }
 
   Map<String, dynamic> toJson() => {
+    'daily': daily,
+    'dailyMinute': dailyMinute,
     'thursday': thursday,
     'thursdayMinute': thursdayMinute,
     'friday': friday,
@@ -567,6 +679,9 @@ class AppSettings {
     this.pictures = const SharePictures(),
     this.sendOffer = const SendOffer(),
     this.appOffer = const AppOffer(),
+    this.shareStats = const ShareStats(),
+    this.noticeDay,
+    this.message = const AppMessage(enabled: false),
   });
 
   /// Unknown or damaged values fall back to the defaults.
@@ -583,7 +698,12 @@ class AppSettings {
       sleep: minute(json['sleepStart'], defaults.bounds.sleep),
     );
     final reminders = read<Map<String, dynamic>>('reminders', const {});
-    final nudges = NudgeSettings.fromJson(json['nudges']);
+    var nudges = NudgeSettings.fromJson(json['nudges']);
+    // From before the note of the app: two dhikr a day was the default then,
+    // and with the note and the picture it would be four messages.
+    if (!json.containsKey('message') && nudges.perDay == 2) {
+      nudges = nudges.copyWith(perDay: 1);
+    }
     final prayerAlerts = PrayerAlerts.fromJson(json['prayerAlerts']);
     final reminded =
         reminders.values.any((r) => r is Map && r['enabled'] == true) ||
@@ -656,6 +776,15 @@ class AppSettings {
       pictures: SharePictures.fromJson(json['pictures'], on: reminded),
       sendOffer: SendOffer.fromJson(json['sendOffer']),
       appOffer: AppOffer.fromJson(json['appOffer']),
+      shareStats: ShareStats.fromJson(json['shareStats']),
+      noticeDay: switch (json['noticeDay']) {
+        final String day => day,
+        _ => null,
+      },
+      message: json.containsKey('message')
+          ? AppMessage.fromJson(json['message'])
+          // Whoever already asked for reminders hears it; nobody else does.
+          : AppMessage(enabled: reminded),
     );
   }
 
@@ -722,6 +851,12 @@ class AppSettings {
   final SendOffer sendOffer;
 
   final AppOffer appOffer;
+
+  final ShareStats shareStats;
+
+  /// The day key on which the notice of the home screen was dismissed.
+  final String? noticeDay;
+  final AppMessage message;
 
   /// With a city, the morning starts at Fajr and the evening at Asr of that
   /// day. The start of the sleep time is always the user's.
@@ -796,6 +931,9 @@ class AppSettings {
     SharePictures? pictures,
     SendOffer? sendOffer,
     AppOffer? appOffer,
+    ShareStats? shareStats,
+    String? noticeDay,
+    AppMessage? message,
   }) => AppSettings(
     fontSize: fontSize ?? this.fontSize,
     themeMode: themeMode ?? this.themeMode,
@@ -825,6 +963,9 @@ class AppSettings {
     pictures: pictures ?? this.pictures,
     sendOffer: sendOffer ?? this.sendOffer,
     appOffer: appOffer ?? this.appOffer,
+    shareStats: shareStats ?? this.shareStats,
+    noticeDay: noticeDay ?? this.noticeDay,
+    message: message ?? this.message,
   );
 
   /// English readers get the translation without having to look for it.
@@ -872,6 +1013,9 @@ class AppSettings {
     'pictures': pictures.toJson(),
     'sendOffer': sendOffer.toJson(),
     'appOffer': appOffer.toJson(),
+    'shareStats': shareStats.toJson(),
+    'noticeDay': noticeDay,
+    'message': message.toJson(),
   };
 
   static const storageKey = 'settings';
@@ -925,6 +1069,7 @@ class SettingsController extends Notifier<AppSettings> {
         !identical(before.nudges, after.nudges) ||
         !identical(before.prayerAlerts, after.prayerAlerts) ||
         !identical(before.pictures, after.pictures) ||
+        !identical(before.message, after.message) ||
         before.muted != after.muted ||
         before.language != after.language ||
         before.easternDigits != after.easternDigits) {

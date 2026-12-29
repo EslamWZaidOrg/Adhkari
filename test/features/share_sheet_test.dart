@@ -1,14 +1,18 @@
+import 'dart:convert';
 import 'dart:io';
 
+import 'package:adhkari/app/icons.dart';
 import 'package:adhkari/app/router.dart';
 import 'package:adhkari/core/content.dart';
 import 'package:adhkari/core/my_wird.dart';
 import 'package:adhkari/core/platform.dart';
 import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/features/dhikr/share_text.dart';
+import 'package:adhkari/features/share/picture_sender.dart';
 import 'package:adhkari/features/share/share_card.dart';
 import 'package:adhkari/features/share/share_sheet.dart';
 import 'package:adhkari/features/share/share_targets.dart';
+import 'package:adhkari/l10n/generated/app_localizations.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -91,6 +95,12 @@ List<String> _clipboard(WidgetTester tester) {
   return copied;
 }
 
+/// A picture of one dot: tests ship no logo either. A new list each time.
+Uint8List _png() => base64Decode(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQ'
+  'DwAEhQGAhWpVIgAAAABJRU5ErkJggg==',
+);
+
 void _phone(WidgetTester tester) {
   tester.view.devicePixelRatio = 1;
   tester.view.physicalSize = const Size(412, 870);
@@ -143,11 +153,81 @@ void main() {
   test('the manifest may see every app that is looked for', () {
     final manifest = File('android/app/src/main/AndroidManifest.xml')
         .readAsStringSync();
-    for (final target in ShareTarget.values) {
-      for (final package in target.packages) {
-        expect(manifest, contains('<package android:name="$package"/>'));
-      }
+    for (final package in [
+      ...whatsAppPackages,
+      for (final target in ShareTarget.values) ...target.packages,
+    ]) {
+      expect(manifest, contains('<package android:name="$package"/>'));
     }
+  });
+
+  /// The pictures of icons in the sheet, by the bytes they show.
+  List<Uint8List> shownIcons(WidgetTester tester) => [
+    for (final image in tester.widgetList<Image>(
+      find.descendant(
+        of: find.byType(ShareSheet),
+        matching: find.byType(Image),
+      ),
+    ))
+      (image.image as MemoryImage).bytes,
+  ];
+
+  testWidgets('each app shows the icon that Android has for it', (
+    tester,
+  ) async {
+    _phone(tester);
+    final app = TestApp();
+    // Only the business edition of WhatsApp, and Telegram.
+    app.platform.installed = {'com.whatsapp.w4b', 'org.telegram.messenger'};
+    final whatsApp = _png();
+    final telegram = _png();
+    app.platform.icons = {
+      'com.whatsapp.w4b': whatsApp,
+      'org.telegram.messenger': telegram,
+    };
+    await _open(tester, app);
+    expect(shownIcons(tester), [whatsApp, telegram]);
+    final inButton = find.descendant(
+      of: find.byType(FilledButton),
+      matching: find.byType(Image),
+    );
+    expect(inButton, findsOneWidget);
+    expect(find.byIcon(AppIcons.telegram), findsNothing);
+
+    // Asked for once, also when the sheet is opened again.
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
+    showShareSheet(tester.element(find.byType(NavigationBar)), _dhikr).ignore();
+    await tester.pumpAndSettle();
+    expect(app.platform.iconRequests, [
+      'com.whatsapp.w4b',
+      'org.telegram.messenger',
+    ]);
+    // Still sent the usual way: MainActivity also tries the business edition.
+    await _send(tester, app, 'واتساب');
+    expect(app.platform.images.last.package, whatsAppPackage);
+  });
+
+  testWidgets('without an icon the neutral one stands in', (tester) async {
+    _phone(tester);
+    final app = TestApp();
+    app.platform.installed = {whatsAppPackage, 'org.telegram.messenger'};
+    await _open(tester, app);
+    expect(shownIcons(tester), isEmpty);
+    expect(find.byIcon(AppIcons.telegram), findsOneWidget);
+    // The home screen behind has the same icon on its own button.
+    expect(
+      find.descendant(
+        of: find.byType(BottomSheet),
+        matching: find.byIcon(AppIcons.send),
+      ),
+      findsOneWidget,
+    );
+    // Nothing is asked about apps that are not on the phone.
+    expect(app.platform.iconRequests, [
+      whatsAppPackage,
+      'org.telegram.messenger',
+    ]);
   });
 
   testWidgets('the text goes with the picture when asked for', (tester) async {
@@ -231,18 +311,28 @@ void main() {
     expect((stored.virtue, stored.source, stored.grade), (false, false, false));
   });
 
+  test('sage is the second look, and every look has its own name', () {
+    expect(ShareLook.values.take(2), [ShareLook.ivory, ShareLook.sage]);
+    for (final locale in const [Locale('ar'), Locale('en')]) {
+      final l10n = lookupAppLocalizations(locale);
+      final names = {for (final l in ShareLook.values) shareLookName(l10n, l)};
+      expect(names, hasLength(ShareLook.values.length));
+    }
+  });
+
   testWidgets('swiping changes the look and remembers it', (tester) async {
     _phone(tester);
     final app = TestApp(
       settings: const AppSettings(onboarded: true, themeMode: ThemeMode.dark),
     );
     await _open(tester, app);
-    expect(find.text('كحلي'), findsOneWidget);
+    // The first look is ivory in a dark app too.
+    expect(find.text('عاجي'), findsOneWidget);
     // Arabic turns to the right.
     await tester.drag(find.byType(PageView), const Offset(300, 0));
     await tester.pumpAndSettle();
-    expect(find.text('عاجي'), findsOneWidget);
-    expect((await AppSettings.load(app.db)).share.look, 'ivory');
+    expect(find.text('فستقي'), findsOneWidget);
+    expect((await AppSettings.load(app.db)).share.look, 'sage');
   });
 
   testWidgets('saves the picture, and says so', (tester) async {

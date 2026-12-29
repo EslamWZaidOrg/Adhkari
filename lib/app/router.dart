@@ -6,8 +6,8 @@ import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/features/dhikr/dhikr_screen.dart';
 import 'package:adhkari/features/home/home_screen.dart';
 import 'package:adhkari/features/library/library_screen.dart';
+import 'package:adhkari/features/library/saved_screen.dart';
 import 'package:adhkari/features/memorize/memorize_dhikr_screen.dart';
-import 'package:adhkari/features/memorize/memorize_screen.dart';
 import 'package:adhkari/features/my_wird/add_adhkar_screen.dart';
 import 'package:adhkari/features/my_wird/incoming_wird.dart';
 import 'package:adhkari/features/my_wird/my_wird_screen.dart';
@@ -32,7 +32,13 @@ import 'package:material_ui/material_ui.dart';
 abstract final class AppRoutes {
   static const home = '/';
   static const library = '/library';
+
+  /// The favorites and, on [memorize], what is being memorized.
+  static const saved = '/saved';
   static const memorize = '/memorize';
+
+  /// The prayer tab. [prayerTimes] is the same screen pushed over another one.
+  static const prayerTab = '/prayer';
   static const tasbih = '/tasbih';
   static const settings = '/settings';
   static const settingsReading = '/settings/reading';
@@ -118,10 +124,12 @@ final routerProvider = Provider<GoRouter>((ref) {
         branches: [
           _branch(AppRoutes.home, const HomeScreen(), key: keys.home),
           _branch(AppRoutes.library, const LibraryScreen()),
-          _branch(AppRoutes.memorize, const MemorizeScreen()),
+          _branch(AppRoutes.prayerTab, const PrayerTimesScreen(tab: true)),
           _branch(AppRoutes.tasbih, const TasbihScreen()),
         ],
       ),
+      _page(AppRoutes.saved, (_) => const SavedScreen()),
+      _page(AppRoutes.memorize, (_) => const SavedScreen(memorize: true)),
       _page(AppRoutes.myWird, (_) => const MyWirdScreen()),
       _page(AppRoutes.myWirdAdd, (_) => const AddAdhkarScreen()),
       _page(
