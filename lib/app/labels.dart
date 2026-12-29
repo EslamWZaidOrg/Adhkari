@@ -15,6 +15,16 @@ extension AppLabels on AppLocalizations {
     WirdKind.afterPrayer => wirdAfterPrayer,
   };
 
+  /// The name of a wird under its ring, where "today's adhkar" goes without
+  /// saying.
+  String wirdShortName(WirdKind kind) => switch (kind) {
+    WirdKind.morning => wirdShortMorning,
+    WirdKind.evening => wirdShortEvening,
+    WirdKind.sleep => wirdShortSleep,
+    WirdKind.waking => wirdShortWaking,
+    WirdKind.afterPrayer => wirdShortAfterPrayer,
+  };
+
   String chapterName(Chapter chapter) => switch (chapter) {
     Chapter.best => chapterBest,
     Chapter.places => chapterPlaces,

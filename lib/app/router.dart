@@ -20,6 +20,7 @@ import 'package:adhkari/features/reminders/reminder_help_screen.dart';
 import 'package:adhkari/features/reminders/reminders_screen.dart';
 import 'package:adhkari/features/session/session_screen.dart';
 import 'package:adhkari/features/settings/about_screens.dart';
+import 'package:adhkari/features/settings/settings_pages.dart';
 import 'package:adhkari/features/settings/settings_screen.dart';
 import 'package:adhkari/features/tasbih/tasbih_screen.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -32,6 +33,13 @@ abstract final class AppRoutes {
   static const memorize = '/memorize';
   static const tasbih = '/tasbih';
   static const settings = '/settings';
+  static const settingsReading = '/settings/reading';
+  static const settingsAppearance = '/settings/appearance';
+  static const settingsCounting = '/settings/counting';
+  static const settingsReminders = '/settings/reminders';
+  static const settingsDay = '/settings/day';
+  static const settingsBackup = '/settings/backup';
+  static const settingsAbout = '/settings/about';
   static const reminders = '/reminders';
   static const reminderHelp = '/reminder-help';
   static const prayerTimes = '/prayer-times';
@@ -119,6 +127,16 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       _page(AppRoutes.onboarding, (_) => const OnboardingScreen()),
       _page(AppRoutes.settings, (_) => const SettingsScreen()),
+      _page(AppRoutes.settingsReading, (_) => const ReadingSettingsScreen()),
+      _page(
+        AppRoutes.settingsAppearance,
+        (_) => const AppearanceSettingsScreen(),
+      ),
+      _page(AppRoutes.settingsCounting, (_) => const CountingSettingsScreen()),
+      _page(AppRoutes.settingsReminders, (_) => const ReminderSettingsScreen()),
+      _page(AppRoutes.settingsDay, (_) => const DaySettingsScreen()),
+      _page(AppRoutes.settingsBackup, (_) => const BackupSettingsScreen()),
+      _page(AppRoutes.settingsAbout, (_) => const AboutSettingsScreen()),
       _page(AppRoutes.reminders, (_) => const RemindersScreen()),
       _page(AppRoutes.reminderHelp, (_) => const ReminderHelpScreen()),
       _page(AppRoutes.prayerTimes, (_) => const PrayerTimesScreen()),

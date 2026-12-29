@@ -67,7 +67,13 @@ display 40/600 (counters, countdown, tabular figures), headline 24/600, title 18
 
 ## Screens
 
-**Home.** Header: app name, a greeting by the time of day (`goodMorning`, `goodEvening`, `goodNight`), Hijri and Gregorian dates, settings button. Hero card: the horizon arc over a faint pattern, the current wird, its size or progress, one gold button. Next prayer card: name, time, countdown in minutes, and the six times in a compact strip with the next one marked; without a city it invites to choose one. Shortcuts: a two-column grid for the other wirds, the tasbih and the chapters. "Today": progress of the wirds as rings, opening the calendar. The current suggestion: its kind, the text, at most two lines of its virtue, share and another one, and a quiet offer of daily notifications until it is answered.
+**Home.** Each thing appears once. In order: the header (app name, a greeting by the time of day, Hijri and Gregorian dates, settings button); the notice about notifications, when there is one; the hero card (a low horizon arc over a faint pattern, the current wird, its size or progress, one gold button); the next prayer card (name, time, countdown, the six times in a strip with the next one marked; without a city it invites to choose one); "today", a ring for every wird there is; the shortcuts; the current suggestion (its kind, the text, at most two lines of its virtue, share and another one, and a quiet offer of daily notifications until it is answered). On a 412x870 screen the prayer card and the start of "today" are visible without scrolling.
+
+A finished current wird: the arc is complete in gold, a check in a gold disc, the sentence that it is done and a quiet outlined button. Nothing moves or sounds.
+
+"Today" rings: each opens its wird and says it in full to a screen reader. Under the ring the short name (morning, evening...) and the count; when finished the ring is full, a check in a gold disc replaces the icon and the count becomes "done". Side by side while they fit, three to a line when they do not, and rows with the full names with large text or in senior mode.
+
+Shortcuts: only what has no ring and no tab of its own nearby (my wird, the qibla, the tasbih, best adhkar, supplications from the Quran, the calendar), a two-column grid, one column with large text, on a narrow screen or in senior mode. The list is `homeShortcuts`, one entry each.
 
 **Library.** Search, then filter chips (all, daily, occasions, favorites), then cards in a two-column grid with an icon tile, a name and a count: the wirds, then the chapters that are read to be sent on (Quran supplications, istighfar, supplications, dhikr, short hadiths) under their own heading, then the other chapters. One column when the text is large. In a list of adhkar each card shows the whole text, with a bar flush at its foot (`elevated` in dark, `backgroundAlt` in light) for the number of times, today's progress in a wird and the place in the list; only the memorize list stays at three lines. The bar ends with a share button. A verse excerpt has no verse number, and its reference under the text says it is part of a verse. A short hadith shows who recorded it in place of the times. A wird list has one gold button to start or resume, and a card opens the reading at that dhikr.
 
@@ -83,13 +89,19 @@ display 40/600 (counters, countdown, tabular figures), headline 24/600, title 18
 
 **Tasbih.** A large ring in the middle with the number inside it, tappable as a whole; progress when there is a target. Presets come from content records that have a repeat greater than one: choosing one shows its text and sets its target. Undo, reset, history with totals for today.
 
-**Memorize, progress, settings, reminders, onboarding, about.** The same components; settings are grouped in `ListGroup`s.
+**Memorize, onboarding, about.** The same components.
+
+**Settings.** A short index of `ListGroup`s: each row has an icon tile, a title and what is chosen as subtitle, and opens its page: reading and text size (with the live preview), appearance and language, counting; reminders and prayer times, day and date; backup, about and sources. The senior mode switch stands alone on the index. On a narrow phone with large text the icons give their room to the text.
+
+**Notification center.** One card for each section, with its switch and a short summary. The details appear only when it is on and opened with "details"; turning a section on opens it. Order: the permission (and the exact alarm card when it matters), prayer alerts, the three wird reminders in one card (a switch and time each, a pencil to change the time), dhikr of the day, Friday, stop all (what it did is also said at the top), then help.
+
+**Progress.** The month, its legend and numbers, then the last seven days: a thin gold bar for the wirds finished on each day, the number above it, the weekday letter below, today's underlined; each day is one sentence for a screen reader. With nothing finished, one quiet line instead. No streaks and nothing about missed days.
 
 **Asking for reminders.** One list of switches with icon tiles (`ReminderChoices`): the three wirds with their times, the dhikr of the day, the prayer times. The second step of the introduction shows it with one gold button that turns them on and opens the Android dialog directly, and a quiet "not now". Who skipped, or updated, gets the same list once in a bottom sheet over the home screen, before the welcome card, which waits for the next time. With large text or on a short screen the buttons scroll with the list.
 
 **Blocked notifications.** While reminders are chosen and Android blocks them, the home screen has one dismissible line under its header, and the notification center says that nothing will arrive.
 
-**Prayer alerts.** The first section of the notification center: a switch, how long before, one checkbox for each of the five prayers and the city. On the prayer times screen each prayer row ends with a bell (ringing and gold when on, struck through and quiet when off); sunrise has none.
+**Prayer alerts.** The first section of the notification center: a switch, and in its details how long before, one checkbox for each of the five prayers and the city. On the prayer times screen each prayer row ends with a bell (ringing and gold when on, struck through and quiet when off); sunrise has none.
 
 **Share picture.** A 1080 wide picture in one of three looks (midnight, ivory, emerald with a heavier frame): a thin gold frame with a rosette at each corner, the lattice only outside it, the dhikr as large as fits, who recorded it, the count and a quiet footer. It is drawn the same whatever the phone's theme, direction or text size, and a Status keeps the top 250 and bottom 300 pixels free of text.
 

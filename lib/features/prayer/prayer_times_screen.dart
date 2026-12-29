@@ -1,4 +1,3 @@
-import 'package:adhkari/features/reminders/on_time.dart';
 import 'package:adhkari/app/icons.dart';
 import 'package:adhkari/app/labels.dart';
 import 'package:adhkari/app/router.dart';
@@ -10,6 +9,7 @@ import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/features/home/layout.dart';
 import 'package:adhkari/features/prayer/countdown.dart';
 import 'package:adhkari/features/prayer/time_zones.dart';
+import 'package:adhkari/features/reminders/on_time.dart';
 import 'package:adhkari/features/reminders/prayer_editor.dart';
 import 'package:adhkari/l10n/generated/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';

@@ -82,6 +82,9 @@ void main() {
     );
     await app.pump(tester);
     await _openCenter(tester);
+    // The details are closed until asked for.
+    expect(find.byType(CheckboxListTile), findsNothing);
+    await _tap(tester, find.text(_l10n.showDetails));
     final box = tester.widget<CheckboxListTile>(
       find.widgetWithText(CheckboxListTile, _l10n.typeDuas),
     );

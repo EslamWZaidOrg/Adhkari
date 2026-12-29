@@ -300,7 +300,7 @@ void main() {
     await tester.scrollUntilVisible(find.text('الإشعارات'), 100);
     await tap(find.text('الإشعارات'));
     await tap(find.text('أذكار المساء'));
-    await tap(find.text('غيّر الوقت'));
+    await tap(find.byTooltip('غيّر الوقت: أذكار المساء'));
     await tap(find.text('بعد العصر'));
     await tap(find.text('بعدها بكام دقيقة'));
     await tap(find.text('٣٠ دقيقة'));
@@ -318,7 +318,12 @@ void main() {
     await app.pump(tester);
     await tester.tap(find.byTooltip('الإعدادات'));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('المظهر واللغة'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('English'));
+    await tester.pumpAndSettle();
+    expect(find.text('Appearance and language'), findsOneWidget);
+    await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
     expect(find.text('Settings'), findsOneWidget);
     await tester.tap(find.byType(BackButton));
@@ -456,12 +461,7 @@ void main() {
     await app.pump(tester);
     await tester.tap(find.byTooltip('الإعدادات'));
     await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(
-      find.text('رجّع نسخة'),
-      200,
-      scrollable: find.byType(Scrollable).first,
-    );
-    await tester.ensureVisible(find.text('رجّع نسخة'));
+    await tester.tap(find.text('النسخة الاحتياطية'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('احفظ نسخة'));
     await tester.pumpAndSettle();

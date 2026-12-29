@@ -24,7 +24,7 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     final app = TestApp(now: DateTime(2026, 3, 10, 8));
-    await _open(tester, app, AppRoutes.settings);
+    await _open(tester, app, AppRoutes.settingsDay);
 
     expect(find.text('من غير تعديل'), findsOneWidget);
     expect(find.text('٢١ رمضان ١٤٤٧ هـ'), findsOneWidget);
@@ -74,6 +74,45 @@ void main() {
     await tester.tap(find.byTooltip('الشهر اللي فات'));
     await tester.pumpAndSettle();
     expect(find.text('أيام قريت فيها'), findsNothing);
+  });
+
+  testWidgets('the last seven days are read out, or said to be empty', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(412, 2000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final semantics = tester.ensureSemantics();
+    const empty = 'لما تخلص ورد هيظهر هنا.';
+    final app = TestApp();
+    await _open(tester, app, AppRoutes.progress);
+    expect(find.text(empty), findsOneWidget);
+    expect(find.byKey(const ValueKey('bar-2026-03-10')), findsNothing);
+
+    for (final kind in [WirdKind.morning, WirdKind.evening]) {
+      await app.db.saveStep(
+        day: '2026-03-08',
+        kind: kind,
+        dhikrId: 'x',
+        count: 1,
+        skipped: false,
+        currentId: 'x',
+      );
+      await app.db.markCompleted('2026-03-08', kind, app.now);
+    }
+    await tester.pumpAndSettle();
+    expect(find.text(empty), findsNothing);
+    // Seven days, ending today.
+    for (var day = 4; day <= 10; day++) {
+      final key = ValueKey('bar-2026-03-${'$day'.padLeft(2, '0')}');
+      expect(find.byKey(key), findsOneWidget);
+    }
+    expect(find.byKey(const ValueKey('bar-2026-03-03')), findsNothing);
+    expect(
+      find.bySemanticsLabel('الأحد ٨ مارس: أوراد خلصتها ٢'),
+      findsOneWidget,
+    );
+    semantics.dispose();
   });
 
   testWidgets('the introduction can be skipped at once', (tester) async {
