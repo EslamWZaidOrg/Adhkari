@@ -38,12 +38,10 @@ List<PlannedReminder> planReminders({
           settings.reminders[kind]!.enabled &&
           content.has(kind))
         for (final (i, id) in reminderIds(kind).indexed)
-          if (_apartFromPrayers(
+          if (wirdReminderAt(
                 settings,
-                settings.reminderOn(
-                  kind,
-                  DateTime(now.year, now.month, now.day + i),
-                ),
+                kind,
+                DateTime(now.year, now.month, now.day + i),
               )
               case final at
               when at.isAfter(now) &&
@@ -53,9 +51,10 @@ List<PlannedReminder> planReminders({
   ];
 }
 
-/// A reminder that would arrive together with a prayer notification follows it
-/// by [prayerSpacing].
-DateTime _apartFromPrayers(AppSettings settings, DateTime at) {
+/// When the reminder of [kind] really arrives on [date]. One that would come
+/// together with a prayer notification follows it by [prayerSpacing].
+DateTime wirdReminderAt(AppSettings settings, WirdKind kind, DateTime date) {
+  final at = settings.reminderOn(kind, date);
   final prayers = [...prayerAlertTimes(settings, at)]..sort();
   var moved = at;
   for (final prayer in prayers) {

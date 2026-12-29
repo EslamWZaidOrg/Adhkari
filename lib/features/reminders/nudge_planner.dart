@@ -7,6 +7,7 @@ import 'package:adhkari/core/content.dart';
 import 'package:adhkari/core/day_logic.dart';
 import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/features/reminders/prayer_planner.dart';
+import 'package:adhkari/features/reminders/reminder_planner.dart';
 import 'package:adhkari/features/reminders/share_planner.dart';
 import 'package:adhkari/features/suggestions/rotation.dart';
 import 'package:adhkari/features/suggestions/suggestion_pool.dart';
@@ -103,7 +104,8 @@ List<DateTime?> _times(
     for (final kind in WirdKind.timed)
       if (settings.reminders[kind]!.enabled && content.has(kind))
         for (final back in [0, 1])
-          settings.reminderOn(
+          wirdReminderAt(
+            settings,
             kind,
             DateTime(date.year, date.month, date.day - back),
           ),

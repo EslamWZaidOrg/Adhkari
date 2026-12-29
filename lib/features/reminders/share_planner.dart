@@ -5,6 +5,7 @@ import 'package:adhkari/core/content.dart';
 import 'package:adhkari/core/day_logic.dart';
 import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/features/reminders/prayer_planner.dart';
+import 'package:adhkari/features/reminders/reminder_planner.dart';
 import 'package:adhkari/features/share_today/share_pick.dart';
 
 /// Planned this far ahead. They stop if the app is not opened for so long.
@@ -49,7 +50,7 @@ DateTime shareTimeOn(
     ...prayerAlertTimes(settings, date),
     for (final kind in WirdKind.timed)
       if (settings.reminders[kind]!.enabled && content.has(kind))
-        settings.reminderOn(kind, date),
+        wirdReminderAt(settings, kind, date),
   ]..sort();
   for (final other in others) {
     if (at.difference(other).abs() < shareSpacing) {

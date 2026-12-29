@@ -202,6 +202,35 @@ void main() {
       expect((at.hour, at.minute), (17, 10));
     });
 
+    test('never come with a wird reminder that a prayer has moved', () {
+      final s = _both.copyWith(
+        prayer: cairo,
+        prayerAlerts: const PrayerAlerts(enabled: true),
+        reminders: {
+          ...AppSettings.defaultReminders,
+          WirdKind.evening: const ReminderSetting(
+            minute: 17 * 60,
+            enabled: true,
+          ),
+        },
+      );
+      for (var week = 0; week < 52; week++) {
+        final date = DateTime(2026, 1, 1 + 7 * week);
+        final picture = shareTimeOn(s, devContent, ShareSlot.thursday, date);
+        final others = [
+          wirdReminderAt(s, WirdKind.evening, date),
+          ...prayerAlertTimes(s, date),
+        ];
+        for (final other in others) {
+          expect(
+            picture.difference(other).abs(),
+            greaterThanOrEqualTo(shareSpacing),
+            reason: '$date',
+          );
+        }
+      }
+    });
+
     test('a due one is not cancelled while it may still arrive', () {
       final due = _plan(DateTime(2026, 3, 12, 8)).first;
       expect(
