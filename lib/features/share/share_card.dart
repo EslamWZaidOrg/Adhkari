@@ -655,7 +655,7 @@ class _AppLine extends _Block {
     child: Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        AppIconBadge(size: _appIcon, border: colors.goldBright),
+        AppIconBadge(size: _appIcon),
         const SizedBox(width: 20),
         _words.build(),
       ],
@@ -695,7 +695,7 @@ class _LinkedAppLine extends _Block {
     child: Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        AppIconBadge(size: _appIcon, border: colors.goldBright),
+        AppIconBadge(size: _appIcon),
         const SizedBox(width: 20),
         Column(
           mainAxisSize: MainAxisSize.min,

@@ -15,7 +15,7 @@ const fontFace = (weight, file) => {
 // An eight-fold star lattice: in every tile two squares, joined to the next tile by short lines.
 const lattice = `<svg class="lattice" width="1024" height="500">
   <defs><pattern id="stars" width="100" height="100" patternUnits="userSpaceOnUse" x="12" y="0">
-    <path fill="none" stroke="#E9C58D" stroke-width="1" d="M25.3,25.3H74.7V74.7H25.3ZM50,15.1L84.9,50L50,84.9L15.1,50ZM0,50H15.1M84.9,50H100M50,0V15.1M50,84.9V100M0,0L25.3,25.3M100,0L74.7,25.3M0,100L25.3,74.7M100,100L74.7,74.7"/>
+    <path fill="none" stroke="#B08436" stroke-width="1" d="M25.3,25.3H74.7V74.7H25.3ZM50,15.1L84.9,50L50,84.9L15.1,50ZM0,50H15.1M84.9,50H100M50,0V15.1M50,84.9V100M0,0L25.3,25.3M100,0L74.7,25.3M0,100L25.3,74.7M100,100L74.7,74.7"/>
   </pattern></defs>
   <rect width="1024" height="500" fill="url(#stars)"/>
 </svg>`;
@@ -23,7 +23,7 @@ const lattice = `<svg class="lattice" width="1024" height="500">
 const feature = `<div class="art">
   ${lattice}
   <div class="row">
-    ${svg.replace(/<rect[^>]*>/, '')}
+    ${svg}
     <div class="words">
       <h1>أذكاري</h1>
       <div class="rule"><i></i><b></b><i></i></div>
@@ -35,17 +35,17 @@ const feature = `<div class="art">
 const featureStyle = `
   ${fontFace(500, 'IBMPlexSansArabic-Medium.ttf')}
   ${fontFace(600, 'IBMPlexSansArabic-SemiBold.ttf')}
-  .art{direction:rtl;position:relative;width:1024px;height:500px;background:linear-gradient(#202832,#10151C)}
-  .lattice{position:absolute;inset:0;opacity:.13;
+  .art{direction:rtl;position:relative;width:1024px;height:500px;background:linear-gradient(#FFFDF8,#F7F3EB)}
+  .lattice{position:absolute;inset:0;opacity:.28;
     -webkit-mask-image:radial-gradient(ellipse 62% 75% at 50% 50%,transparent 45%,#000 100%)}
   .row{position:relative;height:100%;display:flex;align-items:center;justify-content:center;gap:52px}
-  .row>svg{width:330px;height:330px}
+  .row>svg{width:290px;height:290px;border-radius:64px;box-shadow:0 0 0 3px #C98F2B,0 18px 40px rgba(90,60,20,.18)}
   .words{display:flex;flex-direction:column;align-items:center}
-  h1{font:600 124px/1.3 P;color:#F5F1E9}
-  p{font:500 34px/1.6 P;color:#D5AD70;margin-top:16px}
+  h1{font:600 124px/1.3 P;color:#1B222B}
+  p{font:500 34px/1.6 P;color:#7A5718;margin-top:16px}
   .rule{display:flex;align-items:center;gap:14px;width:100%;margin-top:30px}
-  .rule i{flex:1;height:1px;background:#D5AD70;opacity:.45}
-  .rule b{width:7px;height:7px;background:#E9C58D;transform:rotate(45deg)}`;
+  .rule i{flex:1;height:1px;background:#B08436;opacity:.6}
+  .rule b{width:7px;height:7px;background:#B08436;transform:rotate(45deg)}`;
 
 (async () => {
   const browser = await chromium.launch();

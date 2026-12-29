@@ -52,7 +52,7 @@ class InviteCard extends StatelessWidget {
     final body = Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        AppIconBadge(size: 240, border: colors.goldBright),
+        AppIconBadge(size: 240),
         const SizedBox(height: 24),
         Text(
           l10n.shareAppName,

@@ -60,7 +60,7 @@ const shots = {
     .frame:after{content:"";position:absolute;inset:8px;border:1px solid #E2D9C8;border-radius:22px}
     .words{position:absolute;right:96px;top:0;bottom:0;width:640px;display:flex;
       flex-direction:column;justify-content:center;gap:18px}
-    .words>svg{width:152px;height:152px;border-radius:34px}
+    .words>svg{width:152px;height:152px;border-radius:34px;box-shadow:0 0 0 2px #C98F2B}
     h1{font-weight:600;font-size:92px;line-height:1.4;color:#7A5718}
     p{font-size:38px;line-height:1.7}
     small{font-size:30px;color:#575D66}

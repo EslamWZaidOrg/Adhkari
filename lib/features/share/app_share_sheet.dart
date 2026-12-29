@@ -88,9 +88,7 @@ class DailyAppOffer extends ConsumerWidget {
                   child: Row(
                     children: [
                       if (!hasLargeText(context)) ...[
-                        ExcludeSemantics(
-                          child: AppIconBadge(size: 44, border: colors.border),
-                        ),
+                        ExcludeSemantics(child: AppIconBadge(size: 44)),
                         const SizedBox(width: 12),
                       ],
                       Expanded(
