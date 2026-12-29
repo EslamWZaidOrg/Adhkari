@@ -107,6 +107,10 @@ const shots = {
     context.putImageData(pixels, 0, 0);
     return canvas.toDataURL('image/png');
   }, `data:image/png;base64,${shot.toString('base64')}`);
-  fs.writeFileSync(path.join(root, 'site/preview-book.png'), Buffer.from(png.split(',')[1], 'base64'));
+  // The first page named its picture preview.png: whoever still asks for that
+  // address gets the new picture too.
+  for (const name of ['preview-book.png', 'preview.png']) {
+    fs.writeFileSync(path.join(root, 'site', name), Buffer.from(png.split(',')[1], 'base64'));
+  }
   await browser.close();
 })();
