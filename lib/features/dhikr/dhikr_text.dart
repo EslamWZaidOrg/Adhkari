@@ -85,23 +85,37 @@ class DhikrText extends StatelessWidget {
 
 /// The dhikr exactly as stored, with the number of every verse as a sign in
 /// [numberColor]. The screen and the shared image draw the same spans.
-TextSpan dhikrSpan(Dhikr dhikr, {required Color numberColor}) {
-  if (!dhikr.isQuran) return TextSpan(text: dhikr.text);
+///
+/// [start] and [end] pick a page of a shared series. For verses both are ends
+/// of lines of the text.
+TextSpan dhikrSpan(
+  Dhikr dhikr, {
+  required Color numberColor,
+  int start = 0,
+  int? end,
+}) {
+  final part = dhikr.text.substring(start, end);
+  // The space after a page belongs to it, but is not drawn.
+  final shown = end == null || end == dhikr.text.length
+      ? part
+      : part.trimRight();
+  if (!dhikr.isQuran) return TextSpan(text: shown);
   final numbers = [
     for (final ref in dhikr.quranRefs)
       for (var aya = ref.from; aya <= ref.to; aya++) aya,
   ];
-  final verses = dhikr.text.split('\n');
+  final first = '\n'.allMatches(dhikr.text.substring(0, start)).length;
+  final verses = shown.split('\n');
   return TextSpan(
     children: [
       for (final (i, verse) in verses.indexed) ...[
         TextSpan(text: verse),
         // A verse that is cut before its end has no number after it.
-        if (dhikr.endsVerse(i))
+        if (dhikr.endsVerse(first + i))
           // End-of-verse sign, which encloses the digits after it.
           TextSpan(
             text:
-                ' \u06DD${formatNumber(numbers[i], eastern: true)}'
+                ' \u06DD${formatNumber(numbers[first + i], eastern: true)}'
                 '${i == verses.length - 1 ? '' : ' '}',
             style: TextStyle(color: numberColor),
           )

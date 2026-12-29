@@ -66,3 +66,37 @@ String composeShareText(
     [appName, ...creditsOf(dhikr)].join(' · '),
   ].join('\n');
 }
+
+/// One dhikr of the wird of the user, as it is shared.
+typedef WirdTextItem = ({
+  Dhikr dhikr,
+  String? source,
+  List<String> references,
+  String times,
+});
+
+/// The whole wird as text: every dhikr exactly as stored, with its verses, who
+/// recorded it and the user's number of times, then the app name once with
+/// every site that any of the texts comes from.
+String composeWirdText(
+  List<WirdTextItem> items, {
+  required String title,
+  required String appName,
+}) => [
+  title,
+  for (final item in items) ...[
+    '',
+    ?item.dhikr.textBefore,
+    item.dhikr.text,
+    ...item.references,
+    if (attributionOf(item.dhikr, source: item.source) case final who
+        when who.isNotEmpty)
+      who,
+    item.times,
+  ],
+  '',
+  [
+    appName,
+    ...{for (final item in items) ...creditsOf(item.dhikr)},
+  ].join(' · '),
+].join('\n');

@@ -5,10 +5,15 @@ import 'package:adhkari/app/tokens.dart';
 import 'package:adhkari/app/widgets/geometric_pattern.dart';
 import 'package:adhkari/core/arabic_text.dart';
 import 'package:adhkari/core/content.dart';
+import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/features/dhikr/dhikr_text.dart';
+import 'package:adhkari/features/share/share_frames.dart';
+import 'package:adhkari/features/share/share_split.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// The shared picture is drawn at this size, one logical pixel to one pixel of
+export 'package:adhkari/core/settings.dart' show ShareFormat;
+
+/// The picture is drawn at this size, one logical pixel to one pixel of
 /// the PNG, whatever the phone is.
 const double shareWidth = 1080;
 const double storyHeight = 1920;
@@ -21,11 +26,17 @@ const double storySafeBottom = 300;
 const double shareTextWidth = 848;
 
 /// The smallest dhikr that can still be read in a Status. A longer text is
-/// shared as a post, which grows with it.
+/// shared as a series of pages or as a post, which grows with it.
 const double storyMinFontSize = 40;
-const double _storyMaxFontSize = 92;
+const double _storyMaxFontSize = 104;
+const double _storyLargeFontSize = 120;
+const double _seriesMaxFontSize = 72;
 const double _postMinFontSize = 44;
 const double _postMaxFontSize = 80;
+const double _postLargeFontSize = 96;
+
+/// The most pages of a series: WhatsApp is awkward with more pictures.
+const int maxSharePages = 10;
 
 /// A post tries to stay within this height before its text stops shrinking.
 const double _postPreferredHeight = 1350;
@@ -34,22 +45,33 @@ const double _postPaddingTop = 156;
 const double _postPaddingBottom = 122;
 const double _footerGap = 56;
 
-enum ShareFormat { story, post }
-
 enum ShareLook {
-  midnight(AppColors.dark),
-  ivory(AppColors.light),
-  emerald(AppColors.shareEmerald, ornate: true);
+  midnight(AppColors.dark, ShareFrameStyle.classic),
+  ivory(AppColors.light, ShareFrameStyle.classic),
+  emerald(AppColors.shareEmerald, ShareFrameStyle.ornate),
+  plain(AppColors.sharePlain, ShareFrameStyle.hairline, large: true),
+  maroon(AppColors.shareMaroon, ShareFrameStyle.arch, postHeadroom: 96),
+  dusk(AppColors.shareDusk, ShareFrameStyle.bands),
+  sand(AppColors.shareSand, ShareFrameStyle.corners);
 
-  const ShareLook(this.colors, {this.ornate = false});
+  const ShareLook(
+    this.colors,
+    this.frame, {
+    this.large = false,
+    this.postHeadroom = 0,
+  });
 
   final AppColors colors;
+  final ShareFrameStyle frame;
 
-  /// A heavier frame.
-  final bool ornate;
+  /// Lets a short text grow larger.
+  final bool large;
+
+  /// More room above the text of a post, for the top of the frame.
+  final double postHeadroom;
 }
 
-/// The words of one picture. Every field is shown as it is given.
+/// The words of one dhikr in a picture. Every field is shown as it is given.
 class ShareCardData {
   const ShareCardData({
     required this.dhikr,
@@ -59,6 +81,9 @@ class ShareCardData {
     this.references = const [],
     this.repeatLabel,
     this.site,
+    this.virtue,
+    this.virtueLabel = '',
+    this.translation,
   });
 
   final Dhikr dhikr;
@@ -68,40 +93,254 @@ class ShareCardData {
   final List<String> references;
   final String? repeatLabel;
   final String? site;
+  final String? virtue;
+  final String virtueLabel;
+  final String? translation;
+
+  ShareCardData withVirtue(String? virtue) => ShareCardData(
+    dhikr: dhikr,
+    appName: appName,
+    attribution: attribution,
+    occasion: occasion,
+    references: references,
+    repeatLabel: repeatLabel,
+    site: site,
+    virtue: virtue,
+    virtueLabel: virtueLabel,
+    translation: translation,
+  );
 }
 
-/// The largest size at which [data] fits a Status, or null when even the
-/// smallest legible one is too big for it.
-double? storyFontSize(ShareCardData data) {
-  final room =
-      storyHeight -
-      storySafeTop -
-      storySafeBottom -
-      _footerGap -
-      _footerHeight(data);
-  return _largestFit(data, storyMinFontSize, _storyMaxFontSize, room);
+/// Where a page starts and ends in one of the texts of a dhikr.
+typedef ShareRange = ({int start, int end});
+
+/// What one picture shows of the texts: all of each, or a part in a series.
+class SharePage {
+  const SharePage({this.text, this.translation, this.virtue});
+
+  SharePage.whole(ShareCardData data)
+    : text = (start: 0, end: data.dhikr.text.length),
+      translation = data.translation == null
+          ? null
+          : (start: 0, end: data.translation!.length),
+      virtue = data.virtue == null
+          ? null
+          : (start: 0, end: data.virtue!.length);
+
+  final ShareRange? text;
+  final ShareRange? translation;
+  final ShareRange? virtue;
 }
 
-double _postFontSize(ShareCardData data) {
+/// One picture to be drawn.
+class ShareFrame {
+  const ShareFrame(
+    this.data,
+    this.page,
+    this.format,
+    this.fontSize, {
+    this.label,
+  });
+
+  final ShareCardData data;
+  final SharePage page;
+  final ShareFormat format;
+  final double fontSize;
+
+  /// "1 / 3" on the pages of a series.
+  final String? label;
+
+  ShareFrame numbered(String label) =>
+      ShareFrame(data, page, format, fontSize, label: label);
+}
+
+/// The number of a page, as written on it.
+String pageLabelOf(int page, int pages) =>
+    '${formatNumber(page, eastern: true)} / '
+    '${formatNumber(pages, eastern: true)}';
+
+double _footerRoom(ShareCardData data, {required bool paged}) =>
+    _footerHeight(data, paged ? pageLabelOf(1, 2) : null);
+
+double _storyRoom(ShareCardData data, {required bool paged}) =>
+    storyHeight -
+    storySafeTop -
+    storySafeBottom -
+    _footerGap -
+    _footerRoom(data, paged: paged);
+
+/// The largest size at which all of [data] fits one Status, or null when even
+/// the smallest legible one is too big for it. A [paged] picture also has its
+/// number on it.
+double? storyFontSize(
+  ShareCardData data, {
+  bool large = false,
+  bool paged = false,
+}) => _largestFit(
+  data,
+  storyMinFontSize,
+  large ? _storyLargeFontSize : _storyMaxFontSize,
+  _storyRoom(data, paged: paged),
+);
+
+double _postFontSize(ShareCardData data, {bool large = false}) {
   final room =
       _postPreferredHeight -
       _postPaddingTop -
       _postPaddingBottom -
       _footerGap -
-      _footerHeight(data);
-  return _largestFit(data, _postMinFontSize, _postMaxFontSize, room) ??
+      _footerRoom(data, paged: false);
+  return _largestFit(
+        data,
+        _postMinFontSize,
+        large ? _postLargeFontSize : _postMaxFontSize,
+        room,
+      ) ??
       _postMinFontSize;
 }
 
 double? _largestFit(ShareCardData data, double min, double max, double room) {
+  final page = SharePage.whole(data);
   for (var size = max; size >= min; size -= 2) {
-    final blocks = _blocks(data, ShareLook.midnight, size);
-    if (blocks.every((b) => b.fitsWidth) &&
-        blocks.fold(0.0, (sum, b) => sum + b.height) <= room) {
-      return size;
-    }
+    final height = _pageHeight(data, page, size);
+    if (height != null && height <= room) return size;
   }
   return null;
+}
+
+/// The height of a page above the footer, or null when a word is too wide.
+double? _pageHeight(ShareCardData data, SharePage page, double size) {
+  var height = 0.0;
+  for (final block in _blocks(data, page, ShareLook.midnight, size)) {
+    if (!block.fitsWidth) return null;
+    height += block.height;
+  }
+  return height;
+}
+
+enum _Part { text, translation, virtue }
+
+typedef _Piece = ({_Part part, int start, int end});
+
+/// The pieces that pages are filled with, in the order they are read.
+List<_Piece> _pieces(ShareCardData data, SplitTier tier) {
+  List<_Piece> ranges(_Part part, List<String> texts) {
+    var at = 0;
+    return [
+      for (final text in texts) (part: part, start: at, end: at += text.length),
+    ];
+  }
+
+  return [
+    ...ranges(_Part.text, splitDhikr(data.dhikr, tier)),
+    if (data.translation case final t?)
+      ...ranges(_Part.translation, splitPhrases(t, tier)),
+    if (data.virtue case final v?)
+      ...ranges(_Part.virtue, splitPhrases(v, tier)),
+  ];
+}
+
+SharePage _pageOf(List<_Piece> pieces) {
+  ShareRange? range(_Part part) {
+    final own = pieces.where((p) => p.part == part);
+    return own.isEmpty ? null : (start: own.first.start, end: own.last.end);
+  }
+
+  return SharePage(
+    text: range(_Part.text),
+    translation: range(_Part.translation),
+    virtue: range(_Part.virtue),
+  );
+}
+
+/// Fills one page after the other up to [room]. Null when a piece alone is too
+/// big, or when it takes more than [maxSharePages].
+List<SharePage>? _fill(
+  ShareCardData data,
+  List<_Piece> pieces,
+  double size,
+  double room,
+) {
+  final pages = <SharePage>[];
+  var from = 0;
+  while (from < pieces.length) {
+    var to = from;
+    while (to < pieces.length) {
+      final height = _pageHeight(
+        data,
+        _pageOf(pieces.sublist(from, to + 1)),
+        size,
+      );
+      if (height == null || height > room) break;
+      to++;
+    }
+    if (to == from || pages.length == maxSharePages) return null;
+    pages.add(_pageOf(pieces.sublist(from, to)));
+    from = to;
+  }
+  return pages;
+}
+
+/// The pages of a Status series, as few as the places where the texts may be
+/// cut allow, or null when there is no such way.
+List<ShareFrame>? _series(ShareCardData data) {
+  final room = _storyRoom(data, paged: true);
+  final all = _pieces(data, SplitTier.values.last);
+  final fewest = _fill(data, all, storyMinFontSize, room)?.length;
+  if (fewest == null) return null;
+  // The strongest places that need no more pages.
+  final pieces = SplitTier.values
+      .map((tier) => _pieces(data, tier))
+      .firstWhere(
+        (p) => _fill(data, p, storyMinFontSize, room)?.length == fewest,
+      );
+  var size = storyMinFontSize;
+  for (var s = _seriesMaxFontSize; s > storyMinFontSize; s -= 4) {
+    if (_fill(data, pieces, s, room)?.length == fewest) {
+      size = s;
+      break;
+    }
+  }
+  // Pages of about the same height: the lowest ceiling with as many pages.
+  var low = 0.0;
+  var high = room;
+  var pages = _fill(data, pieces, size, room)!;
+  while (high - low > 24) {
+    final middle = (low + high) / 2;
+    final tried = _fill(data, pieces, size, middle);
+    if (tried != null && tried.length == fewest) {
+      pages = tried;
+      high = middle;
+    } else {
+      low = middle;
+    }
+  }
+  return [
+    for (final (i, page) in pages.indexed)
+      ShareFrame(
+        data,
+        page,
+        ShareFormat.story,
+        size,
+        label: pageLabelOf(i + 1, pages.length),
+      ),
+  ];
+}
+
+/// The pictures of [data]: one, or for a Status the pages of a series. Null
+/// when a text is too long for a Status and cannot be cut.
+List<ShareFrame>? planShare(
+  ShareCardData data,
+  ShareFormat format, {
+  bool large = false,
+}) {
+  ShareFrame whole(double size) =>
+      ShareFrame(data, SharePage.whole(data), format, size);
+  if (format == ShareFormat.post) {
+    return [whole(_postFontSize(data, large: large))];
+  }
+  final size = storyFontSize(data, large: large);
+  return size != null ? [whole(size)] : _series(data);
 }
 
 /// A part of the picture whose height is known before it is laid out.
@@ -229,12 +468,22 @@ TextDirection _directionOf(String text) =>
     isArabic(text) ? TextDirection.rtl : TextDirection.ltr;
 
 /// Everything above the footer. Nothing decorative is drawn behind it.
-List<_Block> _blocks(ShareCardData data, ShareLook look, double fontSize) {
+List<_Block> _blocks(
+  ShareCardData data,
+  SharePage page,
+  ShareLook look,
+  double fontSize,
+) {
   final c = look.colors;
   final dhikr = data.dhikr;
   final occasion = data.occasion;
-  final before = dhikr.textBefore;
+  final text = page.text;
+  final before = text?.start == 0 ? dhikr.textBefore : null;
+  final translation = page.translation;
+  final virtue = page.virtue;
   final attribution = data.attribution;
+  String cut(String whole, ShareRange range) =>
+      whole.substring(range.start, range.end).trim();
   return [
     if (occasion != null) ...[
       _Words(
@@ -257,21 +506,45 @@ List<_Block> _blocks(ShareCardData data, ShareLook look, double fontSize) {
       ),
       _Gap(fontSize * 0.45),
     ],
-    _Words(
-      TextSpan(
-        style: TextStyle(
-          fontFamily: dhikr.isQuran ? AppFonts.quran : AppFonts.dhikr,
-          fontSize: fontSize,
-          height: dhikr.isQuran ? 2.1 : dhikrLineHeight,
-          color: c.text,
+    if (text != null)
+      _Words(
+        TextSpan(
+          style: TextStyle(
+            fontFamily: dhikr.isQuran ? AppFonts.quran : AppFonts.dhikr,
+            fontSize: fontSize,
+            height: dhikr.isQuran ? 2.1 : dhikrLineHeight,
+            color: c.text,
+          ),
+          children: [
+            dhikrSpan(
+              dhikr,
+              numberColor: c.gold,
+              start: text.start,
+              end: text.end,
+            ),
+          ],
         ),
-        children: [dhikrSpan(dhikr, numberColor: c.gold)],
+        key: const ValueKey('shareDhikr'),
       ),
-      key: const ValueKey('shareDhikr'),
-    ),
-    _Gap(44),
-    _Divider(c.goldBright),
-    _Gap(32),
+    if (translation != null) ...[
+      if (text != null) _Gap(36),
+      _Words(
+        TextSpan(
+          text: cut(data.translation!, translation),
+          style: _ui(
+            (fontSize * 0.55).clamp(30.0, 42.0),
+            text == null ? c.text : c.textSecondary,
+          ),
+        ),
+        direction: TextDirection.ltr,
+        key: const ValueKey('shareTranslation'),
+      ),
+    ],
+    if (text != null || translation != null) ...[
+      _Gap(44),
+      _Divider(c.goldBright),
+      _Gap(32),
+    ],
     if (attribution.isNotEmpty)
       _Words(
         TextSpan(
@@ -291,12 +564,42 @@ List<_Block> _blocks(ShareCardData data, ShareLook look, double fontSize) {
       _Gap(32),
       _Pill(label, _ui(30, c.gold, FontWeight.w600), c.border),
     ],
+    if (virtue != null) ...[
+      _Gap(40),
+      _Words(
+        TextSpan(
+          text: data.virtueLabel,
+          style: _ui(30, c.gold, FontWeight.w600),
+        ),
+        direction: _directionOf(data.virtueLabel),
+      ),
+      _Gap(8),
+      _Words(
+        TextSpan(
+          text: cut(data.virtue!, virtue),
+          style: isArabic(data.virtue!)
+              ? TextStyle(
+                  fontFamily: AppFonts.dhikr,
+                  fontSize: (fontSize * 0.6).clamp(36.0, 44.0),
+                  height: dhikrLineHeight,
+                  color: c.textSecondary,
+                )
+              : _ui((fontSize * 0.5).clamp(30.0, 38.0), c.textSecondary),
+        ),
+        direction: _directionOf(data.virtue!),
+        key: const ValueKey('shareVirtue'),
+      ),
+    ],
   ];
 }
 
-List<_Block> _footer(ShareCardData data, ShareLook look) {
+List<_Block> _footer(ShareCardData data, ShareLook look, String? pageLabel) {
   final c = look.colors;
   return [
+    if (pageLabel != null) ...[
+      _Pill(pageLabel, _ui(28, c.gold, FontWeight.w600), c.border),
+      _Gap(24),
+    ],
     _Mark(c.goldBright),
     _Gap(10),
     _Words(
@@ -311,8 +614,11 @@ List<_Block> _footer(ShareCardData data, ShareLook look) {
   ];
 }
 
-double _footerHeight(ShareCardData data) =>
-    _footer(data, ShareLook.midnight).fold(0, (sum, b) => sum + b.height);
+double _footerHeight(ShareCardData data, String? pageLabel) => _footer(
+  data,
+  ShareLook.midnight,
+  pageLabel,
+).fold(0, (sum, b) => sum + b.height);
 
 class _Mark extends _Block {
   _Mark(this.color);
@@ -327,32 +633,49 @@ class _Mark extends _Block {
       CustomPaint(size: Size.square(height), painter: _MarkPainter(color));
 }
 
-/// The picture itself. Its look depends only on [data], [look] and [format]:
-/// not on the theme, the direction or the text size of the phone.
+/// The picture itself. Its look depends only on what it is given: not on the
+/// theme, the direction or the text size of the phone.
 class ShareCard extends StatelessWidget {
   const ShareCard(
     this.data, {
     required this.look,
     required this.format,
+    this.frame,
     super.key,
   });
+
+  /// The picture of a planned [frame].
+  ShareCard.of(ShareFrame frame, {required ShareLook look, Key? key})
+    : this(
+        frame.data,
+        look: look,
+        format: frame.format,
+        frame: frame,
+        key: key,
+      );
 
   final ShareCardData data;
   final ShareLook look;
   final ShareFormat format;
 
+  /// Null to draw all of [data] at the size that suits it.
+  final ShareFrame? frame;
+
   @override
   Widget build(BuildContext context) {
     final story = format == ShareFormat.story;
-    final fontSize = story
-        ? storyFontSize(data) ?? storyMinFontSize
-        : _postFontSize(data);
+    final fontSize =
+        frame?.fontSize ??
+        (story
+            ? storyFontSize(data, large: look.large) ?? storyMinFontSize
+            : _postFontSize(data, large: look.large));
+    final page = frame?.page ?? SharePage.whole(data);
     Widget column(List<_Block> blocks) => Column(
       mainAxisSize: MainAxisSize.min,
       children: [for (final b in blocks) b.build()],
     );
-    final body = column(_blocks(data, look, fontSize));
-    final footer = column(_footer(data, look));
+    final body = column(_blocks(data, page, look, fontSize));
+    final footer = column(_footer(data, look, frame?.label));
 
     final content = story
         ? Padding(
@@ -374,8 +697,8 @@ class ShareCard extends StatelessWidget {
               minHeight: _postMinHeight,
             ),
             child: Padding(
-              padding: const EdgeInsets.only(
-                top: _postPaddingTop,
+              padding: EdgeInsets.only(
+                top: _postPaddingTop + look.postHeadroom,
                 bottom: _postPaddingBottom,
               ),
               child: Column(
@@ -390,9 +713,8 @@ class ShareCard extends StatelessWidget {
             ),
           );
 
-    final c = look.colors;
     return Theme(
-      data: ThemeData(extensions: [c]),
+      data: ThemeData(extensions: [look.colors]),
       child: Directionality(
         textDirection: TextDirection.rtl,
         child: SizedBox(
@@ -401,29 +723,10 @@ class ShareCard extends StatelessWidget {
           child: Stack(
             children: [
               Positioned.fill(
-                child: ColoredBox(
-                  color: c.background,
-                  // Drawn at half size and enlarged, to suit the big canvas.
-                  child: const FittedBox(
-                    fit: BoxFit.cover,
-                    clipBehavior: Clip.hardEdge,
-                    child: SizedBox(
-                      width: shareWidth / 2,
-                      height: storyHeight / 2,
-                      child: GeometricPattern(opacity: 0.09),
-                    ),
-                  ),
-                ),
-              ),
-              // The frame also covers the lattice wherever text is written.
-              Positioned.fill(
-                child: CustomPaint(
-                  painter: _FramePainter(
-                    look: look,
-                    margin: story
-                        ? const EdgeInsets.fromLTRB(56, 180, 56, 222)
-                        : const EdgeInsets.all(56),
-                  ),
+                child: ShareBackdrop(
+                  style: look.frame,
+                  colors: look.colors,
+                  story: story,
                 ),
               ),
               content,
@@ -433,127 +736,6 @@ class ShareCard extends StatelessWidget {
       ),
     );
   }
-}
-
-Paint _stroke(Color color, double width) => Paint()
-  ..style = PaintingStyle.stroke
-  ..strokeWidth = width
-  ..color = color;
-
-/// The gold frame: an outer line that ends in a rosette at every corner, and
-/// a finer one inside it that bends around the rosettes.
-class _FramePainter extends CustomPainter {
-  const _FramePainter({required this.look, required this.margin});
-
-  final ShareLook look;
-  final EdgeInsets margin;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final c = look.colors;
-    final ornate = look.ornate;
-    final outer = margin.deflateRect(Offset.zero & size);
-    final panel = Paint()
-      ..shader = ui.Gradient.linear(
-        outer.topCenter,
-        outer.bottomCenter,
-        [c.elevated, c.background, c.background],
-        [0, 0.55, 1],
-      );
-    canvas.drawRect(outer, panel);
-
-    final corner = ornate ? 48.0 : 32.0;
-    canvas.drawRect(outer, _stroke(c.gold, ornate ? 3 : 2));
-    _inner(
-      canvas,
-      outer,
-      inset: 14,
-      notch: corner + 16,
-      paint: _stroke(c.gold.withValues(alpha: ornate ? 0.85 : 0.45), 1.5),
-    );
-    if (ornate) {
-      _inner(
-        canvas,
-        outer,
-        inset: 24,
-        notch: corner + 28,
-        paint: _stroke(c.gold.withValues(alpha: 0.35), 1),
-      );
-    }
-
-    for (final point in [
-      outer.topLeft,
-      outer.topRight,
-      outer.bottomLeft,
-      outer.bottomRight,
-    ]) {
-      _rosette(canvas, point, corner);
-    }
-    if (ornate) {
-      for (final point in [outer.topCenter, outer.bottomCenter]) {
-        _rosette(canvas, point, 28);
-      }
-    }
-  }
-
-  void _inner(
-    Canvas canvas,
-    Rect outer, {
-    required double inset,
-    required double notch,
-    required Paint paint,
-  }) {
-    final r = outer.deflate(inset);
-    // Each corner is a quarter circle around the corner of the outer frame.
-    final reach = sqrt(notch * notch - inset * inset);
-    final arc = Radius.circular(notch);
-    final path = Path()
-      ..moveTo(outer.left + reach, r.top)
-      ..lineTo(outer.right - reach, r.top)
-      ..arcToPoint(
-        Offset(r.right, outer.top + reach),
-        radius: arc,
-        clockwise: false,
-      )
-      ..lineTo(r.right, outer.bottom - reach)
-      ..arcToPoint(
-        Offset(outer.right - reach, r.bottom),
-        radius: arc,
-        clockwise: false,
-      )
-      ..lineTo(outer.left + reach, r.bottom)
-      ..arcToPoint(
-        Offset(r.left, outer.bottom - reach),
-        radius: arc,
-        clockwise: false,
-      )
-      ..lineTo(r.left, outer.top + reach)
-      ..arcToPoint(
-        Offset(outer.left + reach, r.top),
-        radius: arc,
-        clockwise: false,
-      )
-      ..close();
-    canvas.drawPath(path, paint);
-  }
-
-  /// Two turned squares around a circle and a star, as in the medallion of the
-  /// app.
-  void _rosette(Canvas canvas, Offset center, double radius) {
-    final c = look.colors;
-    canvas
-      ..drawPath(eightPointStar(center, radius), Paint()..color = c.background)
-      ..drawPath(eightPointStar(center, radius), _stroke(c.gold, 2))
-      ..drawCircle(center, radius * 0.56, _stroke(c.goldBright, 1.5))
-      ..drawPath(
-        eightPointStar(center, radius * 0.34),
-        Paint()..color = c.goldBright,
-      );
-  }
-
-  @override
-  bool shouldRepaint(_FramePainter old) =>
-      old.look != look || old.margin != margin;
 }
 
 class _DividerPainter extends CustomPainter {
@@ -570,7 +752,7 @@ class _DividerPainter extends CustomPainter {
       canvas.drawLine(
         Offset(near, center.dy),
         Offset(end, center.dy),
-        _stroke(color, 2)
+        shareStroke(color, 2)
           ..shader = ui.Gradient.linear(Offset(near, 0), Offset(end, 0), [
             color,
             color.withValues(alpha: 0),
@@ -594,7 +776,7 @@ class _MarkPainter extends CustomPainter {
     final center = size.center(Offset.zero);
     final radius = size.shortestSide / 2 - 1;
     canvas
-      ..drawPath(eightPointStar(center, radius), _stroke(color, 2))
+      ..drawPath(eightPointStar(center, radius), shareStroke(color, 2))
       ..drawCircle(center, radius * 0.24, Paint()..color = color);
   }
 

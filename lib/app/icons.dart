@@ -171,6 +171,25 @@ abstract final class AppIcons {
   /// Phosphor `prohibit`.
   static const IconData blocked = IconData(0xe3de, fontFamily: _regular);
 
+  // Where a picture can go. Neutral signs: we have no license for any logo.
+  /// Phosphor `chats-circle`.
+  static const IconData telegram = IconData(0xe17e, fontFamily: _regular);
+
+  /// Phosphor `users-three`.
+  static const IconData facebook = IconData(0xe68e, fontFamily: _regular);
+
+  /// Phosphor `camera`.
+  static const IconData instagram = IconData(0xe10e, fontFamily: _regular);
+
+  /// Phosphor `chat-circle-dots`.
+  static const IconData messenger = IconData(0xe16c, fontFamily: _regular);
+
+  /// Phosphor `download-simple`.
+  static const IconData savePicture = IconData(0xe20c, fontFamily: _regular);
+
+  /// Phosphor `dots-three-outline`.
+  static const IconData moreApps = IconData(0xe204, fontFamily: _regular);
+
   // The wird of the user.
   /// Phosphor `list-heart`.
   static const IconData myWird = IconData(

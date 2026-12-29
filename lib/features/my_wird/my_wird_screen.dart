@@ -13,6 +13,7 @@ import 'package:adhkari/features/my_wird/add_adhkar_screen.dart';
 import 'package:adhkari/features/my_wird/my_wird_action.dart';
 import 'package:adhkari/features/my_wird/my_wird_controller.dart';
 import 'package:adhkari/features/session/session_screen.dart';
+import 'package:adhkari/features/share/share_sheet.dart';
 import 'package:adhkari/l10n/generated/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -73,12 +74,18 @@ class _MyWirdScreenState extends ConsumerState<MyWirdScreen> {
                   onPressed: () => setState(() => _editing = false),
                   child: Text(l10n.done),
                 )
-              else
+              else ...[
+                IconButton(
+                  onPressed: () => showWirdShareSheet(context, wird),
+                  tooltip: l10n.myWirdShare,
+                  icon: const Icon(AppIcons.share),
+                ),
                 IconButton(
                   onPressed: () => setState(() => _editing = true),
                   tooltip: l10n.myWirdEditAction,
                   icon: const Icon(AppIcons.edit),
                 ),
+              ],
           ],
         ),
         body: switch (wird) {

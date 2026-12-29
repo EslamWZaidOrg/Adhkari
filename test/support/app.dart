@@ -59,7 +59,12 @@ class FakePlatform implements PlatformBridge {
   bool canShare = true;
   bool hasWhatsApp = true;
   ImageShare imageResult = ImageShare.opened;
-  final images = <({Uint8List png, String? package})>[];
+
+  /// Every time pictures were sent.
+  final images = <({List<Uint8List> pngs, String? package, String? text})>[];
+  Set<String> installed = const {};
+  final saved = <String>[];
+  ImageSave saveResult = ImageSave.saved;
 
   @override
   Future<void> keepScreenOn(bool on) async => screenOn = on;
@@ -82,11 +87,27 @@ class FakePlatform implements PlatformBridge {
   }
 
   @override
-  Future<ImageShare> shareImage(Uint8List png, {String? package}) async {
-    images.add((png: png, package: package));
+  Future<ImageShare> shareImages(
+    List<Uint8List> pngs, {
+    String? package,
+    String? text,
+  }) async {
+    images.add((pngs: pngs, package: package, text: text));
     return package != null && !hasWhatsApp
         ? ImageShare.notInstalled
         : imageResult;
+  }
+
+  @override
+  Future<Set<String>> installedPackages(List<String> packages) async => {
+    for (final p in packages)
+      if (installed.contains(p)) p,
+  };
+
+  @override
+  Future<ImageSave> saveImage(Uint8List png, String name) async {
+    saved.add(name);
+    return saveResult;
   }
 
   @override

@@ -83,7 +83,10 @@ void main() {
 
         await tester.tap(find.byTooltip(_ar.share));
         await tester.pumpAndSettle();
-        final card = _textOf(tester, find.byType(ShareCard));
+        final card = _textOf(
+          tester,
+          find.byKey(const ValueKey('sharePreviewCard')),
+        );
         expect(count(card), signs);
         expect(card.contains(_ar.verseExcerpt), part);
         expect(card, contains(tanzilCredit));
@@ -144,7 +147,9 @@ void main() {
         _hadiths[1].id,
       );
       expect(find.text(_ar.shareHadithTitle), findsOneWidget);
-      final card = tester.widget<ShareCard>(find.byType(ShareCard));
+      final card = tester.widget<ShareCard>(
+        find.byKey(const ValueKey('sharePreviewCard')),
+      );
       expect(card.data.repeatLabel, isNull);
       expect(card.data.site, hadeethEncCredit);
 

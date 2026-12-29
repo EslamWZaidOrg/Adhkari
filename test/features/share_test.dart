@@ -60,6 +60,12 @@ Future<void> _openSheet(
   await tester.pumpAndSettle();
 }
 
+const _previewKey = ValueKey('sharePreviewCard');
+
+/// The card of the chosen look in the middle of the sheet.
+ShareCard _preview(WidgetTester tester) =>
+    tester.widget<ShareCard>(find.byKey(_previewKey));
+
 Future<void> _tap(WidgetTester tester, Finder finder) async {
   await tester.ensureVisible(finder);
   await tester.pumpAndSettle();
@@ -313,16 +319,18 @@ void main() {
       await _sent(tester, app);
       var sent = app.platform.images.last;
       expect(sent.package, 'com.whatsapp');
+      expect(sent.text, isNull);
       // Inside the frame, above the text.
       var (size, color) = await _decode(
         tester,
-        sent.png,
+        sent.pngs.single,
         const Offset(300, 200),
       );
       expect(size, const Size(1080, 1920));
-      _expectNear(color, AppColors.dark.elevated);
+      // Ivory is the look of a light app until one is picked.
+      _expectNear(color, AppColors.light.elevated);
 
-      await _tap(tester, find.text('عاجي'));
+      await _tap(tester, find.byTooltip('الشكل اللي قبله'));
       await tester.pumpAndSettle();
       await _tap(tester, find.text('منشور'));
       await tester.pumpAndSettle();
@@ -330,19 +338,24 @@ void main() {
       await _sent(tester, app, 2);
       sent = app.platform.images.last;
       expect(sent.package, isNull);
-      (size, color) = await _decode(tester, sent.png, const Offset(300, 80));
+      (size, color) = await _decode(
+        tester,
+        sent.pngs.single,
+        const Offset(300, 80),
+      );
       expect(size.width, 1080);
       expect(size.height, greaterThanOrEqualTo(1080));
       expect(size.height, lessThan(1920));
-      _expectNear(color, AppColors.light.elevated);
+      _expectNear(color, AppColors.dark.elevated);
 
-      // The choice is remembered while the app runs.
-      Navigator.of(tester.element(find.byType(ShareSheet))).pop();
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('مشاركة'));
-      await tester.pumpAndSettle();
-      final card = tester.widget<ShareCard>(find.byType(ShareCard));
-      expect(card.look, ShareLook.ivory);
+      // The choice is stored, and found again after the app is closed.
+      final stored = await AppSettings.load(app.db);
+      expect(stored.share.look, 'midnight');
+      expect(stored.share.format, ShareFormat.post);
+      await app.kill(tester);
+      await _openSheet(tester, TestApp(db: app.db, settings: stored));
+      final card = _preview(tester);
+      expect(card.look, ShareLook.midnight);
       expect(card.format, ShareFormat.post);
     });
 
@@ -404,7 +417,7 @@ void main() {
         content: ContentLibrary(version: 'test', adhkar: [_endless]),
       );
       await _openSheet(tester, app, dhikr: _endless);
-      final card = tester.widget<ShareCard>(find.byType(ShareCard));
+      final card = _preview(tester);
       expect(card.format, ShareFormat.post);
       final story = tester.widget<ChoiceChip>(
         find.widgetWithText(ChoiceChip, 'حالة'),
@@ -444,11 +457,20 @@ void main() {
         await _openSheet(tester, app, share: english ? 'Share' : 'مشاركة');
         // The picture ignores the text size and the theme of the phone.
         expect(
-          tester.getSize(find.byType(ShareCard)),
+          tester.getSize(find.byKey(_previewKey)),
           const Size(shareWidth, storyHeight),
         );
+        await _tap(
+          tester,
+          find.byTooltip(english ? 'Next look' : 'الشكل اللي بعده'),
+        );
+        await tester.pumpAndSettle();
+        // One after midnight in a dark app, one after ivory in a light one.
+        final next = mode == ThemeMode.dark
+            ? (english ? 'Ivory' : 'عاجي')
+            : (english ? 'Emerald' : 'زمردي');
+        expect(find.text(next), findsOneWidget);
         for (final label in [
-          english ? 'Emerald' : 'زمردي',
           english ? 'Post' : 'منشور',
           english ? 'WhatsApp' : 'واتساب',
           english ? 'Text only' : 'نص بس',
@@ -460,6 +482,22 @@ void main() {
           await tester.pumpAndSettle();
         }
         expect(app.platform.shared, isNotNull);
+        await _tap(tester, find.text(english ? 'Options' : 'خيارات'));
+        await tester.pumpAndSettle();
+        await _tap(
+          tester,
+          find.text(
+            english ? 'Send the text with the picture' : 'ابعت النص مع الصورة',
+          ),
+        );
+        await tester.pumpAndSettle();
+        for (final button in [
+          ...find.byType(OutlinedButton).evaluate(),
+          ...find.byType(IconButton).evaluate(),
+        ]) {
+          expect(button.size!.height, greaterThanOrEqualTo(48));
+          expect(button.size!.width, greaterThanOrEqualTo(48));
+        }
         for (final chip in find.byType(ChoiceChip).evaluate()) {
           expect(chip.size!.height, greaterThanOrEqualTo(48));
         }

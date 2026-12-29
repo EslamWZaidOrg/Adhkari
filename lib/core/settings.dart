@@ -248,6 +248,85 @@ class PrayerAlerts {
   };
 }
 
+/// The two sizes of a shared picture. A story that cannot hold its text is
+/// split into a series of pages.
+enum ShareFormat { story, post }
+
+/// What the user chose last time in the share sheet.
+@immutable
+class SharePrefs {
+  const SharePrefs({
+    this.look,
+    this.format = ShareFormat.story,
+    this.virtue,
+    this.times = true,
+    this.occasion = true,
+    this.withText = false,
+  });
+
+  /// Damaged values fall back to the defaults.
+  factory SharePrefs.fromJson(Object? json) {
+    const defaults = SharePrefs();
+    if (json is! Map<String, dynamic>) return defaults;
+    bool flag(String key, bool fallback) => switch (json[key]) {
+      final bool value => value,
+      _ => fallback,
+    };
+    return SharePrefs(
+      look: switch (json['look']) {
+        final String name => name,
+        _ => null,
+      },
+      format: ShareFormat.values.asNameMap()[json['format']] ?? defaults.format,
+      virtue: switch (json['virtue']) {
+        final bool value => value,
+        _ => null,
+      },
+      times: flag('times', defaults.times),
+      occasion: flag('occasion', defaults.occasion),
+      withText: flag('withText', defaults.withText),
+    );
+  }
+
+  /// The name of the look, or null until one is picked: then it follows the
+  /// light or dark appearance of the app.
+  final String? look;
+  final ShareFormat format;
+
+  /// Null until switched: the virtue is then shown when it fits well.
+  final bool? virtue;
+  final bool times;
+  final bool occasion;
+
+  /// Whether the text is sent next to the picture.
+  final bool withText;
+
+  SharePrefs copyWith({
+    String? look,
+    ShareFormat? format,
+    bool? virtue,
+    bool? times,
+    bool? occasion,
+    bool? withText,
+  }) => SharePrefs(
+    look: look ?? this.look,
+    format: format ?? this.format,
+    virtue: virtue ?? this.virtue,
+    times: times ?? this.times,
+    occasion: occasion ?? this.occasion,
+    withText: withText ?? this.withText,
+  );
+
+  Map<String, dynamic> toJson() => {
+    'look': look,
+    'format': format.name,
+    'virtue': virtue,
+    'times': times,
+    'occasion': occasion,
+    'withText': withText,
+  };
+}
+
 class AppSettings {
   const AppSettings({
     this.fontSize = 26,
@@ -274,6 +353,7 @@ class AppSettings {
     this.remindersAsked = false,
     this.blockedNoticeDone = false,
     this.onTimeNoticeDone = false,
+    this.share = const SharePrefs(),
   });
 
   /// Unknown or damaged values fall back to the defaults.
@@ -352,6 +432,7 @@ class AppSettings {
       remindersAsked: read('remindersAsked', defaults.remindersAsked),
       blockedNoticeDone: read('blockedNoticeDone', defaults.blockedNoticeDone),
       onTimeNoticeDone: read('onTimeNoticeDone', defaults.onTimeNoticeDone),
+      share: SharePrefs.fromJson(json['share']),
     );
   }
 
@@ -411,6 +492,8 @@ class AppSettings {
   /// The notice that notifications are blocked was dismissed.
   final bool blockedNoticeDone;
   final bool onTimeNoticeDone;
+
+  final SharePrefs share;
 
   /// With a city, the morning starts at Fajr and the evening at Asr of that
   /// day. The start of the sleep time is always the user's.
@@ -481,6 +564,7 @@ class AppSettings {
     bool? remindersAsked,
     bool? blockedNoticeDone,
     bool? onTimeNoticeDone,
+    SharePrefs? share,
   }) => AppSettings(
     fontSize: fontSize ?? this.fontSize,
     themeMode: themeMode ?? this.themeMode,
@@ -506,6 +590,7 @@ class AppSettings {
     remindersAsked: remindersAsked ?? this.remindersAsked,
     blockedNoticeDone: blockedNoticeDone ?? this.blockedNoticeDone,
     onTimeNoticeDone: onTimeNoticeDone ?? this.onTimeNoticeDone,
+    share: share ?? this.share,
   );
 
   /// English readers get the translation without having to look for it.
@@ -549,6 +634,7 @@ class AppSettings {
     'remindersAsked': remindersAsked,
     'blockedNoticeDone': blockedNoticeDone,
     'onTimeNoticeDone': onTimeNoticeDone,
+    'share': share.toJson(),
   };
 
   static const storageKey = 'settings';

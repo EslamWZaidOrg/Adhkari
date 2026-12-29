@@ -3,8 +3,13 @@ package app.adhkari.android
 import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.ClipData
+import android.content.ContentValues
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
+import android.os.Environment
+import android.provider.MediaStore
 import android.provider.Settings
 import android.view.KeyEvent
 import android.view.WindowManager
@@ -23,6 +28,7 @@ class MainActivity : FlutterActivity() {
     private companion object {
         const val SAVE_FILE = 1
         const val OPEN_FILE = 2
+        const val SAVE_IMAGE = 3
         const val MAX_FILE_BYTES = 10 * 1024 * 1024
 
         // WhatsApp, then its business edition.
@@ -35,7 +41,7 @@ class MainActivity : FlutterActivity() {
     private var compassChannel: EventChannel? = null
     private var capturesVolumeKeys = false
     private var fileResult: MethodChannel.Result? = null
-    private var contentToSave: String? = null
+    private var bytesToSave: ByteArray? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -89,9 +95,18 @@ class MainActivity : FlutterActivity() {
                     ),
                 ),
             )
-            "shareImage" -> shareImage(
-                call.argument<ByteArray>("bytes")!!,
+            "shareImages" -> shareImages(
+                call.argument<List<ByteArray>>("images")!!,
                 call.argument<String>("package"),
+                call.argument<String>("text"),
+                result,
+            )
+            "installedPackages" -> result.success(
+                (call.arguments as List<*>).filterIsInstance<String>().filter(::isInstalled),
+            )
+            "saveImage" -> saveImage(
+                call.argument<ByteArray>("bytes")!!,
+                call.argument<String>("name")!!,
                 result,
             )
             "openLink" -> result.success(
@@ -107,13 +122,13 @@ class MainActivity : FlutterActivity() {
                     ),
             )
             "saveFile" -> {
-                contentToSave = call.argument<String>("content")
                 pickFile(
                     Intent(Intent.ACTION_CREATE_DOCUMENT)
                         .setType("application/json")
                         .putExtra(Intent.EXTRA_TITLE, call.argument<String>("name")),
                     SAVE_FILE,
                     result,
+                    call.argument<String>("content")!!.toByteArray(),
                 )
             }
             // Some file apps do not recognise JSON files, so all types are offered.
@@ -123,30 +138,38 @@ class MainActivity : FlutterActivity() {
     }
 
     /** Answers "opened", "notInstalled" or "failed". */
-    private fun shareImage(bytes: ByteArray, target: String?, result: MethodChannel.Result) {
+    private fun shareImages(images: List<ByteArray>, target: String?, text: String?, result: MethodChannel.Result) {
         Thread {
             try {
                 val folder = File(cacheDir, "share")
                 folder.mkdirs()
                 folder.listFiles()?.forEach { it.delete() }
-                // A new name, so that no app shows an older picture it remembers.
-                val file = File(folder, "adhkari-${System.currentTimeMillis()}.png")
-                file.writeBytes(bytes)
-                val uri = FileProvider.getUriForFile(this, "$packageName.share", file)
-                runOnUiThread { result.success(send(uri, target)) }
+                // New names, so that no app shows an older picture it remembers.
+                val now = System.currentTimeMillis()
+                val uris = images.mapIndexed { index, bytes ->
+                    val file = File(folder, "adhkari-$now-${index + 1}.png")
+                    file.writeBytes(bytes)
+                    FileProvider.getUriForFile(this, "$packageName.share", file)
+                }
+                runOnUiThread { result.success(send(ArrayList(uris), target, text)) }
             } catch (e: Exception) {
                 runOnUiThread { result.success("failed") }
             }
         }.start()
     }
 
-    private fun send(uri: Uri, target: String?): String {
-        val intent = Intent(Intent.ACTION_SEND)
-            .setType("image/png")
-            .putExtra(Intent.EXTRA_STREAM, uri)
-            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    private fun send(uris: ArrayList<Uri>, target: String?, text: String?): String {
+        val intent = if (uris.size == 1) {
+            Intent(Intent.ACTION_SEND).putExtra(Intent.EXTRA_STREAM, uris[0])
+        } else {
+            Intent(Intent.ACTION_SEND_MULTIPLE).putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris)
+        }
+        intent.setType("image/png").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        if (text != null) intent.putExtra(Intent.EXTRA_TEXT, text)
         // Lets the permission reach the app that is picked in the chooser.
-        intent.clipData = ClipData.newRawUri(null, uri)
+        val clip = ClipData.newRawUri(null, uris[0])
+        for (uri in uris.drop(1)) clip.addItem(ClipData.Item(uri))
+        intent.clipData = clip
         return try {
             if (target == null) {
                 val chooser = Intent.createChooser(intent, null)
@@ -160,6 +183,61 @@ class MainActivity : FlutterActivity() {
         }
     }
 
+    private fun isInstalled(name: String): Boolean = try {
+        @Suppress("DEPRECATION")
+        packageManager.getPackageInfo(name, 0)
+        true
+    } catch (_: PackageManager.NameNotFoundException) {
+        false
+    }
+
+    /** Answers "saved", "cancelled" or "failed". */
+    private fun saveImage(bytes: ByteArray, name: String, result: MethodChannel.Result) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+            // Writing to the gallery would need a permission, so the user picks the place.
+            pickFile(
+                Intent(Intent.ACTION_CREATE_DOCUMENT)
+                    .setType("image/png")
+                    .putExtra(Intent.EXTRA_TITLE, name),
+                SAVE_IMAGE,
+                result,
+                bytes,
+            )
+            return
+        }
+        Thread {
+            val saved = try {
+                addToGallery(bytes, name)
+            } catch (e: Exception) {
+                false
+            }
+            runOnUiThread { result.success(if (saved) "saved" else "failed") }
+        }.start()
+    }
+
+    /** Android 10 and later need no permission to add a picture of one's own. */
+    @androidx.annotation.RequiresApi(Build.VERSION_CODES.Q)
+    private fun addToGallery(bytes: ByteArray, name: String): Boolean {
+        val values = ContentValues().apply {
+            put(MediaStore.Images.Media.DISPLAY_NAME, name)
+            put(MediaStore.Images.Media.MIME_TYPE, "image/png")
+            put(MediaStore.Images.Media.RELATIVE_PATH, "${Environment.DIRECTORY_PICTURES}/Adhkari")
+            // Hidden from other apps until it is whole.
+            put(MediaStore.Images.Media.IS_PENDING, 1)
+        }
+        val uri = contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values) ?: return false
+        try {
+            write(uri, bytes)
+            values.clear()
+            values.put(MediaStore.Images.Media.IS_PENDING, 0)
+            contentResolver.update(uri, values, null, null)
+        } catch (e: Exception) {
+            contentResolver.delete(uri, null, null)
+            throw e
+        }
+        return true
+    }
+
     private fun tryStart(intent: Intent): Boolean = try {
         startActivity(intent)
         true
@@ -167,7 +245,12 @@ class MainActivity : FlutterActivity() {
         false
     }
 
-    private fun pickFile(intent: Intent, request: Int, result: MethodChannel.Result) {
+    private fun pickFile(
+        intent: Intent,
+        request: Int,
+        result: MethodChannel.Result,
+        bytes: ByteArray? = null,
+    ) {
         if (fileResult != null) {
             result.error("busy", "A file picker is already open", null)
             return
@@ -175,6 +258,7 @@ class MainActivity : FlutterActivity() {
         try {
             startActivityForResult(intent.addCategory(Intent.CATEGORY_OPENABLE), request)
             fileResult = result
+            bytesToSave = bytes
         } catch (e: ActivityNotFoundException) {
             result.error("no_picker", e.message, null)
         }
@@ -182,24 +266,37 @@ class MainActivity : FlutterActivity() {
 
     @Deprecated("FlutterActivity has no result API replacement")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
-        if (requestCode != SAVE_FILE && requestCode != OPEN_FILE) {
+        if (requestCode != SAVE_FILE && requestCode != OPEN_FILE && requestCode != SAVE_IMAGE) {
             @Suppress("DEPRECATION")
             super.onActivityResult(requestCode, resultCode, data)
             return
         }
         val result = fileResult ?: return
-        val content = contentToSave
+        val bytes = bytesToSave
         fileResult = null
-        contentToSave = null
+        bytesToSave = null
         val uri = data?.data
         if (resultCode != Activity.RESULT_OK || uri == null) {
-            result.success(if (requestCode == SAVE_FILE) false else null)
+            result.success(
+                when (requestCode) {
+                    SAVE_FILE -> false
+                    SAVE_IMAGE -> "cancelled"
+                    else -> null
+                },
+            )
             return
         }
         // Cloud storage can be slow, so files are not touched on the main thread.
         Thread {
             try {
-                val value: Any = if (requestCode == SAVE_FILE) write(uri, content!!) else read(uri)
+                val value: Any = when (requestCode) {
+                    SAVE_FILE -> write(uri, bytes!!)
+                    SAVE_IMAGE -> {
+                        write(uri, bytes!!)
+                        "saved"
+                    }
+                    else -> read(uri)
+                }
                 runOnUiThread { result.success(value) }
             } catch (e: Exception) {
                 runOnUiThread { result.error("file", e.message, null) }
@@ -207,10 +304,10 @@ class MainActivity : FlutterActivity() {
         }.start()
     }
 
-    private fun write(uri: Uri, content: String): Boolean {
+    private fun write(uri: Uri, content: ByteArray): Boolean {
         // "wt" cuts off the rest of a longer file that is being replaced.
         val stream = contentResolver.openOutputStream(uri, "wt") ?: throw IOException("Cannot open file")
-        stream.use { it.write(content.toByteArray()) }
+        stream.use { it.write(content) }
         return true
     }
 
