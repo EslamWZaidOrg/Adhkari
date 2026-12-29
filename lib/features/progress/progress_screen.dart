@@ -208,6 +208,16 @@ class _ProgressScreenState extends ConsumerState<ProgressScreen> {
             ),
           ],
           const SizedBox(height: AppSpacing.unit * 3),
+          AppEntrance(
+            index: 3,
+            child: _LastWeek(
+              today: now,
+              completed: completed,
+              wirds: WirdKind.values.where(content.has).length,
+              settings: settings,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.unit * 3),
           const GoldDivider(),
           const SizedBox(height: AppSpacing.unit),
           Text(
@@ -447,6 +457,172 @@ class _Legend extends StatelessWidget {
             ],
           ),
       ],
+    );
+  }
+}
+
+/// The wirds finished on each of the last seven days, as thin bars. It only
+/// counts what was done: no streak and nothing about what was not.
+class _LastWeek extends StatelessWidget {
+  const _LastWeek({
+    required this.today,
+    required this.completed,
+    required this.wirds,
+    required this.settings,
+  });
+
+  final DateTime today;
+  final Map<String, Set<WirdKind>> completed;
+
+  /// How many wirds there are: a full bar.
+  final int wirds;
+  final AppSettings settings;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context).textTheme;
+    final colors = context.colors;
+    final days = [
+      for (var back = 6; back >= 0; back--)
+        DateTime(today.year, today.month, today.day - back),
+    ];
+    final counts = [
+      for (final day in days) completed[dayKey(day)]?.length ?? 0,
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SectionHeader(l10n.lastSevenDays),
+        const SizedBox(height: 4),
+        AppCard(
+          padding: const EdgeInsetsDirectional.fromSTEB(10, 16, 10, 12),
+          child: counts.every((count) => count == 0)
+              ? Text(
+                  l10n.weekEmpty,
+                  textAlign: TextAlign.center,
+                  style: theme.bodyMedium?.copyWith(
+                    color: colors.textSecondary,
+                  ),
+                )
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        for (final (i, day) in days.indexed)
+                          Expanded(
+                            child: _Bar(
+                              key: ValueKey('bar-${dayKey(day)}'),
+                              label: l10n.weekDayCount(
+                                l10n.date(day, settings, format: 'EEEE d MMMM'),
+                                settings.number(counts[i]),
+                              ),
+                              letter: l10n.date(day, settings, format: 'ccccc'),
+                              count: counts[i] == 0
+                                  ? null
+                                  : settings.number(counts[i]),
+                              share: wirds == 0
+                                  ? 0
+                                  : (counts[i] / wirds).clamp(0, 1),
+                              isToday: i == days.length - 1,
+                            ),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: AppSpacing.unit),
+                    Text(
+                      l10n.weekCaption,
+                      textAlign: TextAlign.center,
+                      style: theme.bodySmall,
+                    ),
+                  ],
+                ),
+        ),
+      ],
+    );
+  }
+}
+
+class _Bar extends StatelessWidget {
+  const _Bar({
+    required this.label,
+    required this.letter,
+    required this.count,
+    required this.share,
+    required this.isToday,
+    super.key,
+  });
+
+  static const _height = 56.0;
+  static const _width = 6.0;
+
+  /// What a screen reader says for this day.
+  final String label;
+  final String letter;
+
+  /// Written above the bar. Null when nothing was finished.
+  final String? count;
+  final double share;
+  final bool isToday;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context).textTheme;
+    final colors = context.colors;
+    Widget fitted(String text, TextStyle? style) => FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Text(text, style: style),
+    );
+    return Semantics(
+      container: true,
+      label: label,
+      excludeSemantics: true,
+      child: Column(
+        children: [
+          fitted(count ?? ' ', theme.labelMedium),
+          const SizedBox(height: 4),
+          SizedBox(
+            height: _height,
+            width: _width,
+            child: Stack(
+              alignment: Alignment.bottomCenter,
+              children: [
+                // The track, so that an empty day is still a day.
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: colors.border.withValues(alpha: 0.6),
+                    borderRadius: BorderRadius.circular(_width / 2),
+                  ),
+                  child: const SizedBox.expand(),
+                ),
+                if (share > 0)
+                  FractionallySizedBox(
+                    heightFactor: share,
+                    widthFactor: 1,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: colors.gold,
+                        borderRadius: BorderRadius.circular(_width / 2),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 6),
+          fitted(
+            letter,
+            theme.labelMedium?.copyWith(
+              color: isToday ? colors.gold : colors.textSecondary,
+              fontWeight: isToday ? FontWeight.w600 : null,
+              decoration: isToday ? TextDecoration.underline : null,
+              decorationColor: colors.gold,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

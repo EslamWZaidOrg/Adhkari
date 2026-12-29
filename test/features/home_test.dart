@@ -1,3 +1,10 @@
+import 'package:go_router/go_router.dart';
+import 'package:adhkari/features/session/session_screen.dart';
+import 'package:adhkari/features/library/library_screen.dart';
+import 'package:adhkari/core/day_logic.dart';
+import 'package:adhkari/core/content.dart';
+import 'package:adhkari/app/labels.dart';
+import 'package:adhkari/app/horizon_arc.dart';
 import 'package:adhkari/core/prayer_times.dart';
 import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/features/dhikr/dhikr_screen.dart';
@@ -92,7 +99,19 @@ void main() {
   testWidgets('rings and the suggested dhikr lead on', (tester) async {
     _tall(tester);
     await TestApp().pump(tester);
-    await tester.tap(find.byType(TodayCard));
+    // Every wird has a ring that opens it.
+    for (final kind in WirdKind.values) {
+      expect(find.byKey(ValueKey('ring-${kind.name}')), findsOneWidget);
+    }
+    await tester.tap(find.byKey(const ValueKey('ring-sleep')));
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<SessionScreen>(find.byType(SessionScreen)).kind,
+      WirdKind.sleep,
+    );
+    GoRouter.of(tester.element(find.byType(SessionScreen))).pop();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(_l10n.yourDays));
     await tester.pumpAndSettle();
     expect(find.byType(ProgressScreen), findsOneWidget);
     await tester.tap(find.byType(BackButton));
@@ -109,11 +128,62 @@ void main() {
     await TestApp(
       settings: const AppSettings(onboarded: true, seniorMode: true),
     ).pump(tester);
-    expect(find.byType(TodayCard), findsNothing);
+    // The wirds are rows with their full names, the only way to them.
+    expect(
+      find.descendant(
+        of: find.byType(TodayCard),
+        matching: find.text(_l10n.wirdWaking),
+      ),
+      findsOneWidget,
+    );
     expect(find.byType(DhikrText), findsNothing);
     await tester.tap(find.text(_l10n.yourDays));
     await tester.pumpAndSettle();
     expect(find.byType(ProgressScreen), findsOneWidget);
+  });
+
+  testWidgets('a finished wird is shown as done, not by color alone', (
+    tester,
+  ) async {
+    _tall(tester);
+    final semantics = tester.ensureSemantics();
+    final app = TestApp();
+    for (final d in devContent.of(WirdKind.morning)) {
+      await app.db.saveStep(
+        day: '2026-03-10',
+        kind: WirdKind.morning,
+        dhikrId: d.id,
+        count: d.repeat,
+        skipped: false,
+        currentId: d.id,
+      );
+    }
+    await app.db.markCompleted('2026-03-10', WirdKind.morning, app.now);
+    await app.pump(tester);
+    expect(find.byKey(const ValueKey('done-morning')), findsOneWidget);
+    expect(find.byKey(const ValueKey('done-evening')), findsNothing);
+    expect(
+      find.bySemanticsLabel(_l10n.wirdDone(_l10n.wirdMorning)),
+      findsWidgets,
+    );
+    // The hero closes its arc and offers no time-limited start.
+    expect(tester.widget<HorizonArc>(find.byType(HorizonArc)).filled, isTrue);
+    expect(find.byType(FilledButton), findsNothing);
+    semantics.dispose();
+  });
+
+  testWidgets('the shortcuts lead to what is not a wird', (tester) async {
+    _tall(tester);
+    await TestApp().pump(tester);
+    for (final chapter in [Chapter.best, Chapter.quranDuas]) {
+      final name = _l10n.chapterName(chapter);
+      await tester.tap(find.text(name));
+      await tester.pumpAndSettle();
+      expect(find.byType(ChapterScreen), findsOneWidget);
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+    }
+    expect(find.text(_l10n.wirdSleep), findsNothing);
   });
 
   testWidgets('the next prayer is one sentence and the chosen city leads', (

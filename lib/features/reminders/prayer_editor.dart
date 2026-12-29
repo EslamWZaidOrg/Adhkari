@@ -7,6 +7,7 @@ import 'package:adhkari/core/prayer_times.dart';
 import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/features/reminders/reminder_ask.dart';
 import 'package:adhkari/features/reminders/reminder_editor.dart';
+import 'package:adhkari/features/reminders/reminder_section.dart';
 import 'package:adhkari/l10n/generated/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -39,7 +40,11 @@ Future<void> togglePrayerAlert(
 
 /// The notifications of the prayer times: which prayers, and how long before.
 class PrayerEditor extends ConsumerWidget {
-  const PrayerEditor({super.key});
+  const PrayerEditor({required this.open, required this.onOpen, super.key});
+
+  /// See [ReminderSection.open].
+  final bool open;
+  final ValueChanged<bool> onOpen;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -82,23 +87,23 @@ class PrayerEditor extends ConsumerWidget {
       }
     }
 
-    return ListGroup(
-      children: [
-        SwitchListTile(
-          contentPadding: const EdgeInsetsDirectional.symmetric(
-            horizontal: 16,
-            vertical: 6,
-          ),
-          title: Text(
-            l10n.prayerAlertsSwitch,
-            style: Theme.of(context).textTheme.titleMedium,
-          ),
-          subtitle: Text(
-            city == null ? l10n.prayerAlertsNeedCity : l10n.cityName(city.city),
-          ),
-          value: on,
-          onChanged: (value) => togglePrayerAlert(context, ref, on: value),
-        ),
+    final chosen = alerts.prayers.length == PrayerAlerts.allPrayers.length
+        ? l10n.allFivePrayers
+        : l10n.prayersChosen(settings.number(alerts.prayers.length));
+    return ReminderSection(
+      icon: AppIcons.mosque,
+      title: l10n.prayerAlertsSwitch,
+      summary: city == null
+          ? l10n.prayerAlertsNeedCity
+          : [
+              l10n.cityName(city.city),
+              if (on) ...[chosen, lead(alerts.before)],
+            ].join(' · '),
+      value: on,
+      onChanged: (value) => togglePrayerAlert(context, ref, on: value),
+      open: open,
+      onOpen: onOpen,
+      details: [
         if (on) ...[
           NavRow(
             icon: AppIcons.moreTime,
@@ -123,6 +128,7 @@ class PrayerEditor extends ConsumerWidget {
             title: l10n.changeCity,
             onTap: () => context.push(AppRoutes.cities),
           ),
+          ReminderNote(l10n.prayerAlertsNote),
         ],
       ],
     );

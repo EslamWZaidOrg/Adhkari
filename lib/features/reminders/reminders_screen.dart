@@ -25,6 +25,9 @@ class RemindersScreen extends ConsumerStatefulWidget {
 class _RemindersScreenState extends ConsumerState<RemindersScreen> {
   late final AppLifecycleListener _lifecycle;
 
+  /// The sections whose details are shown.
+  final _open = <String>{};
+
   @override
   void initState() {
     super.initState();
@@ -40,6 +43,9 @@ class _RemindersScreenState extends ConsumerState<RemindersScreen> {
     super.dispose();
   }
 
+  void _setOpen(String section, bool open) =>
+      setState(() => open ? _open.add(section) : _open.remove(section));
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -49,7 +55,6 @@ class _RemindersScreenState extends ConsumerState<RemindersScreen> {
     final note = Theme.of(context).textTheme.bodyMedium
         ?.copyWith(color: context.colors.textSecondary);
     const gap = SizedBox(height: AppSpacing.unit * 2);
-    const section = SizedBox(height: AppSpacing.unit * 4);
     return Scaffold(
       appBar: AppBar(title: Text(l10n.notifications)),
       body: ListView(
@@ -60,7 +65,43 @@ class _RemindersScreenState extends ConsumerState<RemindersScreen> {
           AppSpacing.unit * 4,
         ),
         children: [
-          if (allowed != null) ...[_Permission(allowed: allowed), gap],
+          if (allowed != null) _Permission(allowed: allowed),
+          // The switch is at the end; what it does is said at the top.
+          if (muted)
+            Padding(
+              padding: const EdgeInsetsDirectional.only(top: AppSpacing.unit),
+              child: Semantics(
+                liveRegion: true,
+                child: Text(l10n.allMuted, style: note),
+              ),
+            ),
+          const OnTimeCard(),
+          gap,
+          AppEntrance(
+            child: PrayerEditor(
+              open: _open.contains('prayer'),
+              onOpen: (open) => _setOpen('prayer', open),
+            ),
+          ),
+          gap,
+          const AppEntrance(index: 1, child: ReminderEditor()),
+          gap,
+          AppEntrance(
+            index: 2,
+            child: NudgeEditor(
+              open: _open.contains('nudges'),
+              onOpen: (open) => _setOpen('nudges', open),
+            ),
+          ),
+          gap,
+          AppEntrance(
+            index: 3,
+            child: FridayEditor(
+              open: _open.contains('friday'),
+              onOpen: (open) => _setOpen('friday', open),
+            ),
+          ),
+          gap,
           ListGroup(
             children: [
               SwitchListTile(
@@ -77,35 +118,7 @@ class _RemindersScreenState extends ConsumerState<RemindersScreen> {
               ),
             ],
           ),
-          if (muted)
-            Padding(
-              padding: const EdgeInsetsDirectional.only(top: AppSpacing.unit),
-              child: Semantics(
-                liveRegion: true,
-                child: Text(l10n.allMuted, style: note),
-              ),
-            ),
-          section,
-          SectionHeader(l10n.prayerAlertsHeader),
-          Text(l10n.prayerAlertsNote, style: note),
-          const OnTimeCard(),
           gap,
-          const AppEntrance(child: PrayerEditor()),
-          section,
-          SectionHeader(l10n.wirdReminders),
-          Text(l10n.remindersNote, style: note),
-          gap,
-          const AppEntrance(index: 1, child: ReminderEditor()),
-          section,
-          SectionHeader(l10n.nudgesTitle),
-          Text(l10n.nudgesNote, style: note),
-          gap,
-          const AppEntrance(index: 2, child: NudgeEditor()),
-          section,
-          SectionHeader(l10n.fridayHeader),
-          const SizedBox(height: AppSpacing.unit),
-          const AppEntrance(index: 3, child: FridayEditor()),
-          section,
           ListGroup(
             children: [
               if (allowed ?? false)

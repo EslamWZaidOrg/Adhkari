@@ -504,5 +504,51 @@
   "onTimeTitle": "Prayer alerts can be up to an hour late",
   "onTimeBody": "Android delays them to save battery. Allow “Alarms & reminders” for Adhkari in the phone settings so that they come on time.",
   "onTimeAllow": "Open settings",
-  "onTimeNotice": "Get prayer alerts on time"
+  "onTimeNotice": "Get prayer alerts on time",
+  "wirdShortMorning": "Morning",
+  "wirdShortEvening": "Evening",
+  "wirdShortSleep": "Sleep",
+  "wirdShortWaking": "Waking",
+  "wirdShortAfterPrayer": "After prayer",
+  "readingAndFont": "Reading and text size",
+  "appearanceAndLanguage": "Appearance and language",
+  "aboutAndSources": "About and sources",
+  "fontSizeValue": "Text size: {size}",
+  "@fontSizeValue": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "countingHaptics": "Vibration",
+  "countingAuto": "Auto advance",
+  "countingVolume": "Volume buttons",
+  "countingPlain": "Touch counting only",
+  "backupSummary": "Save or restore your data",
+  "showDetails": "Details",
+  "hideDetails": "Hide details",
+  "allFivePrayers": "All five prayers",
+  "prayersChosen": "Prayers: {count}",
+  "@prayersChosen": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "lastSevenDays": "Last 7 days",
+  "weekCaption": "Adhkar sets you finished each day",
+  "weekEmpty": "Sets you finish will appear here.",
+  "weekDayCount": "{date}: {count} sets finished",
+  "@weekDayCount": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "count": {
+        "type": "String"
+      }
+    }
+  }
 }

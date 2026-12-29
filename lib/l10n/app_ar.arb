@@ -759,5 +759,51 @@
   "onTimeTitle": "تنبيه الصلاة ممكن يتأخر لحد ساعة",
   "onTimeBody": "أندرويد بيأخّره عشان يوفّر البطارية. افتح «المنبهات والتذكيرات» لـ«أذكاري» من إعدادات الموبايل عشان يوصل في ميعاده.",
   "onTimeAllow": "افتح الإعدادات",
-  "onTimeNotice": "خلّي تنبيه الصلاة يوصل في ميعاده"
+  "onTimeNotice": "خلّي تنبيه الصلاة يوصل في ميعاده",
+  "wirdShortMorning": "الصباح",
+  "wirdShortEvening": "المساء",
+  "wirdShortSleep": "النوم",
+  "wirdShortWaking": "الاستيقاظ",
+  "wirdShortAfterPrayer": "بعد الصلاة",
+  "readingAndFont": "القراءة والخط",
+  "appearanceAndLanguage": "المظهر واللغة",
+  "aboutAndSources": "عن التطبيق والمصادر",
+  "fontSizeValue": "حجم الخط: {size}",
+  "@fontSizeValue": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "countingHaptics": "اهتزاز",
+  "countingAuto": "انتقال تلقائي",
+  "countingVolume": "أزرار الصوت",
+  "countingPlain": "العد باللمس بس",
+  "backupSummary": "احفظ بياناتك أو رجّعها",
+  "showDetails": "التفاصيل",
+  "hideDetails": "اخفي التفاصيل",
+  "allFivePrayers": "الخمس صلوات",
+  "prayersChosen": "عدد الصلوات: {count}",
+  "@prayersChosen": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "lastSevenDays": "آخر ٧ أيام",
+  "weekCaption": "الأوراد اللي خلصتها كل يوم",
+  "weekEmpty": "لما تخلص ورد هيظهر هنا.",
+  "weekDayCount": "{date}: أوراد خلصتها {count}",
+  "@weekDayCount": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "count": {
+        "type": "String"
+      }
+    }
+  }
 }

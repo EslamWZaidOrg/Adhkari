@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:adhkari/app/icons.dart';
 import 'package:adhkari/app/labels.dart';
 import 'package:adhkari/app/router.dart';
@@ -8,24 +6,16 @@ import 'package:adhkari/app/widgets/widgets.dart';
 import 'package:adhkari/core/app_info.dart';
 import 'package:adhkari/core/clock.dart';
 import 'package:adhkari/core/content.dart';
-import 'package:adhkari/core/database.dart';
 import 'package:adhkari/core/day_logic.dart';
-import 'package:adhkari/core/platform.dart';
 import 'package:adhkari/core/settings.dart';
-import 'package:adhkari/core/sync.dart';
 import 'package:adhkari/features/dhikr/dhikr_text.dart';
-import 'package:adhkari/features/reminders/reminder_editor.dart';
-import 'package:adhkari/features/settings/backup.dart';
-import 'package:adhkari/features/settings/choice_bar.dart';
-import 'package:adhkari/features/suggestions/suggestion_controller.dart';
-import 'package:adhkari/features/suggestions/suggestion_labels.dart';
-import 'package:adhkari/features/suggestions/welcome_mode_dialog.dart';
-import 'package:adhkari/features/tasbih/tasbih_controller.dart';
 import 'package:adhkari/l10n/generated/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+/// A short index: each row says what is chosen and opens its own page. Only
+/// the senior mode is switched here.
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
 
@@ -34,21 +24,20 @@ class SettingsScreen extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final settings = ref.watch(settingsProvider);
     final content = ref.watch(contentProvider);
-    void change(AppSettings Function(AppSettings) edit) =>
-        ref.read(settingsProvider.notifier).change(edit);
-    Widget toggle(
-      String title,
-      bool value,
-      AppSettings Function(AppSettings, bool) edit, {
-      String? note,
-    }) => SwitchListTile(
-      contentPadding: const EdgeInsetsDirectional.symmetric(horizontal: 16),
-      title: Text(title),
-      subtitle: note == null ? null : Text(note),
-      value: value,
-      onChanged: (on) => change((s) => edit(s, on)),
-    );
 
+    final theme = switch (settings.themeMode) {
+      ThemeMode.system => l10n.themeSystem,
+      ThemeMode.light => l10n.themeLight,
+      ThemeMode.dark => l10n.themeDark,
+    };
+    final language = settings.language == AppLanguage.arabic
+        ? l10n.languageArabic
+        : l10n.languageEnglish;
+    final counting = [
+      if (settings.haptics) l10n.countingHaptics,
+      if (settings.autoAdvance) l10n.countingAuto,
+      if (settings.volumeCount && !settings.seniorMode) l10n.countingVolume,
+    ];
     final remindersOn = settings.muted
         ? 0
         : WirdKind.timed
@@ -62,191 +51,135 @@ class SettingsScreen extends ConsumerWidget {
                 settings.prayerAlerts.enabled,
               ].where((on) => on).length;
     final city = settings.prayer?.city;
-    final readingSwitches = [
-      if (settings.language == AppLanguage.arabic)
-        toggle(
-          l10n.easternDigits,
-          settings.easternDigits,
-          (s, on) => s.copyWith(easternDigits: on),
-        ),
-      if (content.hasEnglish && !settings.seniorMode) ...[
-        toggle(
-          l10n.showTranslation,
-          settings.showTranslation,
-          (s, on) => s.copyWith(showTranslation: on),
-        ),
-        toggle(
-          l10n.showTransliteration,
-          settings.showTransliteration,
-          (s, on) => s.copyWith(showTransliteration: on),
+
+    final showIcon = _showsIcons(context);
+    Widget page(IconData icon, String title, String subtitle, String route) =>
+        NavRow(
+          icon: showIcon ? icon : null,
+          title: title,
+          subtitle: subtitle,
+          onTap: () => context.push(route),
+        );
+
+    final groups = <Widget>[
+      ListGroup(
+        children: [
+          page(
+            AppIcons.text,
+            l10n.readingAndFont,
+            l10n.fontSizeValue(
+              settings.number(settings.readingFontSize.round()),
+            ),
+            AppRoutes.settingsReading,
+          ),
+          page(
+            AppIcons.themeAuto,
+            l10n.appearanceAndLanguage,
+            '$language · $theme',
+            AppRoutes.settingsAppearance,
+          ),
+          page(
+            AppIcons.target,
+            l10n.counting,
+            counting.isEmpty
+                ? l10n.countingPlain
+                : counting.join(l10n.localeName == 'ar' ? '، ' : ', '),
+            AppRoutes.settingsCounting,
+          ),
+        ],
+      ),
+      const _SeniorSwitch(),
+      ListGroup(
+        children: [
+          page(
+            AppIcons.bell,
+            l10n.remindersAndPrayer,
+            [
+              remindersOn == 0
+                  ? l10n.remindersOff
+                  : l10n.remindersOnCount(settings.number(remindersOn)),
+              if (city != null) l10n.cityName(city),
+            ].join(' · '),
+            AppRoutes.settingsReminders,
+          ),
+          page(
+            AppIcons.calendar,
+            l10n.dayAndDate,
+            l10n.hijriDate(ref.watch(nowProvider), settings),
+            AppRoutes.settingsDay,
+          ),
+        ],
+      ),
+      ListGroup(
+        children: [
+          page(
+            AppIcons.exportFile,
+            l10n.backup,
+            l10n.backupSummary,
+            AppRoutes.settingsBackup,
+          ),
+          page(
+            AppIcons.info,
+            l10n.aboutAndSources,
+            l10n.versionInfo(appVersion, content.version),
+            AppRoutes.settingsAbout,
+          ),
+        ],
+      ),
+    ];
+
+    return SettingsPage(title: l10n.settings, children: groups);
+  }
+}
+
+class _SeniorSwitch extends ConsumerWidget {
+  const _SeniorSwitch();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final senior = ref.watch(settingsProvider.select((s) => s.seniorMode));
+    final theme = Theme.of(context).textTheme;
+    final showIcon = _showsIcons(context);
+    return ListGroup(
+      children: [
+        SwitchListTile(
+          contentPadding: const EdgeInsetsDirectional.symmetric(
+            horizontal: 16,
+            vertical: 4,
+          ),
+          secondary: showIcon
+              ? IconTile(AppIcons.sun, selected: senior, size: 40)
+              : null,
+          title: Text(l10n.seniorMode, style: theme.bodyLarge),
+          subtitle: Text(l10n.seniorModeNote, style: theme.bodySmall),
+          value: senior,
+          onChanged: (on) => ref
+              .read(settingsProvider.notifier)
+              .change((s) => s.copyWith(seniorMode: on)),
         ),
       ],
-    ];
+    );
+  }
+}
 
-    final sections = <(String, List<Widget>)>[
-      (
-        l10n.language,
-        [
-          ChoiceBar<AppLanguage>(
-            choices: [
-              (
-                value: AppLanguage.arabic,
-                label: l10n.languageArabic,
-                icon: null,
-              ),
-              (
-                value: AppLanguage.english,
-                label: l10n.languageEnglish,
-                icon: null,
-              ),
-            ],
-            selected: settings.language,
-            onSelected: (language) => change((s) => s.inLanguage(language)),
-          ),
-        ],
-      ),
-      (
-        l10n.reading,
-        [
-          const FontSizeEditor(),
-          if (readingSwitches.isNotEmpty) ListGroup(children: readingSwitches),
-        ],
-      ),
-      (
-        l10n.appearance,
-        [
-          ChoiceBar<ThemeMode>(
-            choices: [
-              (
-                value: ThemeMode.system,
-                label: l10n.themeSystem,
-                icon: AppIcons.themeAuto,
-              ),
-              (
-                value: ThemeMode.light,
-                label: l10n.themeLight,
-                icon: AppIcons.sun,
-              ),
-              (
-                value: ThemeMode.dark,
-                label: l10n.themeDark,
-                icon: AppIcons.moon,
-              ),
-            ],
-            selected: settings.themeMode,
-            onSelected: (mode) => change((s) => s.copyWith(themeMode: mode)),
-          ),
-        ],
-      ),
-      (
-        l10n.counting,
-        [
-          ListGroup(
-            children: [
-              toggle(
-                l10n.haptics,
-                settings.haptics,
-                (s, on) => s.copyWith(haptics: on),
-              ),
-              toggle(
-                l10n.autoAdvance,
-                settings.autoAdvance,
-                (s, on) => s.copyWith(autoAdvance: on),
-              ),
-              if (!settings.seniorMode)
-                toggle(
-                  l10n.volumeCount,
-                  settings.volumeCount,
-                  (s, on) => s.copyWith(volumeCount: on),
-                  note: l10n.volumeCountNote,
-                ),
-            ],
-          ),
-        ],
-      ),
-      (
-        l10n.accessibility,
-        [
-          ListGroup(
-            children: [
-              toggle(
-                l10n.seniorMode,
-                settings.seniorMode,
-                (s, on) => s.copyWith(seniorMode: on),
-                note: l10n.seniorModeNote,
-              ),
-            ],
-          ),
-        ],
-      ),
-      (
-        l10n.remindersAndPrayer,
-        [
-          ListGroup(
-            children: [
-              NavRow(
-                icon: AppIcons.bell,
-                title: l10n.notifications,
-                subtitle: remindersOn == 0
-                    ? l10n.remindersOff
-                    : l10n.remindersOnCount(settings.number(remindersOn)),
-                onTap: () => context.push(AppRoutes.reminders),
-              ),
-              NavRow(
-                icon: AppIcons.sparkle,
-                title: l10n.welcomeSetting,
-                subtitle: l10n.welcomeModeName(settings.welcome),
-                onTap: () => showWelcomeModeDialog(context),
-              ),
-              NavRow(
-                icon: AppIcons.clock,
-                title: l10n.prayerTimes,
-                subtitle: city == null ? l10n.chooseCity : l10n.cityName(city),
-                onTap: () => context.push(AppRoutes.prayerTimes),
-              ),
-            ],
-          ),
-        ],
-      ),
-      (
-        l10n.dayAndDate,
-        [
-          ListGroup(
-            children: [
-              if (!settings.seniorMode) ..._dayTimes(context, ref),
-              const _HijriAdjuster(),
-            ],
-          ),
-        ],
-      ),
-      (l10n.backup, [_Note(l10n.backupNote), const _Backup()]),
-      (
-        l10n.about,
-        [
-          ListGroup(
-            children: [
-              NavRow(
-                icon: AppIcons.sources,
-                title: l10n.sources,
-                onTap: () => context.push(AppRoutes.sources),
-              ),
-              NavRow(
-                icon: AppIcons.privacy,
-                title: l10n.privacy,
-                onTap: () => context.push(AppRoutes.privacy),
-              ),
-              NavRow(
-                icon: AppIcons.info,
-                title: l10n.versionInfo(appVersion, content.version),
-              ),
-            ],
-          ),
-        ],
-      ),
-    ];
+/// The icons give their room to the text on a narrow phone with large text.
+bool _showsIcons(BuildContext context) =>
+    MediaQuery.sizeOf(context).width >= 360 ||
+    MediaQuery.textScalerOf(context).scale(14) / 14 <= 1.3;
 
+/// The frame of the settings and of each of its pages: the title and a list of
+/// cards with room between them.
+class SettingsPage extends StatelessWidget {
+  const SettingsPage({required this.title, required this.children, super.key});
+
+  final String title;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.settings)),
+      appBar: AppBar(title: Text(title)),
       body: ListView(
         padding: const EdgeInsetsDirectional.fromSTEB(
           AppSpacing.screenMargin,
@@ -255,41 +188,20 @@ class SettingsScreen extends ConsumerWidget {
           AppSpacing.unit * 4,
         ),
         children: [
-          for (final (i, (title, children)) in sections.indexed)
+          for (final (i, child) in children.indexed)
             AppEntrance(
               index: i,
               child: Padding(
                 padding: EdgeInsetsDirectional.only(
-                  top: i == 0 ? 0 : AppSpacing.unit * 3,
+                  top: i == 0 ? 0 : AppSpacing.unit * 2,
                 ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    SectionHeader(title),
-                    const SizedBox(height: AppSpacing.unit / 2),
-                    for (final (j, child) in children.indexed) ...[
-                      if (j > 0) const SizedBox(height: AppSpacing.unit * 2),
-                      child,
-                    ],
-                  ],
-                ),
+                child: child,
               ),
             ),
         ],
       ),
     );
   }
-}
-
-/// A quiet line under a section title.
-class _Note extends StatelessWidget {
-  const _Note(this.text);
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) =>
-      Text(text, style: Theme.of(context).textTheme.bodySmall);
 }
 
 /// Switches to the language that is not in use, named in that language.
@@ -406,220 +318,5 @@ class _FontSizeEditorState extends ConsumerState<FontSizeEditor> {
         ],
       ),
     );
-  }
-}
-
-/// The rows of the times that start the parts of the day.
-List<Widget> _dayTimes(BuildContext context, WidgetRef ref) {
-  final l10n = AppLocalizations.of(context);
-  final settings = ref.watch(settingsProvider);
-  final bounds = settings.bounds;
-
-  Widget row(
-    IconData icon,
-    String label,
-    int minute,
-    DayBounds Function(int) edit,
-  ) => NavRow(
-    icon: icon,
-    title: label,
-    subtitle: l10n.clockTime(minute, settings),
-    onTap: () async {
-      final messenger = ScaffoldMessenger.of(context);
-      final picked = await pickMinute(context, minute);
-      if (picked == null) return;
-      final next = edit(picked);
-      if (!next.isValid) {
-        messenger.showSnackBar(SnackBar(content: Text(l10n.boundsInvalid)));
-        return;
-      }
-      await ref
-          .read(settingsProvider.notifier)
-          .change((s) => s.copyWith(bounds: next));
-    },
-  );
-
-  return [
-    if (settings.prayer != null)
-      Padding(
-        padding: const EdgeInsetsDirectional.all(16),
-        child: Text(l10n.boundsFollowPrayer),
-      )
-    else ...[
-      row(
-        AppIcons.wird(WirdKind.morning),
-        l10n.morningStart,
-        bounds.morning,
-        (m) =>
-            DayBounds(morning: m, evening: bounds.evening, sleep: bounds.sleep),
-      ),
-      row(
-        AppIcons.wird(WirdKind.evening),
-        l10n.eveningStart,
-        bounds.evening,
-        (m) =>
-            DayBounds(morning: bounds.morning, evening: m, sleep: bounds.sleep),
-      ),
-    ],
-    row(
-      AppIcons.wird(WirdKind.sleep),
-      l10n.sleepStart,
-      bounds.sleep,
-      (m) =>
-          DayBounds(morning: bounds.morning, evening: bounds.evening, sleep: m),
-    ),
-  ];
-}
-
-/// Moves the calculated Hijri date by a few days, showing the result.
-class _HijriAdjuster extends ConsumerWidget {
-  const _HijriAdjuster();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context);
-    final settings = ref.watch(settingsProvider);
-    final theme = Theme.of(context).textTheme;
-    final days = settings.hijriAdjustment;
-    const max = AppSettings.maxHijriAdjustment;
-
-    Widget step(IconData icon, String tooltip, int delta) =>
-        IconButton.outlined(
-          tooltip: tooltip,
-          style: IconButton.styleFrom(
-            side: BorderSide(color: context.colors.border),
-          ),
-          onPressed: (days + delta).abs() > max
-              ? null
-              : () => ref
-                    .read(settingsProvider.notifier)
-                    .change((s) => s.copyWith(hijriAdjustment: days + delta)),
-          icon: Icon(icon, size: AppIconSize.inline),
-        );
-
-    return Padding(
-      padding: const EdgeInsetsDirectional.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(l10n.hijriAdjust, style: theme.bodyLarge),
-          const SizedBox(height: AppSpacing.unit / 2),
-          Semantics(
-            liveRegion: true,
-            child: Text(
-              l10n.hijriDate(ref.watch(nowProvider), settings),
-              style: theme.titleMedium?.copyWith(color: context.colors.gold),
-            ),
-          ),
-          const SizedBox(height: 12),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              step(AppIcons.remove, l10n.hijriEarlier, -1),
-              Flexible(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(minWidth: 120),
-                  child: Text(
-                    days == 0
-                        ? l10n.hijriNoShift
-                        : '${days > 0 ? '+' : ''}${settings.number(days)}',
-                    textAlign: TextAlign.center,
-                    // The sign stays before the number in Arabic too.
-                    textDirection: days == 0 ? null : TextDirection.ltr,
-                    style: days == 0 ? theme.titleSmall : theme.titleLarge,
-                  ),
-                ),
-              ),
-              step(AppIcons.add, l10n.hijriLater, 1),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Text(l10n.hijriNote, style: theme.bodySmall),
-        ],
-      ),
-    );
-  }
-}
-
-class _Backup extends ConsumerWidget {
-  const _Backup();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context);
-    return ListGroup(
-      children: [
-        NavRow(
-          icon: AppIcons.exportFile,
-          title: l10n.exportBackup,
-          onTap: () => _export(context, ref),
-        ),
-        NavRow(
-          icon: AppIcons.importFile,
-          title: l10n.importBackup,
-          onTap: () => _import(context, ref),
-        ),
-      ],
-    );
-  }
-
-  Future<void> _export(BuildContext context, WidgetRef ref) async {
-    final l10n = AppLocalizations.of(context);
-    final messenger = ScaffoldMessenger.of(context);
-    final now = ref.read(clockProvider)();
-    try {
-      final saved = await ref
-          .read(platformProvider)
-          .saveFile(
-            'adhkari-${dayKey(now)}.json',
-            await exportBackup(ref.read(databaseProvider), now),
-          );
-      if (saved) {
-        messenger.showSnackBar(SnackBar(content: Text(l10n.exportDone)));
-      }
-    } on Exception {
-      messenger.showSnackBar(SnackBar(content: Text(l10n.backupError)));
-    }
-  }
-
-  Future<void> _import(BuildContext context, WidgetRef ref) async {
-    final l10n = AppLocalizations.of(context);
-    final messenger = ScaffoldMessenger.of(context);
-    // Riverpod objects are read up front: the screen may close meanwhile.
-    final db = ref.read(databaseProvider);
-    final settings = ref.read(settingsProvider.notifier);
-    final sync = ref.read(syncProvider);
-    final container = ProviderScope.containerOf(context, listen: false);
-    try {
-      final source = await ref.read(platformProvider).openFile();
-      if (source == null || !context.mounted) return;
-      final confirmed = await showDialog<bool>(
-        context: context,
-        builder: (context) => AlertDialog(
-          content: Text(l10n.importConfirm),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(false),
-              child: Text(l10n.cancel),
-            ),
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(true),
-              child: Text(l10n.replace),
-            ),
-          ],
-        ),
-      );
-      if (confirmed != true) return;
-      await importBackup(db, source);
-      await settings.reload();
-      container.invalidate(tasbihProvider);
-      container.invalidate(suggestionProvider);
-      unawaited(sync());
-      messenger.showSnackBar(SnackBar(content: Text(l10n.importDone)));
-    } on InvalidBackup {
-      messenger.showSnackBar(SnackBar(content: Text(l10n.importFailed)));
-    } on Exception {
-      messenger.showSnackBar(SnackBar(content: Text(l10n.backupError)));
-    }
   }
 }

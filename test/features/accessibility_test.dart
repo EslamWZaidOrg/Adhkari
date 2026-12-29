@@ -15,6 +15,13 @@ final _routes = {
   'memorize': AppRoutes.memorize,
   'tasbih': AppRoutes.tasbih,
   'settings': AppRoutes.settings,
+  'settings, reading': AppRoutes.settingsReading,
+  'settings, appearance': AppRoutes.settingsAppearance,
+  'settings, counting': AppRoutes.settingsCounting,
+  'settings, reminders': AppRoutes.settingsReminders,
+  'settings, day': AppRoutes.settingsDay,
+  'settings, backup': AppRoutes.settingsBackup,
+  'settings, about': AppRoutes.settingsAbout,
   'reminders': AppRoutes.reminders,
   'reminder help': AppRoutes.reminderHelp,
   'prayer times': AppRoutes.prayerTimes,
@@ -156,6 +163,49 @@ void main() {
       tester,
       () async => expect(tester.takeException(), isNull),
     );
+  });
+
+  testWidgets('the opened notification sections stay usable', (tester) async {
+    final semantics = tester.ensureSemantics();
+    for (final large in [false, true]) {
+      large ? useSmallScreen(tester, textScale: 2) : _useTallScreen(tester);
+      final settings = _everythingOn.copyWith(
+        prayerAlerts: const PrayerAlerts(enabled: true),
+        nudges: const NudgeSettings(enabled: true, friday: true),
+      );
+      final app = TestApp(settings: settings)..reminders.allowed = true;
+      await app.kill(tester);
+      await _open(tester, app, AppRoutes.reminders);
+      for (var i = 0; i < 3; i++) {
+        final closed = find.text('Details');
+        final list = find.byType(Scrollable).hitTestable().first;
+        final position = tester.state<ScrollableState>(list).position;
+        // The list builds its rows as they come near.
+        while (closed.evaluate().isEmpty &&
+            position.pixels < position.maxScrollExtent) {
+          position.jumpTo(position.pixels + 100);
+          await tester.pumpAndSettle();
+        }
+        await tester.ensureVisible(closed.first);
+        await tester.pumpAndSettle();
+        await tester.tap(closed.first);
+        await tester.pumpAndSettle();
+      }
+      if (large) {
+        final list = find.byType(Scrollable).hitTestable().first;
+        tester.state<ScrollableState>(list).position.jumpTo(0);
+        await tester.pumpAndSettle();
+        await _scrollThrough(
+          tester,
+          () async => expect(tester.takeException(), isNull),
+        );
+      } else {
+        await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+        await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+        await expectLater(tester, meetsGuideline(textContrastGuideline));
+      }
+    }
+    semantics.dispose();
   });
 
   testWidgets('contrast holds at all parts of the day', (tester) async {

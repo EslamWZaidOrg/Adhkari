@@ -31,8 +31,9 @@ Future<void> _save(
       ),
     );
 
-/// One card for each of the three reminders. Asks for the notification
-/// permission only after a reminder is chosen.
+/// The three wird reminders in one card: a switch for each with its time, and
+/// a button to change it once it is on. Asks for the notification permission
+/// only after a reminder is chosen.
 class ReminderEditor extends ConsumerWidget {
   const ReminderEditor({super.key});
 
@@ -41,47 +42,121 @@ class ReminderEditor extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final settings = ref.watch(settingsProvider);
     final content = ref.watch(contentProvider);
-    final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
-    // The icon gives its room to the text on a narrow phone with large text.
-    final showIcon = MediaQuery.sizeOf(context).width >= 360 || scale <= 1.3;
+    final theme = Theme.of(context).textTheme;
+    // With large text the button to change the time goes under the switch.
+    final stacked = MediaQuery.textScalerOf(context).scale(14) / 14 > 1.3;
+    final showIcon = MediaQuery.sizeOf(context).width >= 360;
     final kinds = [
       for (final kind in WirdKind.timed)
         if (content.has(kind)) kind,
     ];
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        for (final (i, kind) in kinds.indexed) ...[
-          if (i > 0) const SizedBox(height: AppSpacing.unit * 2),
-          ListGroup(
-            children: [
-              SwitchListTile(
-                contentPadding: const EdgeInsetsDirectional.symmetric(
-                  horizontal: 16,
-                  vertical: 6,
-                ),
-                secondary: showIcon
-                    ? IconTile(
-                        AppIcons.wird(kind),
-                        selected: settings.reminders[kind]!.enabled,
-                      )
-                    : null,
-                title: Text(
-                  l10n.wirdName(kind),
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-                subtitle: Text(describeReminder(l10n, settings, kind)),
-                value: settings.reminders[kind]!.enabled,
-                onChanged: (on) => _toggle(context, ref, kind, on),
+
+    Widget row(WirdKind kind) {
+      final on = settings.reminders[kind]!.enabled;
+      final edit = '${l10n.editReminderTime}: ${l10n.wirdName(kind)}';
+      final time = describeReminder(l10n, settings, kind);
+      void toggle() => _toggle(context, ref, kind, !on);
+      // The icon, the name and the time: together they are the switch for a
+      // screen reader, so that the button to change the time can stand
+      // between them and the thumb, which stays in line with the others.
+      final label = Semantics(
+        container: true,
+        toggled: on,
+        label: '${l10n.wirdName(kind)}، $time',
+        onTap: toggle,
+        excludeSemantics: true,
+        child: InkWell(
+          onTap: toggle,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 64),
+            child: Padding(
+              padding: const EdgeInsetsDirectional.fromSTEB(16, 8, 4, 8),
+              child: Row(
+                children: [
+                  if (showIcon) ...[
+                    IconTile(AppIcons.wird(kind), selected: on, size: 40),
+                    const SizedBox(width: 12),
+                  ],
+                  Expanded(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(l10n.wirdName(kind), style: theme.bodyLarge),
+                        Text(time, style: theme.bodySmall),
+                      ],
+                    ),
+                  ),
+                ],
               ),
-              if (settings.reminders[kind]!.enabled)
-                NavRow(
-                  title: l10n.editReminderTime,
-                  onTap: () => _edit(context, kind),
-                ),
-            ],
+            ),
+          ),
+        ),
+      );
+      final row = Row(
+        children: [
+          Expanded(child: label),
+          if (on && !stacked)
+            IconButton(
+              onPressed: () => _edit(context, kind),
+              tooltip: edit,
+              color: context.colors.gold,
+              icon: const Icon(AppIcons.edit, size: AppIconSize.inline),
+            ),
+          Padding(
+            padding: const EdgeInsetsDirectional.only(start: 4, end: 16),
+            child: ExcludeSemantics(
+              child: Switch(
+                value: on,
+                onChanged: (value) => _toggle(context, ref, kind, value),
+              ),
+            ),
           ),
         ],
+      );
+      if (!stacked || !on) return row;
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          row,
+          Padding(
+            padding: const EdgeInsetsDirectional.only(start: 4, bottom: 4),
+            child: Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: Semantics(
+                container: true,
+                label: edit,
+                excludeSemantics: true,
+                button: true,
+                onTap: () => _edit(context, kind),
+                child: TextButton(
+                  onPressed: () => _edit(context, kind),
+                  child: Text(l10n.editReminderTime),
+                ),
+              ),
+            ),
+          ),
+        ],
+      );
+    }
+
+    return ListGroup(
+      children: [
+        Padding(
+          padding: const EdgeInsetsDirectional.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Semantics(
+                header: true,
+                child: Text(l10n.wirdReminders, style: theme.titleMedium),
+              ),
+              const SizedBox(height: 4),
+              Text(l10n.remindersNote, style: theme.bodySmall),
+            ],
+          ),
+        ),
+        for (final kind in kinds) row(kind),
       ],
     );
   }

@@ -52,6 +52,12 @@ abstract final class AppIcons {
     matchTextDirection: true,
   );
 
+  /// Phosphor `caret-down`.
+  static const IconData expand = IconData(0xe136, fontFamily: _regular);
+
+  /// Phosphor `caret-up`.
+  static const IconData collapse = IconData(0xe13c, fontFamily: _regular);
+
   /// Phosphor `gear-six`.
   static const IconData settings = IconData(0xe272, fontFamily: _regular);
 

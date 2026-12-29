@@ -1,34 +1,75 @@
+import 'package:adhkari/app/icons.dart';
+import 'package:adhkari/app/router.dart';
 import 'package:adhkari/app/tokens.dart';
 import 'package:adhkari/app/widgets/widgets.dart';
+import 'package:adhkari/core/content.dart';
 import 'package:adhkari/features/home/layout.dart';
+import 'package:adhkari/l10n/generated/app_localizations.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-class Shortcut {
-  const Shortcut({
-    required this.icon,
-    required this.label,
+/// A way from the home screen to something that is not a wird: the wirds have
+/// their rings under "today".
+class HomeShortcut {
+  const HomeShortcut(
+    this.icon,
+    this.label,
+    this.open, {
     this.glyph,
-    this.note,
-    this.onTap,
+    this.shown,
   });
 
   final IconData icon;
-  final String label;
+  final String Function(AppLocalizations) label;
+  final void Function(BuildContext) open;
 
   /// Drawn in place of [icon]. See [IconTile.glyph].
   final Widget? glyph;
-  final String? note;
 
-  /// Null for what is not there yet.
-  final VoidCallback? onTap;
+  /// Whether there is something to open. Null means always.
+  final bool Function(ContentLibrary)? shown;
 }
+
+/// The shortcuts in their order: one entry for each.
+final homeShortcuts = <HomeShortcut>[
+  HomeShortcut(
+    AppIcons.radioOff,
+    (l10n) => l10n.tabTasbih,
+    (context) => context.go(AppRoutes.tasbih),
+    glyph: const TasbihGlyph(),
+  ),
+  _chapter(Chapter.best),
+  _chapter(Chapter.quranDuas),
+  HomeShortcut(
+    AppIcons.library,
+    (l10n) => l10n.chapters,
+    (context) => context.go(AppRoutes.library),
+    shown: (content) =>
+        Chapter.values.any((c) => content.inChapter(c).isNotEmpty),
+  ),
+  HomeShortcut(
+    AppIcons.calendar,
+    (l10n) => l10n.yourDays,
+    (context) => context.push(AppRoutes.progress),
+  ),
+];
+
+HomeShortcut _chapter(Chapter chapter) => HomeShortcut(
+  AppIcons.chapter(chapter),
+  (l10n) => switch (chapter) {
+    Chapter.best => l10n.chapterBest,
+    _ => l10n.chapterQuranDuas,
+  },
+  (context) => context.push(AppRoutes.chapter(chapter)),
+  shown: (content) => content.inChapter(chapter).isNotEmpty,
+);
 
 /// Compact cards in two columns. One column when the screen is narrow, the
 /// text is large or [large] asks for bigger cards.
 class ShortcutGrid extends StatelessWidget {
   const ShortcutGrid(this.shortcuts, {this.large = false, super.key});
 
-  final List<Shortcut> shortcuts;
+  final List<HomeShortcut> shortcuts;
   final bool large;
 
   static const _gap = 12.0;
@@ -71,19 +112,19 @@ class ShortcutGrid extends StatelessWidget {
 class _Card extends StatelessWidget {
   const _Card(this.shortcut, {this.large = false});
 
-  final Shortcut shortcut;
+  final HomeShortcut shortcut;
   final bool large;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context).textTheme;
-    final colors = context.colors;
-    final note = shortcut.note;
     return AppCard(
-      onTap: shortcut.onTap,
+      onTap: () => shortcut.open(context),
       padding: EdgeInsetsDirectional.all(large ? 16 : 12),
       child: ConstrainedBox(
-        constraints: BoxConstraints(minHeight: large ? 56 : 40),
+        constraints: BoxConstraints(
+          minHeight: large ? 56 : AppSpacing.unit * 5,
+        ),
         child: Row(
           children: [
             IconTile(
@@ -93,21 +134,9 @@ class _Card extends StatelessWidget {
             ),
             const SizedBox(width: 12),
             Expanded(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    shortcut.label,
-                    style: (large ? theme.titleMedium : theme.titleSmall)
-                        ?.copyWith(
-                          color: shortcut.onTap == null
-                              ? colors.textSecondary
-                              : null,
-                        ),
-                  ),
-                  if (note != null) Text(note, style: theme.bodySmall),
-                ],
+              child: Text(
+                shortcut.label(AppLocalizations.of(context)),
+                style: large ? theme.titleMedium : theme.titleSmall,
               ),
             ),
           ],
