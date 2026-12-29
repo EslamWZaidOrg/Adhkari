@@ -5,7 +5,7 @@ import 'package:adhkari/app/labels.dart';
 import 'package:adhkari/app/tokens.dart';
 import 'package:adhkari/app/widgets/app_icon_badge.dart';
 import 'package:adhkari/app/widgets/gold_divider.dart';
-import 'package:adhkari/app/widgets/star_medallion.dart';
+import 'package:adhkari/app/widgets/medallion.dart';
 import 'package:adhkari/core/day_logic.dart';
 import 'package:adhkari/core/platform.dart';
 import 'package:adhkari/core/settings.dart';
@@ -549,7 +549,7 @@ class _FinishedSign extends StatelessWidget {
           child: Stack(
             alignment: Alignment.topCenter,
             children: [
-              StarMedallion(
+              Medallion(
                 size: side,
                 child: AppMark(size: side * 0.6),
               ),

@@ -215,7 +215,14 @@ void main() {
     await _open(tester, app);
     expect(shownIcons(tester), isEmpty);
     expect(find.byIcon(AppIcons.telegram), findsOneWidget);
-    expect(find.byIcon(AppIcons.send), findsOneWidget);
+    // The home screen behind has the same icon on its own button.
+    expect(
+      find.descendant(
+        of: find.byType(BottomSheet),
+        matching: find.byIcon(AppIcons.send),
+      ),
+      findsOneWidget,
+    );
     // Nothing is asked about apps that are not on the phone.
     expect(app.platform.iconRequests, [
       whatsAppPackage,

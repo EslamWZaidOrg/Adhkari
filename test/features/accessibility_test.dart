@@ -13,6 +13,8 @@ final _routes = {
   'home': AppRoutes.home,
   'library': AppRoutes.library,
   'memorize': AppRoutes.memorize,
+  'saved': AppRoutes.saved,
+  'prayer tab': AppRoutes.prayerTab,
   'tasbih': AppRoutes.tasbih,
   'settings': AppRoutes.settings,
   'settings, reading': AppRoutes.settingsReading,

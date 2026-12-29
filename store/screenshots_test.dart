@@ -82,7 +82,7 @@ void main() {
   });
   testWidgets('library', (t) => shoot(t, '3_library', AppRoutes.library));
   testWidgets('prayer times', (t) {
-    return shoot(t, '4_prayer_times', AppRoutes.prayerTimes, hour: 13);
+    return shoot(t, '4_prayer_times', AppRoutes.prayerTab, hour: 13);
   });
   testWidgets('tasbih', (t) {
     return shoot(

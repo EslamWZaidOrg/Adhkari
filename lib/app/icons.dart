@@ -401,4 +401,23 @@ abstract final class AppIcons {
 
   /// Phosphor `envelope-simple`.
   static const IconData note = IconData(0xe218, fontFamily: _regular);
+
+  // The prayer tab, the saved adhkar and the qibla.
+  /// Phosphor `clock`.
+  static const IconData prayerTab = IconData(0xe19a, fontFamily: _regular);
+
+  /// Phosphor `clock` (fill).
+  static const IconData prayerTabFill = IconData(0xe19a, fontFamily: _fill);
+
+  /// Phosphor `bookmark-simple`.
+  static const IconData saved = IconData(0xe0ea, fontFamily: _regular);
+
+  /// Phosphor `bookmark-simple` (fill).
+  static const IconData savedFill = IconData(0xe0ea, fontFamily: _fill);
+
+  /// Phosphor `arrow-clockwise`. Never mirrored: it shows a turn of the body.
+  static const IconData turnRight = IconData(0xe036, fontFamily: _regular);
+
+  /// Phosphor `arrow-counter-clockwise`.
+  static const IconData turnLeft = IconData(0xe038, fontFamily: _regular);
 }

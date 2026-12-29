@@ -313,7 +313,8 @@ void main() {
     // The card now names the next prayer and opens its times.
     await tap(find.text('الصلاة الجاية'));
     expect(find.byType(PrayerTimesScreen), findsOneWidget);
-    expect(find.text('الصلاة الجاية'), findsOneWidget);
+    // Over the hero, and on the row of that prayer.
+    expect(find.text('الصلاة الجاية'), findsNWidgets(2));
 
     await tester.scrollUntilVisible(find.text('ضبط الدقايق'), 100);
     await tap(find.text('ضبط الدقايق'));
@@ -321,8 +322,9 @@ void main() {
     stored = await AppSettings.load(app.db);
     expect(stored.prayer!.adjustments, {PrayerTime.fajr: 1});
 
-    await tester.scrollUntilVisible(find.text('الإشعارات'), 100);
-    await tap(find.text('الإشعارات'));
+    // The row of the alerts stands above the calculation settings.
+    await tester.scrollUntilVisible(find.text('تنبيهات الصلاة'), -100);
+    await tap(find.text('تنبيهات الصلاة'));
     await tap(find.text('أذكار المساء'));
     await tap(find.byTooltip('غيّر الوقت: أذكار المساء'));
     await tap(find.text('بعد العصر'));
@@ -389,14 +391,11 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('امسح البحث'));
     await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(
-      find.byType(DhikrTile),
-      300,
-      scrollable: find.byType(Scrollable).last,
-    );
+    await tester.tap(find.text('المحفوظة'));
+    await tester.pumpAndSettle();
     expect(find.byType(DhikrTile), findsOneWidget);
 
-    await tester.tap(find.text('الحفظ'));
+    await tester.tap(find.textContaining('الحفظ'));
     await tester.pumpAndSettle();
     await tester.tap(find.byType(DhikrTile).last);
     await tester.pumpAndSettle();

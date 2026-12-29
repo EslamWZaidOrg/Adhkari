@@ -3,8 +3,8 @@ import 'package:material_ui/material_ui.dart';
 
 /// A calm soft disc with a fine gold ring and [child] in the middle. The child
 /// is scaled down to stay inside the ring.
-class StarMedallion extends StatelessWidget {
-  const StarMedallion({this.size = 176, this.child, super.key});
+class Medallion extends StatelessWidget {
+  const Medallion({this.size = 176, this.child, super.key});
 
   final double size;
   final Widget? child;

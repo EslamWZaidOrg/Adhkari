@@ -93,7 +93,7 @@ class _Medallion extends StatelessWidget {
   final IconData? icon;
 
   @override
-  Widget build(BuildContext context) => StarMedallion(
+  Widget build(BuildContext context) => Medallion(
     size: 112,
     child: icon == null
         ? const AppMark(size: 68)

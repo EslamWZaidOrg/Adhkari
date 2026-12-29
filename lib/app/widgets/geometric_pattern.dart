@@ -1,5 +1,3 @@
-import 'dart:math';
-
 import 'package:adhkari/app/tokens.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -38,24 +36,6 @@ class GeometricPattern extends StatelessWidget {
       ],
     );
   }
-}
-
-/// The outline of two squares turned by 45 degrees against each other, with
-/// tips at [radius] from [center].
-Path eightPointStar(Offset center, double radius) {
-  // Where the edges of the two squares cross.
-  final notch = radius * cos(pi / 4) / cos(pi / 8);
-  final path = Path();
-  for (var i = 0; i < 16; i++) {
-    final r = i.isEven ? radius : notch;
-    final point = center + Offset(cos(i * pi / 8), sin(i * pi / 8)) * r;
-    if (i == 0) {
-      path.moveTo(point.dx, point.dy);
-    } else {
-      path.lineTo(point.dx, point.dy);
-    }
-  }
-  return path..close();
 }
 
 class _LatticePainter extends CustomPainter {

@@ -289,7 +289,7 @@ void main() {
   );
 
   test('the note of the app is scheduled, kept and taken away', () async {
-    const on = AppSettings();
+    const on = AppSettings(message: AppMessage());
     final l10n = lookupAppLocalizations(const Locale('ar'));
     final service = ReminderService();
     await sync(service, on);

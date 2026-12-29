@@ -9,4 +9,4 @@ export 'list_group.dart';
 export 'nav_row.dart';
 export 'progress_ring.dart';
 export 'section_header.dart';
-export 'star_medallion.dart';
+export 'medallion.dart';
