@@ -86,6 +86,11 @@ class PlatformBridge {
     ...?await _channel.invokeListMethod<String>('installedPackages', packages),
   };
 
+  /// The icon of the installed app of [package] as a PNG, or null. The package
+  /// must be listed in the queries of the manifest.
+  Future<Uint8List?> appIcon(String package) =>
+      _channel.invokeMethod<Uint8List>('appIcon', package);
+
   /// Puts a picture in the gallery, or, before Android 10, where the user
   /// says.
   Future<ImageSave> saveImage(Uint8List png, String name) async {

@@ -1,6 +1,8 @@
 import 'dart:typed_data';
 
 import 'package:adhkari/app/router.dart';
+import 'package:adhkari/app/widgets/app_icon_badge.dart';
+import 'package:adhkari/core/app_link.dart';
 import 'package:adhkari/core/content.dart';
 import 'package:adhkari/core/day_logic.dart';
 import 'package:adhkari/core/settings.dart';
@@ -97,13 +99,56 @@ void main() {
   setUpAll(loadAppFonts);
 
   group('the QR code', () {
-    test('is sharp and large enough for short and long links', () {
+    test('is small and sharp, for short and long links', () {
+      // Version 3 with the lowest correction, four free modules on every
+      // side and four pixels to a module.
+      expect(QrPlate(appPageUrl, border: Colors.black).side, (29 + 8) * 4);
       for (final link in [_link, '$_link/${'a' * 120}']) {
         final plate = QrPlate(link, border: Colors.black);
+        expect(plate.module, 4);
         final modules = plate.side ~/ plate.module - 8;
-        expect(modules * plate.module, greaterThanOrEqualTo(150));
-        // Four free modules on every side.
         expect(plate.side, (modules + 8) * plate.module);
+      }
+    });
+
+    testWidgets('stands left of the name, the icon as large to its right', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(1080, 4000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      for (final format in ShareFormat.values) {
+        for (final look in ShareLook.values) {
+          await tester.pumpWidget(
+            MediaQuery(
+              data: const MediaQueryData(),
+              child: Directionality(
+                textDirection: TextDirection.ltr,
+                child: Align(
+                  alignment: Alignment.topLeft,
+                  child: ShareCard(
+                    shareCardData(
+                      _morning.first,
+                      const AppSettings(),
+                      link: appPageUrl,
+                    ),
+                    look: look,
+                    format: format,
+                  ),
+                ),
+              ),
+            ),
+          );
+          final code = tester.getRect(find.byType(QrPlate));
+          final icon = tester.getRect(find.byType(AppIconBadge));
+          final name = tester.getRect(
+            find.text(_ar.shareAppName, findRichText: true),
+          );
+          expect(code.size, const Size.square(148));
+          expect(icon.size, code.size);
+          expect(code.right, lessThan(name.left));
+          expect(icon.left, greaterThan(name.right));
+        }
       }
     });
 

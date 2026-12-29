@@ -718,5 +718,6 @@
   "tilawaOpen": "Open it and add it to your phone",
   "tilawaSend": "Send the link to someone",
   "tilawaNote": "It opens in the browser and needs the internet.",
-  "tilawaFailed": "It could not be opened on this phone."
+  "tilawaFailed": "It could not be opened on this phone.",
+  "lookNewSage": "Sage"
 }

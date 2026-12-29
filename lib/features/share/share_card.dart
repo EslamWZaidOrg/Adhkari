@@ -3,7 +3,6 @@ import 'dart:ui' as ui;
 
 import 'package:adhkari/app/tokens.dart';
 import 'package:adhkari/app/widgets/app_icon_badge.dart';
-import 'package:adhkari/app/widgets/geometric_pattern.dart';
 import 'package:adhkari/core/arabic_text.dart';
 import 'package:adhkari/core/content.dart';
 import 'package:adhkari/core/settings.dart';
@@ -50,19 +49,19 @@ const double _footerGap = 56;
 enum ShareLook {
   // The first one is what is offered until another is picked.
   ivory(AppColors.light, ShareFrameStyle.classic),
+  sage(AppColors.shareSage, ShareFrameStyle.rays),
   midnight(AppColors.dark, ShareFrameStyle.classic),
   emerald(AppColors.shareEmerald, ShareFrameStyle.ornate),
   plain(AppColors.sharePlain, ShareFrameStyle.hairline, large: true),
   maroon(AppColors.shareMaroon, ShareFrameStyle.arch, postHeadroom: 96),
-  dusk(AppColors.shareDusk, ShareFrameStyle.bands, linkedFootroom: 40),
-  sand(AppColors.shareSand, ShareFrameStyle.corners, linkedFootroom: 110);
+  dusk(AppColors.shareDusk, ShareFrameStyle.bands),
+  sand(AppColors.shareSand, ShareFrameStyle.corners);
 
   const ShareLook(
     this.colors,
     this.frame, {
     this.large = false,
     this.postHeadroom = 0,
-    this.linkedFootroom = 0,
   });
 
   final AppColors colors;
@@ -73,10 +72,6 @@ enum ShareLook {
 
   /// More room above the text of a post, for the top of the frame.
   final double postHeadroom;
-
-  /// More room under a post with a QR code, so that its plate stands clear of
-  /// the frame.
-  final double linkedFootroom;
 }
 
 /// The words of one dhikr in a picture. Every field is shown as it is given.
@@ -664,19 +659,20 @@ class _AppLine extends _Block {
   );
 }
 
-/// The icon, the name with what to do, and the QR code as large as the icon.
+/// The icon, the name with what to do, and the QR code as large as the icon,
+/// close together in the middle. Both are small: the dhikr leads the picture.
 /// The picture reads from the right, so the icon is on the right side.
 class _LinkedAppLine extends _Block {
   _LinkedAppLine(ShareCardData data, String link, this.colors, this.pill)
     : _words = _Words(
         TextSpan(
           text: data.appName,
-          style: _ui(46, colors.gold, FontWeight.w600),
+          style: _ui(38, colors.gold, FontWeight.w600),
         ),
         direction: _directionOf(data.appName),
       ),
       _hint = _Words(
-        TextSpan(text: data.scanHint, style: _ui(30, colors.textSecondary)),
+        TextSpan(text: data.scanHint, style: _ui(26, colors.textSecondary)),
         direction: _directionOf(data.scanHint),
       ),
       _plate = QrPlate(
@@ -684,6 +680,8 @@ class _LinkedAppLine extends _Block {
         border: colors.goldBright,
         key: const ValueKey('shareQr'),
       );
+
+  static const _gap = 32.0;
 
   final _Words _words;
   final _Words _hint;
@@ -694,7 +692,7 @@ class _LinkedAppLine extends _Block {
   @override
   double get height => max(
     _plate.side,
-    _words.height + _hint.height + (pill == null ? 0 : pill!.height + 12),
+    _words.height + _hint.height + (pill == null ? 0 : pill!.height + 8),
   );
 
   @override
@@ -702,28 +700,28 @@ class _LinkedAppLine extends _Block {
     width: shareTextWidth,
     height: height,
     child: Row(
+      mainAxisAlignment: MainAxisAlignment.center,
       children: [
         AppIconBadge(size: _plate.side),
-        Expanded(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            // Never wider than its room, whatever the font does.
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  _words.build(),
-                  _hint.build(),
-                  if (pill case final pill?) ...[
-                    const SizedBox(height: 12),
-                    pill.build(),
-                  ],
+        const SizedBox(width: _gap),
+        // Never wider than its room, whatever the font does.
+        Flexible(
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _words.build(),
+                _hint.build(),
+                if (pill case final pill?) ...[
+                  const SizedBox(height: 8),
+                  pill.build(),
                 ],
-              ),
+              ],
             ),
           ),
         ),
+        const SizedBox(width: _gap),
         _plate,
       ],
     ),
@@ -774,7 +772,6 @@ class ShareCard extends StatelessWidget {
     return ShareCanvas(
       look: look,
       format: format,
-      linked: data.link != null,
       body: column(_blocks(data, page, look, fontSize)),
       footer: column(_footer(data, look, frame?.label)),
     );
@@ -789,7 +786,6 @@ class ShareCanvas extends StatelessWidget {
     required this.format,
     required this.body,
     required this.footer,
-    this.linked = false,
     super.key,
   });
 
@@ -797,9 +793,6 @@ class ShareCanvas extends StatelessWidget {
   final ShareFormat format;
   final Widget body;
   final Widget footer;
-
-  /// Whether [footer] holds a QR code.
-  final bool linked;
 
   @override
   Widget build(BuildContext context) {
@@ -826,7 +819,7 @@ class ShareCanvas extends StatelessWidget {
             child: Padding(
               padding: EdgeInsets.only(
                 top: _postPaddingTop + look.postHeadroom,
-                bottom: _postPaddingBottom + (linked ? look.linkedFootroom : 0),
+                bottom: _postPaddingBottom,
               ),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -873,9 +866,9 @@ class _DividerPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final center = size.center(Offset.zero);
-    // The lines fade away from the star.
+    // The lines fade away from the diamond.
     for (final end in [0.0, size.width]) {
-      final near = center.dx + (end == 0 ? -24 : 24);
+      final near = center.dx + (end == 0 ? -36 : 36);
       canvas.drawLine(
         Offset(near, center.dy),
         Offset(end, center.dy),
@@ -886,7 +879,11 @@ class _DividerPainter extends CustomPainter {
           ]),
       );
     }
-    canvas.drawPath(eightPointStar(center, 11), Paint()..color = color);
+    final fill = Paint()..color = color;
+    canvas
+      ..drawPath(shareDiamond(center, 9), fill)
+      ..drawCircle(center.translate(-22, 0), 3, fill)
+      ..drawCircle(center.translate(22, 0), 3, fill);
   }
 
   @override

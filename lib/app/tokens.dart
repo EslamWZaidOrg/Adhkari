@@ -150,6 +150,22 @@ class AppColors extends ThemeExtension<AppColors> {
     shadow: Color(0x3D000000),
   );
 
+  /// The sage look of the shared picture, and only of it.
+  static const shareSage = AppColors(
+    background: Color(0xFFE4EDE3),
+    backgroundAlt: Color(0xFFF6FAF4),
+    surface: Color(0xFFF6FAF4),
+    elevated: Color(0xFFF8FBF6),
+    gold: Color(0xFF2F5D45),
+    goldBright: Color(0xFF6A957A),
+    text: Color(0xFF17261E),
+    textSecondary: Color(0xFF47584E),
+    textMuted: Color(0xFF7D8F83),
+    border: Color(0xFFC3D3C4),
+    onGold: Color(0xFFFFFFFF),
+    shadow: Color(0x3D000000),
+  );
+
   /// For the hero card only.
   LinearGradient get heroGradient => LinearGradient(
     begin: Alignment.topCenter,

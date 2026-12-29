@@ -55,21 +55,21 @@ class InviteCard extends StatelessWidget {
         : QrPlate(
             link,
             border: colors.goldBright,
-            symbol: 250,
+            module: 6,
             key: const ValueKey('inviteQr'),
           );
     final body = Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         if (plate == null)
-          const AppIconBadge(size: 240)
+          const AppIconBadge(size: 220)
         else
           // The icon on the right and the code beside it, equally large.
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [
               AppIconBadge(size: plate.side),
-              const SizedBox(width: 48),
+              const SizedBox(width: 40),
               plate,
             ],
           ),
