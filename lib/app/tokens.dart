@@ -267,3 +267,9 @@ abstract final class AppFonts {
   static const String dhikr = 'Amiri';
   static const String quran = 'AmiriQuran';
 }
+
+/// A QR code is dark on white in both themes: many cameras read nothing else.
+abstract final class QrColors {
+  static const ink = Color(0xFF10151C);
+  static const paper = Color(0xFFFFFFFF);
+}

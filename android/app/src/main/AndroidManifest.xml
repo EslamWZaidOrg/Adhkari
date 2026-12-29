@@ -38,6 +38,28 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
+        <!-- Takes a wird that was sent from elsewhere: a link or the camera, or
+             a shared message. It hands the text to MainActivity in the task of
+             the app, so that no second copy of the app starts inside the task
+             of the sender. -->
+        <activity
+            android:name=".IncomingActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.NoDisplay">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="adhkari" android:host="wird"/>
+            </intent-filter>
+            <intent-filter android:label="@string/receive_wird_label">
+                <action android:name="android.intent.action.SEND"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <data android:mimeType="text/plain"/>
+            </intent-filter>
+        </activity>
         <receiver
             android:name=".WirdWidgetProvider"
             android:exported="false">

@@ -6,6 +6,7 @@ import 'package:adhkari/app/theme.dart';
 import 'package:adhkari/core/clock.dart';
 import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/core/sync.dart';
+import 'package:adhkari/features/my_wird/incoming_wird.dart';
 import 'package:adhkari/features/reminders/link_opener.dart';
 import 'package:adhkari/features/reminders/on_time.dart';
 import 'package:adhkari/features/reminders/reminder_ask.dart';
@@ -56,13 +57,17 @@ class _AdhkariAppState extends ConsumerState<AdhkariApp> {
     );
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _sync();
-      // Opened by a notification or the widget: show what it leads to.
-      if (ref.read(launchTargetProvider) case final target?) {
-        ref.read(linkOpenerProvider).open(target);
-      } else {
-        _welcome();
-      }
+      unawaited(_start());
     });
+  }
+
+  Future<void> _start() async {
+    final target = ref.read(launchTargetProvider);
+    // Opened by a notification or the widget: show what it leads to.
+    if (target != null) ref.read(linkOpenerProvider).open(target);
+    // A wird that another app handed over comes first of all else.
+    final received = await ref.read(wirdInboxProvider).start();
+    if (mounted && target == null && !received) _welcome();
   }
 
   /// The offer of reminders, when it is due, goes first and holds the welcome

@@ -395,6 +395,22 @@ class AppDatabase extends _$AppDatabase {
     }
   }
 
+  /// Puts [adhkar], each with its number of times, in place of the whole wird.
+  Future<void> replaceMyWird(Iterable<(String, int)> adhkar) =>
+      transaction(() async {
+        await _clearMyWird();
+        await addToMyWird(adhkar);
+      });
+
+  /// Puts the wird back as [items] had it, as read by [myWird] before.
+  Future<void> restoreMyWird(List<MyWirdItem> items) => transaction(() async {
+    await _clearMyWird();
+    await _writeMyWird(items);
+  });
+
+  Future<void> _clearMyWird() =>
+      (delete(myWirdItems)..where((t) => t.wird.equals(myWirdId))).go();
+
   Future<MyWirdDay?> myWirdDay(String day) =>
       (select(myWirdDays)
             ..where((t) => t.wird.equals(myWirdId) & t.day.equals(day)))

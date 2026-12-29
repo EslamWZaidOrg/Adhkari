@@ -12,8 +12,8 @@ import 'package:adhkari/features/library/library_screen.dart';
 import 'package:adhkari/features/my_wird/add_adhkar_screen.dart';
 import 'package:adhkari/features/my_wird/my_wird_action.dart';
 import 'package:adhkari/features/my_wird/my_wird_controller.dart';
+import 'package:adhkari/features/my_wird/send_wird_sheet.dart';
 import 'package:adhkari/features/session/session_screen.dart';
-import 'package:adhkari/features/share/share_sheet.dart';
 import 'package:adhkari/l10n/generated/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -76,7 +76,7 @@ class _MyWirdScreenState extends ConsumerState<MyWirdScreen> {
                 )
               else ...[
                 IconButton(
-                  onPressed: () => showWirdShareSheet(context, wird),
+                  onPressed: () => showWirdSendChoice(context, wird),
                   tooltip: l10n.myWirdShare,
                   icon: const Icon(AppIcons.share),
                 ),
@@ -98,6 +98,21 @@ class _MyWirdScreenState extends ConsumerState<MyWirdScreen> {
       ),
     );
   }
+}
+
+/// The way in for a code that came in a message.
+class _HaveCode extends StatelessWidget {
+  const _HaveCode();
+
+  @override
+  Widget build(BuildContext context) => TextButton.icon(
+    onPressed: () => showWirdCodeSheet(context),
+    icon: const Icon(AppIcons.paste),
+    label: Text(
+      AppLocalizations.of(context).familyEnterCode,
+      textAlign: TextAlign.center,
+    ),
+  );
 }
 
 class _Empty extends StatelessWidget {
@@ -153,6 +168,8 @@ class _Empty extends StatelessWidget {
                 icon: const Icon(AppIcons.add),
                 label: Text(l10n.myWirdAdd),
               ),
+              const SizedBox(height: AppSpacing.unit),
+              const _HaveCode(),
             ],
           ),
         ),
@@ -191,6 +208,7 @@ class _List extends ConsumerWidget {
             ),
         ],
       ),
+      footer: const _HaveCode(),
       tile: (i) {
         final entry = wird[i];
         final id = entry.dhikr.id;

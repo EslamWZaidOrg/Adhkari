@@ -292,6 +292,9 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('شارك وردي'));
       await tester.pumpAndSettle();
+      // The other way sends it ready to open, see family_wird_test.dart.
+      await tester.tap(find.text('ابعته صور أو نص'));
+      await tester.pumpAndSettle();
       expect(find.byType(WirdShareSheet), findsOneWidget);
     });
 

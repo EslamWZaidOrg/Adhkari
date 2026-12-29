@@ -50,6 +50,19 @@ AppDatabase memoryDatabase() {
 class FakePlatform implements PlatformBridge {
   @override
   void Function()? onVolumeKey;
+  @override
+  void Function()? onIncoming;
+
+  /// What another app handed over and the app has not taken yet.
+  String? incoming;
+
+  @override
+  Future<String?> takeIncomingText() async {
+    final text = incoming;
+    incoming = null;
+    return text;
+  }
+
   bool screenOn = false;
   bool capturing = false;
   String? savedFile;
