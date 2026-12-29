@@ -2,12 +2,15 @@ import 'package:adhkari/app/icons.dart';
 import 'package:adhkari/app/router.dart';
 import 'package:adhkari/app/tokens.dart';
 import 'package:adhkari/app/widgets/widgets.dart';
+import 'package:adhkari/core/content.dart';
 import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/features/reminders/nudge_editor.dart';
 import 'package:adhkari/features/reminders/on_time.dart';
 import 'package:adhkari/features/reminders/prayer_editor.dart';
 import 'package:adhkari/features/reminders/reminder_editor.dart';
 import 'package:adhkari/features/reminders/reminder_service.dart';
+import 'package:adhkari/features/reminders/share_pictures_editor.dart';
+import 'package:adhkari/features/share_today/share_pick.dart';
 import 'package:adhkari/l10n/generated/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -52,6 +55,8 @@ class _RemindersScreenState extends ConsumerState<RemindersScreen> {
     final noCity = ref.watch(settingsProvider.select((s) => s.prayer == null));
     final muted = ref.watch(settingsProvider.select((s) => s.muted));
     final allowed = ref.watch(notificationsAllowedProvider).value;
+    final content = ref.watch(contentProvider);
+    final hasPictures = dailySharePool(content).isNotEmpty;
     final note = Theme.of(context).textTheme.bodyMedium
         ?.copyWith(color: context.colors.textSecondary);
     const gap = SizedBox(height: AppSpacing.unit * 2);
@@ -86,8 +91,12 @@ class _RemindersScreenState extends ConsumerState<RemindersScreen> {
           gap,
           const AppEntrance(index: 1, child: ReminderEditor()),
           gap,
+          if (hasPictures) ...[
+            const AppEntrance(index: 2, child: SharePicturesEditor()),
+            gap,
+          ],
           AppEntrance(
-            index: 2,
+            index: 3,
             child: NudgeEditor(
               open: _open.contains('nudges'),
               onOpen: (open) => _setOpen('nudges', open),
@@ -95,7 +104,7 @@ class _RemindersScreenState extends ConsumerState<RemindersScreen> {
           ),
           gap,
           AppEntrance(
-            index: 3,
+            index: 4,
             child: FridayEditor(
               open: _open.contains('friday'),
               onOpen: (open) => _setOpen('friday', open),

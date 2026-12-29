@@ -11,6 +11,7 @@ import 'package:adhkari/features/reminders/reminder_choices.dart';
 import 'package:adhkari/features/reminders/reminder_editor.dart';
 import 'package:adhkari/features/reminders/reminder_rules.dart';
 import 'package:adhkari/features/reminders/reminder_service.dart';
+import 'package:adhkari/features/share_today/share_pick.dart';
 import 'package:adhkari/features/suggestions/welcome_presenter.dart';
 import 'package:adhkari/l10n/generated/app_localizations.dart';
 import 'package:flutter/services.dart';
@@ -37,7 +38,12 @@ class ReminderAsk {
   Future<void> turnOn(ReminderChoice choice) async {
     final settings = _ref.read(settingsProvider.notifier);
     final content = _ref.read(contentProvider);
-    await _ref.read(reminderServiceProvider).requestPermission();
+    final granted = await _ref
+        .read(reminderServiceProvider)
+        .requestPermission();
+    // The weekly pictures are never turned on while notifications are blocked.
+    final pictures =
+        choice.pictures && granted && dailySharePool(content).isNotEmpty;
     _ref.invalidate(notificationsAllowedProvider);
     await settings.change(
       (s) => s.copyWith(
@@ -49,6 +55,9 @@ class ReminderAsk {
                 : reminder,
         },
         nudges: s.nudges.copyWith(enabled: choice.dhikr),
+        pictures: s.pictures
+            .withSlot(ShareSlot.thursday, on: pictures)
+            .withSlot(ShareSlot.friday, on: pictures),
         nudgeOfferDone: true,
         // Without a city they are turned on only once one is chosen.
         prayerAlerts: s.prayerAlerts.copyWith(

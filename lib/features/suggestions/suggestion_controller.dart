@@ -1,61 +1,96 @@
+import 'dart:convert';
+
 import 'package:adhkari/core/clock.dart';
 import 'package:adhkari/core/content.dart';
 import 'package:adhkari/core/database.dart';
+import 'package:adhkari/core/day_logic.dart';
+import 'package:adhkari/core/settings.dart';
+import 'package:adhkari/features/share_today/share_pick.dart';
 import 'package:adhkari/features/suggestions/rotation.dart';
-import 'package:adhkari/features/suggestions/suggestion_pool.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// Where the rotation is kept.
+/// Where the order of the notifications of this phone is kept.
 const rotationKey = 'suggestion';
 
-/// The current suggestion of the welcome card and of the home screen. Null
-/// when the content has nothing to suggest.
+/// Where "another one" is kept, with the day or weekly picture it belongs to.
+const shareTodayKey = 'share_today';
+
+/// What the home screen offers now: the weekly picture or the one of the day.
+final shareMomentProvider = Provider<({ShareSlot? slot, String day})>((ref) {
+  final now = ref.watch(nowProvider);
+  final settings = ref.watch(settingsProvider);
+  final slot = shareSlotAt(now, settings);
+  // A weekly picture belongs to the calendar day.
+  return (slot: slot, day: slot == null ? settings.dayKeyAt(now) : dayKey(now));
+});
+
+/// The record of the card on the home screen, which the welcome card shows
+/// too. Null when the content has nothing to offer.
 final suggestionProvider = AsyncNotifierProvider<SuggestionController, Dhikr?>(
   SuggestionController.new,
 );
 
 class SuggestionController extends AsyncNotifier<Dhikr?> {
-  late Rotation _rotation;
-  late List<Dhikr> _pool;
-
-  /// The current one was only just chosen and has not been shown before.
-  bool _fresh = false;
+  int _step = 0;
 
   @override
   Future<Dhikr?> build() async {
     final db = ref.watch(databaseProvider);
-    _pool = suggestionPool(ref.watch(contentProvider));
-    _rotation =
-        Rotation.parse(await db.readValue(rotationKey)) ??
-        Rotation(
-          seed: ref.read(clockProvider)().microsecondsSinceEpoch & 0x7fffffff,
-        );
-    final current = _pool.where((d) => d.id == _rotation.current).firstOrNull;
-    _fresh = current == null;
-    return current ?? await _advance();
+    ref.watch(contentProvider);
+    final moment = ref.watch(shareMomentProvider);
+    // Gives every phone its own order of the dhikr notifications.
+    if (Rotation.parse(await db.readValue(rotationKey)) == null) {
+      final seed = ref.read(clockProvider)().microsecondsSinceEpoch;
+      await db.writeValue(
+        rotationKey,
+        Rotation(seed: seed & 0x7fffffff).encode(),
+      );
+    }
+    _step = _storedStep(await db.readValue(shareTodayKey), _name(moment));
+    return _pick(moment);
   }
 
-  /// The suggestion of a new opening of the app.
-  Future<Dhikr?> enter() async {
-    await future;
-    if (!_fresh) return next();
-    _fresh = false;
-    return state.value;
-  }
+  /// What a new opening of the app shows.
+  Future<Dhikr?> enter() => future;
 
   Future<Dhikr?> next() async {
     await future;
-    _fresh = false;
-    final dhikr = await _advance();
+    final moment = ref.read(shareMomentProvider);
+    _step++;
+    final dhikr = _pick(moment);
     state = AsyncData(dhikr);
+    await ref
+        .read(databaseProvider)
+        .writeValue(
+          shareTodayKey,
+          jsonEncode({'for': _name(moment), 'step': _step}),
+        );
     return dhikr;
   }
 
-  Future<Dhikr?> _advance() async {
-    _rotation = _rotation.next(_pool);
-    await ref
-        .read(databaseProvider)
-        .writeValue(rotationKey, _rotation.encode());
-    return _pool.where((d) => d.id == _rotation.current).firstOrNull;
+  Dhikr? _pick(({ShareSlot? slot, String day}) moment) {
+    final content = ref.read(contentProvider);
+    return switch (moment.slot) {
+      final slot? => weeklyShare(
+        content,
+        slot,
+        parseDayKey(moment.day),
+        step: _step,
+      ),
+      null => dailyShare(dailySharePool(content), moment.day, step: _step),
+    };
+  }
+
+  static String _name(({ShareSlot? slot, String day}) moment) =>
+      '${moment.slot?.name ?? 'day'}:${moment.day}';
+
+  static int _storedStep(String? stored, String name) {
+    if (stored == null) return 0;
+    try {
+      final json = jsonDecode(stored) as Map<String, dynamic>;
+      return json['for'] == name ? json['step'] as int : 0;
+    } on Object {
+      return 0;
+    }
   }
 }

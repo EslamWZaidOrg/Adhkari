@@ -332,7 +332,14 @@ void main() {
       final copied = _clipboard(tester);
       final app = TestApp();
       await _openWird(tester, app, _counted.take(11).toList());
-      expect(find.byType(ShareCard), findsNothing);
+      // The home screen behind the sheet has a picture of its own.
+      expect(
+        find.descendant(
+          of: find.byType(WirdShareSheet),
+          matching: find.byType(ShareCard),
+        ),
+        findsNothing,
+      );
       expect(find.textContaining('أكتر من ١٠'), findsOneWidget);
       await _tap(tester, 'نص بس');
       expect(app.platform.shared, contains(_counted[10].text));

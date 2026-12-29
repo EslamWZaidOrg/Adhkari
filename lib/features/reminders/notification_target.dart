@@ -20,6 +20,7 @@ sealed class NotificationTarget {
     final rest = payload.substring(colon + 1);
     return switch (payload.substring(0, colon < 0 ? 0 : colon)) {
       'dhikr' => DhikrTarget(rest, share: actionId == shareActionId),
+      'share' => SharePictureTarget(rest),
       'chapter' => switch (Chapter.fromCategory(rest)) {
         final Chapter chapter => ChapterTarget(chapter),
         null => const HomeTarget(),
@@ -30,6 +31,7 @@ sealed class NotificationTarget {
 
   static const prayerPayload = 'prayer';
   static String dhikrPayload(String id) => 'dhikr:$id';
+  static String sharePayload(String id) => 'share:$id';
   static String chapterPayload(Chapter chapter) => 'chapter:${chapter.name}';
 }
 
@@ -46,6 +48,13 @@ class DhikrTarget extends NotificationTarget {
 
   /// The share sheet opens over the dhikr.
   final bool share;
+}
+
+/// The share sheet over the home screen, for a weekly picture.
+class SharePictureTarget extends NotificationTarget {
+  const SharePictureTarget(this.id);
+
+  final String id;
 }
 
 class ChapterTarget extends NotificationTarget {

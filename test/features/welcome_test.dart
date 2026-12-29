@@ -10,6 +10,8 @@ import 'package:adhkari/features/reminders/notification_target.dart';
 import 'package:adhkari/features/reminders/reminders_screen.dart';
 import 'package:adhkari/features/session/session_screen.dart';
 import 'package:adhkari/features/share/share_sheet.dart';
+import 'package:adhkari/features/share_today/share_today_card.dart';
+import 'package:adhkari/features/suggestions/suggestion_labels.dart';
 import 'package:adhkari/features/suggestions/suggestion_pool.dart';
 import 'package:adhkari/features/suggestions/welcome_dialog.dart';
 import 'package:adhkari/l10n/generated/app_localizations.dart';
@@ -29,6 +31,10 @@ String _shown(WidgetTester tester) => tester
     )
     .dhikr
     .id;
+
+/// The record of the card on the home screen.
+String _card(WidgetTester tester) =>
+    tester.widget<SharePreview>(find.byType(SharePreview)).dhikr.id;
 
 ProviderContainer _container(WidgetTester tester) =>
     ProviderScope.containerOf(tester.element(find.byType(Navigator).first));
@@ -67,23 +73,33 @@ Future<void> _done(WidgetTester tester) async {
 void main() {
   setUpAll(loadAppFonts);
 
-  testWidgets('greets a cold start with a new text and closes', (tester) async {
+  testWidgets('greets a cold start with the text of the day and closes', (
+    tester,
+  ) async {
     final app = TestApp(welcome: true);
     await app.pump(tester);
     expect(_dialog, findsOneWidget);
+    final first = _shown(tester);
     expect(
-      find.descendant(of: _dialog, matching: find.text(_l10n.kindQuranDua)),
+      find.descendant(
+        of: _dialog,
+        matching: find.text(_l10n.kindName(devContent.byId(first)!)),
+      ),
       findsOneWidget,
     );
-    final first = _shown(tester);
     await _done(tester);
     expect(_dialog, findsNothing);
     // The home card shows the same text.
     _tall(tester);
     await tester.pumpAndSettle();
-    expect(tester.widget<DhikrText>(find.byType(DhikrText)).dhikr.id, first);
+    expect(_card(tester), first);
 
+    // The same all day, and another the next day.
     await app.kill(tester);
+    await app.pump(tester);
+    expect(_shown(tester), first);
+    await app.kill(tester);
+    app.now = app.now.add(const Duration(days: 1));
     await app.pump(tester);
     expect(_shown(tester), isNot(first));
   });
@@ -286,11 +302,10 @@ void main() {
     _tall(tester);
     final app = TestApp();
     await app.pump(tester);
-    String card() => tester.widget<DhikrText>(find.byType(DhikrText)).dhikr.id;
-    final first = card();
-    await tester.tap(find.text(_l10n.anotherOne));
+    final first = _card(tester);
+    await tester.tap(find.text(_l10n.dailyAnother));
     await tester.pumpAndSettle();
-    expect(card(), isNot(first));
+    expect(_card(tester), isNot(first));
 
     await tester.tap(find.text(_l10n.offerNudges));
     await tester.pumpAndSettle();

@@ -15,6 +15,7 @@ import 'package:adhkari/features/prayer/prayer_times_screen.dart';
 import 'package:adhkari/features/progress/progress_screen.dart';
 import 'package:adhkari/features/qibla/qibla_screen.dart';
 import 'package:adhkari/features/session/session_screen.dart';
+import 'package:adhkari/features/share_today/share_today_card.dart';
 import 'package:adhkari/l10n/generated/app_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -118,7 +119,7 @@ void main() {
     expect(find.byType(ProgressScreen), findsOneWidget);
     await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
-    await tester.tap(find.byType(DhikrText));
+    await tester.tap(find.byType(SharePreview));
     await tester.pumpAndSettle();
     expect(find.byType(DhikrScreen), findsOneWidget);
   });

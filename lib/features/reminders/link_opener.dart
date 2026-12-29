@@ -44,18 +44,29 @@ class LinkOpener {
       ChapterTarget(:final chapter) =>
         content.inChapter(chapter).isEmpty ? null : AppRoutes.chapter(chapter),
       PrayerTarget() => AppRoutes.prayerTimes,
-      HomeTarget() => null,
+      HomeTarget() || SharePictureTarget() => null,
     };
     router.go(AppRoutes.home);
+    if (target case SharePictureTarget(:final id)) _share(content.byId(id));
     if (location == null) return;
     router.push(location).ignore();
     if (target case DhikrTarget(:final id, share: true)) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        final context = _ref.read(navigatorKeysProvider).root.currentContext;
-        if (context != null && context.mounted) {
-          unawaited(showShareSheet(context, content.byId(id)!));
-        }
-      });
+      _share(content.byId(id));
     }
+  }
+
+  /// A record that is no longer there leaves the user on the home screen.
+  void _share(Dhikr? dhikr) {
+    if (dhikr == null) return;
+    WidgetsBinding.instance
+      ..addPostFrameCallback((_) {
+        final navigator = _ref.read(navigatorKeysProvider).root.currentState;
+        if (navigator == null || !navigator.context.mounted) return;
+        // Not over a sheet or dialog that was already open.
+        navigator.popUntil((route) => route.settings is Page || route.isFirst);
+        unawaited(showShareSheet(navigator.context, dhikr));
+      })
+      // Nothing may be changing on the screen to bring a frame.
+      ..scheduleFrame();
   }
 }

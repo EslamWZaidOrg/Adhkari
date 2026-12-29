@@ -18,8 +18,9 @@ import 'package:adhkari/features/home/today_card.dart';
 import 'package:adhkari/features/progress/progress_screen.dart';
 import 'package:adhkari/features/reminders/blocked_notice.dart';
 import 'package:adhkari/features/session/session_controller.dart';
+import 'package:adhkari/features/share_today/nudge_offer.dart';
+import 'package:adhkari/features/share_today/share_today_card.dart';
 import 'package:adhkari/features/suggestions/suggestion_controller.dart';
-import 'package:adhkari/features/suggestions/suggestion_section.dart';
 import 'package:adhkari/l10n/generated/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -43,7 +44,7 @@ class HomeScreen extends ConsumerWidget {
       for (final k in WirdKind.values)
         if (content.has(k)) k,
     ];
-    final suggestion = senior ? null : ref.watch(suggestionProvider).value;
+    final shared = ref.watch(suggestionProvider).value;
 
     return Scaffold(
       body: SafeArea(
@@ -62,10 +63,14 @@ class HomeScreen extends ConsumerWidget {
             AppEntrance(index: 1, child: _Hero(kind)),
             _between,
             const AppEntrance(index: 2, child: NextPrayerCard()),
+            if (shared != null) ...[
+              _between,
+              AppEntrance(index: 3, child: ShareTodayCard(shared)),
+            ],
             if (wirds.isNotEmpty) ...[
               _section,
               AppEntrance(
-                index: 3,
+                index: 4,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -78,7 +83,7 @@ class HomeScreen extends ConsumerWidget {
             ],
             _section,
             AppEntrance(
-              index: 4,
+              index: 5,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -91,10 +96,7 @@ class HomeScreen extends ConsumerWidget {
                 ],
               ),
             ),
-            if (suggestion != null) ...[
-              _section,
-              AppEntrance(index: 5, child: SuggestionSection(suggestion)),
-            ],
+            if (shared != null && !senior) const NudgeOffer(),
           ],
         ),
       ),

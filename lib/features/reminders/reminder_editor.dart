@@ -43,102 +43,19 @@ class ReminderEditor extends ConsumerWidget {
     final settings = ref.watch(settingsProvider);
     final content = ref.watch(contentProvider);
     final theme = Theme.of(context).textTheme;
-    // With large text the button to change the time goes under the switch.
-    final stacked = MediaQuery.textScalerOf(context).scale(14) / 14 > 1.3;
-    final showIcon = MediaQuery.sizeOf(context).width >= 360;
     final kinds = [
       for (final kind in WirdKind.timed)
         if (content.has(kind)) kind,
     ];
 
-    Widget row(WirdKind kind) {
-      final on = settings.reminders[kind]!.enabled;
-      final edit = '${l10n.editReminderTime}: ${l10n.wirdName(kind)}';
-      final time = describeReminder(l10n, settings, kind);
-      void toggle() => _toggle(context, ref, kind, !on);
-      // The icon, the name and the time: together they are the switch for a
-      // screen reader, so that the button to change the time can stand
-      // between them and the thumb, which stays in line with the others.
-      final label = Semantics(
-        container: true,
-        toggled: on,
-        label: '${l10n.wirdName(kind)}، $time',
-        onTap: toggle,
-        excludeSemantics: true,
-        child: InkWell(
-          onTap: toggle,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 64),
-            child: Padding(
-              padding: const EdgeInsetsDirectional.fromSTEB(16, 8, 4, 8),
-              child: Row(
-                children: [
-                  if (showIcon) ...[
-                    IconTile(AppIcons.wird(kind), selected: on, size: 40),
-                    const SizedBox(width: 12),
-                  ],
-                  Expanded(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(l10n.wirdName(kind), style: theme.bodyLarge),
-                        Text(time, style: theme.bodySmall),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      );
-      final row = Row(
-        children: [
-          Expanded(child: label),
-          if (on && !stacked)
-            IconButton(
-              onPressed: () => _edit(context, kind),
-              tooltip: edit,
-              color: context.colors.gold,
-              icon: const Icon(AppIcons.edit, size: AppIconSize.inline),
-            ),
-          Padding(
-            padding: const EdgeInsetsDirectional.only(start: 4, end: 16),
-            child: ExcludeSemantics(
-              child: Switch(
-                value: on,
-                onChanged: (value) => _toggle(context, ref, kind, value),
-              ),
-            ),
-          ),
-        ],
-      );
-      if (!stacked || !on) return row;
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          row,
-          Padding(
-            padding: const EdgeInsetsDirectional.only(start: 4, bottom: 4),
-            child: Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: Semantics(
-                container: true,
-                label: edit,
-                excludeSemantics: true,
-                button: true,
-                onTap: () => _edit(context, kind),
-                child: TextButton(
-                  onPressed: () => _edit(context, kind),
-                  child: Text(l10n.editReminderTime),
-                ),
-              ),
-            ),
-          ),
-        ],
-      );
-    }
+    Widget row(WirdKind kind) => ReminderRow(
+      icon: AppIcons.wird(kind),
+      name: l10n.wirdName(kind),
+      time: describeReminder(l10n, settings, kind),
+      on: settings.reminders[kind]!.enabled,
+      onChanged: (on) => _toggle(context, ref, kind, on),
+      onEdit: () => _edit(context, kind),
+    );
 
     return ListGroup(
       children: [
@@ -181,6 +98,117 @@ class ReminderEditor extends ConsumerWidget {
       return;
     }
     await _save(ref, kind, (r) => r.copyWith(enabled: on));
+  }
+}
+
+/// One reminder of a card: a switch with its time, and a button to change the
+/// time once it is on.
+class ReminderRow extends StatelessWidget {
+  const ReminderRow({
+    required this.icon,
+    required this.name,
+    required this.time,
+    required this.on,
+    required this.onChanged,
+    required this.onEdit,
+    super.key,
+  });
+
+  final IconData icon;
+  final String name;
+  final String time;
+  final bool on;
+  final ValueChanged<bool> onChanged;
+  final VoidCallback onEdit;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context).textTheme;
+    // With large text the button to change the time goes under the switch.
+    final stacked = MediaQuery.textScalerOf(context).scale(14) / 14 > 1.3;
+    final showIcon = MediaQuery.sizeOf(context).width >= 360;
+    final edit = '${l10n.editReminderTime}: $name';
+    void toggle() => onChanged(!on);
+    // The icon, the name and the time: together they are the switch for a
+    // screen reader, so that the button to change the time can stand
+    // between them and the thumb, which stays in line with the others.
+    final label = Semantics(
+      container: true,
+      toggled: on,
+      label: '$name، $time',
+      onTap: toggle,
+      excludeSemantics: true,
+      child: InkWell(
+        onTap: toggle,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 64),
+          child: Padding(
+            padding: const EdgeInsetsDirectional.fromSTEB(16, 8, 4, 8),
+            child: Row(
+              children: [
+                if (showIcon) ...[
+                  IconTile(icon, selected: on, size: 40),
+                  const SizedBox(width: 12),
+                ],
+                Expanded(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(name, style: theme.bodyLarge),
+                      Text(time, style: theme.bodySmall),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    final row = Row(
+      children: [
+        Expanded(child: label),
+        if (on && !stacked)
+          IconButton(
+            onPressed: onEdit,
+            tooltip: edit,
+            color: context.colors.gold,
+            icon: const Icon(AppIcons.edit, size: AppIconSize.inline),
+          ),
+        Padding(
+          padding: const EdgeInsetsDirectional.only(start: 4, end: 16),
+          child: ExcludeSemantics(
+            child: Switch(value: on, onChanged: onChanged),
+          ),
+        ),
+      ],
+    );
+    if (!stacked || !on) return row;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        row,
+        Padding(
+          padding: const EdgeInsetsDirectional.only(start: 4, bottom: 4),
+          child: Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: Semantics(
+              container: true,
+              label: edit,
+              excludeSemantics: true,
+              button: true,
+              onTap: onEdit,
+              child: TextButton(
+                onPressed: onEdit,
+                child: Text(l10n.editReminderTime),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
   }
 }
 

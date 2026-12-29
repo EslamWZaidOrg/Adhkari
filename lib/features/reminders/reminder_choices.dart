@@ -6,6 +6,7 @@ import 'package:adhkari/core/day_logic.dart';
 import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/features/reminders/reminder_editor.dart';
 import 'package:adhkari/features/reminders/reminder_rules.dart';
+import 'package:adhkari/features/share_today/share_pick.dart';
 import 'package:adhkari/l10n/generated/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -72,6 +73,14 @@ class ReminderChoices extends ConsumerWidget {
           choice.dhikr,
           (on) => onChanged(choice.copyWith(dhikr: on)),
         ),
+        if (dailySharePool(content).isNotEmpty)
+          row(
+            AppIcons.share,
+            l10n.dailyPictures,
+            l10n.dailyPicturesAsk,
+            choice.pictures,
+            (on) => onChanged(choice.copyWith(pictures: on)),
+          ),
         row(
           AppIcons.mosque,
           l10n.askPrayer,

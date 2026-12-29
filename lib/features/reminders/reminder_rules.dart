@@ -11,6 +11,7 @@ class ReminderChoice {
     this.wirds = const {WirdKind.morning, WirdKind.evening},
     this.dhikr = true,
     this.prayer = true,
+    this.pictures = true,
   });
 
   /// What the offer shows: what the user has chosen already, as it is, or the
@@ -24,6 +25,7 @@ class ReminderChoice {
       },
       dhikr: settings.nudges.enabled,
       prayer: settings.prayerAlerts.enabled,
+      pictures: settings.pictures.any,
     );
   }
 
@@ -31,14 +33,22 @@ class ReminderChoice {
   final bool dhikr;
   final bool prayer;
 
-  bool get isEmpty => wirds.isEmpty && !dhikr && !prayer;
+  /// The two weekly pictures.
+  final bool pictures;
 
-  ReminderChoice copyWith({Set<WirdKind>? wirds, bool? dhikr, bool? prayer}) =>
-      ReminderChoice(
-        wirds: wirds ?? this.wirds,
-        dhikr: dhikr ?? this.dhikr,
-        prayer: prayer ?? this.prayer,
-      );
+  bool get isEmpty => wirds.isEmpty && !dhikr && !prayer && !pictures;
+
+  ReminderChoice copyWith({
+    Set<WirdKind>? wirds,
+    bool? dhikr,
+    bool? prayer,
+    bool? pictures,
+  }) => ReminderChoice(
+    wirds: wirds ?? this.wirds,
+    dhikr: dhikr ?? this.dhikr,
+    prayer: prayer ?? this.prayer,
+    pictures: pictures ?? this.pictures,
+  );
 }
 
 /// Whether any kind of notification is turned on.
@@ -48,7 +58,8 @@ bool anyReminderOn(AppSettings settings, ContentLibrary content) =>
     ) ||
     settings.nudges.enabled ||
     settings.nudges.friday ||
-    settings.prayerAlerts.enabled;
+    settings.prayerAlerts.enabled ||
+    settings.pictures.any;
 
 /// Whether to offer the reminders in a sheet, once. Never to someone who has
 /// stopped all notifications.

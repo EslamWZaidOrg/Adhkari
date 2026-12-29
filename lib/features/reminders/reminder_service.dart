@@ -8,6 +8,7 @@ import 'package:adhkari/features/reminders/notification_target.dart';
 import 'package:adhkari/features/reminders/nudge_planner.dart';
 import 'package:adhkari/features/reminders/prayer_planner.dart';
 import 'package:adhkari/features/reminders/reminder_planner.dart';
+import 'package:adhkari/features/reminders/share_planner.dart';
 import 'package:adhkari/features/suggestions/rotation.dart';
 import 'package:adhkari/features/suggestions/suggestion_controller.dart';
 import 'package:adhkari/features/suggestions/suggestion_labels.dart';
@@ -62,6 +63,9 @@ class ReminderService {
 
   /// The same for the prayer notifications.
   final _prayers = <int, (DateTime, DateTime, String, bool)>{};
+
+  /// The same for the weekly pictures.
+  final _shares = <int, (DateTime, String, bool)>{};
 
   /// The language of the scheduled texts.
   AppLanguage? _language;
@@ -140,6 +144,7 @@ class ReminderService {
       _scheduled.clear();
       _nudges.clear();
       _prayers.clear();
+      _shares.clear();
     }
     _language = settings.language;
     _mode = mode;
@@ -176,9 +181,92 @@ class ReminderService {
       await _schedule(reminder.id, reminder.kind, at, l10n, withSnooze: true);
       _scheduled[reminder.id] = at;
     }
+    // Few, and one a week each.
+    await _syncShares(settings, content, now, l10n, pending);
     // Before the dhikr, which can wait if the time runs out in the background.
     await _syncPrayers(settings, now, l10n, pending);
     await _syncNudges(db, settings, content, now, l10n, pending);
+  }
+
+  Future<void> _syncShares(
+    AppSettings settings,
+    ContentLibrary content,
+    DateTime now,
+    AppLocalizations l10n,
+    Set<int> pending,
+  ) async {
+    final plan = {
+      for (final s in planShares(
+        now: now,
+        settings: settings,
+        content: content,
+      ))
+        s.id: s,
+    };
+    final late = lateShareIds(now: now, settings: settings, content: content);
+    for (final id in pending) {
+      if (isShareId(id) && !plan.containsKey(id) && !late.contains(id)) {
+        _shares.remove(id);
+        await _plugin.cancel(id: id);
+      }
+    }
+    for (final share in plan.values) {
+      final at = share.at.toUtc();
+      final planned = (at, share.dhikr.id, settings.usesEasternDigits);
+      if (_shares[share.id] == planned) continue;
+      await _scheduleShare(share, at, settings, l10n);
+      _shares[share.id] = planned;
+    }
+  }
+
+  /// Says that the picture is ready and how its text begins. A tap opens the
+  /// share sheet of that record.
+  Future<void> _scheduleShare(
+    PlannedShare share,
+    DateTime at,
+    AppSettings settings,
+    AppLocalizations l10n,
+  ) async {
+    final full = _wordsOf(share.dhikr, settings, l10n);
+    await _plugin.zonedSchedule(
+      id: share.id,
+      title: switch (share.slot) {
+        ShareSlot.thursday => l10n.dailyThursdayNotification,
+        ShareSlot.friday => l10n.dailyFridayNotification,
+      },
+      body: full,
+      payload: NotificationTarget.sharePayload(share.dhikr.id),
+      scheduledDate: tz.TZDateTime.from(at, tz.UTC),
+      notificationDetails: NotificationDetails(
+        android: AndroidNotificationDetails(
+          'share_pictures',
+          l10n.dailyPictures,
+          category: AndroidNotificationCategory.reminder,
+          styleInformation: BigTextStyleInformation(full),
+        ),
+      ),
+      androidScheduleMode: await _scheduleMode(),
+    );
+  }
+
+  /// The whole text of a dhikr with its verses or who recorded it.
+  String _wordsOf(Dhikr dhikr, AppSettings settings, AppLocalizations l10n) {
+    final note = dhikr.isQuran
+        ? [
+            for (final r in dhikr.quranRefs)
+              l10n.verseReference(r, settings.number),
+          ].join('\n')
+        : attributionOf(
+            dhikr,
+            source: settings.language == AppLanguage.english
+                ? dhikr.english?.source ?? dhikr.source
+                : dhikr.source,
+          );
+    return [
+      ?dhikr.textBefore,
+      dhikr.text,
+      if (note.isNotEmpty) note,
+    ].join('\n');
   }
 
   Future<void> _syncPrayers(
@@ -295,24 +383,9 @@ class ReminderService {
     final title = dhikr == null
         ? l10n.fridayNotificationTitle
         : [l10n.kindName(dhikr), ?l10n.occasionOf(dhikr)].join(' · ');
-    final body = dhikr == null
+    final full = dhikr == null
         ? l10n.fridayNotificationBody
-        : [?dhikr.textBefore, dhikr.text].join('\n');
-    // Its verses, or who recorded it.
-    final note = dhikr == null
-        ? ''
-        : dhikr.isQuran
-        ? [
-            for (final r in dhikr.quranRefs)
-              l10n.verseReference(r, settings.number),
-          ].join('\n')
-        : attributionOf(
-            dhikr,
-            source: settings.language == AppLanguage.english
-                ? dhikr.english?.source ?? dhikr.source
-                : dhikr.source,
-          );
-    final full = [body, if (note.isNotEmpty) note].join('\n');
+        : _wordsOf(dhikr, settings, l10n);
     await _plugin.zonedSchedule(
       id: nudge.id,
       title: title,

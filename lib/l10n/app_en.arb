@@ -615,5 +615,16 @@
   "shareShowGrade": "Grade",
   "shareShowVerses": "Surah and verses",
   "shareShowTranslation": "Translation",
-  "shareAppName": "Adhkari app"
+  "shareAppName": "Adhkari app",
+  "dailyTitle": "Share today",
+  "dailyReady": "The picture is ready, two taps to send.",
+  "dailySend": "Send it",
+  "dailyAnother": "Another one",
+  "dailyThursdayTitle": "Thursday picture",
+  "dailyFridayTitle": "Friday picture",
+  "dailyThursdayNotification": "Your Thursday picture is ready",
+  "dailyFridayNotification": "Your Friday picture is ready",
+  "dailyPictures": "Thursday and Friday pictures",
+  "dailyPicturesNote": "A notification with a ready picture: tap it and send.",
+  "dailyPicturesAsk": "A ready picture to send on Thursday and on Friday."
 }

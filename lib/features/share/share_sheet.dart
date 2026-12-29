@@ -72,6 +72,11 @@ ShareCardData shareCardData(Dhikr dhikr, AppSettings settings, {int? times}) {
   return prefs.virtue == true || comfortable ? withVirtue : data;
 }
 
+/// The look chosen last, or the one that follows the appearance of the app.
+ShareLook shareLookOf(AppSettings settings, Brightness brightness) =>
+    ShareLook.values.asNameMap()[settings.share.look] ??
+    (brightness == Brightness.dark ? ShareLook.midnight : ShareLook.ivory);
+
 Future<void> showShareSheet(BuildContext context, Dhikr dhikr) =>
     _show(context, ShareSheet(dhikr));
 
@@ -251,10 +256,7 @@ class _SheetState extends ConsumerState<_Sheet> {
   }
 
   ShareLook _look(AppSettings settings) =>
-      ShareLook.values.asNameMap()[settings.share.look] ??
-      (Theme.of(context).brightness == Brightness.dark
-          ? ShareLook.midnight
-          : ShareLook.ivory);
+      shareLookOf(settings, Theme.of(context).brightness);
 
   void _remember(SharePrefs Function(SharePrefs) edit) {
     setState(() => _message = null);

@@ -7,6 +7,7 @@ import 'package:adhkari/core/content.dart';
 import 'package:adhkari/core/day_logic.dart';
 import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/features/reminders/prayer_planner.dart';
+import 'package:adhkari/features/reminders/share_planner.dart';
 import 'package:adhkari/features/suggestions/rotation.dart';
 import 'package:adhkari/features/suggestions/suggestion_pool.dart';
 
@@ -108,13 +109,18 @@ List<DateTime?> _times(
           ),
   ];
   final prayers = prayerAlertTimes(settings, date);
+  final slot = ShareSlot.on(date);
+  final pictures = [
+    if (slot != null && settings.pictures.isOn(slot))
+      shareTimeOn(settings, content, slot, date),
+  ];
   final apart = min(width ~/ 2, 30);
   final taken = <int>[];
   bool free(int minute) =>
       minute >= nudges.from &&
       minute <= nudges.to &&
       taken.every((other) => (other - minute).abs() >= apart) &&
-      wirds.every(
+      [...wirds, ...pictures].every(
         (w) => _atMinute(date, minute).difference(w).abs() >= nudgeSpacing,
       ) &&
       prayers.every(

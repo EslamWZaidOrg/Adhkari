@@ -8,6 +8,7 @@ import 'package:adhkari/features/reminders/notification_target.dart';
 import 'package:adhkari/features/reminders/nudge_planner.dart';
 import 'package:adhkari/features/reminders/prayer_planner.dart';
 import 'package:adhkari/features/reminders/reminder_service.dart';
+import 'package:adhkari/features/reminders/share_planner.dart';
 import 'package:adhkari/l10n/generated/app_localizations.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
@@ -213,4 +214,43 @@ void main() {
       expect(arguments['body'], isNot(contains(label)));
     }
   });
+
+  test(
+    'weekly pictures name their record and are cancelled when off',
+    () async {
+      const on = AppSettings(
+        pictures: SharePictures(thursday: true, friday: true),
+      );
+      final l10n = lookupAppLocalizations(const Locale('ar'));
+      final service = ReminderService();
+      await sync(service, on);
+      final all = scheduled();
+      expect(all.length, 2 * shareWeeks);
+      for (final arguments in all) {
+        expect(isShareId(arguments['id']! as int), isTrue);
+        final android = arguments['platformSpecifics']! as Map;
+        expect(android['channelId'], 'share_pictures');
+        final target =
+            NotificationTarget.parse(arguments['payload'] as String?)!
+                as SharePictureTarget;
+        expect(arguments['body'], contains(devContent.byId(target.id)!.text));
+        expect(
+          arguments['title'],
+          anyOf(l10n.dailyThursdayNotification, l10n.dailyFridayNotification),
+        );
+      }
+
+      calls.clear();
+      await sync(service, on);
+      expect(scheduled(), isEmpty);
+
+      await sync(
+        service,
+        on.copyWith(pictures: const SharePictures(friday: true)),
+      );
+      expect(pending.where(isShareId), hasLength(shareWeeks));
+      await sync(service, on.copyWith(muted: true));
+      expect(pending, isEmpty);
+    },
+  );
 }

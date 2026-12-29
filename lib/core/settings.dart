@@ -355,6 +355,88 @@ class SharePrefs {
   };
 }
 
+/// The two weekly pictures.
+enum ShareSlot {
+  thursday(DateTime.thursday),
+  friday(DateTime.friday);
+
+  const ShareSlot(this.weekday);
+
+  final int weekday;
+
+  static ShareSlot? on(DateTime date) =>
+      values.where((s) => s.weekday == date.weekday).firstOrNull;
+}
+
+/// The notifications of the two weekly pictures.
+@immutable
+class SharePictures {
+  const SharePictures({
+    this.thursday = false,
+    this.thursdayMinute = 17 * 60,
+    this.friday = false,
+    this.fridayMinute = 9 * 60,
+  });
+
+  /// Damaged values fall back to the defaults. Settings from before the weekly
+  /// pictures have no key: they are [on] for who had reminders.
+  factory SharePictures.fromJson(Object? json, {bool on = false}) {
+    const defaults = SharePictures();
+    if (json is! Map<String, dynamic>) {
+      return SharePictures(thursday: on, friday: on);
+    }
+    bool flag(String key, bool fallback) => switch (json[key]) {
+      final bool value => value,
+      _ => fallback,
+    };
+    int minute(String key, int fallback) => switch (json[key]) {
+      final int m when m >= 0 && m < 24 * 60 => m,
+      _ => fallback,
+    };
+    return SharePictures(
+      thursday: flag('thursday', defaults.thursday),
+      thursdayMinute: minute('thursdayMinute', defaults.thursdayMinute),
+      friday: flag('friday', defaults.friday),
+      fridayMinute: minute('fridayMinute', defaults.fridayMinute),
+    );
+  }
+
+  final bool thursday;
+  final int thursdayMinute;
+  final bool friday;
+  final int fridayMinute;
+
+  bool get any => thursday || friday;
+
+  bool isOn(ShareSlot slot) => switch (slot) {
+    ShareSlot.thursday => thursday,
+    ShareSlot.friday => friday,
+  };
+
+  int minuteOf(ShareSlot slot) => switch (slot) {
+    ShareSlot.thursday => thursdayMinute,
+    ShareSlot.friday => fridayMinute,
+  };
+
+  /// One slot switched or moved, the other as it is.
+  SharePictures withSlot(ShareSlot slot, {bool? on, int? minute}) {
+    final thu = slot == ShareSlot.thursday;
+    return SharePictures(
+      thursday: thu ? on ?? thursday : thursday,
+      thursdayMinute: thu ? minute ?? thursdayMinute : thursdayMinute,
+      friday: thu ? friday : on ?? friday,
+      fridayMinute: thu ? fridayMinute : minute ?? fridayMinute,
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+    'thursday': thursday,
+    'thursdayMinute': thursdayMinute,
+    'friday': friday,
+    'fridayMinute': fridayMinute,
+  };
+}
+
 class AppSettings {
   const AppSettings({
     this.fontSize = 26,
@@ -382,6 +464,7 @@ class AppSettings {
     this.blockedNoticeDone = false,
     this.onTimeNoticeDone = false,
     this.share = const SharePrefs(),
+    this.pictures = const SharePictures(),
   });
 
   /// Unknown or damaged values fall back to the defaults.
@@ -398,6 +481,13 @@ class AppSettings {
       sleep: minute(json['sleepStart'], defaults.bounds.sleep),
     );
     final reminders = read<Map<String, dynamic>>('reminders', const {});
+    final nudges = NudgeSettings.fromJson(json['nudges']);
+    final prayerAlerts = PrayerAlerts.fromJson(json['prayerAlerts']);
+    final reminded =
+        reminders.values.any((r) => r is Map && r['enabled'] == true) ||
+        nudges.enabled ||
+        nudges.friday ||
+        prayerAlerts.enabled;
     return AppSettings(
       fontSize: read<num>(
         'fontSize',
@@ -453,14 +543,15 @@ class AppSettings {
       },
       welcome:
           WelcomeMode.values.asNameMap()[json['welcome']] ?? defaults.welcome,
-      nudges: NudgeSettings.fromJson(json['nudges']),
+      nudges: nudges,
       muted: read('muted', defaults.muted),
       nudgeOfferDone: read('nudgeOfferDone', defaults.nudgeOfferDone),
-      prayerAlerts: PrayerAlerts.fromJson(json['prayerAlerts']),
+      prayerAlerts: prayerAlerts,
       remindersAsked: read('remindersAsked', defaults.remindersAsked),
       blockedNoticeDone: read('blockedNoticeDone', defaults.blockedNoticeDone),
       onTimeNoticeDone: read('onTimeNoticeDone', defaults.onTimeNoticeDone),
       share: SharePrefs.fromJson(json['share']),
+      pictures: SharePictures.fromJson(json['pictures'], on: reminded),
     );
   }
 
@@ -522,6 +613,8 @@ class AppSettings {
   final bool onTimeNoticeDone;
 
   final SharePrefs share;
+
+  final SharePictures pictures;
 
   /// With a city, the morning starts at Fajr and the evening at Asr of that
   /// day. The start of the sleep time is always the user's.
@@ -593,6 +686,7 @@ class AppSettings {
     bool? blockedNoticeDone,
     bool? onTimeNoticeDone,
     SharePrefs? share,
+    SharePictures? pictures,
   }) => AppSettings(
     fontSize: fontSize ?? this.fontSize,
     themeMode: themeMode ?? this.themeMode,
@@ -619,6 +713,7 @@ class AppSettings {
     blockedNoticeDone: blockedNoticeDone ?? this.blockedNoticeDone,
     onTimeNoticeDone: onTimeNoticeDone ?? this.onTimeNoticeDone,
     share: share ?? this.share,
+    pictures: pictures ?? this.pictures,
   );
 
   /// English readers get the translation without having to look for it.
@@ -663,6 +758,7 @@ class AppSettings {
     'blockedNoticeDone': blockedNoticeDone,
     'onTimeNoticeDone': onTimeNoticeDone,
     'share': share.toJson(),
+    'pictures': pictures.toJson(),
   };
 
   static const storageKey = 'settings';
@@ -715,6 +811,7 @@ class SettingsController extends Notifier<AppSettings> {
         !identical(before.prayer, after.prayer) ||
         !identical(before.nudges, after.nudges) ||
         !identical(before.prayerAlerts, after.prayerAlerts) ||
+        !identical(before.pictures, after.pictures) ||
         before.muted != after.muted ||
         before.language != after.language ||
         before.easternDigits != after.easternDigits) {

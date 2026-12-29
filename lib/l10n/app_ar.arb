@@ -870,5 +870,16 @@
   "shareShowGrade": "درجة الحديث",
   "shareShowVerses": "السورة ورقم الآيات",
   "shareShowTranslation": "الترجمة",
-  "shareAppName": "تطبيق أذكاري"
+  "shareAppName": "تطبيق أذكاري",
+  "dailyTitle": "انشر النهارده",
+  "dailyReady": "الصورة جاهزة، تتبعت بضغطتين.",
+  "dailySend": "ابعتها",
+  "dailyAnother": "واحدة تانية",
+  "dailyThursdayTitle": "صورة الخميس",
+  "dailyFridayTitle": "صورة الجمعة",
+  "dailyThursdayNotification": "صورة الخميس جاهزة",
+  "dailyFridayNotification": "صورة الجمعة جاهزة",
+  "dailyPictures": "صور الخميس والجمعة",
+  "dailyPicturesNote": "إشعار بصورة جاهزة، تدوس عليه وتبعتها.",
+  "dailyPicturesAsk": "صورة جاهزة تبعتها يوم الخميس ويوم الجمعة."
 }

@@ -283,6 +283,12 @@
     {"hadith": 5503, "categories": ["istighfar"], "occasion": "سيد الاستغفار", "occasion_en": "The master of seeking forgiveness", "from": "اللهم أنت ربي", "to": "يغفر الذنوب إلا أنت", "en_from": "O Allah, You are my Lord", "en_to": "none can forgive sins but You", "virtue_from": "ومن قالها من النهار", "virtue_to": "فهو من أهل الجنة", "virtue_to_nth": 2, "flags": ["النص مطابق لسجل سيد الاستغفار في أذكار الصباح والمساء. أُضيف ليظهر في الاستغفار و«أفضل الأذكار». هل يبقى؟"]},
     {"hadith": 5475, "categories": ["dhikr"], "occasion": "أحب الكلام إلى الله", "occasion_en": "The most beloved words to Allah", "from": "سبحان الله", "to": "والله أكبر", "en_from": "subhān Allah", "en_to": "the Most Great", "virtue_from": "أحب الكلام إلى الله", "virtue_to": "بأيهن بدأت"},
     {"hadith": 10112, "categories": ["dhikr"], "occasion": "أعظم سورة في القرآن", "occasion_en": "The greatest surah of the Quran", "verses": [[1, 1, 7]], "virtue_from": "الحمد لله رب العالمين", "virtue_nth": 1, "virtue_to": "الذي أوتيته", "flags": ["الفاتحة أُضيفت كاملة لأن الحديث يصفها بأعظم سورة، ولم تُنسب إلى وقت. هل العرض مناسب؟"]},
-    {"hadith": 65059, "categories": ["dhikr"], "occasion": "أعظم آية في كتاب الله", "occasion_en": "The greatest verse of the Book of Allah", "verses": [[2, 255, 255]], "virtue_from": "يا أبا المنذر", "virtue_nth": 2, "virtue_to": "العلم أبا المنذر"}
+    {"hadith": 65059, "categories": ["dhikr"], "occasion": "أعظم آية في كتاب الله", "occasion_en": "The greatest verse of the Book of Allah", "verses": [[2, 255, 255]], "virtue_from": "يا أبا المنذر", "virtue_nth": 2, "virtue_to": "العلم أبا المنذر"},
+    {"hadith": 3711, "categories": ["hadiths"], "from": "خير يوم طلعت", "to": "في يوم الجمعة", "en_from": "The best day", "en_to": "on Friday"},
+    {"hadith": 3591, "categories": ["hadiths"], "from": "الصلوات الخمس", "to": "اجتنب الكبائر", "en_from": "The five", "en_to": "are avoided"},
+    {"hadith": 65755, "categories": ["hadiths"], "from": "يوم الجمعة ثنتا", "to": "بعد العصر", "flags": ["في النص «-يريد ساعة-» وهي توضيح من الراوي. كيف يُعرض للقارئ؟"]},
+    {"hadith": 5433, "categories": ["hadiths"], "from": "من توضأ فأحسن", "to": "فقد لغا", "en_from": "He who performs", "en_to": "idle activity"},
+    {"hadith": 5403, "categories": ["hadiths"], "from": "البخيل من", "to": "يصل علي", "en_from": "The miser is", "en_to": "blessings upon me"},
+    {"hadith": 3350, "categories": ["hadiths"], "from": "لا تجعلوا بيوتكم", "to": "حيث كنتم", "en_from": "Do not turn", "en_to": "you may be", "flags": ["الدرجة في المصدر «حسن»."]}
   ]
 }
