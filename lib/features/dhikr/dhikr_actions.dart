@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:adhkari/app/icons.dart';
 import 'package:adhkari/app/labels.dart';
 import 'package:adhkari/app/tokens.dart';
+import 'package:adhkari/core/app_link.dart';
 import 'package:adhkari/core/content.dart';
 import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/features/dhikr/quiet_action.dart';
@@ -15,17 +16,20 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// The shared text of [dhikr], with its source in the language of the app.
-String shareTextFor(Dhikr dhikr, AppLocalizations l10n, AppSettings settings) =>
-    composeShareText(
-      dhikr,
-      appName: l10n.shareAppName,
-      source: settings.language == AppLanguage.english
-          ? dhikr.english?.source ?? dhikr.source
-          : dhikr.source,
-      references: [
-        for (final r in dhikr.quranRefs) verseLabel(l10n, settings, r),
-      ],
-    );
+String shareTextFor(
+  Dhikr dhikr,
+  AppLocalizations l10n,
+  AppSettings settings, {
+  String? link,
+}) => composeShareText(
+  dhikr,
+  appName: l10n.shareAppName,
+  link: link,
+  source: settings.language == AppLanguage.english
+      ? dhikr.english?.source ?? dhikr.source
+      : dhikr.source,
+  references: [for (final r in dhikr.quranRefs) verseLabel(l10n, settings, r)],
+);
 
 String verseLabel(AppLocalizations l10n, AppSettings settings, QuranRef ref) =>
     l10n.verseReference(ref, settings.number);
@@ -89,6 +93,7 @@ class _DhikrActionsState extends ConsumerState<DhikrActions> {
     widget.dhikr,
     AppLocalizations.of(context),
     ref.read(settingsProvider),
+    link: ref.read(appLinkProvider),
   );
 
   /// The label changes in place, because a snack bar would be hidden behind

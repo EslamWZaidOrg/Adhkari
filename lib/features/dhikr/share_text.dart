@@ -47,6 +47,7 @@ String composeShareText(
   required String appName,
   String? source,
   List<String> references = const [],
+  String? link,
 }) {
   final attribution = attributionOf(dhikr, source: source);
   return [
@@ -56,6 +57,7 @@ String composeShareText(
     ...references,
     if (attribution.isNotEmpty) attribution,
     appName,
+    ?link,
   ].join('\n');
 }
 
@@ -101,11 +103,13 @@ class ShareTextItem {
 }
 
 /// The text of [items] with what the user chose to show, every text exactly as
-/// stored, and always the name of the app at the end.
+/// stored, and always the name of the app at the end, then its public [link]
+/// while it has one.
 String composeChosenText(
   List<ShareTextItem> items, {
   String? title,
   required String appName,
+  String? link,
 }) => [
   ?title,
   for (final (i, item) in items.indexed) ...[
@@ -114,4 +118,5 @@ String composeChosenText(
   ],
   if (items.length > 1 || !items.single.hasDetails) '',
   appName,
+  ?link,
 ].join('\n');

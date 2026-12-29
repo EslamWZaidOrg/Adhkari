@@ -18,6 +18,7 @@ import 'package:adhkari/features/home/today_card.dart';
 import 'package:adhkari/features/progress/progress_screen.dart';
 import 'package:adhkari/features/reminders/blocked_notice.dart';
 import 'package:adhkari/features/session/session_controller.dart';
+import 'package:adhkari/features/share/app_share_sheet.dart';
 import 'package:adhkari/features/suggestions/suggestion_controller.dart';
 import 'package:adhkari/features/suggestions/suggestion_section.dart';
 import 'package:adhkari/l10n/generated/app_localizations.dart';
@@ -95,6 +96,9 @@ class HomeScreen extends ConsumerWidget {
               _section,
               AppEntrance(index: 5, child: SuggestionSection(suggestion)),
             ],
+            // After everything else: there when it is looked for.
+            _section,
+            const ShareAppRow(),
           ],
         ),
       ),

@@ -615,5 +615,18 @@
   "shareShowGrade": "Grade",
   "shareShowVerses": "Surah and verses",
   "shareShowTranslation": "Translation",
-  "shareAppName": "Adhkari app"
+  "shareAppName": "Adhkari app",
+  "shareShowQr": "Download code",
+  "inviteScan": "Scan to download",
+  "inviteAction": "Send the app to someone you love",
+  "inviteSubtitle": "A picture and a message, ready",
+  "inviteLineAdhkar": "Morning and evening adhkar with their sources",
+  "inviteLinePrayer": "Prayer times and the qibla",
+  "inviteLineOffline": "No ads, and it works offline",
+  "inviteTextPlain": "I wanted to tell you about the Adhkari app: morning and evening adhkar with their sources, prayer times and the qibla. No ads, and it works offline.",
+  "inviteTextLink": "I wanted to send you the Adhkari app: morning and evening adhkar with their sources, prayer times and the qibla. No ads, and it works offline.\nGet it here:\n{link}",
+  "@inviteTextLink": {"placeholders": {"link": {"type": "String"}}},
+  "inviteSendDhikr": "Send a dhikr to someone you love",
+  "inviteNotNow": "Not now",
+  "inviteOfferSetting": "Suggest sending a dhikr after a wird"
 }

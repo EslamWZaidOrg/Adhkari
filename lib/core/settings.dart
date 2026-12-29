@@ -266,6 +266,7 @@ class SharePrefs {
     this.verses = true,
     this.translation = true,
     this.withText = false,
+    this.qr = true,
   });
 
   /// Damaged values fall back to the defaults.
@@ -293,6 +294,7 @@ class SharePrefs {
       verses: flag('verses', defaults.verses),
       translation: flag('translation', defaults.translation),
       withText: flag('withText', defaults.withText),
+      qr: flag('qr', defaults.qr),
     );
   }
 
@@ -317,6 +319,9 @@ class SharePrefs {
   /// Whether the text is sent next to the picture.
   final bool withText;
 
+  /// The download code of the app, while the app has a public link.
+  final bool qr;
+
   SharePrefs copyWith({
     String? look,
     ShareFormat? format,
@@ -328,6 +333,7 @@ class SharePrefs {
     bool? verses,
     bool? translation,
     bool? withText,
+    bool? qr,
   }) => SharePrefs(
     look: look ?? this.look,
     format: format ?? this.format,
@@ -339,6 +345,7 @@ class SharePrefs {
     verses: verses ?? this.verses,
     translation: translation ?? this.translation,
     withText: withText ?? this.withText,
+    qr: qr ?? this.qr,
   );
 
   Map<String, dynamic> toJson() => {
@@ -352,6 +359,69 @@ class SharePrefs {
     'verses': verses,
     'translation': translation,
     'withText': withText,
+    'qr': qr,
+  };
+}
+
+/// The quiet suggestion to send a dhikr after a finished wird: at most once a
+/// day, and not after it was waved away [maxDismissals] times in a row, until
+/// the user shares something by themselves.
+@immutable
+class SendOffer {
+  const SendOffer({this.enabled = true, this.shownDay, this.dismissals = 0});
+
+  /// Damaged values fall back to the defaults.
+  factory SendOffer.fromJson(Object? json) {
+    const defaults = SendOffer();
+    if (json is! Map<String, dynamic>) return defaults;
+    return SendOffer(
+      enabled: switch (json['enabled']) {
+        final bool value => value,
+        _ => defaults.enabled,
+      },
+      shownDay: switch (json['shownDay']) {
+        final String day => day,
+        _ => null,
+      },
+      dismissals: switch (json['dismissals']) {
+        final int n when n >= 0 => n,
+        _ => defaults.dismissals,
+      },
+    );
+  }
+
+  static const maxDismissals = 3;
+
+  /// Turned off for good in the settings.
+  final bool enabled;
+
+  /// The day key of the last time it appeared.
+  final String? shownDay;
+
+  /// How many times in a row it was dismissed.
+  final int dismissals;
+
+  bool mayShowOn(String day) =>
+      enabled && dismissals < maxDismissals && shownDay != day;
+
+  SendOffer shownOn(String day) => copyWith(shownDay: day);
+
+  SendOffer dismissed() => copyWith(dismissals: dismissals + 1);
+
+  /// Something was shared, or the suggestion was taken.
+  SendOffer shared() => copyWith(dismissals: 0);
+
+  SendOffer copyWith({bool? enabled, String? shownDay, int? dismissals}) =>
+      SendOffer(
+        enabled: enabled ?? this.enabled,
+        shownDay: shownDay ?? this.shownDay,
+        dismissals: dismissals ?? this.dismissals,
+      );
+
+  Map<String, dynamic> toJson() => {
+    'enabled': enabled,
+    'shownDay': shownDay,
+    'dismissals': dismissals,
   };
 }
 
@@ -382,6 +452,7 @@ class AppSettings {
     this.blockedNoticeDone = false,
     this.onTimeNoticeDone = false,
     this.share = const SharePrefs(),
+    this.sendOffer = const SendOffer(),
   });
 
   /// Unknown or damaged values fall back to the defaults.
@@ -461,6 +532,7 @@ class AppSettings {
       blockedNoticeDone: read('blockedNoticeDone', defaults.blockedNoticeDone),
       onTimeNoticeDone: read('onTimeNoticeDone', defaults.onTimeNoticeDone),
       share: SharePrefs.fromJson(json['share']),
+      sendOffer: SendOffer.fromJson(json['sendOffer']),
     );
   }
 
@@ -522,6 +594,8 @@ class AppSettings {
   final bool onTimeNoticeDone;
 
   final SharePrefs share;
+
+  final SendOffer sendOffer;
 
   /// With a city, the morning starts at Fajr and the evening at Asr of that
   /// day. The start of the sleep time is always the user's.
@@ -593,6 +667,7 @@ class AppSettings {
     bool? blockedNoticeDone,
     bool? onTimeNoticeDone,
     SharePrefs? share,
+    SendOffer? sendOffer,
   }) => AppSettings(
     fontSize: fontSize ?? this.fontSize,
     themeMode: themeMode ?? this.themeMode,
@@ -619,6 +694,7 @@ class AppSettings {
     blockedNoticeDone: blockedNoticeDone ?? this.blockedNoticeDone,
     onTimeNoticeDone: onTimeNoticeDone ?? this.onTimeNoticeDone,
     share: share ?? this.share,
+    sendOffer: sendOffer ?? this.sendOffer,
   );
 
   /// English readers get the translation without having to look for it.
@@ -663,6 +739,7 @@ class AppSettings {
     'blockedNoticeDone': blockedNoticeDone,
     'onTimeNoticeDone': onTimeNoticeDone,
     'share': share.toJson(),
+    'sendOffer': sendOffer.toJson(),
   };
 
   static const storageKey = 'settings';

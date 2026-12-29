@@ -8,6 +8,7 @@ import 'package:adhkari/core/arabic_text.dart';
 import 'package:adhkari/core/content.dart';
 import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/features/dhikr/dhikr_text.dart';
+import 'package:adhkari/features/share/qr_plate.dart';
 import 'package:adhkari/features/share/share_frames.dart';
 import 'package:adhkari/features/share/share_split.dart';
 import 'package:material_ui/material_ui.dart';
@@ -52,7 +53,7 @@ enum ShareLook {
   emerald(AppColors.shareEmerald, ShareFrameStyle.ornate),
   plain(AppColors.sharePlain, ShareFrameStyle.hairline, large: true),
   maroon(AppColors.shareMaroon, ShareFrameStyle.arch, postHeadroom: 96),
-  dusk(AppColors.shareDusk, ShareFrameStyle.bands),
+  dusk(AppColors.shareDusk, ShareFrameStyle.bands, linkedFootroom: 40),
   sand(AppColors.shareSand, ShareFrameStyle.corners);
 
   const ShareLook(
@@ -60,6 +61,7 @@ enum ShareLook {
     this.frame, {
     this.large = false,
     this.postHeadroom = 0,
+    this.linkedFootroom = 0,
   });
 
   final AppColors colors;
@@ -70,6 +72,10 @@ enum ShareLook {
 
   /// More room above the text of a post, for the top of the frame.
   final double postHeadroom;
+
+  /// More room under a post with a QR code, so that its plate stands clear of
+  /// the frame.
+  final double linkedFootroom;
 }
 
 /// The words of one dhikr in a picture. Every field is shown as it is given.
@@ -84,6 +90,8 @@ class ShareCardData {
     this.virtue,
     this.virtueLabel = '',
     this.translation,
+    this.link,
+    this.scanHint = '',
   });
 
   final Dhikr dhikr;
@@ -96,6 +104,10 @@ class ShareCardData {
   final String virtueLabel;
   final String? translation;
 
+  /// Drawn as a QR code beside the name of the app, with [scanHint] under it.
+  final String? link;
+  final String scanHint;
+
   ShareCardData withVirtue(String? virtue) => ShareCardData(
     dhikr: dhikr,
     appName: appName,
@@ -106,6 +118,8 @@ class ShareCardData {
     virtue: virtue,
     virtueLabel: virtueLabel,
     translation: translation,
+    link: link,
+    scanHint: scanHint,
   );
 }
 
@@ -598,11 +612,15 @@ List<_Block> _blocks(
 
 List<_Block> _footer(ShareCardData data, ShareLook look, String? pageLabel) {
   final c = look.colors;
+  final pill = pageLabel == null
+      ? null
+      : _Pill(pageLabel, _ui(28, c.gold, FontWeight.w600), c.border);
+  // Beside a QR code the number has room under the name.
+  if (data.link case final link?) {
+    return [_LinkedAppLine(data, link, c, pill)];
+  }
   return [
-    if (pageLabel != null) ...[
-      _Pill(pageLabel, _ui(28, c.gold, FontWeight.w600), c.border),
-      _Gap(24),
-    ],
+    if (pill != null) ...[pill, _Gap(24)],
     _AppLine(data.appName, c),
   ];
 }
@@ -613,22 +631,23 @@ double _footerHeight(ShareCardData data, String? pageLabel) => _footer(
   pageLabel,
 ).fold(0, (sum, b) => sum + b.height);
 
+const double _appIcon = 88;
+
+_Words _appName(String name, AppColors colors) => _Words(
+  TextSpan(text: name, style: _ui(38, colors.gold, FontWeight.w600)),
+  direction: _directionOf(name),
+);
+
 /// The icon of the app and its name, so that whoever gets the picture knows
 /// where it comes from.
 class _AppLine extends _Block {
-  _AppLine(String name, this.colors)
-    : _words = _Words(
-        TextSpan(text: name, style: _ui(38, colors.gold, FontWeight.w600)),
-        direction: _directionOf(name),
-      );
-
-  static const double _icon = 88;
+  _AppLine(String name, this.colors) : _words = _appName(name, colors);
 
   final _Words _words;
   final AppColors colors;
 
   @override
-  double get height => max(_icon, _words.height);
+  double get height => max(_appIcon, _words.height);
 
   @override
   Widget build() => SizedBox(
@@ -636,9 +655,69 @@ class _AppLine extends _Block {
     child: Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        AppIconBadge(size: _icon, border: colors.goldBright),
+        AppIconBadge(size: _appIcon, border: colors.goldBright),
         const SizedBox(width: 20),
         _words.build(),
+      ],
+    ),
+  );
+}
+
+/// The same with the way to get the app: the name, a fine line and the QR code.
+class _LinkedAppLine extends _Block {
+  _LinkedAppLine(ShareCardData data, String link, this.colors, this.pill)
+    : _words = _appName(data.appName, colors),
+      _hint = _Words(
+        TextSpan(text: data.scanHint, style: _ui(28, colors.textSecondary)),
+        direction: _directionOf(data.scanHint),
+      ),
+      _plate = QrPlate(
+        link,
+        border: colors.goldBright,
+        key: const ValueKey('shareQr'),
+      );
+
+  final _Words _words;
+  final _Words _hint;
+  final _Pill? pill;
+  final QrPlate _plate;
+  final AppColors colors;
+
+  @override
+  double get height => max(
+    _plate.side,
+    _words.height + _hint.height + (pill == null ? 0 : pill!.height + 12),
+  );
+
+  @override
+  Widget build() => SizedBox(
+    height: height,
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        AppIconBadge(size: _appIcon, border: colors.goldBright),
+        const SizedBox(width: 20),
+        Column(
+          mainAxisSize: MainAxisSize.min,
+          // The name and what to do start beside the icon.
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _words.build(),
+            _hint.build(),
+            if (pill case final pill?) ...[
+              const SizedBox(height: 12),
+              pill.build(),
+            ],
+          ],
+        ),
+        const SizedBox(width: 40),
+        SizedBox(
+          width: 2,
+          height: _plate.side * 0.7,
+          child: ColoredBox(color: colors.gold.withValues(alpha: 0.4)),
+        ),
+        const SizedBox(width: 40),
+        _plate,
       ],
     ),
   );
@@ -685,9 +764,39 @@ class ShareCard extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [for (final b in blocks) b.build()],
     );
-    final body = column(_blocks(data, page, look, fontSize));
-    final footer = column(_footer(data, look, frame?.label));
+    return ShareCanvas(
+      look: look,
+      format: format,
+      linked: data.link != null,
+      body: column(_blocks(data, page, look, fontSize)),
+      footer: column(_footer(data, look, frame?.label)),
+    );
+  }
+}
 
+/// The page of a picture: the look, then [body] in the middle and [footer] at
+/// the foot, clear of what a phone lays over a Status.
+class ShareCanvas extends StatelessWidget {
+  const ShareCanvas({
+    required this.look,
+    required this.format,
+    required this.body,
+    required this.footer,
+    this.linked = false,
+    super.key,
+  });
+
+  final ShareLook look;
+  final ShareFormat format;
+  final Widget body;
+  final Widget footer;
+
+  /// Whether [footer] holds a QR code.
+  final bool linked;
+
+  @override
+  Widget build(BuildContext context) {
+    final story = format == ShareFormat.story;
     final content = story
         ? Padding(
             padding: const EdgeInsets.only(
@@ -710,7 +819,7 @@ class ShareCard extends StatelessWidget {
             child: Padding(
               padding: EdgeInsets.only(
                 top: _postPaddingTop + look.postHeadroom,
-                bottom: _postPaddingBottom,
+                bottom: _postPaddingBottom + (linked ? look.linkedFootroom : 0),
               ),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
