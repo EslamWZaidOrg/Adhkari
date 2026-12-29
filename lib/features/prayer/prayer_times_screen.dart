@@ -132,6 +132,22 @@ class _Times extends ConsumerWidget {
             ],
           ),
         ),
+        const SizedBox(height: 16),
+        ListGroup(
+          children: [
+            NavRow(
+              icon: large ? null : AppIcons.compass,
+              title: l10n.qibla,
+              onTap: () => context.push(AppRoutes.qibla),
+            ),
+            NavRow(
+              icon: large ? null : AppIcons.calendar,
+              title: l10n.monthTimetable,
+              onTap: () => context.push(AppRoutes.prayerMonth),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
         _Note(l10n.prayerTimesNote),
         if (settings.prayerAlerts.enabled) _Note(l10n.prayerAlertsNote),
         const OnTimeCard(),

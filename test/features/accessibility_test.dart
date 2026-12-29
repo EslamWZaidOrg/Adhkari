@@ -19,6 +19,8 @@ final _routes = {
   'reminder help': AppRoutes.reminderHelp,
   'prayer times': AppRoutes.prayerTimes,
   'cities': AppRoutes.cities,
+  'qibla': AppRoutes.qibla,
+  'prayer month': AppRoutes.prayerMonth,
   'progress': AppRoutes.progress,
   'sources': AppRoutes.sources,
   'privacy': AppRoutes.privacy,

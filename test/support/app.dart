@@ -1,7 +1,9 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:adhkari/app/adhkari_app.dart';
 import 'package:adhkari/core/clock.dart';
+import 'package:adhkari/core/compass.dart';
 import 'package:adhkari/core/content.dart';
 import 'package:adhkari/core/database.dart';
 import 'package:adhkari/core/platform.dart';
@@ -132,6 +134,28 @@ class FakeReminders extends Fake implements ReminderService {
   Future<void> sendTest(AppLocalizations l10n) async => tests++;
 }
 
+/// A compass that says only what a test tells it to.
+class FakeCompass {
+  StreamController<CompassReading>? _readings;
+
+  /// The city of the last listener.
+  City? city;
+  int started = 0;
+
+  bool get listening => _readings?.hasListener ?? false;
+
+  Stream<CompassReading> call(City from) {
+    city = from;
+    started++;
+    return (_readings = StreamController<CompassReading>(sync: true)).stream;
+  }
+
+  void add(double heading, {bool low = false}) =>
+      _readings!.add(CompassReading(heading, lowAccuracy: low));
+
+  void fail() => _readings!.addError(PlatformException(code: 'no_sensor'));
+}
+
 /// Everything around the app that a test may want to look at or replace.
 class TestApp {
   TestApp({
@@ -164,6 +188,7 @@ class TestApp {
   final NotificationTarget? launch;
   final platform = FakePlatform();
   final reminders = FakeReminders();
+  final compass = FakeCompass();
   DateTime now;
 
   List<Override> get overrides => [
@@ -173,6 +198,7 @@ class TestApp {
     initialSettingsProvider.overrideWithValue(settings),
     clockProvider.overrideWithValue(() => now),
     platformProvider.overrideWithValue(platform),
+    compassProvider.overrideWithValue(compass.call),
     cityListProvider.overrideWith((ref) => testCities),
     reminderServiceProvider.overrideWithValue(reminders),
     welcomeEnabledProvider.overrideWithValue(welcome),

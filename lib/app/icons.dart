@@ -220,6 +220,9 @@ abstract final class AppIcons {
   /// Phosphor `map-pin-simple-area`.
   static const IconData cityOff = IconData(0xee3c, fontFamily: _regular);
 
+  /// Phosphor `compass`.
+  static const IconData compass = IconData(0xe1c8, fontFamily: _regular);
+
   /// Phosphor `bed`.
   static const IconData sleep = IconData(0xe0cc, fontFamily: _regular);
 

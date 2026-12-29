@@ -11,6 +11,7 @@ import android.view.WindowManager
 import androidx.core.content.FileProvider
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import java.io.ByteArrayOutputStream
@@ -30,6 +31,8 @@ class MainActivity : FlutterActivity() {
     }
 
     private var channel: MethodChannel? = null
+    private var compass: Compass? = null
+    private var compassChannel: EventChannel? = null
     private var capturesVolumeKeys = false
     private var fileResult: MethodChannel.Result? = null
     private var contentToSave: String? = null
@@ -39,11 +42,18 @@ class MainActivity : FlutterActivity() {
         channel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "adhkari/platform").apply {
             setMethodCallHandler(::onCall)
         }
+        compass = Compass(applicationContext)
+        compassChannel = EventChannel(flutterEngine.dartExecutor.binaryMessenger, "adhkari/compass")
+        compassChannel?.setStreamHandler(compass)
     }
 
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
         channel?.setMethodCallHandler(null)
         channel = null
+        compassChannel?.setStreamHandler(null)
+        compassChannel = null
+        compass?.stop()
+        compass = null
         super.cleanUpFlutterEngine(flutterEngine)
     }
 
