@@ -42,7 +42,8 @@ List<Dhikr> tasbihPresets(ContentLibrary content) {
   final seen = <String>{};
   final presets = [
     for (final dhikr in content.adhkar)
-      if (dhikr.repeat > 1 &&
+      if (dhikr.isCounted &&
+          dhikr.repeat > 1 &&
           dhikr.repeat <= TasbihController.maxTarget &&
           length(dhikr) <= tasbihPresetMaxLetters &&
           seen.add(normalizeForSearch(dhikr.text)))

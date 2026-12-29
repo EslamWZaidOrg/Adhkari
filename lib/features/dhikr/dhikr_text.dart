@@ -5,7 +5,7 @@ import 'package:adhkari/app/widgets/gold_divider.dart';
 import 'package:adhkari/core/arabic_text.dart';
 import 'package:adhkari/core/content.dart';
 import 'package:adhkari/core/settings.dart';
-import 'package:adhkari/features/dhikr/documentation_sheet.dart';
+import 'package:adhkari/features/dhikr/share_text.dart';
 import 'package:adhkari/l10n/generated/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -34,10 +34,13 @@ TextScaler dhikrScaler(BuildContext context, double fontSize) {
 
 /// The dhikr exactly as stored. Verses get their number as a separate sign.
 class DhikrText extends StatelessWidget {
-  const DhikrText(this.dhikr, {required this.fontSize, super.key});
+  const DhikrText(this.dhikr, {required this.fontSize, this.align, super.key});
 
   final Dhikr dhikr;
   final double fontSize;
+
+  /// Replaces the alignment that follows the length of the text.
+  final TextAlign? align;
 
   @override
   Widget build(BuildContext context) {
@@ -45,9 +48,11 @@ class DhikrText extends StatelessWidget {
     final scaler = dhikrScaler(context, fontSize);
     final secondary = Theme.of(context).colorScheme.onSurfaceVariant;
     final before = dhikr.textBefore;
-    final align = dhikr.words.length > longDhikrWords
-        ? TextAlign.start
-        : TextAlign.center;
+    final align =
+        this.align ??
+        (dhikr.words.length > longDhikrWords
+            ? TextAlign.start
+            : TextAlign.center);
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Column(
@@ -56,7 +61,7 @@ class DhikrText extends StatelessWidget {
           if (before != null)
             Text(
               before,
-              textAlign: TextAlign.center,
+              textAlign: this.align ?? TextAlign.center,
               textScaler: scaler,
               style: TextStyle(
                 fontFamily: AppFonts.dhikr,
@@ -66,43 +71,132 @@ class DhikrText extends StatelessWidget {
               ),
             ),
           if (before != null) const SizedBox(height: AppSpacing.unit),
-          if (dhikr.isQuran)
-            Text.rich(
-              TextSpan(children: _verses(context.colors.gold)),
-              textAlign: align,
-              textScaler: scaler,
-              style: style,
-            )
-          else
-            Text(
-              dhikr.text,
-              textAlign: align,
-              textScaler: scaler,
-              style: style,
-            ),
+          Text.rich(
+            dhikrSpan(dhikr, numberColor: context.colors.gold),
+            textAlign: align,
+            textScaler: scaler,
+            style: style,
+          ),
         ],
       ),
     );
   }
+}
 
-  List<InlineSpan> _verses(Color numberColor) {
-    final numbers = [
-      for (final ref in dhikr.quranRefs)
-        for (var aya = ref.from; aya <= ref.to; aya++) aya,
-    ];
-    final verses = dhikr.text.split('\n');
-    return [
+/// The dhikr exactly as stored, with the number of every verse as a sign in
+/// [numberColor]. The screen and the shared image draw the same spans.
+///
+/// [start] and [end] pick a page of a shared series. For verses both are ends
+/// of lines of the text.
+TextSpan dhikrSpan(
+  Dhikr dhikr, {
+  required Color numberColor,
+  int start = 0,
+  int? end,
+}) {
+  final part = dhikr.text.substring(start, end);
+  // The space after a page belongs to it, but is not drawn.
+  final shown = end == null || end == dhikr.text.length
+      ? part
+      : part.trimRight();
+  if (!dhikr.isQuran) return TextSpan(text: shown);
+  final numbers = [
+    for (final ref in dhikr.quranRefs)
+      for (var aya = ref.from; aya <= ref.to; aya++) aya,
+  ];
+  final first = '\n'.allMatches(dhikr.text.substring(0, start)).length;
+  final verses = shown.split('\n');
+  return TextSpan(
+    children: [
       for (final (i, verse) in verses.indexed) ...[
         TextSpan(text: verse),
-        // End-of-verse sign, which encloses the digits after it.
-        TextSpan(
-          text:
-              ' \u06DD${formatNumber(numbers[i], eastern: true)}'
-              '${i == verses.length - 1 ? '' : ' '}',
-          style: TextStyle(color: numberColor),
+        // A verse that is cut before its end has no number after it.
+        if (dhikr.endsVerse(first + i))
+          // End-of-verse sign, which encloses the digits after it.
+          TextSpan(
+            text:
+                ' \u06DD${formatNumber(numbers[first + i], eastern: true)}'
+                '${i == verses.length - 1 ? '' : ' '}',
+            style: TextStyle(color: numberColor),
+          )
+        else if (i < verses.length - 1)
+          const TextSpan(text: ' '),
+      ],
+    ],
+  );
+}
+
+/// Who recorded [dhikr] and its grade, in the language of the app.
+String attributionFor(Dhikr dhikr, AppSettings settings) => attributionOf(
+  dhikr,
+  source: settings.language == AppLanguage.english
+      ? dhikr.english?.source ?? dhikr.source
+      : dhikr.source,
+);
+
+/// Whether the verses of [dhikr] are named under its text: always when only a
+/// part of a verse is shown.
+bool namesVerses(Dhikr dhikr) =>
+    dhikr.chapters.contains(Chapter.quranDuas) ||
+    dhikr.quranRefs.any((r) => r.isPart);
+
+/// A quiet line under a text: its verses or who recorded it.
+class DhikrNote extends StatelessWidget {
+  const DhikrNote(this.text, {this.align = TextAlign.center, super.key});
+
+  final String text;
+  final TextAlign align;
+
+  @override
+  Widget build(BuildContext context) => Text(
+    text,
+    textAlign: align,
+    textDirection: isArabic(text) ? TextDirection.rtl : TextDirection.ltr,
+    style: Theme.of(context).textTheme.bodySmall?.copyWith(height: 1.6),
+  );
+}
+
+/// The virtue of a dhikr under its small label, quiet beside the text.
+class DhikrVirtue extends StatelessWidget {
+  const DhikrVirtue(this.virtue, {this.maxLines, super.key});
+
+  final String virtue;
+
+  /// Cuts a long virtue short on a list card.
+  final int? maxLines;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final arabic = isArabic(virtue);
+    // In a list it lines up with the text; on the reading page it is centered.
+    final align = maxLines == null ? TextAlign.center : TextAlign.start;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          AppLocalizations.of(context).virtueLabel,
+          textAlign: align,
+          style: theme.textTheme.labelMedium?.copyWith(
+            color: context.colors.gold,
+          ),
+        ),
+        Directionality(
+          textDirection: arabic ? TextDirection.rtl : TextDirection.ltr,
+          child: Text(
+            virtue,
+            textAlign: align,
+            maxLines: maxLines,
+            overflow: maxLines == null ? null : TextOverflow.ellipsis,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              fontFamily: arabic ? AppFonts.dhikr : null,
+              height: 1.8,
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
         ),
       ],
-    ];
+    );
   }
 }
 
@@ -151,10 +245,6 @@ class DhikrTranslation extends ConsumerWidget {
             english?.text ?? AppLocalizations.of(context).translationMissing,
             amiri: english?.text == null,
           ),
-        if (dhikr.reviewed && english != null && !english.reviewed) ...const [
-          SizedBox(height: AppSpacing.unit),
-          UnreviewedBadge(),
-        ],
       ],
     );
   }

@@ -7,48 +7,43 @@ import 'package:adhkari/core/day_logic.dart';
 import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/core/sync.dart';
 import 'package:adhkari/core/wird_planner.dart';
+import 'package:adhkari/features/session/reading_controller.dart';
 import 'package:adhkari/features/session/session_state.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 final sessionProvider = AsyncNotifierProvider.autoDispose
     .family<SessionController, SessionState, WirdKind>(SessionController.new);
 
-class SessionController extends AsyncNotifier<SessionState> {
+class SessionController extends ReadingController {
   SessionController(this.kind);
 
   final WirdKind kind;
-  DateTime? _lastCountAt;
-
-  // Captured in build() so that a write that is still running when the screen
-  // closes can finish.
-  late AppDatabase _db;
-  late DateTime Function() _clock;
   late Future<void> Function() _sync;
 
   @override
-  Future<SessionState> build() async {
-    _db = ref.read(databaseProvider);
-    _clock = ref.read(clockProvider);
+  Future<SessionState> build() {
     _sync = ref.read(syncProvider);
-    // Read once: a reading keeps its day even if midnight passes meanwhile.
-    final day = ref.read(settingsProvider).dayKeyAt(_clock());
-    final loaded = await _load(day);
+    return super.build();
+  }
+
+  @override
+  Future<SessionState> open(String day) async {
+    final loaded = await load(day);
     // These are read after each prayer, so a finished reading starts over.
     if (kind == WirdKind.afterPrayer &&
         loaded.finished &&
         loaded.completeCount > 0) {
-      await _db.restart(day, kind);
-      return _load(day);
+      await clear(day);
+      return load(day);
     }
     return loaded;
   }
 
-  Future<SessionState> _load(String day) async {
+  @override
+  Future<SessionState> load(String day) async {
     final wird = ref.read(contentProvider).of(kind);
-    final session = await _db.session(day, kind);
-    final counts = {
-      for (final c in await _db.countsOf(day, kind)) c.dhikrId: c,
-    };
+    final session = await db.session(day, kind);
+    final counts = {for (final c in await db.countsOf(day, kind)) c.dhikrId: c};
     final ids = selectedIdsOf(session);
     var chosen = [
       for (final d in wird)
@@ -65,65 +60,25 @@ class SessionController extends AsyncNotifier<SessionState> {
           skipped: counts[d.id]?.skipped ?? false,
         ),
     ];
-    final saved = items.indexWhere((i) => i.dhikr.id == session?.currentId);
-    final state = SessionState(
-      kind: kind,
-      day: day,
-      items: items,
-      index: saved < 0 ? 0 : saved,
-      minutes: session?.minutes,
+    return resume(
+      SessionState(
+        kind: kind,
+        day: day,
+        items: items,
+        minutes: session?.minutes,
+      ),
+      session?.currentId,
     );
-    if (!state.hasOpenItems) return state.copyWith(finished: true);
-    // The app may have been closed right after an item was completed.
-    return state.current.isOpen ? state : state.advance();
   }
 
-  /// Adds one count and stores it at once.
-  Future<void> count() async {
-    final before = state.requireValue;
-    var next = before.increment();
-    if (identical(next, before)) return;
-
-    final item = next.current;
-    _learnPace(item.dhikr.words.length);
-    if (item.isComplete && ref.read(settingsProvider).autoAdvance) {
-      next = next.advance();
+  /// A time limit that leaves the dhikr out is lifted first; the counts are
+  /// kept.
+  @override
+  Future<void> openAt(String id) async {
+    if (!state.requireValue.items.any((i) => i.dhikr.id == id)) {
+      await limitTo(null);
     }
-    await _apply(next, item);
-  }
-
-  Future<void> undo() async {
-    final before = state.requireValue;
-    final next = before.undo();
-    if (identical(next, before)) return;
-    _lastCountAt = null;
-    await _apply(next, next.current);
-  }
-
-  Future<void> skip() async {
-    final before = state.requireValue;
-    final next = before.skip();
-    _lastCountAt = null;
-    await _apply(next, next.items[before.index]);
-  }
-
-  Future<void> next() async {
-    _lastCountAt = null;
-    await _apply(state.requireValue.advance(), null);
-  }
-
-  Future<void> previous() async {
-    _lastCountAt = null;
-    await _apply(state.requireValue.previous(), null);
-  }
-
-  Future<void> reopenSkipped() async {
-    final before = state.requireValue;
-    final next = before.reopenSkipped();
-    state = AsyncData(next);
-    for (final item in before.items.where((i) => i.skipped)) {
-      await _store(next, item.copyWith(skipped: false));
-    }
+    await super.openAt(id);
   }
 
   /// Limits the wird to [minutes], or restores the full wird with null. Counts
@@ -140,35 +95,21 @@ class SessionController extends AsyncNotifier<SessionState> {
             ))
               d.id,
           ];
-    await _db.saveSelection(day, kind, minutes: minutes, ids: ids);
-    await _reload(day);
+    await db.saveSelection(day, kind, minutes: minutes, ids: ids);
+    await reload(day);
   }
 
-  Future<void> restart() async {
-    final day = state.requireValue.day;
-    await _db.restart(day, kind);
-    _lastCountAt = null;
-    await _reload(day);
-  }
+  @override
+  Future<void> clear(String day) => db.restart(day, kind);
 
-  Future<void> _reload(String day) async {
-    if (!ref.mounted) return;
-    final loaded = await _load(day);
-    if (ref.mounted) state = AsyncData(loaded);
-  }
-
-  Future<void> _apply(SessionState next, SessionItem? changed) {
-    state = AsyncData(next);
-    return _store(next, changed);
-  }
-
-  Future<void> _store(SessionState next, SessionItem? changed) async {
-    final currentId = next.current.dhikr.id;
+  @override
+  Future<void> store(SessionState state, SessionItem? changed) async {
+    final currentId = state.current.dhikr.id;
     if (changed == null) {
-      await _db.savePosition(next.day, kind, currentId);
+      await db.savePosition(state.day, kind, currentId);
     } else {
-      await _db.saveStep(
-        day: next.day,
+      await db.saveStep(
+        day: state.day,
         kind: kind,
         dhikrId: changed.dhikr.id,
         count: changed.count,
@@ -176,23 +117,11 @@ class SessionController extends AsyncNotifier<SessionState> {
         currentId: currentId,
       );
     }
-    if (!next.hasOpenItems && next.completeCount > 0) {
-      await _db.markCompleted(next.day, kind, _clock());
+    // Only a change of an item can finish a wird, not looking through it.
+    if (changed != null && !state.hasOpenItems && state.completeCount > 0) {
+      await db.markCompleted(state.day, kind, clock());
       await _sync();
     }
-  }
-
-  void _learnPace(int words) {
-    final now = _clock();
-    final last = _lastCountAt;
-    _lastCountAt = now;
-    if (last == null) return;
-    final old = ref.read(settingsProvider).secondsPerWord;
-    final pace = adaptPace(old, words, now.difference(last));
-    if (pace == old) return;
-    ref
-        .read(settingsProvider.notifier)
-        .change((s) => s.copyWith(secondsPerWord: pace));
   }
 }
 
@@ -247,6 +176,14 @@ final _sessionsTodayProvider = StreamProvider<List<Session>>(
 
 final _countsTodayProvider = StreamProvider<List<Count>>(
   (ref) => ref.watch(databaseProvider).watchCountsOn(ref.watch(todayProvider)),
+);
+
+/// Today's counts of a wird by dhikr, for the cards of its list.
+final wirdCountsProvider = Provider.family<Map<String, int>, WirdKind>(
+  (ref, kind) => {
+    for (final c in ref.watch(_countsTodayProvider).value ?? const <Count>[])
+      if (c.kind == kind.category) c.dhikrId: c.count,
+  },
 );
 
 /// Progress of today's wird, or null while it is loading.

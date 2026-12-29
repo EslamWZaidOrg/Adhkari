@@ -10,6 +10,12 @@
 | Amiri | الأذكار | SIL OFL 1.1 |
 | Amiri Quran | الآيات | SIL OFL 1.1 |
 
+## الأيقونات
+
+[Phosphor Icons](https://phosphoricons.com): الحزمة `@phosphor-icons/web` الإصدار 2.1.2، رخصة MIT (نصها في `assets/fonts/MIT-phosphor.txt` ومرفق داخل التطبيق). مأخوذة من `https://registry.npmjs.org/@phosphor-icons/web/-/web-2.1.2.tgz` (sha256 `40e3096099ca818c047979cece6a3764944d5200c67b64092f7bcd8bcd1d2b08`). استُخدم ملفان كما هما: `src/regular/Phosphor.ttf` و`src/fill/Phosphor-Fill.ttf`. حزمة `phosphor_flutter` غير مستخدمة.
+
+أيقونتا السبحة واليدين المرفوعتين مرسومتان بالكود لهذا المشروع في `lib/app/widgets/glyphs.dart`.
+
 ## الحزم
 
 | الحزمة | الاستخدام | الرخصة |
@@ -23,9 +29,11 @@
 | timezone | وقت التذكير | BSD-2-Clause |
 | home_widget | الويدجت | BSD-3-Clause |
 | adhan_dart | حساب مواقيت الصلاة | MIT |
+| qr (Kevin Moore) | حساب مربعات كود QR للورد وللتحميل، على الجهاز | BSD-3-Clause |
 | hijri | التاريخ الهجري (تقويم أم القرى) | BSD-2-Clause |
 | drift_dev و build_runner (تطوير فقط) | توليد كود قاعدة البيانات | MIT و BSD-3-Clause |
 | desugar_jdk_libs (أندرويد) | مطلوبة لحزمة التذكيرات | GPL-2.0 with Classpath Exception |
+| androidx.core (أندرويد، `FileProvider`) | تسليم صورة المشاركة للتطبيقات. تأتي مع إضافات Flutter الموجودة | Apache-2.0 |
 | crypto (تطوير فقط) | بصمات المحتوى | BSD-3-Clause |
 | flutter_lints (تطوير فقط) | قواعد فحص الكود | BSD-3-Clause |
 
@@ -36,8 +44,8 @@
 | المصدر | الإصدار | الرخصة أو الشروط | الاستخدام |
 |---|---|---|---|
 | [Morning-And-Evening-Adhkar-DB](https://github.com/Seen-Arabic/Morning-And-Evening-Adhkar-DB) | commit `39d422f` | MIT | مسودة أذكار الصباح والمساء (`ar.json`) وترجمتها الإنجليزية (`en.json`). روابط الصوت لا تُستورد، ولا ترجمة معاني الآيات لأن الملف لا يذكر مترجمها. |
-| [Tanzil Project](https://tanzil.net) | Uthmani 1.1 | CC BY 3.0، بدون تعديل النص، مع ذكر المصدر ورابط tanzil.net | نص كل الآيات |
-| [HadeethEnc.com](https://hadeethenc.com/ar) | العربي v1.9.0 (2026-12-23)، الإنجليزي v1.25.0 (2026-05-10) | النقل بلا تعديل، مع ذكر المصدر ورقم الإصدار، وبلا إعلانات غير لائقة | `adhkar-ar.csv` و`adhkar-en.csv`: صفوف الأحاديث التي يُقتطع منها أذكار داخل التطبيق (حسب `content/hadith_adhkar.json`). `ar-subset.csv`: أحاديث مشابهة لأذكار الصباح والمساء تظهر للمراجع فقط. |
+| [Tanzil Project](https://tanzil.net) | Uthmani 1.1 | CC BY 3.0، بدون تعديل النص، مع ذكر المصدر ورابط tanzil.net | نص كل الآيات. في «أدعية من القرآن» (`content/quran_duas.json`) يُعرض أحيانًا جزء متصل من الآية بحروفه، ويُعلَّم «جزء من الآية». بلا ترجمة. |
+| [HadeethEnc.com](https://hadeethenc.com/ar) | العربي v1.9.0 (2026-12-23)، الإنجليزي v1.25.0 (2026-05-10) | النقل بلا تعديل، مع ذكر المصدر ورقم الإصدار، وبلا إعلانات غير لائقة | `adhkar-ar.csv` و`adhkar-en.csv`: صفوف الأحاديث التي يُقتطع منها الأذكار و«الأحاديث القصيرة» داخل التطبيق (حسب `content/hadith_adhkar.json`). `ar-subset.csv`: أحاديث مشابهة لأذكار الصباح والمساء تظهر للمراجع فقط. |
 
 نص حقوق Tanzil معروض كاملًا داخل التطبيق في شاشة المصادر، ونسخته في `assets/legal/tanzil.txt`.
 
@@ -60,3 +68,8 @@
 - `store/render.js` يولّد من الأيقونة ملفات PNG وصورة المتجر `store/feature-graphic.png`. شبكة النجوم في خلفيتها مرسومة داخل السكربت، وخطها IBM Plex Sans Arabic المذكور فوق.
 
 أيقونات الواجهة من Material Icons (Apache-2.0) المرفقة مع Flutter.
+
+## صفحة التطبيق (`site/`)
+
+مرسومة بالكود لهذا المشروع. فيها نسخ من `store/icon.svg` ومن خطي IBM Plex Sans Arabic (Regular وSemiBold) كما هما مع رخصتهما (SIL OFL 1.1)، وصور صغيرة من `store/screenshots/`. يولّدها `store/render_site.js` ومعها صورة المعاينة `site/preview.png`. لا شعارات ولا طلبات خارجية.
+

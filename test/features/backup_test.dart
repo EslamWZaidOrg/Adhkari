@@ -78,6 +78,53 @@ void main() {
     await db.close();
   });
 
+  test('the wird of the user is part of a backup', () async {
+    final db = await filled();
+    await db.addToMyWird([('a', 3), ('b', 1)]);
+    await db.saveMyWirdStep(
+      day: '2026-03-10',
+      dhikrId: 'a',
+      count: 2,
+      skipped: false,
+      currentId: 'a',
+    );
+    await db.completeMyWird('2026-03-10', now);
+    final file = await exportBackup(db, now);
+    final other = memoryDatabase();
+    await other.addToMyWird([('old', 1)]);
+    await importBackup(other, file);
+    expect(await exportBackup(other, now), file);
+    expect([for (final i in await other.myWird()) i.dhikrId], ['a', 'b']);
+
+    for (final times in [0, 100000, 'two']) {
+      final json = jsonDecode(file) as Map<String, dynamic>;
+      (json['my_wird'] as List).first['times'] = times;
+      await expectLater(
+        importBackup(other, jsonEncode(json)),
+        throwsA(isA<InvalidBackup>()),
+      );
+      expect(await exportBackup(other, now), file);
+    }
+    await db.close();
+    await other.close();
+  });
+
+  test('a backup from before the wird of the user still imports', () async {
+    final db = await filled();
+    final json = jsonDecode(await exportBackup(db, now)) as Map<String, dynamic>
+      ..remove('my_wird')
+      ..remove('my_wird_days')
+      ..remove('my_wird_counts');
+    final other = memoryDatabase();
+    await other.addToMyWird([('mine', 5)]);
+    await importBackup(other, jsonEncode(json));
+    expect(await other.watchFavorites().first, {'b'});
+    // The file says nothing about it, so it is not erased.
+    expect((await other.myWird()).single.dhikrId, 'mine');
+    await db.close();
+    await other.close();
+  });
+
   test('damaged settings fall back to the defaults', () async {
     final db = memoryDatabase();
     await db.writeValue(

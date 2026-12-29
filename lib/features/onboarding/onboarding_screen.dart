@@ -2,8 +2,13 @@ import 'package:adhkari/app/horizon_arc.dart';
 import 'package:adhkari/app/router.dart';
 import 'package:adhkari/app/tokens.dart';
 import 'package:adhkari/app/widgets/widgets.dart';
+import 'package:adhkari/core/clock.dart';
+import 'package:adhkari/core/content.dart';
 import 'package:adhkari/core/settings.dart';
-import 'package:adhkari/features/reminders/reminder_editor.dart';
+import 'package:adhkari/features/home/layout.dart';
+import 'package:adhkari/features/reminders/reminder_ask.dart';
+import 'package:adhkari/features/reminders/reminder_choices.dart';
+import 'package:adhkari/features/reminders/reminder_rules.dart';
 import 'package:adhkari/features/settings/settings_screen.dart';
 import 'package:adhkari/l10n/generated/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -22,11 +27,42 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   static const _steps = 3;
   int _step = 0;
 
+  /// Null until the reminders step is first shown.
+  ReminderChoice? _choice;
+  bool _busy = false;
+
   void _finish() {
+    final ask = ref.read(reminderAskProvider);
+    final now = ref.read(clockProvider)();
     ref
         .read(settingsProvider.notifier)
-        .change((s) => s.copyWith(onboarded: true));
+        .change(
+          (s) => s.copyWith(
+            onboarded: true,
+            // Nobody recommends an app that they have not used yet.
+            appOffer: s.appOffer.doneOn(s.dayKeyAt(now)),
+          ),
+        );
     context.go(AppRoutes.home);
+    // Who skipped the reminders step is asked once on the home screen.
+    WidgetsBinding.instance.addPostFrameCallback((_) => ask.maybeShow());
+  }
+
+  Future<void> _turnOn(ReminderChoice choice) async {
+    setState(() => _busy = true);
+    await ref.read(reminderAskProvider).turnOn(choice);
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      _step++;
+    });
+  }
+
+  void _notNow() {
+    ref
+        .read(settingsProvider.notifier)
+        .change((s) => s.copyWith(remindersAsked: true));
+    setState(() => _step++);
   }
 
   @override
@@ -35,15 +71,31 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     final colors = context.colors;
     final theme = Theme.of(context).textTheme;
     final last = _step == _steps - 1;
+    final choice = _choice ??= ReminderChoice.of(
+      ref.read(settingsProvider),
+      ref.read(contentProvider),
+    );
     final (title, body, child) = switch (_step) {
       0 => (l10n.introFontTitle, l10n.introFontBody, const FontSizeEditor()),
       1 => (
         l10n.introRemindersTitle,
-        l10n.introRemindersBody,
-        const ReminderEditor(),
+        l10n.askBody,
+        ReminderChoices(
+          choice: choice,
+          onChanged: (c) => setState(() => _choice = c),
+        ),
       ),
       _ => (l10n.introReadyTitle, l10n.introReadyBody, null),
     };
+    // The two answers of the reminders step.
+    final answer = [
+      FilledButton(
+        onPressed: _busy || choice.isEmpty ? null : () => _turnOn(choice),
+        child: Text(l10n.askEnable, textAlign: TextAlign.center),
+      ),
+      const SizedBox(height: 4),
+      TextButton(onPressed: _busy ? null : _notNow, child: Text(l10n.notNow)),
+    ];
     final intro = Column(
       children: [
         Semantics(
@@ -127,6 +179,12 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                               const SizedBox(height: AppSpacing.unit * 3),
                               child,
                             ],
+                            // With large text they scroll with the rest, so
+                            // that the choices keep their room.
+                            if (_step == 1 && hasLargeText(context)) ...[
+                              const SizedBox(height: AppSpacing.unit * 2),
+                              ...answer,
+                            ],
                             const SizedBox(height: AppSpacing.unit * 2),
                           ],
                         ),
@@ -147,10 +205,15 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                   children: [
                     _Dots(step: _step, count: _steps),
                     const SizedBox(height: 12),
-                    FilledButton(
-                      onPressed: last ? _finish : () => setState(() => _step++),
-                      child: Text(last ? l10n.start : l10n.next),
-                    ),
+                    if (_step == 1) ...[
+                      if (!hasLargeText(context)) ...answer,
+                    ] else
+                      FilledButton(
+                        onPressed: last
+                            ? _finish
+                            : () => setState(() => _step++),
+                        child: Text(last ? l10n.start : l10n.next),
+                      ),
                   ],
                 ),
               ),

@@ -70,6 +70,86 @@ class AppColors extends ThemeExtension<AppColors> {
     shadow: Color(0x145C4016),
   );
 
+  /// The emerald look of the shared picture, and only of it.
+  static const shareEmerald = AppColors(
+    background: Color(0xFF081311),
+    backgroundAlt: Color(0xFF10231F),
+    surface: Color(0xFF10231F),
+    elevated: Color(0xFF17302A),
+    gold: Color(0xFFD5AD70),
+    goldBright: Color(0xFFE9C58D),
+    text: Color(0xFFF5F1E9),
+    textSecondary: Color(0xFFB4BDB6),
+    textMuted: Color(0xFF758780),
+    border: Color(0xFF2B433C),
+    onGold: Color(0xFF081311),
+    shadow: Color(0x3D000000),
+  );
+
+  /// The white look of the shared picture, and only of it.
+  static const sharePlain = AppColors(
+    background: Color(0xFFFFFFFF),
+    backgroundAlt: Color(0xFFFFFFFF),
+    surface: Color(0xFFFFFFFF),
+    elevated: Color(0xFFFFFFFF),
+    gold: Color(0xFF6F5016),
+    goldBright: Color(0xFFB08436),
+    text: Color(0xFF14181D),
+    textSecondary: Color(0xFF4F5660),
+    textMuted: Color(0xFF8A8F96),
+    border: Color(0xFFE6E1D6),
+    onGold: Color(0xFFFFFFFF),
+    shadow: Color(0x3D000000),
+  );
+
+  /// The maroon look of the shared picture, and only of it.
+  static const shareMaroon = AppColors(
+    background: Color(0xFF270A11),
+    backgroundAlt: Color(0xFF33101A),
+    surface: Color(0xFF33101A),
+    elevated: Color(0xFF3D1520),
+    gold: Color(0xFFE2B878),
+    goldBright: Color(0xFFEFCB93),
+    text: Color(0xFFF8EFE6),
+    textSecondary: Color(0xFFD9C0BA),
+    textMuted: Color(0xFF94726F),
+    border: Color(0xFF5F2B36),
+    onGold: Color(0xFF270A11),
+    shadow: Color(0x3D000000),
+  );
+
+  /// The dusk blue look of the shared picture, and only of it.
+  static const shareDusk = AppColors(
+    background: Color(0xFF152340),
+    backgroundAlt: Color(0xFF1C2E52),
+    surface: Color(0xFF1C2E52),
+    elevated: Color(0xFF213760),
+    gold: Color(0xFFE9C48A),
+    goldBright: Color(0xFFF4D7A2),
+    text: Color(0xFFF4F2EC),
+    textSecondary: Color(0xFFC0CADF),
+    textMuted: Color(0xFF7886A5),
+    border: Color(0xFF3A4E7A),
+    onGold: Color(0xFF152340),
+    shadow: Color(0x3D000000),
+  );
+
+  /// The sand look of the shared picture, and only of it.
+  static const shareSand = AppColors(
+    background: Color(0xFFE9DCC1),
+    backgroundAlt: Color(0xFFF2E9D4),
+    surface: Color(0xFFF2E9D4),
+    elevated: Color(0xFFF4ECDA),
+    gold: Color(0xFF694610),
+    goldBright: Color(0xFF9A6E28),
+    text: Color(0xFF2A1F12),
+    textSecondary: Color(0xFF55452E),
+    textMuted: Color(0xFF8E7B5C),
+    border: Color(0xFFCFBC96),
+    onGold: Color(0xFFFFFFFF),
+    shadow: Color(0x3D000000),
+  );
+
   /// For the hero card only.
   LinearGradient get heroGradient => LinearGradient(
     begin: Alignment.topCenter,
@@ -186,4 +266,10 @@ abstract final class AppFonts {
   static const String ui = 'IBMPlexSansArabic';
   static const String dhikr = 'Amiri';
   static const String quran = 'AmiriQuran';
+}
+
+/// A QR code is dark on white in both themes: many cameras read nothing else.
+abstract final class QrColors {
+  static const ink = Color(0xFF10151C);
+  static const paper = Color(0xFFFFFFFF);
 }

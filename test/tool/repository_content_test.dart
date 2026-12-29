@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../tool/src/csv.dart';
+import '../../tool/src/importer.dart';
 import '../../tool/src/quran.dart';
 import '../../tool/src/record.dart';
 import '../../tool/src/review.dart';
@@ -41,6 +42,32 @@ void main() {
       if (translation != null) {
         expect(english[id.split('-')[1]], contains(translation), reason: id);
       }
+    }
+  });
+
+  test('every quoted virtue is an exact part of its own hadith', () {
+    final quoted = readRecords().where((r) => r['virtue_quote'] != null);
+    expect(quoted, isNotEmpty);
+    for (final r in quoted) {
+      expect(r['hadith'], contains(r['virtue_quote']), reason: '${r['id']}');
+    }
+  });
+
+  test('the best chapter holds only records whose virtue has a source', () {
+    final best = readRecords()
+        .where((r) => shownCategories(r).contains('best'))
+        .toList();
+    expect(best.length, inInclusiveRange(40, 60));
+    for (final r in best) {
+      final id = '${r['id']}';
+      // Verses without a hadith claim nothing.
+      expect(r['virtue'] ?? r['hadith'], isNotNull, reason: id);
+      expect(shownCategories(r), isNot(contains(hadithsCategory)), reason: id);
+      expect(
+        flagsFor(r, const {'flags': <String, dynamic>{}}),
+        contains(contains('تحريري')),
+        reason: id,
+      );
     }
   });
 }

@@ -15,7 +15,18 @@ extension AppLabels on AppLocalizations {
     WirdKind.afterPrayer => wirdAfterPrayer,
   };
 
+  /// The name of a wird under its ring, where "today's adhkar" goes without
+  /// saying.
+  String wirdShortName(WirdKind kind) => switch (kind) {
+    WirdKind.morning => wirdShortMorning,
+    WirdKind.evening => wirdShortEvening,
+    WirdKind.sleep => wirdShortSleep,
+    WirdKind.waking => wirdShortWaking,
+    WirdKind.afterPrayer => wirdShortAfterPrayer,
+  };
+
   String chapterName(Chapter chapter) => switch (chapter) {
+    Chapter.best => chapterBest,
     Chapter.places => chapterPlaces,
     Chapter.adhan => chapterAdhan,
     Chapter.prayer => chapterPrayer,
@@ -28,10 +39,31 @@ extension AppLabels on AppLocalizations {
     Chapter.funeral => chapterFuneral,
     Chapter.life => chapterLife,
     Chapter.duas => chapterDuas,
+    Chapter.quranDuas => chapterQuranDuas,
+    Chapter.istighfar => chapterIstighfar,
     Chapter.dhikr => chapterDhikr,
+    Chapter.hadiths => chapterHadiths,
   };
 
+  /// The verses of [ref], saying so when only a part of them is shown.
+  String verseReference(QuranRef ref, String Function(int) number) {
+    final verses = ref.from == ref.to
+        ? verseRef(ref.surahName, number(ref.from))
+        : verseRangeRef(ref.surahName, number(ref.from), number(ref.to));
+    return ref.isPart ? '$verses\u00A0· $verseExcerpt' : verses;
+  }
+
+  /// The number of records of [chapter]: hadiths are not called adhkar.
+  String chapterSize(Chapter chapter, int count, AppSettings settings) =>
+      chapter == Chapter.hadiths
+      ? hadithCount(count, settings.number(count))
+      : wirdSize(settings.number(count));
+
   /// When [dhikr] is said, in the language of the app.
+  /// How many times a dhikr is said, in words for one and two.
+  String timesOf(int repeat, AppSettings settings) =>
+      times(repeat, settings.number(repeat));
+
   String? occasionOf(Dhikr dhikr) => localeName == 'ar'
       ? dhikr.occasion
       : dhikr.english?.occasion ?? dhikr.occasion;

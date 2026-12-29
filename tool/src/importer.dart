@@ -155,6 +155,42 @@ Json _toRecord(Json item, Json refsByItem, QuranText quran, String commit) {
   };
 }
 
+/// Puts records in more categories, listed by category in rules['also_in'].
+/// Kept apart from 'categories', which is part of what a reviewer approved.
+void addMemberships(List<Json> records, Json rules) {
+  final extra = <String, List<String>>{};
+  final ids = {for (final r in records) r['id']};
+  for (final MapEntry(:key, :value)
+      in (rules['also_in'] as Json? ?? const <String, dynamic>{}).entries) {
+    for (final id in (value as List).cast<String>()) {
+      if (!ids.contains(id)) {
+        throw FormatException('also_in: no record "$id"');
+      }
+      (extra[id] ??= []).add(key);
+    }
+  }
+  for (final record in records) {
+    final added = extra[record['id']]
+        ?.where((c) => !(record['categories'] as List).contains(c))
+        .toList();
+    record.remove('also_in');
+    if (added != null && added.isNotEmpty) record['also_in'] = added;
+  }
+}
+
+/// Marks the records of rules['withheld']: doubtful texts that stay in the
+/// review sheet but do not ship in any build until a reviewer approves them.
+void markWithheld(List<Json> records, Json rules) {
+  final withheld = {...?(rules['withheld'] as List?)?.cast<String>()};
+  for (final record in records) {
+    record.remove('withheld');
+    if (withheld.remove(record['id'])) record['withheld'] = true;
+  }
+  if (withheld.isNotEmpty) {
+    throw FormatException('withheld: no record "${withheld.first}"');
+  }
+}
+
 /// Quotes the parts of the source that talk about authenticity. It only
 /// points the reviewer to them and never states a grade itself.
 String? suggestGrade(String source) {
@@ -178,6 +214,8 @@ List<String> flagsFor(Json record, Json rules) {
   return [
     ...(((rules['flags'] as Json)[sourceId] as List?) ?? const [])
         .cast<String>(),
+    // Choosing what is "best" is an editorial decision, not the source's.
+    if ((record['also_in'] as List?)?.contains('best') ?? false) 'أُضيف إلى قسم «أفضل الأذكار والأدعية» باختيار تحريري. أكّد ذلك أو ارفضه.',
     if (bare >= 2) 'في النص $bare كلمة بلا تشكيل.',
     if ((record['source_text'] as String? ?? '').contains('‘'))
       'في نص التخريج علامة «‘» بعد اسم أحد العلماء، وتبدو رمزًا تالفًا.',
@@ -200,7 +238,7 @@ String buildTodo(List<Json> records, Json rules) {
 ## أقسام ناقصة
 
 ''');
-  final present = {for (final r in records) ...r['categories'] as List};
+  final present = {for (final r in records) ...shownCategories(r)};
   final missing = {...rules['missing_sections'] as Json}
     ..removeWhere((category, _) => present.contains(category));
   if (missing.isEmpty) out.writeln('لا يوجد');

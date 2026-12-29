@@ -1,0 +1,96 @@
+/// Where a tapped notification or widget leads. Pure, so that it can be tested.
+library;
+
+import 'package:adhkari/core/content.dart';
+import 'package:adhkari/core/day_logic.dart';
+
+const shareActionId = 'share';
+
+sealed class NotificationTarget {
+  const NotificationTarget();
+
+  /// Wird reminders carry the name of their category, as they always did.
+  /// Null without a payload; home for one that is not understood.
+  static NotificationTarget? parse(String? payload, {String? actionId}) {
+    if (payload == null || payload.isEmpty) return null;
+    if (payload == prayerPayload) return const PrayerTarget();
+    final kind = WirdKind.fromCategory(payload);
+    if (kind != null) return WirdTarget(kind);
+    final colon = payload.indexOf(':');
+    final rest = payload.substring(colon + 1);
+    return switch (payload.substring(0, colon < 0 ? 0 : colon)) {
+      'dhikr' => DhikrTarget(rest, share: actionId == shareActionId),
+      'share' => SharePictureTarget(rest),
+      'chapter' => switch (Chapter.fromCategory(rest)) {
+        final Chapter chapter => ChapterTarget(chapter),
+        null => const HomeTarget(),
+      },
+      _ => const HomeTarget(),
+    };
+  }
+
+  static const prayerPayload = 'prayer';
+  static String dhikrPayload(String id) => 'dhikr:$id';
+  static String sharePayload(String id) => 'share:$id';
+  static String chapterPayload(Chapter chapter) => 'chapter:${chapter.name}';
+}
+
+class WirdTarget extends NotificationTarget {
+  const WirdTarget(this.kind);
+
+  final WirdKind kind;
+}
+
+class DhikrTarget extends NotificationTarget {
+  const DhikrTarget(this.id, {this.share = false});
+
+  final String id;
+
+  /// The share sheet opens over the dhikr.
+  final bool share;
+}
+
+/// The share sheet over the home screen, for a weekly picture.
+class SharePictureTarget extends NotificationTarget {
+  const SharePictureTarget(this.id);
+
+  final String id;
+}
+
+class ChapterTarget extends NotificationTarget {
+  const ChapterTarget(this.chapter);
+
+  final Chapter chapter;
+}
+
+class HomeTarget extends NotificationTarget {
+  const HomeTarget();
+}
+
+/// The prayer times screen.
+class PrayerTarget extends NotificationTarget {
+  const PrayerTarget();
+}
+
+/// Keeps a tap that arrives before the app can open anything.
+class TargetInbox {
+  void Function(NotificationTarget)? _open;
+  NotificationTarget? _waiting;
+
+  void add(NotificationTarget target) {
+    final open = _open;
+    if (open == null) {
+      _waiting = target;
+    } else {
+      open(target);
+    }
+  }
+
+  /// Later targets go straight to [open]. Returns the one that had to wait.
+  NotificationTarget? attach(void Function(NotificationTarget) open) {
+    _open = open;
+    final waiting = _waiting;
+    _waiting = null;
+    return waiting;
+  }
+}

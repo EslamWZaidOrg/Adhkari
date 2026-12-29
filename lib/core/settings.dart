@@ -5,6 +5,7 @@ import 'package:adhkari/core/database.dart';
 import 'package:adhkari/core/day_logic.dart';
 import 'package:adhkari/core/prayer_times.dart';
 import 'package:adhkari/core/sync.dart';
+import 'package:flutter/foundation.dart' show immutable;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart' show Locale, ThemeMode;
 
@@ -70,10 +71,476 @@ enum AppLanguage {
   Locale get locale => Locale(code);
 }
 
+/// What a suggestion is, for its label and for the choice of notifications.
+enum SuggestionType { quranDua, dua, dhikr, hadith }
+
+/// How often the welcome card appears.
+enum WelcomeMode { always, daily, off }
+
+/// The dhikr notifications of the day and the Friday reminder.
+class NudgeSettings {
+  const NudgeSettings({
+    this.enabled = false,
+    this.perDay = 2,
+    this.from = 10 * 60,
+    this.to = 21 * 60,
+    this.types = const {...SuggestionType.values},
+    this.friday = false,
+    this.fridayMinute = 10 * 60,
+  });
+
+  /// Damaged values fall back to the defaults.
+  factory NudgeSettings.fromJson(Object? json) {
+    const defaults = NudgeSettings();
+    if (json is! Map<String, dynamic>) return defaults;
+    bool flag(String key, bool fallback) => switch (json[key]) {
+      final bool value => value,
+      _ => fallback,
+    };
+    int minute(String key, int fallback) => switch (json[key]) {
+      final int m when m >= 0 && m < 24 * 60 => m,
+      _ => fallback,
+    };
+    final from = minute('from', defaults.from);
+    final to = minute('to', defaults.to);
+    final names = json['types'];
+    final types = {
+      if (names is List)
+        for (final type in SuggestionType.values)
+          if (names.contains(type.name)) type,
+    };
+    return NudgeSettings(
+      enabled: flag('enabled', defaults.enabled),
+      perDay: switch (json['perDay']) {
+        final int n when perDayChoices.contains(n) => n,
+        _ => defaults.perDay,
+      },
+      from: from < to ? from : defaults.from,
+      to: from < to ? to : defaults.to,
+      types: types.isEmpty ? defaults.types : types,
+      friday: flag('friday', defaults.friday),
+      fridayMinute: minute('fridayMinute', defaults.fridayMinute),
+    );
+  }
+
+  static const perDayChoices = [1, 2, 3, 5];
+
+  final bool enabled;
+  final int perDay;
+
+  /// The window of the day, in minutes after midnight.
+  final int from;
+  final int to;
+  final Set<SuggestionType> types;
+  final bool friday;
+  final int fridayMinute;
+
+  NudgeSettings copyWith({
+    bool? enabled,
+    int? perDay,
+    int? from,
+    int? to,
+    Set<SuggestionType>? types,
+    bool? friday,
+    int? fridayMinute,
+  }) => NudgeSettings(
+    enabled: enabled ?? this.enabled,
+    perDay: perDay ?? this.perDay,
+    from: from ?? this.from,
+    to: to ?? this.to,
+    types: types ?? this.types,
+    friday: friday ?? this.friday,
+    fridayMinute: fridayMinute ?? this.fridayMinute,
+  );
+
+  Map<String, dynamic> toJson() => {
+    'enabled': enabled,
+    'perDay': perDay,
+    'from': from,
+    'to': to,
+    'types': [for (final type in types) type.name],
+    'friday': friday,
+    'fridayMinute': fridayMinute,
+  };
+}
+
+/// The notifications of the five prayers. They need a chosen city.
+@immutable
+class PrayerAlerts {
+  const PrayerAlerts({
+    this.enabled = false,
+    this.prayers = allPrayers,
+    this.before = 0,
+  });
+
+  /// Damaged values fall back to the defaults.
+  factory PrayerAlerts.fromJson(Object? json) {
+    const defaults = PrayerAlerts();
+    if (json is! Map<String, dynamic>) return defaults;
+    final names = json['prayers'];
+    return PrayerAlerts(
+      enabled: switch (json['enabled']) {
+        final bool value => value,
+        _ => defaults.enabled,
+      },
+      prayers: names is List
+          ? {
+              for (final prayer in allPrayers)
+                if (names.contains(prayer.name)) prayer,
+            }
+          : defaults.prayers,
+      before: switch (json['before']) {
+        final int n when beforeChoices.contains(n) => n,
+        _ => defaults.before,
+      },
+    );
+  }
+
+  /// Sunrise is not a prayer.
+  static const allPrayers = {
+    PrayerTime.fajr,
+    PrayerTime.dhuhr,
+    PrayerTime.asr,
+    PrayerTime.maghrib,
+    PrayerTime.isha,
+  };
+  static const beforeChoices = [0, 5, 10, 15, 20, 30];
+
+  final bool enabled;
+  final Set<PrayerTime> prayers;
+
+  /// Minutes before the prayer. 0 is at its time.
+  final int before;
+
+  /// Whether [prayer] is announced.
+  bool rings(PrayerTime prayer) => enabled && prayers.contains(prayer);
+
+  PrayerAlerts copyWith({
+    bool? enabled,
+    Set<PrayerTime>? prayers,
+    int? before,
+  }) => PrayerAlerts(
+    enabled: enabled ?? this.enabled,
+    prayers: prayers ?? this.prayers,
+    before: before ?? this.before,
+  );
+
+  /// One prayer turned on or off. Turning on a bell while everything is off
+  /// gives that prayer alone, and the last bell to go turns everything off and
+  /// forgets no choice.
+  PrayerAlerts withPrayer(PrayerTime prayer, bool on) {
+    if (on) {
+      return copyWith(
+        enabled: true,
+        prayers: {if (enabled) ...prayers, prayer},
+      );
+    }
+    final rest = prayers.difference({prayer});
+    return rest.isEmpty
+        ? copyWith(enabled: false, prayers: allPrayers)
+        : copyWith(prayers: rest);
+  }
+
+  Map<String, dynamic> toJson() => {
+    'enabled': enabled,
+    'prayers': [for (final prayer in prayers) prayer.name],
+    'before': before,
+  };
+}
+
+/// The two sizes of a shared picture. A story that cannot hold its text is
+/// split into a series of pages.
+enum ShareFormat { story, post }
+
+/// What the user chose last time in the share sheet.
+@immutable
+class SharePrefs {
+  const SharePrefs({
+    this.look,
+    this.format = ShareFormat.story,
+    this.virtue,
+    this.times = true,
+    this.occasion = true,
+    this.source = true,
+    this.grade = true,
+    this.verses = true,
+    this.translation = true,
+    this.withText = false,
+    this.qr = true,
+  });
+
+  /// Damaged values fall back to the defaults.
+  factory SharePrefs.fromJson(Object? json) {
+    const defaults = SharePrefs();
+    if (json is! Map<String, dynamic>) return defaults;
+    bool flag(String key, bool fallback) => switch (json[key]) {
+      final bool value => value,
+      _ => fallback,
+    };
+    return SharePrefs(
+      look: switch (json['look']) {
+        final String name => name,
+        _ => null,
+      },
+      format: ShareFormat.values.asNameMap()[json['format']] ?? defaults.format,
+      virtue: switch (json['virtue']) {
+        final bool value => value,
+        _ => null,
+      },
+      times: flag('times', defaults.times),
+      occasion: flag('occasion', defaults.occasion),
+      source: flag('source', defaults.source),
+      grade: flag('grade', defaults.grade),
+      verses: flag('verses', defaults.verses),
+      translation: flag('translation', defaults.translation),
+      withText: flag('withText', defaults.withText),
+      qr: flag('qr', defaults.qr),
+    );
+  }
+
+  /// The name of the look, or null until one is picked: then it follows the
+  /// light or dark appearance of the app.
+  final String? look;
+  final ShareFormat format;
+
+  /// Null until switched: the virtue is then shown when it fits well.
+  final bool? virtue;
+  final bool times;
+  final bool occasion;
+
+  /// Who recorded it.
+  final bool source;
+  final bool grade;
+
+  /// The surah and the numbers of the verses.
+  final bool verses;
+  final bool translation;
+
+  /// Whether the text is sent next to the picture.
+  final bool withText;
+
+  /// The download code of the app, while the app has a public link.
+  final bool qr;
+
+  SharePrefs copyWith({
+    String? look,
+    ShareFormat? format,
+    bool? virtue,
+    bool? times,
+    bool? occasion,
+    bool? source,
+    bool? grade,
+    bool? verses,
+    bool? translation,
+    bool? withText,
+    bool? qr,
+  }) => SharePrefs(
+    look: look ?? this.look,
+    format: format ?? this.format,
+    virtue: virtue ?? this.virtue,
+    times: times ?? this.times,
+    occasion: occasion ?? this.occasion,
+    source: source ?? this.source,
+    grade: grade ?? this.grade,
+    verses: verses ?? this.verses,
+    translation: translation ?? this.translation,
+    withText: withText ?? this.withText,
+    qr: qr ?? this.qr,
+  );
+
+  Map<String, dynamic> toJson() => {
+    'look': look,
+    'format': format.name,
+    'virtue': virtue,
+    'times': times,
+    'occasion': occasion,
+    'source': source,
+    'grade': grade,
+    'verses': verses,
+    'translation': translation,
+    'withText': withText,
+    'qr': qr,
+  };
+}
+
+/// The quiet suggestion to send a dhikr after a finished wird: at most once a
+/// day, and not after it was waved away [maxDismissals] times in a row, until
+/// the user shares something by themselves.
+@immutable
+class SendOffer {
+  const SendOffer({this.enabled = true, this.shownDay, this.dismissals = 0});
+
+  /// Damaged values fall back to the defaults.
+  factory SendOffer.fromJson(Object? json) {
+    const defaults = SendOffer();
+    if (json is! Map<String, dynamic>) return defaults;
+    return SendOffer(
+      enabled: switch (json['enabled']) {
+        final bool value => value,
+        _ => defaults.enabled,
+      },
+      shownDay: switch (json['shownDay']) {
+        final String day => day,
+        _ => null,
+      },
+      dismissals: switch (json['dismissals']) {
+        final int n when n >= 0 => n,
+        _ => defaults.dismissals,
+      },
+    );
+  }
+
+  static const maxDismissals = 3;
+
+  /// Turned off for good in the settings.
+  final bool enabled;
+
+  /// The day key of the last time it appeared.
+  final String? shownDay;
+
+  /// How many times in a row it was dismissed.
+  final int dismissals;
+
+  bool mayShowOn(String day) =>
+      enabled && dismissals < maxDismissals && shownDay != day;
+
+  SendOffer shownOn(String day) => copyWith(shownDay: day);
+
+  SendOffer dismissed() => copyWith(dismissals: dismissals + 1);
+
+  /// Something was shared, or the suggestion was taken.
+  SendOffer shared() => copyWith(dismissals: 0);
+
+  SendOffer copyWith({bool? enabled, String? shownDay, int? dismissals}) =>
+      SendOffer(
+        enabled: enabled ?? this.enabled,
+        shownDay: shownDay ?? this.shownDay,
+        dismissals: dismissals ?? this.dismissals,
+      );
+
+  Map<String, dynamic> toJson() => {
+    'enabled': enabled,
+    'shownDay': shownDay,
+    'dismissals': dismissals,
+  };
+}
+
+/// The daily suggestion on the home screen to send the app to someone.
+@immutable
+class AppOffer {
+  const AppOffer({this.enabled = true, this.doneDay});
+
+  /// Damaged values fall back to the defaults.
+  factory AppOffer.fromJson(Object? json) => json is! Map<String, dynamic>
+      ? const AppOffer()
+      : AppOffer(
+          enabled: json['enabled'] != false,
+          doneDay: switch (json['doneDay']) {
+            final String day => day,
+            _ => null,
+          },
+        );
+
+  /// Turned off for good in the settings.
+  final bool enabled;
+
+  /// The day key of the last day on which the app was sent or the suggestion
+  /// was waved away. It comes back on the next day.
+  final String? doneDay;
+
+  bool showsOn(String day) => enabled && doneDay != day;
+
+  AppOffer doneOn(String day) => AppOffer(enabled: enabled, doneDay: day);
+
+  Map<String, dynamic> toJson() => {'enabled': enabled, 'doneDay': doneDay};
+}
+
+/// The two weekly pictures.
+enum ShareSlot {
+  thursday(DateTime.thursday),
+  friday(DateTime.friday);
+
+  const ShareSlot(this.weekday);
+
+  final int weekday;
+
+  static ShareSlot? on(DateTime date) =>
+      values.where((s) => s.weekday == date.weekday).firstOrNull;
+}
+
+/// The notifications of the two weekly pictures.
+@immutable
+class SharePictures {
+  const SharePictures({
+    this.thursday = false,
+    this.thursdayMinute = 17 * 60,
+    this.friday = false,
+    this.fridayMinute = 9 * 60,
+  });
+
+  /// Damaged values fall back to the defaults. Settings from before the weekly
+  /// pictures have no key: they are [on] for who had reminders.
+  factory SharePictures.fromJson(Object? json, {bool on = false}) {
+    const defaults = SharePictures();
+    if (json is! Map<String, dynamic>) {
+      return SharePictures(thursday: on, friday: on);
+    }
+    bool flag(String key, bool fallback) => switch (json[key]) {
+      final bool value => value,
+      _ => fallback,
+    };
+    int minute(String key, int fallback) => switch (json[key]) {
+      final int m when m >= 0 && m < 24 * 60 => m,
+      _ => fallback,
+    };
+    return SharePictures(
+      thursday: flag('thursday', defaults.thursday),
+      thursdayMinute: minute('thursdayMinute', defaults.thursdayMinute),
+      friday: flag('friday', defaults.friday),
+      fridayMinute: minute('fridayMinute', defaults.fridayMinute),
+    );
+  }
+
+  final bool thursday;
+  final int thursdayMinute;
+  final bool friday;
+  final int fridayMinute;
+
+  bool get any => thursday || friday;
+
+  bool isOn(ShareSlot slot) => switch (slot) {
+    ShareSlot.thursday => thursday,
+    ShareSlot.friday => friday,
+  };
+
+  int minuteOf(ShareSlot slot) => switch (slot) {
+    ShareSlot.thursday => thursdayMinute,
+    ShareSlot.friday => fridayMinute,
+  };
+
+  /// One slot switched or moved, the other as it is.
+  SharePictures withSlot(ShareSlot slot, {bool? on, int? minute}) {
+    final thu = slot == ShareSlot.thursday;
+    return SharePictures(
+      thursday: thu ? on ?? thursday : thursday,
+      thursdayMinute: thu ? minute ?? thursdayMinute : thursdayMinute,
+      friday: thu ? friday : on ?? friday,
+      fridayMinute: thu ? fridayMinute : minute ?? fridayMinute,
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+    'thursday': thursday,
+    'thursdayMinute': thursdayMinute,
+    'friday': friday,
+    'fridayMinute': fridayMinute,
+  };
+}
+
 class AppSettings {
   const AppSettings({
     this.fontSize = 26,
-    this.themeMode = ThemeMode.dark,
+    this.themeMode = ThemeMode.light,
     this.haptics = true,
     this.volumeCount = false,
     this.autoAdvance = true,
@@ -88,6 +555,18 @@ class AppSettings {
     this.showTransliteration = false,
     this.prayer,
     this.hijriAdjustment = 0,
+    this.welcome = WelcomeMode.always,
+    this.nudges = const NudgeSettings(),
+    this.muted = false,
+    this.nudgeOfferDone = false,
+    this.prayerAlerts = const PrayerAlerts(),
+    this.remindersAsked = false,
+    this.blockedNoticeDone = false,
+    this.onTimeNoticeDone = false,
+    this.share = const SharePrefs(),
+    this.pictures = const SharePictures(),
+    this.sendOffer = const SendOffer(),
+    this.appOffer = const AppOffer(),
   });
 
   /// Unknown or damaged values fall back to the defaults.
@@ -104,17 +583,19 @@ class AppSettings {
       sleep: minute(json['sleepStart'], defaults.bounds.sleep),
     );
     final reminders = read<Map<String, dynamic>>('reminders', const {});
+    final nudges = NudgeSettings.fromJson(json['nudges']);
+    final prayerAlerts = PrayerAlerts.fromJson(json['prayerAlerts']);
+    final reminded =
+        reminders.values.any((r) => r is Map && r['enabled'] == true) ||
+        nudges.enabled ||
+        nudges.friday ||
+        prayerAlerts.enabled;
     return AppSettings(
       fontSize: read<num>(
         'fontSize',
         defaults.fontSize,
       ).toDouble().clamp(minFontSize, maxFontSize),
-      // A stored file without the key is from before dark became the default:
-      // its owner keeps following the system.
-      themeMode: json.containsKey('themeMode')
-          ? ThemeMode.values.asNameMap()[json['themeMode']] ??
-                defaults.themeMode
-          : ThemeMode.system,
+      themeMode: _themeMode(json, defaults.themeMode),
       haptics: read('haptics', defaults.haptics),
       volumeCount: read('volumeCount', defaults.volumeCount),
       autoAdvance: read('autoAdvance', defaults.autoAdvance),
@@ -162,6 +643,19 @@ class AppSettings {
           days,
         _ => defaults.hijriAdjustment,
       },
+      welcome:
+          WelcomeMode.values.asNameMap()[json['welcome']] ?? defaults.welcome,
+      nudges: nudges,
+      muted: read('muted', defaults.muted),
+      nudgeOfferDone: read('nudgeOfferDone', defaults.nudgeOfferDone),
+      prayerAlerts: prayerAlerts,
+      remindersAsked: read('remindersAsked', defaults.remindersAsked),
+      blockedNoticeDone: read('blockedNoticeDone', defaults.blockedNoticeDone),
+      onTimeNoticeDone: read('onTimeNoticeDone', defaults.onTimeNoticeDone),
+      share: SharePrefs.fromJson(json['share']),
+      pictures: SharePictures.fromJson(json['pictures'], on: reminded),
+      sendOffer: SendOffer.fromJson(json['sendOffer']),
+      appOffer: AppOffer.fromJson(json['appOffer']),
     );
   }
 
@@ -202,6 +696,32 @@ class AppSettings {
   /// Days added to the calculated Hijri date, to follow the local moon
   /// sighting. From -[maxHijriAdjustment] to [maxHijriAdjustment].
   final int hijriAdjustment;
+
+  final WelcomeMode welcome;
+  final NudgeSettings nudges;
+
+  /// Stops every notification and keeps what was chosen.
+  final bool muted;
+
+  /// The offer of a daily dhikr was accepted or dismissed.
+  final bool nudgeOfferDone;
+
+  final PrayerAlerts prayerAlerts;
+
+  /// The one offer to turn reminders on was shown, in the introduction or
+  /// after it.
+  final bool remindersAsked;
+
+  /// The notice that notifications are blocked was dismissed.
+  final bool blockedNoticeDone;
+  final bool onTimeNoticeDone;
+
+  final SharePrefs share;
+
+  final SharePictures pictures;
+  final SendOffer sendOffer;
+
+  final AppOffer appOffer;
 
   /// With a city, the morning starts at Fajr and the evening at Asr of that
   /// day. The start of the sleep time is always the user's.
@@ -264,6 +784,18 @@ class AppSettings {
     bool? showTransliteration,
     PrayerSettings? prayer,
     int? hijriAdjustment,
+    WelcomeMode? welcome,
+    NudgeSettings? nudges,
+    bool? muted,
+    bool? nudgeOfferDone,
+    PrayerAlerts? prayerAlerts,
+    bool? remindersAsked,
+    bool? blockedNoticeDone,
+    bool? onTimeNoticeDone,
+    SharePrefs? share,
+    SharePictures? pictures,
+    SendOffer? sendOffer,
+    AppOffer? appOffer,
   }) => AppSettings(
     fontSize: fontSize ?? this.fontSize,
     themeMode: themeMode ?? this.themeMode,
@@ -281,6 +813,18 @@ class AppSettings {
     showTransliteration: showTransliteration ?? this.showTransliteration,
     prayer: prayer ?? this.prayer,
     hijriAdjustment: hijriAdjustment ?? this.hijriAdjustment,
+    welcome: welcome ?? this.welcome,
+    nudges: nudges ?? this.nudges,
+    muted: muted ?? this.muted,
+    nudgeOfferDone: nudgeOfferDone ?? this.nudgeOfferDone,
+    prayerAlerts: prayerAlerts ?? this.prayerAlerts,
+    remindersAsked: remindersAsked ?? this.remindersAsked,
+    blockedNoticeDone: blockedNoticeDone ?? this.blockedNoticeDone,
+    onTimeNoticeDone: onTimeNoticeDone ?? this.onTimeNoticeDone,
+    share: share ?? this.share,
+    pictures: pictures ?? this.pictures,
+    sendOffer: sendOffer ?? this.sendOffer,
+    appOffer: appOffer ?? this.appOffer,
   );
 
   /// English readers get the translation without having to look for it.
@@ -289,11 +833,14 @@ class AppSettings {
     showTranslation: language == AppLanguage.english,
   );
 
-  AppSettings withoutCity() => AppSettings.fromJson(toJson()..remove('prayer'));
+  /// The prayer alerts cannot outlive the city they are worked out from.
+  AppSettings withoutCity() =>
+      AppSettings.fromJson(toJson()..remove('prayer'))
+          .copyWith(prayerAlerts: prayerAlerts.copyWith(enabled: false));
 
   Map<String, dynamic> toJson() => {
     'fontSize': fontSize,
-    'themeMode': themeMode.name,
+    'theme': themeMode.name,
     'haptics': haptics,
     'volumeCount': volumeCount,
     'autoAdvance': autoAdvance,
@@ -313,6 +860,18 @@ class AppSettings {
     'showTransliteration': showTransliteration,
     'prayer': prayer?.toJson(),
     'hijriAdjustment': hijriAdjustment,
+    'welcome': welcome.name,
+    'nudges': nudges.toJson(),
+    'muted': muted,
+    'nudgeOfferDone': nudgeOfferDone,
+    'prayerAlerts': prayerAlerts.toJson(),
+    'remindersAsked': remindersAsked,
+    'blockedNoticeDone': blockedNoticeDone,
+    'onTimeNoticeDone': onTimeNoticeDone,
+    'share': share.toJson(),
+    'pictures': pictures.toJson(),
+    'sendOffer': sendOffer.toJson(),
+    'appOffer': appOffer.toJson(),
   };
 
   static const storageKey = 'settings';
@@ -326,6 +885,17 @@ class AppSettings {
       return const AppSettings();
     }
   }
+}
+
+/// Until 1.5.1 the key was `themeMode`, and it said "dark" for everyone who had
+/// never chosen a theme. That one gives way to the light default.
+ThemeMode _themeMode(Map<String, dynamic> json, ThemeMode fallback) {
+  final names = ThemeMode.values.asNameMap();
+  if (json.containsKey('theme')) return names[json['theme']] ?? fallback;
+  // Older still: no key, and the app followed the system.
+  if (!json.containsKey('themeMode')) return ThemeMode.system;
+  final old = names[json['themeMode']];
+  return old == null || old == ThemeMode.dark ? fallback : old;
 }
 
 /// Read once in main(), before the first frame.
@@ -352,6 +922,10 @@ class SettingsController extends Notifier<AppSettings> {
     if (!identical(before.reminders, after.reminders) ||
         !identical(before.bounds, after.bounds) ||
         !identical(before.prayer, after.prayer) ||
+        !identical(before.nudges, after.nudges) ||
+        !identical(before.prayerAlerts, after.prayerAlerts) ||
+        !identical(before.pictures, after.pictures) ||
+        before.muted != after.muted ||
         before.language != after.language ||
         before.easternDigits != after.easternDigits) {
       await sync();

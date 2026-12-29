@@ -10,63 +10,116 @@
 ## حقول فارغة (بأرقام السجلات)
 
 - بلا حكم: 1، 7، 8، 9، 10، 11، 12، 13، 14، 15، 16، 17، 18، 19، 20، 21، 22، 23، 24، 25، 26، 27، 28، 29، 30، 31، 32، 33، 34
-- بلا فضل: hadith-5879، hadith-6274، hadith-6076-1، hadith-6076-2، hadith-6076-3، hadith-6034، hadith-5882، hadith-65913-1، hadith-6167، hadith-3006، hadith-6335، hadith-65911، hadith-65913-2، hadith-65725، hadith-10947-1، hadith-10947-2، hadith-65102، hadith-6203، hadith-3518، hadith-10948-1، hadith-10948-2، hadith-10948-3، hadith-10948-4، hadith-10950، hadith-65103، hadith-65746، hadith-3504، hadith-65092-1، hadith-8294، hadith-65092-2، hadith-10571، hadith-10046، hadith-10635، hadith-8388، hadith-3104، hadith-6015، hadith-4826، hadith-65101، hadith-5470، hadith-3566، hadith-10930، hadith-10943، hadith-5377، hadith-3103، hadith-65461، hadith-65997، hadith-5431، hadith-4828، hadith-66011-1، hadith-66011-2، hadith-65511، hadith-10110، hadith-6003، hadith-3058، hadith-5932، hadith-65876، hadith-6003-2، hadith-65527، hadith-65010، hadith-8956، hadith-5976، hadith-65528، hadith-6177، hadith-5141، hadith-65919، hadith-65287، hadith-5473، hadith-65772، hadith-5884، hadith-3578، hadith-6018-1، hadith-6018-2، hadith-6009، hadith-6270، hadith-5542، hadith-3293، hadith-3433-1، hadith-3433-2، hadith-3433-3، hadith-66257، hadith-66058، hadith-65951، hadith-65955، hadith-66082، hadith-5502، hadith-3057، hadith-5482، hadith-3142، hadith-5915، hadith-65910، hadith-5487، hadith-5483، hadith-5488، hadith-5489، hadith-5329، hadith-5491، hadith-5878، hadith-5883، hadith-6047، hadith-6072، hadith-10410، hadith-65922، hadith-6211، hadith-5516، hadith-5507، hadith-5508، hadith-6112، hadith-3567، hadith-65925، hadith-65906، hadith-8280-1، hadith-10905، hadith-8311، hadith-65726، hadith-3727-1، hadith-3727-2، hadith-8281، hadith-8280-2، hadith-8280-3، hadith-65104، hadith-5471، hadith-3096، hadith-65443، hadith-65086، hadith-6272، hadith-65418، hadith-3598، hadith-6163، hadith-6331، hadith-5486، hadith-11300، hadith-6332، hadith-10576، hadith-66069، hadith-3416، hadith-5650، hadith-6113، hadith-65912، hadith-65999، hadith-66001، hadith-66350، hadith-6102، hadith-3174-1، hadith-3174-2، hadith-65873، hadith-65490، hadith-66291، hadith-58060، hadith-4535، hadith-65646، hadith-10622، hadith-65630، hadith-10969، hadith-5021، hadith-65560، hadith-5022، hadith-10407، hadith-65581، hadith-3290، 7، 8، 9، 10، 16، 18، 19، 22، 23، 24، 25، 26، 27، 31، 33
-- بلا معاني كلمات: hadith-6274، hadith-6076-1، hadith-6076-2، hadith-6076-3، hadith-6167، hadith-10947-1، hadith-10947-2، hadith-3518، hadith-10950، hadith-65092-1، hadith-8294، hadith-65092-2، hadith-10046، hadith-10635، hadith-8388، hadith-65101، hadith-5470، hadith-3566، hadith-10930، hadith-5377، hadith-3103، hadith-65461، hadith-65997، hadith-5431، hadith-66011-1، hadith-66011-2، hadith-5932، hadith-65010، hadith-5976، hadith-5141، hadith-65772، hadith-5884، hadith-3578، hadith-6018-1، hadith-6018-2، hadith-6270، hadith-5542، hadith-3293، hadith-65955، hadith-5502، hadith-5482، hadith-3142، hadith-5915، hadith-5487، hadith-5483، hadith-5488، hadith-5489، hadith-5329، hadith-5878، hadith-6211، hadith-5516، hadith-5507، hadith-5508، hadith-6112، hadith-3567، hadith-65925، hadith-65906، hadith-65104، hadith-3096، hadith-65086، hadith-6272، hadith-65418، hadith-6331، hadith-66069، hadith-5650، hadith-3174-1، hadith-3174-2، hadith-58060، hadith-4535، hadith-65581، 1، 2، 12، 13، 14، 15، 16، 17، 19، 21، 23، 24، 27، 28، 29، 31، 32، 33، 34
-- بلا عدد في المصدر (وُضع 1): hadith-6274، hadith-6034، hadith-5882، hadith-65913-1، hadith-6167، hadith-3006، hadith-6335، hadith-65911، hadith-65913-2، hadith-65725، hadith-10947-2، hadith-65102، hadith-6203، hadith-3518، hadith-10948-4، hadith-10950، hadith-65103، hadith-65746، hadith-3504، hadith-65092-1، hadith-8294، hadith-65092-2، hadith-10571، hadith-10046، hadith-10635، hadith-8388، hadith-3104، hadith-6015، hadith-4826، hadith-65101، hadith-5470، hadith-3566، hadith-10930، hadith-10943، hadith-5377، hadith-3103، hadith-65461، hadith-65997، hadith-5431، hadith-4828، hadith-66011-1، hadith-66011-2، hadith-65511، hadith-10110، hadith-6003، hadith-3058، hadith-5932، hadith-65876، hadith-6003-2، hadith-65527، hadith-65010، hadith-8956، hadith-5976، hadith-65528، hadith-6177، hadith-5141، hadith-65919، hadith-65287، hadith-5473، hadith-65772، hadith-5884، hadith-3578، hadith-6009، hadith-5542، hadith-3293، hadith-3433-1، hadith-3433-2، hadith-3433-3، hadith-66257، hadith-66058، hadith-65951، hadith-65955، hadith-66082، hadith-5502، hadith-3057، hadith-5482، hadith-3142، hadith-5915، hadith-65910، hadith-5487، hadith-5483، hadith-5488، hadith-5489، hadith-5329، hadith-5491، hadith-5878، hadith-5883، hadith-6047، hadith-6072، hadith-10410، hadith-65922، hadith-6211، hadith-5507، hadith-6112، hadith-3567، hadith-65906، hadith-8280-1، hadith-10905، hadith-8311، hadith-65726، hadith-3727-1، hadith-3727-2، hadith-8281، hadith-8280-2، hadith-8280-3، hadith-65104، hadith-5471، hadith-3096، hadith-65443، hadith-65086، hadith-6272، hadith-65418، hadith-3598، hadith-6163، hadith-6331، hadith-5486، hadith-11300، hadith-6332، hadith-10576، hadith-66069، hadith-3416، hadith-5650، hadith-6113، hadith-65912، hadith-65999، hadith-66001، hadith-66350، hadith-6102، hadith-3174-1، hadith-3174-2، hadith-65873، hadith-65490، hadith-66291، hadith-58060، hadith-4535، hadith-65646، hadith-65630، hadith-10969، hadith-5021، hadith-65560، hadith-5022، hadith-10407، hadith-65581، hadith-3290
-- بلا أولوية: hadith-5879، hadith-6274، hadith-6076-1، hadith-6076-2، hadith-6076-3، hadith-6034، hadith-5882، hadith-65913-1، hadith-6167، hadith-3006، hadith-6335، hadith-65911، hadith-65913-2، hadith-65725، hadith-10947-1، hadith-10947-2، hadith-65102، hadith-6203، hadith-3518، hadith-10948-1، hadith-10948-2، hadith-10948-3، hadith-10948-4، hadith-10950، hadith-65103، hadith-65746، hadith-3504، hadith-65092-1، hadith-8294، hadith-65092-2، hadith-10571، hadith-10046، hadith-10635، hadith-8388، hadith-3104، hadith-6015، hadith-4826، hadith-65101، hadith-5470، hadith-3566، hadith-10930، hadith-10943، hadith-5377، hadith-3103، hadith-65461، hadith-65997، hadith-5431، hadith-4828، hadith-66011-1، hadith-66011-2، hadith-65511، hadith-10110، hadith-6003، hadith-3058، hadith-5932، hadith-65876، hadith-6003-2، hadith-65527، hadith-65010، hadith-8956، hadith-5976، hadith-65528، hadith-6177، hadith-5141، hadith-65919، hadith-65287، hadith-5473، hadith-65772، hadith-5884، hadith-3578، hadith-6018-1، hadith-6018-2، hadith-6009، hadith-6270، hadith-5542، hadith-3293، hadith-3433-1، hadith-3433-2، hadith-3433-3، hadith-66257، hadith-66058، hadith-65951، hadith-65955، hadith-66082، hadith-5502، hadith-3057، hadith-5482، hadith-3142، hadith-5915، hadith-65910، hadith-5487، hadith-5483، hadith-5488، hadith-5489، hadith-5329، hadith-5491، hadith-5878، hadith-5883، hadith-6047، hadith-6072، hadith-10410، hadith-65922، hadith-6211، hadith-5516، hadith-5507، hadith-5508، hadith-6112، hadith-3567، hadith-65925، hadith-65906، hadith-8280-1، hadith-10905، hadith-8311، hadith-65726، hadith-3727-1، hadith-3727-2، hadith-8281، hadith-8280-2، hadith-8280-3، hadith-65104، hadith-5471، hadith-3096، hadith-65443، hadith-65086، hadith-6272، hadith-65418، hadith-3598، hadith-6163، hadith-6331، hadith-5486، hadith-11300، hadith-6332، hadith-10576، hadith-66069، hadith-3416، hadith-5650، hadith-6113، hadith-65912، hadith-65999، hadith-66001، hadith-66350، hadith-6102، hadith-3174-1، hadith-3174-2، hadith-65873، hadith-65490، hadith-66291، hadith-58060، hadith-4535، hadith-65646، hadith-10622، hadith-65630، hadith-10969، hadith-5021، hadith-65560، hadith-5022، hadith-10407، hadith-65581، hadith-3290، 1، 2، 3، 4، 5، 6، 7، 8، 9، 10، 11، 12، 13، 14، 15، 16، 17، 18، 19، 20، 21، 22، 23، 24، 25، 26، 27، 28، 29، 30، 31، 32، 33، 34
-- بلا ترجمة إنجليزية للنص: hadith-5879، hadith-6274، hadith-65913-1، hadith-65911، hadith-65913-2، hadith-65725، hadith-10948-1، hadith-10948-2، hadith-10948-3، hadith-10950، hadith-65103، hadith-65746، hadith-4826، hadith-65461، hadith-65997، hadith-66011-1، hadith-66011-2، hadith-65511، hadith-65876، hadith-65527، hadith-65528، hadith-65919، hadith-65287، hadith-66257، hadith-66058، hadith-65951، hadith-65955، hadith-66082، hadith-3057، hadith-65910، hadith-65922، hadith-5507، hadith-6112، hadith-65925، hadith-65726، hadith-3727-1، hadith-3727-2، hadith-65443، hadith-66069، hadith-65912، hadith-65999، hadith-66001، hadith-66350، hadith-65873، hadith-65490، hadith-66291، hadith-65646، hadith-10622، hadith-65630، hadith-65560، hadith-65581، 2، 3، 4، 5، 6
+- بلا فضل: quran-1-5، quran-2-67، quran-2-127، quran-2-128، quran-2-156، quran-2-201، quran-2-250، quran-2-286، quran-3-8، quran-3-9، quran-3-16، quran-3-26، quran-3-38، quran-3-53، quran-3-147، quran-3-173، quran-3-191، quran-3-193، quran-3-194، quran-7-23، quran-7-126، quran-7-143، quran-7-151، quran-7-155، quran-9-59، quran-9-129، quran-10-85، quran-11-41، quran-11-47، quran-11-88، quran-12-101، quran-14-40، quran-14-41، quran-17-24، quran-17-80، quran-18-10، quran-18-39، quran-20-25، quran-20-114، quran-21-83، quran-21-87، quran-21-89، quran-23-29، quran-23-97، quran-23-109، quran-23-118، quran-25-65، quran-25-74، quran-26-83، quran-27-19، quran-28-16، quran-28-21، quran-28-24، quran-37-100، quran-39-46، quran-40-7، quran-40-44، quran-43-13، quran-46-15، quran-59-10، quran-60-4، quran-66-8، quran-66-11، quran-71-28، hadith-5879، hadith-6274، hadith-6076-1، hadith-6076-2، hadith-6076-3، hadith-6034، hadith-5882، hadith-65913-1، hadith-6167، hadith-3006، hadith-6335، hadith-65911، hadith-65913-2، hadith-65725، hadith-10947-1، hadith-10947-2، hadith-65102، hadith-6203، hadith-3518، hadith-10948-1، hadith-10948-2، hadith-10948-3، hadith-10948-4، hadith-10950، hadith-65103، hadith-65746، hadith-3504، hadith-65092-1، hadith-8294، hadith-65092-2، hadith-10571، hadith-10046، hadith-10635، hadith-8388، hadith-3104، hadith-6015، hadith-4826، hadith-65101، hadith-5470، hadith-3566، hadith-10930، hadith-10943، hadith-5377، hadith-3103، hadith-65461، hadith-65997، hadith-5431، hadith-4828، hadith-66011-1، hadith-66011-2، hadith-65511، hadith-10110، hadith-6003، hadith-3058، hadith-5932، hadith-65876، hadith-6003-2، hadith-65527، hadith-65010، hadith-8956، hadith-5976، hadith-65528، hadith-6177، hadith-5141، hadith-65919، hadith-65287، hadith-5473، hadith-65772، hadith-5884، hadith-3578، hadith-6018-1، hadith-6018-2، hadith-6009، hadith-6270، hadith-5542، hadith-3293، hadith-3433-1، hadith-3433-2، hadith-3433-3، hadith-66257، hadith-66058، hadith-65951، hadith-65955، hadith-66082، hadith-5502، hadith-3057، hadith-5482، hadith-3142، hadith-5915، hadith-65910، hadith-5487، hadith-5483، hadith-5488، hadith-5489، hadith-5329، hadith-5491، hadith-5878، hadith-5883، hadith-6047، hadith-6072، hadith-10410، hadith-65922، hadith-6211، hadith-5516، hadith-5507، hadith-5508، hadith-6112، hadith-3567، hadith-65925، hadith-65906، hadith-8280-1، hadith-10905، hadith-8311، hadith-65726، hadith-3727-1، hadith-3727-2، hadith-8281، hadith-8280-2، hadith-8280-3، hadith-65104، hadith-5471، hadith-3096، hadith-65443، hadith-65086، hadith-6272، hadith-65418، hadith-3598، hadith-6163، hadith-6331، hadith-5486، hadith-11300، hadith-6332، hadith-10576، hadith-66069، hadith-3416، hadith-5650، hadith-6113، hadith-65912، hadith-65999، hadith-66001، hadith-66350، hadith-6102، hadith-3174-1، hadith-3174-2، hadith-65873، hadith-65490، hadith-66291، hadith-58060، hadith-4535، hadith-65646، hadith-10622، hadith-65630، hadith-10969، hadith-5021، hadith-65560، hadith-5022، hadith-10407، hadith-65581، hadith-3290، hadith-4817، hadith-65923، hadith-5271، hadith-4201، hadith-5477، hadith-65905، hadith-10915-1، hadith-10915-2، hadith-65158، hadith-5914، hadith-2758، hadith-3017، hadith-3055، hadith-3083، hadith-3141، hadith-3173، hadith-3231، hadith-3232، hadith-3298، hadith-3361، hadith-3369، hadith-3379، hadith-3442، hadith-3621، hadith-3701، hadith-3709، hadith-3710، hadith-3772، hadith-3777، hadith-3779، hadith-3852، hadith-3854، hadith-3876، hadith-4177، hadith-4186، hadith-4191، hadith-4195، hadith-4302، hadith-4307، hadith-4308، hadith-4315، hadith-4318، hadith-4555، hadith-4560، hadith-4564، hadith-4704، hadith-4709، hadith-4716، hadith-4717، hadith-4721، hadith-4797، hadith-4808، hadith-4809، hadith-4928، hadith-4939، hadith-4965، hadith-4967، hadith-4969، hadith-5328، hadith-5336، hadith-5337، hadith-5340، hadith-5348، hadith-5351، hadith-5352، hadith-5361، hadith-5365، hadith-5371، hadith-5372، hadith-5436، hadith-5437، hadith-5439، hadith-5449، hadith-5492، hadith-5494، hadith-5499، hadith-5500، hadith-5509، hadith-5512، hadith-5518، hadith-5520، hadith-5792، hadith-5795، hadith-5796، hadith-5798، hadith-5799، hadith-5803، hadith-5840، hadith-5866، hadith-5909، hadith-5913، hadith-5953، hadith-6208، hadith-6257، hadith-6263، hadith-6271، hadith-6275، hadith-8289، hadith-10101، hadith-10634، hadith-58120، hadith-58185، hadith-65004، hadith-65089، hadith-65209، hadith-65255، hadith-65566، hadith-65928، hadith-65995، hadith-66055، hadith-66070، hadith-66161، hadith-66233، hadith-66238، hadith-66251، hadith-66255، hadith-66261، hadith-66266، hadith-66269، hadith-66270، hadith-3567-2، hadith-5503، hadith-5475، hadith-10112، hadith-65059، hadith-3711، hadith-3591، hadith-65755، hadith-5433، hadith-5403، hadith-3350، 7، 8، 9، 10، 16، 18، 19، 22، 23، 24، 25، 26، 27، 31، 33
+- بلا معاني كلمات: quran-1-5، quran-2-67، quran-2-127، quran-2-128، quran-2-156، quran-2-201، quran-2-250، quran-2-286، quran-3-8، quran-3-9، quran-3-16، quran-3-26، quran-3-38، quran-3-53، quran-3-147، quran-3-173، quran-3-191، quran-3-193، quran-3-194، quran-7-23، quran-7-126، quran-7-143، quran-7-151، quran-7-155، quran-9-59، quran-9-129، quran-10-85، quran-11-41، quran-11-47، quran-11-88، quran-12-101، quran-14-40، quran-14-41، quran-17-24، quran-17-80، quran-18-10، quran-18-39، quran-20-25، quran-20-114، quran-21-83، quran-21-87، quran-21-89، quran-23-29، quran-23-97، quran-23-109، quran-23-118، quran-25-65، quran-25-74، quran-26-83، quran-27-19، quran-28-16، quran-28-21، quran-28-24، quran-37-100، quran-39-46، quran-40-7، quran-40-44، quran-43-13، quran-46-15، quran-59-10، quran-60-4، quran-66-8، quran-66-11، quran-71-28، hadith-6274، hadith-6076-1، hadith-6076-2، hadith-6076-3، hadith-6167، hadith-10947-1، hadith-10947-2، hadith-3518، hadith-10950، hadith-65092-1، hadith-8294، hadith-65092-2، hadith-10046، hadith-10635، hadith-8388، hadith-65101، hadith-5470، hadith-3566، hadith-10930، hadith-5377، hadith-3103، hadith-65461، hadith-65997، hadith-5431، hadith-66011-1، hadith-66011-2، hadith-5932، hadith-65010، hadith-5976، hadith-5141، hadith-65772، hadith-5884، hadith-3578، hadith-6018-1، hadith-6018-2، hadith-6270، hadith-5542، hadith-3293، hadith-65955، hadith-5502، hadith-5482، hadith-3142، hadith-5915، hadith-5487، hadith-5483، hadith-5488، hadith-5489، hadith-5329، hadith-5878، hadith-6211، hadith-5516، hadith-5507، hadith-5508، hadith-6112، hadith-3567، hadith-65925، hadith-65906، hadith-65104، hadith-3096، hadith-65086، hadith-6272، hadith-65418، hadith-6331، hadith-66069، hadith-5650، hadith-3174-1، hadith-3174-2، hadith-58060، hadith-4535، hadith-65581، hadith-4817، hadith-4201، hadith-65905، hadith-3017، hadith-3173، hadith-3298، hadith-3361، hadith-3379، hadith-3709، hadith-3777، hadith-3779، hadith-4177، hadith-4195، hadith-4302، hadith-4307، hadith-4308، hadith-4318، hadith-4555، hadith-4560، hadith-4564، hadith-4704، hadith-4709، hadith-4716، hadith-4717، hadith-4721، hadith-4809، hadith-4939، hadith-4965، hadith-4969، hadith-5336، hadith-5348، hadith-5351، hadith-5352، hadith-5365، hadith-5371، hadith-5372، hadith-5436، hadith-5437، hadith-5439، hadith-5449، hadith-5499، hadith-5509، hadith-5512، hadith-5518، hadith-5520، hadith-5792، hadith-5795، hadith-5796، hadith-5798، hadith-5799، hadith-5803، hadith-5840، hadith-5866، hadith-5913، hadith-5953، hadith-6257، hadith-6263، hadith-6275، hadith-8289، hadith-10101، hadith-10634، hadith-58120، hadith-65004، hadith-65089، hadith-65255، hadith-65566، hadith-65928، hadith-65995، hadith-66233، hadith-66251، hadith-66255، hadith-3567-2، hadith-5503، hadith-5475، hadith-65059، hadith-3711، hadith-5433، hadith-5403، 1، 2، 12، 13، 14، 15، 16، 17، 19، 21، 23، 24، 27، 28، 29، 31، 32، 33، 34
+- بلا عدد في المصدر (وُضع 1): hadith-6274، hadith-6034، hadith-5882، hadith-65913-1، hadith-6167، hadith-3006، hadith-6335، hadith-65911، hadith-65913-2، hadith-65725، hadith-10947-2، hadith-65102، hadith-6203، hadith-3518، hadith-10948-4، hadith-10950، hadith-65103، hadith-65746، hadith-3504، hadith-65092-1، hadith-8294، hadith-65092-2، hadith-10571، hadith-10046، hadith-10635، hadith-8388، hadith-3104، hadith-6015، hadith-4826، hadith-65101، hadith-5470، hadith-3566، hadith-10930، hadith-10943، hadith-5377، hadith-3103، hadith-65461، hadith-65997، hadith-5431، hadith-4828، hadith-66011-1، hadith-66011-2، hadith-65511، hadith-10110، hadith-6003، hadith-3058، hadith-5932، hadith-65876، hadith-6003-2، hadith-65527، hadith-65010، hadith-8956، hadith-5976، hadith-65528، hadith-6177، hadith-5141، hadith-65919، hadith-65287، hadith-5473، hadith-65772، hadith-5884، hadith-3578، hadith-6009، hadith-5542، hadith-3293، hadith-3433-1، hadith-3433-2، hadith-3433-3، hadith-66257، hadith-66058، hadith-65951، hadith-65955، hadith-66082، hadith-5502، hadith-3057، hadith-5482، hadith-3142، hadith-5915، hadith-65910، hadith-5487، hadith-5483، hadith-5488، hadith-5489، hadith-5329، hadith-5491، hadith-5878، hadith-5883، hadith-6047، hadith-6072، hadith-10410، hadith-65922، hadith-6211، hadith-5507، hadith-6112، hadith-3567، hadith-65906، hadith-8280-1، hadith-10905، hadith-8311، hadith-65726، hadith-3727-1، hadith-3727-2، hadith-8281، hadith-8280-2، hadith-8280-3، hadith-65104، hadith-5471، hadith-3096، hadith-65443، hadith-65086، hadith-6272، hadith-65418، hadith-3598، hadith-6163، hadith-6331، hadith-5486، hadith-11300، hadith-6332، hadith-10576، hadith-66069، hadith-3416، hadith-5650، hadith-6113، hadith-65912، hadith-65999، hadith-66001، hadith-66350، hadith-6102، hadith-3174-1، hadith-3174-2، hadith-65873، hadith-65490، hadith-66291، hadith-58060، hadith-4535، hadith-65646، hadith-65630، hadith-10969، hadith-5021، hadith-65560، hadith-5022، hadith-10407، hadith-65581، hadith-3290، hadith-4817، hadith-65923، hadith-5271، hadith-4201، hadith-5477، hadith-10915-1، hadith-10915-2، hadith-65158، hadith-5914، hadith-2758، hadith-3017، hadith-3055، hadith-3083، hadith-3141، hadith-3173، hadith-3231، hadith-3232، hadith-3298، hadith-3361، hadith-3369، hadith-3379، hadith-3442، hadith-3621، hadith-3701، hadith-3709، hadith-3710، hadith-3772، hadith-3777، hadith-3779، hadith-3852، hadith-3854، hadith-3876، hadith-4177، hadith-4186، hadith-4191، hadith-4195، hadith-4302، hadith-4307، hadith-4308، hadith-4315، hadith-4318، hadith-4555، hadith-4560، hadith-4564، hadith-4704، hadith-4709، hadith-4716، hadith-4717، hadith-4721، hadith-4797، hadith-4808، hadith-4809، hadith-4928، hadith-4939، hadith-4965، hadith-4967، hadith-4969، hadith-5328، hadith-5336، hadith-5337، hadith-5340، hadith-5348، hadith-5351، hadith-5352، hadith-5361، hadith-5365، hadith-5371، hadith-5372، hadith-5436، hadith-5437، hadith-5439، hadith-5449، hadith-5492، hadith-5494، hadith-5499، hadith-5500، hadith-5509، hadith-5512، hadith-5518، hadith-5520، hadith-5792، hadith-5795، hadith-5796، hadith-5798، hadith-5799، hadith-5803، hadith-5840، hadith-5866، hadith-5909، hadith-5913، hadith-5953، hadith-6208، hadith-6257، hadith-6263، hadith-6271، hadith-6275، hadith-8289، hadith-10101، hadith-10634، hadith-58120، hadith-58185، hadith-65004، hadith-65089، hadith-65209، hadith-65255، hadith-65566، hadith-65928، hadith-65995، hadith-66055، hadith-66070، hadith-66161، hadith-66233، hadith-66238، hadith-66251، hadith-66255، hadith-66261، hadith-66266، hadith-66269، hadith-66270، hadith-3567-2، hadith-5503، hadith-5475، hadith-10112، hadith-65059، hadith-3711، hadith-3591، hadith-65755، hadith-5433، hadith-5403، hadith-3350
+- بلا أولوية: quran-1-5، quran-2-67، quran-2-127، quran-2-128، quran-2-156، quran-2-201، quran-2-250، quran-2-286، quran-3-8، quran-3-9، quran-3-16، quran-3-26، quran-3-38، quran-3-53، quran-3-147، quran-3-173، quran-3-191، quran-3-193، quran-3-194، quran-7-23، quran-7-126، quran-7-143، quran-7-151، quran-7-155، quran-9-59، quran-9-129، quran-10-85، quran-11-41، quran-11-47، quran-11-88، quran-12-101، quran-14-40، quran-14-41، quran-17-24، quran-17-80، quran-18-10، quran-18-39، quran-20-25، quran-20-114، quran-21-83، quran-21-87، quran-21-89، quran-23-29، quran-23-97، quran-23-109، quran-23-118، quran-25-65، quran-25-74، quran-26-83، quran-27-19، quran-28-16، quran-28-21، quran-28-24، quran-37-100، quran-39-46، quran-40-7، quran-40-44، quran-43-13، quran-46-15، quran-59-10، quran-60-4، quran-66-8، quran-66-11، quran-71-28، hadith-5879، hadith-6274، hadith-6076-1، hadith-6076-2، hadith-6076-3، hadith-6034، hadith-5882، hadith-65913-1، hadith-6167، hadith-3006، hadith-6335، hadith-65911، hadith-65913-2، hadith-65725، hadith-10947-1، hadith-10947-2، hadith-65102، hadith-6203، hadith-3518، hadith-10948-1، hadith-10948-2، hadith-10948-3، hadith-10948-4، hadith-10950، hadith-65103، hadith-65746، hadith-3504، hadith-65092-1، hadith-8294، hadith-65092-2، hadith-10571، hadith-10046، hadith-10635، hadith-8388، hadith-3104، hadith-6015، hadith-4826، hadith-65101، hadith-5470، hadith-3566، hadith-10930، hadith-10943، hadith-5377، hadith-3103، hadith-65461، hadith-65997، hadith-5431، hadith-4828، hadith-66011-1، hadith-66011-2، hadith-65511، hadith-10110، hadith-6003، hadith-3058، hadith-5932، hadith-65876، hadith-6003-2، hadith-65527، hadith-65010، hadith-8956، hadith-5976، hadith-65528، hadith-6177، hadith-5141، hadith-65919، hadith-65287، hadith-5473، hadith-65772، hadith-5884، hadith-3578، hadith-6018-1، hadith-6018-2، hadith-6009، hadith-6270، hadith-5542، hadith-3293، hadith-3433-1، hadith-3433-2، hadith-3433-3، hadith-66257، hadith-66058، hadith-65951، hadith-65955، hadith-66082، hadith-5502، hadith-3057، hadith-5482، hadith-3142، hadith-5915، hadith-65910، hadith-5487، hadith-5483، hadith-5488، hadith-5489، hadith-5329، hadith-5491، hadith-5878، hadith-5883، hadith-6047، hadith-6072، hadith-10410، hadith-65922، hadith-6211، hadith-5516، hadith-5507، hadith-5508، hadith-6112، hadith-3567، hadith-65925، hadith-65906، hadith-8280-1، hadith-10905، hadith-8311، hadith-65726، hadith-3727-1، hadith-3727-2، hadith-8281، hadith-8280-2، hadith-8280-3، hadith-65104، hadith-5471، hadith-3096، hadith-65443، hadith-65086، hadith-6272، hadith-65418، hadith-3598، hadith-6163، hadith-6331، hadith-5486، hadith-11300، hadith-6332، hadith-10576، hadith-66069، hadith-3416، hadith-5650، hadith-6113، hadith-65912، hadith-65999، hadith-66001، hadith-66350، hadith-6102، hadith-3174-1، hadith-3174-2، hadith-65873، hadith-65490، hadith-66291، hadith-58060، hadith-4535، hadith-65646، hadith-10622، hadith-65630، hadith-10969، hadith-5021، hadith-65560، hadith-5022، hadith-10407، hadith-65581، hadith-3290، hadith-4817، hadith-65923، hadith-5271، hadith-4201، hadith-5477، hadith-65905، hadith-10915-1، hadith-10915-2، hadith-65158، hadith-5914، hadith-2758، hadith-3017، hadith-3055، hadith-3083، hadith-3141، hadith-3173، hadith-3231، hadith-3232، hadith-3298، hadith-3361، hadith-3369، hadith-3379، hadith-3442، hadith-3621، hadith-3701، hadith-3709، hadith-3710، hadith-3772، hadith-3777، hadith-3779، hadith-3852، hadith-3854، hadith-3876، hadith-4177، hadith-4186، hadith-4191، hadith-4195، hadith-4302، hadith-4307، hadith-4308، hadith-4315، hadith-4318، hadith-4555، hadith-4560، hadith-4564، hadith-4704، hadith-4709، hadith-4716، hadith-4717، hadith-4721، hadith-4797، hadith-4808، hadith-4809، hadith-4928، hadith-4939، hadith-4965، hadith-4967، hadith-4969، hadith-5328، hadith-5336، hadith-5337، hadith-5340، hadith-5348، hadith-5351، hadith-5352، hadith-5361، hadith-5365، hadith-5371، hadith-5372، hadith-5436، hadith-5437، hadith-5439، hadith-5449، hadith-5492، hadith-5494، hadith-5499، hadith-5500، hadith-5509، hadith-5512، hadith-5518، hadith-5520، hadith-5792، hadith-5795، hadith-5796، hadith-5798، hadith-5799، hadith-5803، hadith-5840، hadith-5866، hadith-5909، hadith-5913، hadith-5953، hadith-6208، hadith-6257، hadith-6263، hadith-6271، hadith-6275، hadith-8289، hadith-10101، hadith-10634، hadith-58120، hadith-58185، hadith-65004، hadith-65089، hadith-65209، hadith-65255، hadith-65566، hadith-65928، hadith-65995، hadith-66055، hadith-66070، hadith-66161، hadith-66233، hadith-66238، hadith-66251، hadith-66255، hadith-66261، hadith-66266، hadith-66269، hadith-66270، hadith-3567-2، hadith-5503، hadith-5475، hadith-10112، hadith-65059، hadith-3711، hadith-3591، hadith-65755، hadith-5433، hadith-5403، hadith-3350، 1، 2، 3، 4، 5، 6، 7، 8، 9، 10، 11، 12، 13، 14، 15، 16، 17، 18، 19، 20، 21، 22، 23، 24، 25، 26، 27، 28، 29، 30، 31، 32، 33، 34
+- بلا ترجمة إنجليزية للنص: quran-1-5، quran-2-67، quran-2-127، quran-2-128، quran-2-156، quran-2-201، quran-2-250، quran-2-286، quran-3-8، quran-3-9، quran-3-16، quran-3-26، quran-3-38، quran-3-53، quran-3-147، quran-3-173، quran-3-191، quran-3-193، quran-3-194، quran-7-23، quran-7-126، quran-7-143، quran-7-151، quran-7-155، quran-9-59، quran-9-129، quran-10-85، quran-11-41، quran-11-47، quran-11-88، quran-12-101، quran-14-40، quran-14-41، quran-17-24، quran-17-80، quran-18-10، quran-18-39، quran-20-25، quran-20-114، quran-21-83، quran-21-87، quran-21-89، quran-23-29، quran-23-97، quran-23-109، quran-23-118، quran-25-65، quran-25-74، quran-26-83، quran-27-19، quran-28-16، quran-28-21، quran-28-24، quran-37-100، quran-39-46، quran-40-7، quran-40-44، quran-43-13، quran-46-15، quran-59-10، quran-60-4، quran-66-8، quran-66-11، quran-71-28، hadith-5879، hadith-6274، hadith-65913-1، hadith-65911، hadith-65913-2، hadith-65725، hadith-10948-1، hadith-10948-2، hadith-10948-3، hadith-10950، hadith-65103، hadith-65746، hadith-4826، hadith-65461، hadith-65997، hadith-66011-1، hadith-66011-2، hadith-65511، hadith-65876، hadith-65527، hadith-65528، hadith-65919، hadith-65287، hadith-66257، hadith-66058، hadith-65951، hadith-65955، hadith-66082، hadith-3057، hadith-65910، hadith-65922، hadith-5507، hadith-6112، hadith-65925، hadith-65726، hadith-3727-1، hadith-3727-2، hadith-65443، hadith-66069، hadith-65912، hadith-65999، hadith-66001، hadith-66350، hadith-65873، hadith-65490، hadith-66291، hadith-65646، hadith-10622، hadith-65630، hadith-65560، hadith-65581، hadith-65923، hadith-65158، hadith-3369، hadith-3442، hadith-5337، hadith-5340، hadith-5795، hadith-10634، hadith-65209، hadith-65928، hadith-65995، hadith-66055، hadith-66070، hadith-66161، hadith-66238، hadith-66261، hadith-66266، hadith-66269، hadith-66270، hadith-10112، hadith-65059، hadith-65755، 2، 3، 4، 5، 6
 
 ## ملاحظات للمراجع
 
+- `quran-2-250`: الدعاء ينتهي بطلب النصر على القوم الكافرين، وقيل في موقف قتال. هل يُعرض؟
+- `quran-3-26`: النص يبدأ بعد «قل» في الآية 26.
+- `quran-3-147`: الدعاء ينتهي بطلب النصر على القوم الكافرين. هل يُعرض؟
+- `quran-7-151`: الدعاء فيه «ولأخي»، وهو من قول موسى عليه السلام ولم تُذكر مناسبة لأن الآية لا تسمّيه.
+- `quran-9-59`: الآية تحكي ما كان ينبغي أن يقولوه. هل يُعرض دعاءً؟
+- `quran-11-41`: قيلت عند ركوب السفينة، ولم تُذكر مناسبة.
+- `quran-11-47`: من قول نوح عليه السلام، وفيه استعاذة من سؤال ما لا علم له به.
+- `quran-11-88`: جزء من كلام شعيب لقومه، وليس بصيغة طلب. هل يُعرض؟
+- `quran-12-101`: فيه «قد آتيتني من الملك وعلمتني من تأويل الأحاديث»، وهو خاص بيوسف عليه السلام. هل يُعرض كاملًا؟
+- `quran-40-44`: جزء من كلام مؤمن آل فرعون، وليس بصيغة طلب. هل يُعرض؟
+- `quran-66-8`: الآية تحكي قول المؤمنين يوم القيامة. هل يُعرض دعاءً؟
+- `quran-66-11`: اقتُصر على أول دعائها دون «ونجني من فرعون وعمله...». هل هو مناسب؟
+- `quran-71-28`: اقتُصر على ما قبل «ولا تزد الظالمين إلا تبارا»، وهو من دعاء نوح عليه السلام.
 - `hadith-5879`: الحديث يصف جمع الكفين والنفث وقراءة السور الثلاث ثم المسح، ويتكرر ذلك كله ثلاث مرات، لذلك وُضعت السور في سجل واحد. هل العرض مناسب؟
 - `hadith-5879`: الحديث لا يذكر البسملة قبل السور. هل تُعرض؟
 - `hadith-6274`: الحديث يقول «في ليلة» ولا يخصّ وقت النوم. هل يبقى ضمن أذكار النوم؟
+- `hadith-6274`: أُضيف إلى قسم «أفضل الأذكار والأدعية» باختيار تحريري. أكّد ذلك أو ارفضه.
 - `hadith-6076-1`: الحديث يذكر العدد ولا يذكر صيغة الذكر حرفيًا، فأُخذت الصيغة من الحديث رقم 5475 في نفس المصدر. هل هذا مناسب؟
+- `hadith-6076-1`: الفضل المقتطع يخص مجموع ما في الحديث، لا هذا الذكر وحده. هل يناسب عرضه معه؟
+- `hadith-6076-1`: أُضيف إلى قسم «أفضل الأذكار والأدعية» باختيار تحريري. أكّد ذلك أو ارفضه.
 - `hadith-6076-2`: الحديث يذكر العدد ولا يذكر صيغة الذكر حرفيًا، فأُخذت الصيغة من الحديث رقم 3567 في نفس المصدر. هل هذا مناسب؟
+- `hadith-6076-2`: الفضل المقتطع يخص مجموع ما في الحديث، لا هذا الذكر وحده. هل يناسب عرضه معه؟
+- `hadith-6076-2`: أُضيف إلى قسم «أفضل الأذكار والأدعية» باختيار تحريري. أكّد ذلك أو ارفضه.
 - `hadith-6076-3`: الحديث يذكر العدد ولا يذكر صيغة الذكر حرفيًا، فأُخذت الصيغة من الحديث رقم 6112 في نفس المصدر. هل هذا مناسب؟
+- `hadith-6076-3`: الفضل المقتطع يخص مجموع ما في الحديث، لا هذا الذكر وحده. هل يناسب عرضه معه؟
+- `hadith-6076-3`: أُضيف إلى قسم «أفضل الأذكار والأدعية» باختيار تحريري. أكّد ذلك أو ارفضه.
 - `hadith-6034`: في النص 18 كلمة بلا تشكيل.
 - `hadith-5882`: في النص 8 كلمة بلا تشكيل.
 - `hadith-6167`: في النص «تجمع أو تبعث»، ويبدو شكًّا من الراوي. كيف يُعرض للقارئ؟
+- `hadith-3006`: «أجرُّه» في النص، وفي نسخ كتب السنة المستعملة في المقارنة «أَجُرَّهُ». راجع التشكيل.
 - `hadith-3006`: في النص 22 كلمة بلا تشكيل.
+- `hadith-6335`: «الدِّينَ» في النص بكسر الدال، وفي نسخ كتب السنة المستعملة في المقارنة «الدَّيْنَ» بفتحها، والمعنى يختلف. يلزم الحسم قبل النشر.
+- `hadith-6335`: «وربِّ» في النص، وفي نسخ كتب السنة المستعملة في المقارنة «وَرَبَّ». راجع التشكيل.
 - `hadith-6335`: في النص 33 كلمة بلا تشكيل.
 - `hadith-65725`: الحديث فيمن استيقظ أثناء الليل. هل يبقى ضمن أذكار الاستيقاظ؟
+- `hadith-65725`: أُضيف إلى قسم «أفضل الأذكار والأدعية» باختيار تحريري. أكّد ذلك أو ارفضه.
 - `hadith-65725`: في النص 33 كلمة بلا تشكيل.
 - `hadith-10948-1`: الحديث يذكر العدد ولا يذكر صيغة الذكر حرفيًا، فأُخذت الصيغة من الحديث رقم 5475 في نفس المصدر. هل هذا مناسب؟
+- `hadith-10948-1`: الفضل المقتطع يخص مجموع ما في الحديث، لا هذا الذكر وحده. هل يناسب عرضه معه؟
+- `hadith-10948-1`: أُضيف إلى قسم «أفضل الأذكار والأدعية» باختيار تحريري. أكّد ذلك أو ارفضه.
 - `hadith-10948-2`: الحديث يذكر العدد ولا يذكر صيغة الذكر حرفيًا، فأُخذت الصيغة من الحديث رقم 3567 في نفس المصدر. هل هذا مناسب؟
+- `hadith-10948-2`: الفضل المقتطع يخص مجموع ما في الحديث، لا هذا الذكر وحده. هل يناسب عرضه معه؟
+- `hadith-10948-2`: أُضيف إلى قسم «أفضل الأذكار والأدعية» باختيار تحريري. أكّد ذلك أو ارفضه.
 - `hadith-10948-3`: الحديث يذكر العدد ولا يذكر صيغة الذكر حرفيًا، فأُخذت الصيغة من الحديث رقم 6112 في نفس المصدر. هل هذا مناسب؟
+- `hadith-10948-3`: الفضل المقتطع يخص مجموع ما في الحديث، لا هذا الذكر وحده. هل يناسب عرضه معه؟
+- `hadith-10948-3`: أُضيف إلى قسم «أفضل الأذكار والأدعية» باختيار تحريري. أكّد ذلك أو ارفضه.
+- `hadith-10948-4`: الفضل المقتطع يخص مجموع ما في الحديث، لا هذا الذكر وحده. هل يناسب عرضه معه؟
+- `hadith-10948-4`: أُضيف إلى قسم «أفضل الأذكار والأدعية» باختيار تحريري. أكّد ذلك أو ارفضه.
+- `hadith-10950`: أُضيف إلى قسم «أفضل الأذكار والأدعية» باختيار تحريري. أكّد ذلك أو ارفضه.
 - `hadith-65103`: للحديث لفظان: «المعوذات» و«المعوذتين»، وعُرضت الفلق والناس فقط. هل تُضاف سورة الإخلاص؟
 - `hadith-65103`: الحديث لا يذكر البسملة قبل السورتين. هل تُعرض؟
 - `hadith-65746`: في النص «تبعث -أو تجمع-»، ويبدو شكًّا من الراوي. كيف يُعرض للقارئ؟
 - `hadith-65746`: في النص 2 كلمة بلا تشكيل.
+- `hadith-3504`: أُضيف إلى قسم «أفضل الأذكار والأدعية» باختيار تحريري. أكّد ذلك أو ارفضه.
 - `hadith-3504`: في النص 5 كلمة بلا تشكيل.
+- `hadith-8294`: الفضل المقتطع يضم كلام الراوي («أقط؟ قلت: نعم») حتى لا يضيع شرط دخول المسجد. هل العرض مناسب؟
 - `hadith-8294`: في النص 9 كلمة بلا تشكيل.
+- `hadith-10635`: أُضيف إلى قسم «أفضل الأذكار والأدعية» باختيار تحريري. أكّد ذلك أو ارفضه.
+- `hadith-8388`: أُضيف إلى قسم «أفضل الأذكار والأدعية» باختيار تحريري. أكّد ذلك أو ارفضه.
 - `hadith-3566`: الحديث يصف القدمين منصوبتين ولا يذكر السجود صراحة. هل عنوان «في السجود» صحيح؟
 - `hadith-10943`: هذه صيغة تشهد ابن عباس رضي الله عنهما، وتوجد صيغ أخرى. أي صيغة تُعرض؟
 - `hadith-10943`: في النص 18 كلمة بلا تشكيل.
 - `hadith-5377`: الحديث لا يذكر موضع هذه الصيغة في الصلاة. هل عنوان «بعد التشهد» صحيح؟
 - `hadith-65461`: في النص 21 كلمة بلا تشكيل.
+- `hadith-5431`: أُضيف إلى قسم «أفضل الأذكار والأدعية» باختيار تحريري. أكّد ذلك أو ارفضه.
 - `hadith-65511`: في النص 8 كلمة بلا تشكيل.
 - `hadith-6003`: أول النص يوافق جزءًا من الآيتين 13 و14 من سورة الزخرف. هل يُعرض كذكر أم كآية؟
 - `hadith-6003`: الحديث يذكر التكبير ثلاثًا قبل هذا الذكر، وهو ظاهر في نص الحديث الكامل فقط.
 - `hadith-6003`: في النص 38 كلمة بلا تشكيل.
+- `hadith-5932`: أُضيف إلى قسم «أفضل الأذكار والأدعية» باختيار تحريري. أكّد ذلك أو ارفضه.
 - `hadith-6003-2`: الحديث يذكر أن دعاء السفر نفسه يُقال عند الرجوع، ومعه هذه الزيادة.
 - `hadith-6003-2`: في النص 4 كلمة بلا تشكيل.
 - `hadith-8956`: في النص 12 كلمة بلا تشكيل.
 - `hadith-65528`: في النص 2 كلمة بلا تشكيل.
 - `hadith-6177`: التخريج يذكر أن لفظة «هلال رشد وخير» ليست عند الترمذي وأحمد والدارمي، وجاءت بسند مرسل. هل تُحذف من النص؟
 - `hadith-65919`: النص يوافق جزءًا من الآية 87 من سورة الأنبياء. هل يُعرض كذكر أم كآية؟
+- `hadith-65919`: أُضيف إلى قسم «أفضل الأذكار والأدعية» باختيار تحريري. أكّد ذلك أو ارفضه.
 - `hadith-65287`: النص يوافق جزءًا من الآية 173 من سورة آل عمران. هل يُعرض كذكر أم كآية؟
+- `hadith-65287`: أُضيف إلى قسم «أفضل الأذكار والأدعية» باختيار تحريري. أكّد ذلك أو ارفضه.
 - `hadith-65287`: في النص 4 كلمة بلا تشكيل.
 - `hadith-65772`: ما قبل النص يوافق جزءًا من الآية 156 من سورة البقرة. هل يُعرض كذكر أم كآية؟
+- `hadith-65772`: أُضيف إلى قسم «أفضل الأذكار والأدعية» باختيار تحريري. أكّد ذلك أو ارفضه.
+- `hadith-5884`: الفضل المقتطع يبدو من كلام علي رضي الله عنه لا من لفظ النبي صلى الله عليه وسلم. هل يُعرض تحت «فضله»؟
+- `hadith-5884`: أُضيف إلى قسم «أفضل الأذكار والأدعية» باختيار تحريري. أكّد ذلك أو ارفضه.
 - `hadith-6009`: في النص 5 كلمة بلا تشكيل.
+- `hadith-6270`: أُضيف إلى قسم «أفضل الأذكار والأدعية» باختيار تحريري. أكّد ذلك أو ارفضه.
 - `hadith-3293`: في النص عبارة الراوي «أو قال» في موضعين، وتركناها كما في المصدر. كيف تُعرض الصيغة للقارئ؟
+- `hadith-66257`: أُضيف إلى قسم «أفضل الأذكار والأدعية» باختيار تحريري. أكّد ذلك أو ارفضه.
 - `hadith-5502`: النص يوافق جزءًا من الآية 201 من سورة البقرة. هل يُعرض كذكر أم كآية؟
+- `hadith-5502`: أُضيف إلى قسم «أفضل الأذكار والأدعية» باختيار تحريري. أكّد ذلك أو ارفضه.
+- `hadith-65910`: أُضيف إلى قسم «أفضل الأذكار والأدعية» باختيار تحريري. أكّد ذلك أو ارفضه.
 - `hadith-5491`: في النص 2 كلمة بلا تشكيل.
 - `hadith-5883`: في النص 7 كلمة بلا تشكيل.
 - `hadith-6047`: في النص 5 كلمة بلا تشكيل.
 - `hadith-6072`: في النص 13 كلمة بلا تشكيل.
 - `hadith-10410`: في النص «مُخْبِتًا، أو مُنِيبا»، ويبدو شكًّا من الراوي. كيف يُعرض للقارئ؟
 - `hadith-10410`: في النص 28 كلمة بلا تشكيل.
+- `hadith-5516`: أُضيف إلى قسم «أفضل الأذكار والأدعية» باختيار تحريري. أكّد ذلك أو ارفضه.
+- `hadith-5507`: أُضيف إلى قسم «أفضل الأذكار والأدعية» باختيار تحريري. أكّد ذلك أو ارفضه.
+- `hadith-5508`: أُضيف إلى قسم «أفضل الأذكار والأدعية» باختيار تحريري. أكّد ذلك أو ارفضه.
+- `hadith-3567`: أُضيف إلى قسم «أفضل الأذكار والأدعية» باختيار تحريري. أكّد ذلك أو ارفضه.
+- `hadith-65906`: أُضيف إلى قسم «أفضل الأذكار والأدعية» باختيار تحريري. أكّد ذلك أو ارفضه.
 - `hadith-8280-1`: الحديث يقول «إذا قام إلى الصلاة» ولا يسمّيه دعاء استفتاح، وفي بعض الروايات أنه في صلاة الليل. هل العنوان صحيح؟
 - `hadith-8280-1`: في النص 68 كلمة بلا تشكيل.
 - `hadith-10905`: بعد هذا النص في الحديث: التهليل ثلاثًا والتكبير ثلاثًا والاستعاذة، ولم تُضَف. هل تُضاف؟
@@ -84,16 +137,21 @@
 - `hadith-5471`: في النص 20 كلمة بلا تشكيل.
 - `hadith-3096`: هذه صيغة تشهد ابن مسعود رضي الله عنه، وتوجد صيغة ابن عباس في سجل آخر (الحديث 10943). أي صيغة تُعرض؟
 - `hadith-65443`: قاله رجل في الصلاة وأقره النبي ﷺ، ولم يذكر الحديث موضعه. هل يبقى، وما العنوان المناسب؟
+- `hadith-65443`: أُضيف إلى قسم «أفضل الأذكار والأدعية» باختيار تحريري. أكّد ذلك أو ارفضه.
 - `hadith-65443`: في النص 6 كلمة بلا تشكيل.
+- `hadith-6272`: أُضيف إلى قسم «أفضل الأذكار والأدعية» باختيار تحريري. أكّد ذلك أو ارفضه.
 - `hadith-65418`: الحديث يأمر بالسلام على النبي ﷺ قبل هذا الدعاء، ولم تُذكر صيغة السلام.
 - `hadith-65418`: في رواية الحاكم «اللهم أجرني» بدل «اللهم اعصمني». أي لفظ يُعرض؟
 - `hadith-3598`: في النص 12 كلمة بلا تشكيل.
 - `hadith-6163`: في النص 18 كلمة بلا تشكيل.
 - `hadith-5486`: الدعاء قاله رجل وأقره النبي ﷺ. هل يُعرض كدعاء؟
 - `hadith-5486`: في النص ما يوافق سورة الإخلاص. هل يلزم تنبيه؟
+- `hadith-5486`: أُضيف إلى قسم «أفضل الأذكار والأدعية» باختيار تحريري. أكّد ذلك أو ارفضه.
 - `hadith-5486`: في النص 23 كلمة بلا تشكيل.
 - `hadith-11300`: في النص 26 كلمة بلا تشكيل.
 - `hadith-6332`: في النص 16 كلمة بلا تشكيل.
+- `hadith-10576`: «القيَّومَ» في النص، وفي نسخ كتب السنة المستعملة في المقارنة «الْقَيُّومَ». راجع التشكيل.
+- `hadith-10576`: أُضيف إلى قسم «أفضل الأذكار والأدعية» باختيار تحريري. أكّد ذلك أو ارفضه.
 - `hadith-10576`: في النص 8 كلمة بلا تشكيل.
 - `hadith-3416`: في النص 9 كلمة بلا تشكيل.
 - `hadith-5650`: هذه رقية يقولها الراقي للمريض. هل العنوان مناسب؟
@@ -112,6 +170,7 @@
 - `hadith-65630`: قاله النبي ﷺ لضباعة بنت الزبير وكانت مريضة. هل يُعرض كذكر عام بهذا العنوان؟
 - `hadith-65630`: في النص 4 كلمة بلا تشكيل.
 - `hadith-10969`: في النص 3 كلمة بلا تشكيل.
+- `hadith-5021`: «فَتَوَفِّهِ» في النص، وفي نسخ كتب السنة المستعملة في المقارنة «فَتَوَفَّهُ». راجع التشكيل.
 - `hadith-5021`: في النص 10 كلمة بلا تشكيل.
 - `hadith-65560`: بعد هذا النص في الحديث «-أو من عذاب النار-»، وهو شك من الراوي، ولم يُعرض. هل هذا مناسب؟
 - `hadith-65560`: الضمائر للمذكر. هل يلزم تنبيه للميتة؟
@@ -122,30 +181,106 @@
 - `hadith-65581`: في النص 6 كلمة بلا تشكيل.
 - `hadith-3290`: قالها النبي ﷺ رسالةً لابنته، والنص بصيغة المؤنث «فلتصبر ولتحتسب». هل تُعرض كصيغة تعزية عامة؟
 - `hadith-3290`: في النص 2 كلمة بلا تشكيل.
+- `hadith-4817`: الصيغة من حديث قدسي يحكي قول عبد أذنب ثم استغفر، لا من أمر بقولها. هل تُعرض ضمن صيغ الاستغفار؟
+- `hadith-65923`: تقولها عائشة رضي الله عنها عن النبي ﷺ عند ختام المجلس أو الصلاة، ولم تُذكر مناسبة في السجل. هل تلزم؟
+- `hadith-65923`: أُضيف إلى قسم «أفضل الأذكار والأدعية» باختيار تحريري. أكّد ذلك أو ارفضه.
+- `hadith-5271`: اللفظ من فعل علي رضي الله عنه وقال إنه رأى النبي ﷺ يفعله. هل المناسبة «عند الاستواء على الدابة» مناسبة؟
+- `hadith-5271`: أُضيف إلى قسم «أفضل الأذكار والأدعية» باختيار تحريري. أكّد ذلك أو ارفضه.
+- `hadith-5271`: في النص 12 كلمة بلا تشكيل.
+- `hadith-4201`: أُضيف إلى قسم «أفضل الأذكار والأدعية» باختيار تحريري. أكّد ذلك أو ارفضه.
+- `hadith-5477`: الدرجة في المصدر «صحيح بشواهده»، ونص الحديث يسمّي هذه الكلمات «الباقيات الصالحات».
+- `hadith-65905`: أُضيف إلى قسم «أفضل الأذكار والأدعية» باختيار تحريري. أكّد ذلك أو ارفضه.
+- `hadith-10915-1`: قالها النبي ﷺ لرجل لا يستطيع أن يأخذ من القرآن شيئًا. هل تُعرض ذكرًا عامًّا؟
+- `hadith-10915-1`: في النص 18 كلمة بلا تشكيل.
+- `hadith-65158`: قالها النبي ﷺ لأصحابه حين ثقل عليهم ذكر النفخ في الصور. هل تلزم مناسبة؟
+- `hadith-5914`: للحديث رواية أخرى تزيد «وضلع الدين وغلبة الرجال» لم تُعرض.
+- `hadith-5914`: في النص 17 كلمة بلا تشكيل.
+- `hadith-3083`: في النص 6 كلمة بلا تشكيل.
+- `hadith-3231`: في النص 20 كلمة بلا تشكيل.
+- `hadith-3232`: أُخذت رواية مسلم من الحديث لأنها أتم.
+- `hadith-3232`: في النص 11 كلمة بلا تشكيل.
+- `hadith-3369`: حديث قدسي فيه «ظلي». هل يُعرض دون شرح؟
+- `hadith-3621`: في النص 5 كلمة بلا تشكيل.
+- `hadith-3709`: في النص 8 كلمة بلا تشكيل.
+- `hadith-3710`: في النص 3 كلمة بلا تشكيل.
+- `hadith-3772`: «ويُعَلِّمَها» في النص، وفي نسخ كتب السنة المستعملة في المقارنة «وَيُعَلِّمُهَا». راجع التشكيل.
+- `hadith-3772`: في النص 16 كلمة بلا تشكيل.
+- `hadith-3852`: في النص 5 كلمة بلا تشكيل.
+- `hadith-3876`: في النص 10 كلمة بلا تشكيل.
+- `hadith-4191`: في النص 9 كلمة بلا تشكيل.
+- `hadith-4315`: في النص 7 كلمة بلا تشكيل.
+- `hadith-4318`: فيه صفة «يبسط يده». هل يُعرض دون شرح؟
+- `hadith-4808`: في النص 3 كلمة بلا تشكيل.
+- `hadith-4928`: في النص 4 كلمة بلا تشكيل.
+- `hadith-4967`: «يُعِفِّهُ» في النص، وفي نسخ كتب السنة المستعملة في المقارنة «يُعِفَّهُ». راجع التشكيل.
+- `hadith-4967`: النص جزء من قول النبي ﷺ يبدأ بـ«ومن يستعفف»، وحُذف أوله المتعلق بسؤال العطاء. هل هو مناسب؟
+- `hadith-4967`: في النص 2 كلمة بلا تشكيل.
+- `hadith-5328`: في النص 4 كلمة بلا تشكيل.
+- `hadith-5337`: في النص 16 كلمة بلا تشكيل.
+- `hadith-5340`: في النص 4 كلمة بلا تشكيل.
+- `hadith-5352`: في النص 3 كلمة بلا تشكيل.
+- `hadith-5361`: في النص 8 كلمة بلا تشكيل.
+- `hadith-5492`: في النص 17 كلمة بلا تشكيل.
+- `hadith-5494`: الدرجة في المصدر «إسناده حسن».
+- `hadith-5500`: تشكيل «وَلْيَسَعُهُمْ» بضم العين بعد لام الأمر. راجع التشكيل.
+- `hadith-5500`: في النص 9 كلمة بلا تشكيل.
+- `hadith-5518`: اقتُصر على الجملة الأولى من الحديث.
+- `hadith-5909`: في النص 3 كلمة بلا تشكيل.
+- `hadith-6271`: في النص 2 كلمة بلا تشكيل.
+- `hadith-6275`: النص يحوي أقواسًا قرآنية {الم} كما في المصدر.
+- `hadith-8289`: «يَرْحْمْكُم» في النص، وفي نسخ كتب السنة المستعملة في المقارنة «يَرْحَمْكُمْ». راجع التشكيل.
+- `hadith-10634`: في النص 5 كلمة بلا تشكيل.
+- `hadith-58185`: المصدر ينبّه أن ما بعد هذا القول مدرج من كلام أبي هريرة، ولم يُعرض.
+- `hadith-58185`: في النص 6 كلمة بلا تشكيل.
+- `hadith-65004`: اقتُصر على أول الحديث دون «كل الناس يغدو...»، وفيه شك الراوي «تملآن -أو تملأ-». هل هو مناسب؟
+- `hadith-65209`: «يَعْلَمَهُ» في الجملة الأولى و«يُعَلِّمَهُ» في الثانية. أيهما الصحيح؟
+- `hadith-66055`: تشكيل «يُحِبَّ» في النص بالفتح. راجع التشكيل.
+- `hadith-66269`: في الحديث إشارة بالإصبعين «السبابة والوسطى» لا تظهر في النص المعروض.
+- `hadith-3567-2`: أُضيف إلى قسم «أفضل الأذكار والأدعية» باختيار تحريري. أكّد ذلك أو ارفضه.
+- `hadith-5503`: النص مطابق لسجل سيد الاستغفار في أذكار الصباح والمساء. أُضيف ليظهر في الاستغفار و«أفضل الأذكار». هل يبقى؟
+- `hadith-5503`: أُضيف إلى قسم «أفضل الأذكار والأدعية» باختيار تحريري. أكّد ذلك أو ارفضه.
+- `hadith-5475`: أُضيف إلى قسم «أفضل الأذكار والأدعية» باختيار تحريري. أكّد ذلك أو ارفضه.
+- `hadith-10112`: الفاتحة أُضيفت كاملة لأن الحديث يصفها بأعظم سورة، ولم تُنسب إلى وقت. هل العرض مناسب؟
+- `hadith-10112`: أُضيف إلى قسم «أفضل الأذكار والأدعية» باختيار تحريري. أكّد ذلك أو ارفضه.
+- `hadith-65059`: أُضيف إلى قسم «أفضل الأذكار والأدعية» باختيار تحريري. أكّد ذلك أو ارفضه.
+- `hadith-65755`: في النص «-يريد ساعة-» وهي توضيح من الراوي. كيف يُعرض للقارئ؟
+- `hadith-65755`: في النص 19 كلمة بلا تشكيل.
+- `hadith-3350`: الدرجة في المصدر «حسن».
 - `morning-evening-001`: يبدو مقدمة وليس ذكرًا مستقلًا. هل يبقى ضمن الورد؟
 - `morning-evening-002`: المصدر يذكر الاستعاذة قبل الآية. هل تُعرض مع الآية؟
 - `morning-evening-003`: المصدر يذكر الاستعاذة قبل الآيتين. هل تُعرض معهما؟
 - `morning-evening-004`: المصدر لا يذكر البسملة قبل السورة. هل تُعرض؟
 - `morning-evening-004`: نص الفضل في المصدر واحد للسور الثلاث (الإخلاص والفلق والناس) معًا. راجع صياغته هنا.
+- `morning-evening-004`: أُضيف إلى قسم «أفضل الأذكار والأدعية» باختيار تحريري. أكّد ذلك أو ارفضه.
 - `morning-evening-005`: المصدر لا يذكر البسملة قبل السورة. هل تُعرض؟
 - `morning-evening-005`: نص الفضل في المصدر واحد للسور الثلاث (الإخلاص والفلق والناس) معًا. راجع صياغته هنا.
+- `morning-evening-005`: أُضيف إلى قسم «أفضل الأذكار والأدعية» باختيار تحريري. أكّد ذلك أو ارفضه.
 - `morning-evening-006`: المصدر لا يذكر البسملة قبل السورة. هل تُعرض؟
 - `morning-evening-006`: نص الفضل في المصدر واحد للسور الثلاث (الإخلاص والفلق والناس) معًا. راجع صياغته هنا.
+- `morning-evening-006`: أُضيف إلى قسم «أفضل الأذكار والأدعية» باختيار تحريري. أكّد ذلك أو ارفضه.
 - `morning-evening-007`: كلمة «الْملْكُ» ينقصها تشكيل حرف الميم، وهي مشكولة في السجل 8.
 - `morning-evening-008`: في النص 24 كلمة بلا تشكيل.
 - `morning-evening-010`: المعاني تشرح كلمة «النشور» وهي غير موجودة في هذا النص. راجع المعاني وخاتمة الذكر.
+- `morning-evening-012`: رقم 5069 في سنن أبي داود، وهو من مصادر هذا الذكر، حكمه «ضعيف» عند الألباني بحسب النسخة المستعملة في المقارنة، والمصدر ينقل تحسين ابن باز. هل يبقى؟
 - `morning-evening-012`: في نص التخريج علامة «‘» بعد اسم أحد العلماء، وتبدو رمزًا تالفًا.
+- `morning-evening-013`: رقم 5069 في سنن أبي داود، وهو من مصادر هذا الذكر، حكمه «ضعيف» عند الألباني بحسب النسخة المستعملة في المقارنة، والمصدر ينقل تحسين ابن باز. هل يبقى؟
 - `morning-evening-013`: في النص 2 كلمة بلا تشكيل.
 - `morning-evening-013`: في نص التخريج علامة «‘» بعد اسم أحد العلماء، وتبدو رمزًا تالفًا.
+- `morning-evening-014`: رقم 5073 في سنن أبي داود، وهو من مصادر هذا الذكر، حكمه «ضعيف» عند الألباني بحسب النسخة المستعملة في المقارنة، والمصدر ينقل تحسين ابن باز. هل يبقى؟
 - `morning-evening-014`: في نص التخريج علامة «‘» بعد اسم أحد العلماء، وتبدو رمزًا تالفًا.
+- `morning-evening-015`: رقم 5073 في سنن أبي داود، وهو من مصادر هذا الذكر، حكمه «ضعيف» عند الألباني بحسب النسخة المستعملة في المقارنة، والمصدر ينقل تحسين ابن باز. هل يبقى؟
 - `morning-evening-015`: في النص 3 كلمة بلا تشكيل.
 - `morning-evening-015`: في نص التخريج علامة «‘» بعد اسم أحد العلماء، وتبدو رمزًا تالفًا.
 - `morning-evening-016`: في نص التخريج علامة «‘» بعد اسم أحد العلماء، وتبدو رمزًا تالفًا.
+- `morning-evening-017`: رقم 5081 في سنن أبي داود، وهو من مصادر هذا الذكر، حكمه «موضوع» عند الألباني بحسب النسخة المستعملة في المقارنة، والمصدر ينقل تصحيح إسناده موقوفًا عن الأرناؤوط. هل يبقى؟
 - `morning-evening-017`: النص يوافق جزءًا من الآية 129 من سورة التوبة. هل يُعرض كذكر أم كآية؟
+- `morning-evening-020`: أُضيف إلى قسم «أفضل الأذكار والأدعية» باختيار تحريري. أكّد ذلك أو ارفضه.
 - `morning-evening-020`: في نص التخريج علامة «‘» بعد اسم أحد العلماء، وتبدو رمزًا تالفًا.
 - `morning-evening-021`: رقم أبي داود المذكور (1531) لا يتسق مع أرقام السجلات المجاورة لنفس الجزء والصفحة. راجع التخريج.
 - `morning-evening-021`: في نص التخريج علامة «‘» بعد اسم أحد العلماء، وتبدو رمزًا تالفًا.
 - `morning-evening-022`: حقل المعاني يحتوي شرحًا عامًا وليس معاني كلمات.
+- `morning-evening-023`: رقم 5084 في سنن أبي داود، وهو من مصادر هذا الذكر، حكمه «ضعيف» عند الألباني بحسب النسخة المستعملة في المقارنة، والمصدر ينقل تحسين إسناده عن الأرناؤوط. هل يبقى؟
+- `morning-evening-024`: رقم 5084 في سنن أبي داود، وهو من مصادر هذا الذكر، حكمه «ضعيف» عند الألباني بحسب النسخة المستعملة في المقارنة، والمصدر ينقل تحسين إسناده عن الأرناؤوط. هل يبقى؟
 - `morning-evening-024`: تشكيل كلمات مثل «الْعَالَمَيْنِ» و«إِنَّي» و«هَذَه» و«فيهِا» و«وَشَرَّ» يختلف عن السجل 23. راجع التشكيل كله.
 - `morning-evening-026`: في النص 4 كلمة بلا تشكيل.
 - `morning-evening-027`: نص الحديث المرفق في المصدر يذكر أنه كان يقال بعد الصلاة. راجع وضعه ضمن أذكار الصباح.

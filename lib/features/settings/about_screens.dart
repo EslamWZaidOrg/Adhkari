@@ -1,3 +1,4 @@
+import 'package:adhkari/app/icons.dart';
 import 'package:adhkari/app/tokens.dart';
 import 'package:adhkari/app/widgets/widgets.dart';
 import 'package:adhkari/core/app_info.dart';
@@ -87,7 +88,7 @@ class SourcesScreen extends ConsumerWidget {
           ListGroup(
             children: [
               NavRow(
-                icon: Icons.description_outlined,
+                icon: AppIcons.licences,
                 title: l10n.openLicenses,
                 onTap: () => showLicensePage(
                   context: context,

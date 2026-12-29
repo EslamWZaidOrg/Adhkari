@@ -1,6 +1,8 @@
 import 'package:adhkari/core/content.dart';
 import 'package:adhkari/core/day_logic.dart';
 import 'package:adhkari/core/settings.dart';
+import 'package:adhkari/features/reminders/nudge_planner.dart';
+import 'package:adhkari/features/reminders/prayer_planner.dart';
 
 class PlannedReminder {
   const PlannedReminder(this.id, this.kind, this.at);
@@ -32,9 +34,12 @@ List<PlannedReminder> planReminders({
   final today = settings.dayKeyAt(now);
   return [
     for (final kind in WirdKind.timed)
-      if (settings.reminders[kind]!.enabled && content.has(kind))
+      if (!settings.muted &&
+          settings.reminders[kind]!.enabled &&
+          content.has(kind))
         for (final (i, id) in reminderIds(kind).indexed)
-          if (settings.reminderOn(
+          if (wirdReminderAt(
+                settings,
                 kind,
                 DateTime(now.year, now.month, now.day + i),
               )
@@ -44,4 +49,18 @@ List<PlannedReminder> planReminders({
                       settings.dayKeyAt(at) == today))
             PlannedReminder(id, kind, at),
   ];
+}
+
+/// When the reminder of [kind] really arrives on [date]. One that would come
+/// together with a prayer notification follows it by [prayerSpacing].
+DateTime wirdReminderAt(AppSettings settings, WirdKind kind, DateTime date) {
+  final at = settings.reminderOn(kind, date);
+  final prayers = [...prayerAlertTimes(settings, at)]..sort();
+  var moved = at;
+  for (final prayer in prayers) {
+    if (moved.difference(prayer).abs() < prayerSpacing) {
+      moved = prayer.add(prayerSpacing);
+    }
+  }
+  return moved;
 }

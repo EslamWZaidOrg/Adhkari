@@ -1,14 +1,21 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:adhkari/app/adhkari_app.dart';
+import 'package:adhkari/core/app_link.dart';
 import 'package:adhkari/core/clock.dart';
+import 'package:adhkari/core/compass.dart';
 import 'package:adhkari/core/content.dart';
 import 'package:adhkari/core/database.dart';
 import 'package:adhkari/core/platform.dart';
 import 'package:adhkari/core/prayer_times.dart';
 import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/features/prayer/city_screen.dart';
+import 'package:adhkari/features/reminders/link_opener.dart';
+import 'package:adhkari/features/reminders/notification_target.dart';
+import 'package:adhkari/features/reminders/reminder_ask.dart';
 import 'package:adhkari/features/reminders/reminder_service.dart';
+import 'package:adhkari/features/suggestions/welcome_presenter.dart';
 import 'package:adhkari/l10n/generated/app_localizations.dart';
 import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
@@ -44,6 +51,19 @@ AppDatabase memoryDatabase() {
 class FakePlatform implements PlatformBridge {
   @override
   void Function()? onVolumeKey;
+  @override
+  void Function()? onIncoming;
+
+  /// What another app handed over and the app has not taken yet.
+  String? incoming;
+
+  @override
+  Future<String?> takeIncomingText() async {
+    final text = incoming;
+    incoming = null;
+    return text;
+  }
+
   bool screenOn = false;
   bool capturing = false;
   String? savedFile;
@@ -51,6 +71,14 @@ class FakePlatform implements PlatformBridge {
   ({String to, String subject, String body})? email;
   String? shared;
   bool canShare = true;
+  bool hasWhatsApp = true;
+  ImageShare imageResult = ImageShare.opened;
+
+  /// Every time pictures were sent.
+  final images = <({List<Uint8List> pngs, String? package, String? text})>[];
+  Set<String> installed = const {};
+  final saved = <String>[];
+  ImageSave saveResult = ImageSave.saved;
 
   @override
   Future<void> keepScreenOn(bool on) async => screenOn = on;
@@ -72,6 +100,43 @@ class FakePlatform implements PlatformBridge {
     return canShare;
   }
 
+  /// Null when the app is in pieces, as from the store.
+  bool? appFileResult = true;
+  int appFiles = 0;
+
+  @override
+  Future<bool> canShareApp() async => appFileResult != null;
+
+  @override
+  Future<bool> shareApp() async {
+    appFiles++;
+    return appFileResult!;
+  }
+
+  @override
+  Future<ImageShare> shareImages(
+    List<Uint8List> pngs, {
+    String? package,
+    String? text,
+  }) async {
+    images.add((pngs: pngs, package: package, text: text));
+    return package != null && !hasWhatsApp
+        ? ImageShare.notInstalled
+        : imageResult;
+  }
+
+  @override
+  Future<Set<String>> installedPackages(List<String> packages) async => {
+    for (final p in packages)
+      if (installed.contains(p)) p,
+  };
+
+  @override
+  Future<ImageSave> saveImage(Uint8List png, String name) async {
+    saved.add(name);
+    return saveResult;
+  }
+
   @override
   Future<bool> openLink(String url) async => true;
   @override
@@ -88,12 +153,23 @@ class FakePlatform implements PlatformBridge {
 
 class FakeReminders extends Fake implements ReminderService {
   bool allowed = false;
+  bool exact = true;
+  int exactRequests = 0;
   bool grants = true;
   int requests = 0;
   int tests = 0;
+  int settingsOpened = 0;
 
   @override
   Future<bool> isAllowed() async => allowed;
+  @override
+  Future<bool> isExactAllowed() async => exact;
+  @override
+  Future<bool> requestExact() async {
+    exactRequests++;
+    return exact = grants;
+  }
+
   @override
   Future<bool> requestPermission() async {
     requests++;
@@ -101,9 +177,31 @@ class FakeReminders extends Fake implements ReminderService {
   }
 
   @override
-  Future<void> openSettings() async {}
+  Future<void> openSettings() async => settingsOpened++;
   @override
   Future<void> sendTest(AppLocalizations l10n) async => tests++;
+}
+
+/// A compass that says only what a test tells it to.
+class FakeCompass {
+  StreamController<CompassReading>? _readings;
+
+  /// The city of the last listener.
+  City? city;
+  int started = 0;
+
+  bool get listening => _readings?.hasListener ?? false;
+
+  Stream<CompassReading> call(City from) {
+    city = from;
+    started++;
+    return (_readings = StreamController<CompassReading>(sync: true)).stream;
+  }
+
+  void add(double heading, {bool low = false}) =>
+      _readings!.add(CompassReading(heading, lowAccuracy: low));
+
+  void fail() => _readings!.addError(PlatformException(code: 'no_sensor'));
 }
 
 /// Everything around the app that a test may want to look at or replace.
@@ -114,6 +212,10 @@ class TestApp {
     DateTime? now,
     this.settings = const AppSettings(onboarded: true),
     this.showsUnreviewed = true,
+    this.welcome = false,
+    this.ask = false,
+    this.launch,
+    this.link,
   }) : db = db ?? memoryDatabase(),
        content = content ?? devContent,
        now = now ?? DateTime(2026, 3, 10, 8);
@@ -122,8 +224,23 @@ class TestApp {
   final ContentLibrary content;
   final AppSettings settings;
   final bool showsUnreviewed;
+
+  /// Whether the welcome card may appear. Off, so that it does not surprise
+  /// tests of other things.
+  final bool welcome;
+
+  /// Whether the one-time offer of reminders may appear. Off for the same
+  /// reason.
+  final bool ask;
+
+  /// The notification or widget tap that started the app.
+  final NotificationTarget? launch;
+
+  /// The public link of the app, or null as long as there is none.
+  final String? link;
   final platform = FakePlatform();
   final reminders = FakeReminders();
+  final compass = FakeCompass();
   DateTime now;
 
   List<Override> get overrides => [
@@ -133,8 +250,13 @@ class TestApp {
     initialSettingsProvider.overrideWithValue(settings),
     clockProvider.overrideWithValue(() => now),
     platformProvider.overrideWithValue(platform),
+    compassProvider.overrideWithValue(compass.call),
     cityListProvider.overrideWith((ref) => testCities),
     reminderServiceProvider.overrideWithValue(reminders),
+    welcomeEnabledProvider.overrideWithValue(welcome),
+    launchTargetProvider.overrideWithValue(launch),
+    reminderAskEnabledProvider.overrideWithValue(ask),
+    appLinkProvider.overrideWithValue(link),
   ];
 
   Future<void> pump(WidgetTester tester) async {
@@ -174,6 +296,8 @@ Future<void> loadAppFonts() async {
     ],
     'Amiri': ['assets/fonts/Amiri-Regular.ttf', 'assets/fonts/Amiri-Bold.ttf'],
     'AmiriQuran': ['assets/fonts/AmiriQuran-Regular.ttf'],
+    'Phosphor': ['assets/fonts/Phosphor.ttf'],
+    'PhosphorFill': ['assets/fonts/Phosphor-Fill.ttf'],
     'MaterialIcons': ['fonts/MaterialIcons-Regular.otf'],
   };
   for (final MapEntry(key: family, value: files) in fonts.entries) {

@@ -1,3 +1,4 @@
+import 'package:adhkari/app/icons.dart';
 import 'package:adhkari/core/content.dart';
 import 'package:adhkari/core/day_logic.dart';
 import 'package:adhkari/core/prayer_times.dart';
@@ -189,6 +190,9 @@ void main() {
         ),
       ).pump(tester);
       await tester.scrollUntilVisible(find.text('ابدأ'), 100);
+      // Clear of the bottom dock.
+      await tester.ensureVisible(find.text('ابدأ'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('ابدأ'));
       await tester.pumpAndSettle();
       while (!_session(tester).finished) {
@@ -220,35 +224,44 @@ void main() {
     expect(
       find.descendant(
         of: find.byType(DocumentationSheet),
-        matching: find.text('لم يُراجع'),
+        matching: find.textContaining('لم يُراجع'),
       ),
-      findsOneWidget,
+      findsNothing,
     );
   });
 
-  testWidgets('onboarding is shown once and asks for permission only on use', (
+  testWidgets('onboarding is shown once and asks for the permission up front', (
     tester,
   ) async {
+    tester.view.physicalSize = const Size(412, 1400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     final app = TestApp(settings: const AppSettings());
     await app.pump(tester);
     expect(find.byType(OnboardingScreen), findsOneWidget);
     await tester.tap(find.text('التالي'));
     await tester.pumpAndSettle();
     expect(app.reminders.requests, 0);
-    await tester.tap(find.text('أذكار الصباح'));
+    // Morning, evening, dhikr and prayer times are preselected.
+    await tester.tap(find.text('مواقيت الصلاة'));
     await tester.pumpAndSettle();
-    expect(app.reminders.requests, 0);
-    await tester.tap(find.text('اسمح'));
+    // No dialog of the app comes before the one of Android.
+    await tester.tap(find.widgetWithText(FilledButton, 'شغّل التذكيرات'));
     await tester.pumpAndSettle();
+    expect(find.byType(AlertDialog), findsNothing);
     expect(app.reminders.requests, 1);
-    await tester.tap(find.text('التالي'));
-    await tester.pumpAndSettle();
     await tester.tap(find.text('ابدأ'));
     await tester.pumpAndSettle();
     expect(find.byType(HomeScreen), findsOneWidget);
     final stored = await AppSettings.load(app.db);
     expect(stored.onboarded, isTrue);
+    expect(stored.remindersAsked, isTrue);
     expect(stored.reminders[WirdKind.morning]!.enabled, isTrue);
+    expect(stored.reminders[WirdKind.evening]!.enabled, isTrue);
+    expect(stored.reminders[WirdKind.sleep]!.enabled, isFalse);
+    expect(stored.nudges.enabled, isTrue);
+    expect(stored.nudges.perDay, 2);
+    expect(stored.prayerAlerts.enabled, isFalse);
   });
 
   testWidgets('choosing a city shows its times and links a reminder', (
@@ -284,10 +297,10 @@ void main() {
     stored = await AppSettings.load(app.db);
     expect(stored.prayer!.adjustments, {PrayerTime.fajr: 1});
 
-    await tester.scrollUntilVisible(find.text('التذكيرات'), 100);
-    await tap(find.text('التذكيرات'));
+    await tester.scrollUntilVisible(find.text('الإشعارات'), 100);
+    await tap(find.text('الإشعارات'));
     await tap(find.text('أذكار المساء'));
-    await tap(find.text('غيّر الوقت'));
+    await tap(find.byTooltip('غيّر الوقت: أذكار المساء'));
     await tap(find.text('بعد العصر'));
     await tap(find.text('بعدها بكام دقيقة'));
     await tap(find.text('٣٠ دقيقة'));
@@ -305,7 +318,12 @@ void main() {
     await app.pump(tester);
     await tester.tap(find.byTooltip('الإعدادات'));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('المظهر واللغة'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('English'));
+    await tester.pumpAndSettle();
+    expect(find.text('Appearance and language'), findsOneWidget);
+    await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
     expect(find.text('Settings'), findsOneWidget);
     await tester.tap(find.byType(BackButton));
@@ -322,23 +340,6 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text(dhikr.english!.source!), findsOneWidget);
     expect((await AppSettings.load(app.db)).showTranslation, isTrue);
-  });
-
-  testWidgets('a refused permission leaves the reminder off', (tester) async {
-    final app = TestApp(settings: const AppSettings());
-    app.reminders.grants = false;
-    await app.pump(tester);
-    await tester.tap(find.text('التالي'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('أذكار الصباح'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('اسمح'));
-    await tester.pumpAndSettle();
-    expect(find.textContaining('الإشعارات مقفولة'), findsOneWidget);
-    expect(
-      (await AppSettings.load(app.db)).reminders[WirdKind.morning]!.enabled,
-      isFalse,
-    );
   });
 
   testWidgets('search, open, save as favorite and memorize', (tester) async {
@@ -460,12 +461,7 @@ void main() {
     await app.pump(tester);
     await tester.tap(find.byTooltip('الإعدادات'));
     await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(
-      find.text('رجّع نسخة'),
-      200,
-      scrollable: find.byType(Scrollable).first,
-    );
-    await tester.ensureVisible(find.text('رجّع نسخة'));
+    await tester.tap(find.text('النسخة الاحتياطية'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('احفظ نسخة'));
     await tester.pumpAndSettle();
@@ -542,9 +538,17 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('counter')));
       await tester.pump();
     }
-    expect(find.text('اقرأه من الأول'), findsOneWidget);
+    expect(find.text('التالي'), findsOneWidget);
 
-    await tester.tap(find.byIcon(Icons.info_outline));
+    // It moves on by itself, and the count is there on the way back.
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pumpAndSettle();
+    expect(find.text(dhikr.text), findsNothing);
+    await tester.tap(find.text('الذكر اللي قبله'));
+    await tester.pumpAndSettle();
+    expect(find.text('التالي'), findsOneWidget);
+
+    await tester.tap(find.byIcon(AppIcons.info));
     await tester.pumpAndSettle();
     expect(find.text('الحديث كامل'), findsOneWidget);
     expect(find.text(dhikr.hadith!), findsOneWidget);

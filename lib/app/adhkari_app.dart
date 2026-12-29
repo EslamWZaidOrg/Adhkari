@@ -6,6 +6,13 @@ import 'package:adhkari/app/theme.dart';
 import 'package:adhkari/core/clock.dart';
 import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/core/sync.dart';
+import 'package:adhkari/features/my_wird/incoming_wird.dart';
+import 'package:adhkari/features/reminders/link_opener.dart';
+import 'package:adhkari/features/reminders/on_time.dart';
+import 'package:adhkari/features/reminders/reminder_ask.dart';
+import 'package:adhkari/features/reminders/reminder_editor.dart';
+import 'package:adhkari/features/suggestions/welcome_presenter.dart';
+import 'package:adhkari/features/suggestions/welcome_rules.dart';
 import 'package:adhkari/l10n/generated/app_localizations.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -21,18 +28,57 @@ class AdhkariApp extends ConsumerStatefulWidget {
 class _AdhkariAppState extends ConsumerState<AdhkariApp> {
   late final AppLifecycleListener _lifecycle;
 
+  /// When the app left the screen.
+  DateTime? _hiddenAt;
+
   @override
   void initState() {
     super.initState();
     _lifecycle = AppLifecycleListener(
       onResume: () {
         ref.read(nowProvider.notifier).refresh();
+        // The user may come back from the system settings.
+        ref
+          ..invalidate(notificationsAllowedProvider)
+          ..invalidate(exactAlarmsAllowedProvider);
         _sync();
+        final hiddenAt = _hiddenAt;
+        _hiddenAt = null;
+        if (hiddenAt != null &&
+            ref.read(clockProvider)().difference(hiddenAt) >= reopenAfter) {
+          _welcome();
+        }
       },
       // Leaves fresh progress on the home screen widget.
-      onHide: _sync,
+      onHide: () {
+        _hiddenAt ??= ref.read(clockProvider)();
+        _sync();
+      },
     );
-    WidgetsBinding.instance.addPostFrameCallback((_) => _sync());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _sync();
+      unawaited(_start());
+    });
+  }
+
+  Future<void> _start() async {
+    final target = ref.read(launchTargetProvider);
+    // Opened by a notification or the widget: show what it leads to.
+    if (target != null) ref.read(linkOpenerProvider).open(target);
+    // A wird that another app handed over comes first of all else.
+    final received = await ref.read(wirdInboxProvider).start();
+    if (mounted && target == null && !received) _welcome();
+  }
+
+  /// The offer of reminders, when it is due, goes first and holds the welcome
+  /// card back for this time.
+  void _welcome() {
+    final ask = ref.read(reminderAskProvider);
+    final welcome = ref.read(welcomePresenterProvider);
+    unawaited(() async {
+      final asked = await ask.maybeShow();
+      if (mounted) await welcome.enter(card: !asked);
+    }());
   }
 
   @override

@@ -16,6 +16,7 @@ const _appFields = [
   'quran_refs',
   'repeat',
   'virtue',
+  'virtue_quote',
   'source_text',
   'grade',
   'grade_by',
@@ -40,7 +41,8 @@ Json? _translation(Json record, {required bool production}) {
 }
 
 /// Selects what ships in the app. Production gets approved records only and
-/// refuses to build without any; development gets all but rejected ones.
+/// refuses to build without any; development gets all but rejected ones
+/// and withheld ones that nobody approved yet.
 Json buildBundle(
   List<Json> records, {
   required bool production,
@@ -50,11 +52,14 @@ Json buildBundle(
       .where(
         (r) => production
             ? r['review_status'] == ReviewStatus.approved
-            : r['review_status'] != ReviewStatus.rejected,
+            : r['review_status'] != ReviewStatus.rejected &&
+                  (r['withheld'] != true ||
+                      r['review_status'] == ReviewStatus.approved),
       )
       .map(
         (r) => {
           for (final field in _appFields) field: r[field],
+          'categories': shownCategories(r),
           'quran_refs': [
             for (final ref in (r['quran_refs'] as List).cast<Json>())
               {...ref, 'surah_name': quran.surahName(ref['surah'] as int)},

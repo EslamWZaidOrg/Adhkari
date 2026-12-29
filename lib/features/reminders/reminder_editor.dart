@@ -31,8 +31,9 @@ Future<void> _save(
       ),
     );
 
-/// One card for each of the three reminders. Asks for the notification
-/// permission only after a reminder is chosen.
+/// The three wird reminders in one card: a switch for each with its time, and
+/// a button to change it once it is on. Asks for the notification permission
+/// only after a reminder is chosen.
 class ReminderEditor extends ConsumerWidget {
   const ReminderEditor({super.key});
 
@@ -41,58 +42,40 @@ class ReminderEditor extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final settings = ref.watch(settingsProvider);
     final content = ref.watch(contentProvider);
-    final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
-    // The icon gives its room to the text on a narrow phone with large text.
-    final showIcon = MediaQuery.sizeOf(context).width >= 360 || scale <= 1.3;
+    final theme = Theme.of(context).textTheme;
     final kinds = [
       for (final kind in WirdKind.timed)
         if (content.has(kind)) kind,
     ];
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+
+    Widget row(WirdKind kind) => ReminderRow(
+      icon: AppIcons.wird(kind),
+      name: l10n.wirdName(kind),
+      time: describeReminder(l10n, settings, kind),
+      on: settings.reminders[kind]!.enabled,
+      onChanged: (on) => _toggle(context, ref, kind, on),
+      onEdit: () => _edit(context, kind),
+    );
+
+    return ListGroup(
       children: [
-        for (final (i, kind) in kinds.indexed) ...[
-          if (i > 0) const SizedBox(height: AppSpacing.unit * 2),
-          ListGroup(
+        Padding(
+          padding: const EdgeInsetsDirectional.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              SwitchListTile(
-                contentPadding: const EdgeInsetsDirectional.symmetric(
-                  horizontal: 16,
-                  vertical: 6,
-                ),
-                secondary: showIcon
-                    ? IconTile(
-                        AppIcons.wird(kind),
-                        selected: settings.reminders[kind]!.enabled,
-                      )
-                    : null,
-                title: Text(
-                  l10n.wirdName(kind),
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-                subtitle: Text(_describe(l10n, settings, kind)),
-                value: settings.reminders[kind]!.enabled,
-                onChanged: (on) => _toggle(context, ref, kind, on),
+              Semantics(
+                header: true,
+                child: Text(l10n.wirdReminders, style: theme.titleMedium),
               ),
-              if (settings.reminders[kind]!.enabled)
-                NavRow(
-                  title: l10n.editReminderTime,
-                  onTap: () => _edit(context, kind),
-                ),
+              const SizedBox(height: 4),
+              Text(l10n.remindersNote, style: theme.bodySmall),
             ],
           ),
-        ],
+        ),
+        for (final kind in kinds) row(kind),
       ],
     );
-  }
-
-  /// The fixed time, or the prayer it follows and how long after.
-  String _describe(AppLocalizations l10n, AppSettings settings, WirdKind kind) {
-    final reminder = settings.reminders[kind]!;
-    final prayer = settings.prayer == null ? null : reminder.prayer;
-    if (prayer == null) return l10n.clockTime(reminder.minute, settings);
-    return '${l10n.reminderAfter(l10n.prayerName(prayer))} · '
-        '${_offsetLabel(l10n, settings, reminder.offset)}';
   }
 
   Future<void> _edit(BuildContext context, WirdKind kind) =>
@@ -110,46 +93,190 @@ class ReminderEditor extends ConsumerWidget {
     WirdKind kind,
     bool on,
   ) async {
-    final l10n = AppLocalizations.of(context);
-    final messenger = ScaffoldMessenger.of(context);
-    final service = ref.read(reminderServiceProvider);
-    if (on && !await service.isAllowed()) {
-      if (!context.mounted) return;
-      final agreed = await showDialog<bool>(
-        context: context,
-        builder: (context) => AlertDialog(
-          scrollable: true,
-          title: Text(l10n.permissionTitle),
-          content: Text(l10n.permissionWhy),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(false),
-              child: Text(l10n.notNow),
-            ),
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(true),
-              child: Text(l10n.allow),
-            ),
-          ],
-        ),
-      );
-      if (agreed != true) return;
-      if (!await service.requestPermission()) {
-        messenger.showSnackBar(
-          SnackBar(
-            content: Text(l10n.permissionDenied),
-            action: SnackBarAction(
-              label: l10n.openSettings,
-              onPressed: service.openSettings,
-            ),
-          ),
-        );
-        return;
-      }
+    final why = AppLocalizations.of(context).permissionWhy;
+    if (on && !await ensureNotificationsAllowed(context, ref, why: why)) {
+      return;
     }
     await _save(ref, kind, (r) => r.copyWith(enabled: on));
   }
 }
+
+/// One reminder of a card: a switch with its time, and a button to change the
+/// time once it is on.
+class ReminderRow extends StatelessWidget {
+  const ReminderRow({
+    required this.icon,
+    required this.name,
+    required this.time,
+    required this.on,
+    required this.onChanged,
+    required this.onEdit,
+    super.key,
+  });
+
+  final IconData icon;
+  final String name;
+  final String time;
+  final bool on;
+  final ValueChanged<bool> onChanged;
+  final VoidCallback onEdit;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context).textTheme;
+    // With large text the button to change the time goes under the switch.
+    final stacked = MediaQuery.textScalerOf(context).scale(14) / 14 > 1.3;
+    final showIcon = MediaQuery.sizeOf(context).width >= 360;
+    final edit = '${l10n.editReminderTime}: $name';
+    void toggle() => onChanged(!on);
+    // The icon, the name and the time: together they are the switch for a
+    // screen reader, so that the button to change the time can stand
+    // between them and the thumb, which stays in line with the others.
+    final label = Semantics(
+      container: true,
+      toggled: on,
+      label: '$name، $time',
+      onTap: toggle,
+      excludeSemantics: true,
+      child: InkWell(
+        onTap: toggle,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 64),
+          child: Padding(
+            padding: const EdgeInsetsDirectional.fromSTEB(16, 8, 4, 8),
+            child: Row(
+              children: [
+                if (showIcon) ...[
+                  IconTile(icon, selected: on, size: 40),
+                  const SizedBox(width: 12),
+                ],
+                Expanded(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(name, style: theme.bodyLarge),
+                      Text(time, style: theme.bodySmall),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    final row = Row(
+      children: [
+        Expanded(child: label),
+        if (on && !stacked)
+          IconButton(
+            onPressed: onEdit,
+            tooltip: edit,
+            color: context.colors.gold,
+            icon: const Icon(AppIcons.edit, size: AppIconSize.inline),
+          ),
+        Padding(
+          padding: const EdgeInsetsDirectional.only(start: 4, end: 16),
+          child: ExcludeSemantics(
+            child: Switch(value: on, onChanged: onChanged),
+          ),
+        ),
+      ],
+    );
+    if (!stacked || !on) return row;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        row,
+        Padding(
+          padding: const EdgeInsetsDirectional.only(start: 4, bottom: 4),
+          child: Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: Semantics(
+              container: true,
+              label: edit,
+              excludeSemantics: true,
+              button: true,
+              onTap: onEdit,
+              child: TextButton(
+                onPressed: onEdit,
+                child: Text(l10n.editReminderTime),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// The fixed time of a wird reminder, or the prayer it follows and how long
+/// after.
+String describeReminder(
+  AppLocalizations l10n,
+  AppSettings settings,
+  WirdKind kind,
+) {
+  final reminder = settings.reminders[kind]!;
+  final prayer = settings.prayer == null ? null : reminder.prayer;
+  if (prayer == null) return l10n.clockTime(reminder.minute, settings);
+  return '${l10n.reminderAfter(l10n.prayerName(prayer))} · '
+      '${_offsetLabel(l10n, settings, reminder.offset)}';
+}
+
+/// Whether notifications may be shown. Asks when they may not, after saying
+/// [why].
+Future<bool> ensureNotificationsAllowed(
+  BuildContext context,
+  WidgetRef ref, {
+  required String why,
+}) async {
+  final l10n = AppLocalizations.of(context);
+  final messenger = ScaffoldMessenger.of(context);
+  final service = ref.read(reminderServiceProvider);
+  if (await service.isAllowed()) return true;
+  if (!context.mounted) return false;
+  final agreed = await showDialog<bool>(
+    context: context,
+    builder: (context) => AlertDialog(
+      scrollable: true,
+      title: Text(l10n.permissionTitle),
+      content: Text(why),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(false),
+          child: Text(l10n.notNow),
+        ),
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(true),
+          child: Text(l10n.allow),
+        ),
+      ],
+    ),
+  );
+  if (agreed != true) return false;
+  final granted = await service.requestPermission();
+  if (context.mounted) ref.invalidate(notificationsAllowedProvider);
+  if (!granted) {
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(l10n.permissionDenied),
+        action: SnackBarAction(
+          label: l10n.openSettings,
+          onPressed: service.openSettings,
+        ),
+      ),
+    );
+  }
+  return granted;
+}
+
+/// The state of the system permission, as the notification center shows it.
+final notificationsAllowedProvider = FutureProvider.autoDispose<bool>(
+  (ref) => ref.watch(reminderServiceProvider).isAllowed(),
+);
 
 String _offsetLabel(AppLocalizations l10n, AppSettings settings, int minutes) =>
     minutes == 0 ? l10n.atOnce : l10n.minutesShort(settings.number(minutes));
@@ -229,7 +356,7 @@ class _ReminderSheet extends ConsumerWidget {
             children: [
               if (prayer == null)
                 NavRow(
-                  icon: Icons.schedule_outlined,
+                  icon: AppIcons.clock,
                   title: l10n.reminderTime,
                   subtitle: l10n.clockTime(reminder.minute, settings),
                   onTap: () async {
@@ -241,13 +368,13 @@ class _ReminderSheet extends ConsumerWidget {
                 )
               else ...[
                 NavRow(
-                  icon: Icons.more_time,
+                  icon: AppIcons.moreTime,
                   title: l10n.reminderOffset,
                   subtitle: _offsetLabel(l10n, settings, reminder.offset),
                   onTap: pickOffset,
                 ),
                 NavRow(
-                  icon: Icons.schedule_outlined,
+                  icon: AppIcons.clock,
                   title: l10n.reminderToday,
                   subtitle: l10n.timeOf(
                     settings.reminderOn(kind, ref.watch(nowProvider)),

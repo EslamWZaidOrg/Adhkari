@@ -1,3 +1,4 @@
+import 'package:adhkari/app/icons.dart';
 import 'package:adhkari/app/tokens.dart';
 import 'package:adhkari/app/widgets/progress_ring.dart';
 import 'package:adhkari/core/settings.dart';
@@ -26,7 +27,7 @@ class CounterButton extends ConsumerStatefulWidget {
   final double progress;
   final VoidCallback onTap;
 
-  /// Read once: a check mark instead of the numbers.
+  /// Read once: a check mark and "once" instead of the numbers.
   final bool single;
 
   /// Shown with a check mark once the count is complete.
@@ -59,15 +60,34 @@ class _CounterButtonState extends ConsumerState<CounterButton> {
       content = Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.check, size: 40, color: colors.gold),
-          Text(
-            doneLabel,
-            style: theme.textTheme.titleSmall?.copyWith(color: colors.gold),
+          Icon(AppIcons.check, size: 40, color: colors.gold),
+          // Wraps instead of shrinking to one long line inside the ring.
+          ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: size * 0.8),
+            child: MediaQuery.withClampedTextScaling(
+              maxScaleFactor: 1.2,
+              child: Text(
+                doneLabel,
+                textAlign: TextAlign.center,
+                style: theme.textTheme.titleSmall?.copyWith(color: colors.gold),
+              ),
+            ),
           ),
         ],
       );
     } else if (widget.single) {
-      content = Icon(Icons.check, size: 48, color: colors.text);
+      content = Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(AppIcons.check, size: 40, color: colors.text),
+          Text(
+            l10n.times(1, widget.total),
+            style: theme.textTheme.labelLarge?.copyWith(
+              color: colors.textSecondary,
+            ),
+          ),
+        ],
+      );
     } else {
       content = Column(
         mainAxisSize: MainAxisSize.min,

@@ -15,6 +15,7 @@ abstract final class Paths {
   static const tanzil = 'content/raw/tanzil/quran-uthmani.xml';
   static const hadeethEnc = 'content/raw/hadeethenc/ar-subset.csv';
   static const hadithSelection = 'content/hadith_adhkar.json';
+  static const quranSelection = 'content/quran_duas.json';
   static const hadithArabic = 'content/raw/hadeethenc/adhkar-ar.csv';
   static const hadithEnglish = 'content/raw/hadeethenc/adhkar-en.csv';
   static const todo = 'docs/CONTENT_TODO.md';
@@ -31,10 +32,16 @@ abstract final class ReviewStatus {
 }
 
 const allCategories = {
+  'best',
   'morning', 'evening', 'sleep', 'waking', 'after_prayer', //
   'places', 'adhan', 'prayer', 'food', 'travel', 'hajj', 'nature', //
-  'distress', 'illness', 'funeral', 'life', 'duas', 'dhikr',
+  'distress', 'illness', 'funeral', 'life', 'duas', 'quran_duas', //
+  'istighfar', 'dhikr', 'hadiths',
 };
+
+/// Sayings that are read and shared, not counted. A record of this category
+/// has no other one.
+const hadithsCategory = 'hadiths';
 
 String hashOf(Object? value) =>
     sha256.convert(utf8.encode(jsonEncode(value))).toString();
@@ -56,7 +63,7 @@ String contentHash(Json record) => hashOf([
     record[key],
   // Added later. Left out when empty, so older hashes and review sheets stay
   // valid.
-  for (final key in const ['occasion', 'hadith'])
+  for (final key in const ['occasion', 'hadith', 'virtue_quote'])
     if (record[key] != null) record[key],
 ]);
 
@@ -64,6 +71,13 @@ String contentHash(Json record) => hashOf([
 /// without going through review again.
 String approvalHash(Json record) =>
     hashOf([contentHash(record), record['grade'], record['grade_by']]);
+
+/// The categories of [record] as the app sees them: its own and those added by
+/// content/import_rules.json, which are not part of what was reviewed.
+List<String> shownCategories(Json record) => [
+  ...(record['categories'] as List).cast<String>(),
+  ...?(record['also_in'] as List?)?.cast<String>(),
+];
 
 bool isQuran(Json record) => (record['quran_refs'] as List).isNotEmpty;
 

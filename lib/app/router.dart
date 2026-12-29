@@ -8,14 +8,21 @@ import 'package:adhkari/features/home/home_screen.dart';
 import 'package:adhkari/features/library/library_screen.dart';
 import 'package:adhkari/features/memorize/memorize_dhikr_screen.dart';
 import 'package:adhkari/features/memorize/memorize_screen.dart';
+import 'package:adhkari/features/my_wird/add_adhkar_screen.dart';
+import 'package:adhkari/features/my_wird/incoming_wird.dart';
+import 'package:adhkari/features/my_wird/my_wird_screen.dart';
+import 'package:adhkari/features/my_wird/received_wird_screen.dart';
 import 'package:adhkari/features/onboarding/onboarding_screen.dart';
 import 'package:adhkari/features/prayer/city_screen.dart';
+import 'package:adhkari/features/prayer/month_screen.dart';
 import 'package:adhkari/features/prayer/prayer_times_screen.dart';
 import 'package:adhkari/features/progress/progress_screen.dart';
+import 'package:adhkari/features/qibla/qibla_screen.dart';
 import 'package:adhkari/features/reminders/reminder_help_screen.dart';
 import 'package:adhkari/features/reminders/reminders_screen.dart';
 import 'package:adhkari/features/session/session_screen.dart';
 import 'package:adhkari/features/settings/about_screens.dart';
+import 'package:adhkari/features/settings/settings_pages.dart';
 import 'package:adhkari/features/settings/settings_screen.dart';
 import 'package:adhkari/features/tasbih/tasbih_screen.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -28,16 +35,36 @@ abstract final class AppRoutes {
   static const memorize = '/memorize';
   static const tasbih = '/tasbih';
   static const settings = '/settings';
+  static const settingsReading = '/settings/reading';
+  static const settingsAppearance = '/settings/appearance';
+  static const settingsCounting = '/settings/counting';
+  static const settingsReminders = '/settings/reminders';
+  static const settingsDay = '/settings/day';
+  static const settingsBackup = '/settings/backup';
+  static const settingsAbout = '/settings/about';
   static const reminders = '/reminders';
   static const reminderHelp = '/reminder-help';
   static const prayerTimes = '/prayer-times';
   static const cities = '/cities';
+  static const qibla = '/qibla';
+  static const prayerMonth = '/prayer-month';
   static const progress = '/progress';
   static const sources = '/sources';
   static const privacy = '/privacy';
   static const onboarding = '/welcome';
+  static const myWird = '/my-wird';
+  static const myWirdAdd = '/my-wird/add';
+  static const wirdReceived = '/wird-received';
 
-  static String session(WirdKind kind) => '/session/${kind.category}';
+  /// With [at], the reading of the user's wird opens at that dhikr.
+  static String myWirdReading({String? at}) =>
+      '/my-wird/read'
+      '${at == null ? '' : '?at=${Uri.encodeQueryComponent(at)}'}';
+
+  /// With [at], the reading opens at that dhikr of the wird.
+  static String session(WirdKind kind, {String? at}) =>
+      '/session/${kind.category}'
+      '${at == null ? '' : '?at=${Uri.encodeQueryComponent(at)}'}';
   static String wird(WirdKind kind) => '/wird/${kind.category}';
   static String chapter(Chapter chapter) => '/chapter/${chapter.name}';
 
@@ -46,6 +73,13 @@ abstract final class AppRoutes {
       '/dhikr/$id${chapter == null ? '' : '?in=${chapter.name}'}';
   static String memorizeDhikr(String id) => '/memorize-dhikr/$id';
 }
+
+/// The navigators that a welcome card has to know about: the one of the whole
+/// app and the one of the home tab, which holds what is pushed above that tab.
+final navigatorKeysProvider = Provider(
+  (ref) =>
+      (root: GlobalKey<NavigatorState>(), home: GlobalKey<NavigatorState>()),
+);
 
 final routerProvider = Provider<GoRouter>((ref) {
   final content = ref.watch(contentProvider);
@@ -72,7 +106,9 @@ final routerProvider = Provider<GoRouter>((ref) {
   Dhikr dhikrOf(GoRouterState state) =>
       content.byId(state.pathParameters['id']!)!;
 
+  final keys = ref.watch(navigatorKeysProvider);
   final router = GoRouter(
+    navigatorKey: keys.root,
     initialLocation: ref.read(settingsProvider).onboarded
         ? AppRoutes.home
         : AppRoutes.onboarding,
@@ -80,26 +116,56 @@ final routerProvider = Provider<GoRouter>((ref) {
       StatefulShellRoute.indexedStack(
         builder: (context, state, shell) => AppShell(shell: shell),
         branches: [
-          _branch(AppRoutes.home, const HomeScreen()),
+          _branch(AppRoutes.home, const HomeScreen(), key: keys.home),
           _branch(AppRoutes.library, const LibraryScreen()),
           _branch(AppRoutes.memorize, const MemorizeScreen()),
           _branch(AppRoutes.tasbih, const TasbihScreen()),
         ],
       ),
+      _page(AppRoutes.myWird, (_) => const MyWirdScreen()),
+      _page(AppRoutes.myWirdAdd, (_) => const AddAdhkarScreen()),
+      _page(
+        '/my-wird/read',
+        (state) => MyWirdReadingScreen(at: state.uri.queryParameters['at']),
+      ),
+      _page(
+        AppRoutes.wirdReceived,
+        (_) => const ReceivedWirdScreen(),
+        redirect: (context, _) =>
+            ProviderScope.containerOf(context).read(receivedWirdProvider) ==
+                null
+            ? AppRoutes.home
+            : null,
+      ),
       _page(AppRoutes.onboarding, (_) => const OnboardingScreen()),
       _page(AppRoutes.settings, (_) => const SettingsScreen()),
+      _page(AppRoutes.settingsReading, (_) => const ReadingSettingsScreen()),
+      _page(
+        AppRoutes.settingsAppearance,
+        (_) => const AppearanceSettingsScreen(),
+      ),
+      _page(AppRoutes.settingsCounting, (_) => const CountingSettingsScreen()),
+      _page(AppRoutes.settingsReminders, (_) => const ReminderSettingsScreen()),
+      _page(AppRoutes.settingsDay, (_) => const DaySettingsScreen()),
+      _page(AppRoutes.settingsBackup, (_) => const BackupSettingsScreen()),
+      _page(AppRoutes.settingsAbout, (_) => const AboutSettingsScreen()),
       _page(AppRoutes.reminders, (_) => const RemindersScreen()),
       _page(AppRoutes.reminderHelp, (_) => const ReminderHelpScreen()),
       _page(AppRoutes.prayerTimes, (_) => const PrayerTimesScreen()),
       _page(AppRoutes.cities, (_) => const CityScreen()),
+      _page(AppRoutes.qibla, (_) => const QiblaScreen()),
+      _page(AppRoutes.prayerMonth, (_) => const PrayerMonthScreen()),
       _page(AppRoutes.progress, (_) => const ProgressScreen()),
       _page(AppRoutes.sources, (_) => const SourcesScreen()),
       _page(AppRoutes.privacy, (_) => const PrivacyScreen()),
-      _page(
-        '/session/:kind',
-        (state) => SessionScreen(kindOf(state)),
-        redirect: needsWird,
-      ),
+      _page('/session/:kind', (state) {
+        final kind = kindOf(state);
+        final at = state.uri.queryParameters['at'];
+        return SessionScreen(
+          kind,
+          at: content.of(kind).any((d) => d.id == at) ? at : null,
+        );
+      }, redirect: needsWird),
       _page(
         '/wird/:kind',
         (state) => WirdListScreen(kindOf(state)),
@@ -131,7 +197,12 @@ final routerProvider = Provider<GoRouter>((ref) {
   return router;
 });
 
-StatefulShellBranch _branch(String path, Widget screen) => StatefulShellBranch(
+StatefulShellBranch _branch(
+  String path,
+  Widget screen, {
+  GlobalKey<NavigatorState>? key,
+}) => StatefulShellBranch(
+  navigatorKey: key,
   routes: [GoRoute(path: path, builder: (context, state) => screen)],
 );
 

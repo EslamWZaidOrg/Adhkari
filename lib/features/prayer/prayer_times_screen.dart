@@ -1,3 +1,4 @@
+import 'package:adhkari/app/icons.dart';
 import 'package:adhkari/app/labels.dart';
 import 'package:adhkari/app/router.dart';
 import 'package:adhkari/app/tokens.dart';
@@ -8,6 +9,8 @@ import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/features/home/layout.dart';
 import 'package:adhkari/features/prayer/countdown.dart';
 import 'package:adhkari/features/prayer/time_zones.dart';
+import 'package:adhkari/features/reminders/on_time.dart';
+import 'package:adhkari/features/reminders/prayer_editor.dart';
 import 'package:adhkari/l10n/generated/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -43,7 +46,7 @@ class _NoCity extends StatelessWidget {
               child: StarMedallion(
                 size: 160,
                 child: Icon(
-                  Icons.schedule,
+                  AppIcons.clock,
                   size: AppIconSize.feature,
                   color: context.colors.gold,
                 ),
@@ -102,7 +105,7 @@ class _Times extends ConsumerWidget {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(Icons.info_outline, color: context.colors.gold),
+                Icon(AppIcons.info, color: context.colors.gold),
                 const SizedBox(width: 12),
                 Expanded(child: Text(l10n.otherTimeZone)),
               ],
@@ -121,11 +124,33 @@ class _Times extends ConsumerWidget {
                   time: l10n.timeOf(at, settings),
                   next: at == nextAt,
                   past: !at.isAfter(now),
+                  // Sunrise is not a prayer.
+                  bell: time == PrayerTime.sunrise
+                      ? null
+                      : _Bell(time, on: settings.prayerAlerts.rings(time)),
                 ),
             ],
           ),
         ),
+        const SizedBox(height: 16),
+        ListGroup(
+          children: [
+            NavRow(
+              icon: large ? null : AppIcons.compass,
+              title: l10n.qibla,
+              onTap: () => context.push(AppRoutes.qibla),
+            ),
+            NavRow(
+              icon: large ? null : AppIcons.calendar,
+              title: l10n.monthTimetable,
+              onTap: () => context.push(AppRoutes.prayerMonth),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
         _Note(l10n.prayerTimesNote),
+        if (settings.prayerAlerts.enabled) _Note(l10n.prayerAlertsNote),
+        const OnTimeCard(),
         const SizedBox(height: 24),
         SectionHeader(l10n.calculationSettings),
         const SizedBox(height: 8),
@@ -135,7 +160,7 @@ class _Times extends ConsumerWidget {
           child: ListGroup(
             children: [
               NavRow(
-                icon: large ? null : Icons.calculate_outlined,
+                icon: large ? null : AppIcons.calculate,
                 title: l10n.calculationMethod,
                 subtitle: l10n.methodName(prayer.method.name),
                 onTap: () async {
@@ -150,7 +175,7 @@ class _Times extends ConsumerWidget {
                 contentPadding: _rowPadding,
                 secondary: large
                     ? null
-                    : const IconTile(Icons.wb_sunny_outlined, size: 40),
+                    : const IconTile(AppIcons.sun, size: 40),
                 title: Text(l10n.hanafiAsr),
                 subtitle: Text(l10n.hanafiAsrNote),
                 value: prayer.hanafi,
@@ -158,7 +183,7 @@ class _Times extends ConsumerWidget {
               ),
               ExpansionTile(
                 tilePadding: _rowPadding,
-                leading: large ? null : const IconTile(Icons.tune, size: 40),
+                leading: large ? null : const IconTile(AppIcons.tune, size: 40),
                 title: Text(l10n.adjustTimes),
                 children: [
                   for (final time in PrayerTime.values)
@@ -182,12 +207,12 @@ class _Times extends ConsumerWidget {
         ListGroup(
           children: [
             NavRow(
-              icon: large ? null : Icons.notifications_none,
-              title: l10n.reminders,
+              icon: large ? null : AppIcons.bell,
+              title: l10n.notifications,
               onTap: () => context.push(AppRoutes.reminders),
             ),
             NavRow(
-              icon: large ? null : Icons.location_off_outlined,
+              icon: large ? null : AppIcons.cityOff,
               title: l10n.removeCity,
               // It acts here and leads nowhere, so no arrow.
               trailing: const SizedBox.shrink(),
@@ -268,7 +293,7 @@ class _Hero extends ConsumerWidget {
               IconButton(
                 onPressed: () => context.push(AppRoutes.cities),
                 tooltip: l10n.changeCity,
-                icon: Icon(Icons.edit_outlined, color: colors.gold),
+                icon: Icon(AppIcons.edit, color: colors.gold),
               ),
             ],
           ),
@@ -321,12 +346,14 @@ class _TimeRow extends StatelessWidget {
     required this.time,
     required this.next,
     required this.past,
+    required this.bell,
   });
 
   final String name;
   final String time;
   final bool next;
   final bool past;
+  final Widget? bell;
 
   @override
   Widget build(BuildContext context) {
@@ -341,60 +368,82 @@ class _TimeRow extends StatelessWidget {
           ? FontWeight.w400
           : FontWeight.w500,
     );
-    return MergeSemantics(
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: next ? colors.gold.withValues(alpha: 0.08) : null,
-          border: next
-              ? BorderDirectional(
-                  start: BorderSide(color: colors.gold, width: 3),
-                )
-              : null,
-        ),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 56),
-          child: Padding(
-            padding: const EdgeInsetsDirectional.symmetric(
-              horizontal: 16,
-              vertical: 10,
-            ),
-            child: Align(
-              alignment: AlignmentDirectional.centerStart,
-              heightFactor: 1,
-              child: SizedBox(
-                width: double.infinity,
-                child: Wrap(
-                  alignment: WrapAlignment.spaceBetween,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  spacing: 16,
-                  children: [
-                    Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.start,
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: next ? colors.gold.withValues(alpha: 0.08) : null,
+        border: next
+            ? BorderDirectional(start: BorderSide(color: colors.gold, width: 3))
+            : null,
+      ),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 56),
+        child: Padding(
+          padding: const EdgeInsetsDirectional.fromSTEB(16, 4, 4, 4),
+          child: Row(
+            children: [
+              Expanded(
+                // The name and the time are read as one.
+                child: MergeSemantics(
+                  child: SizedBox(
+                    width: double.infinity,
+                    child: Wrap(
+                      alignment: WrapAlignment.spaceBetween,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: 16,
                       children: [
-                        Text(name, style: style),
-                        if (next)
-                          Text(
-                            l10n.nextLabel,
-                            style: theme.labelMedium?.copyWith(
-                              color: colors.gold,
-                            ),
+                        Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(name, style: style),
+                            if (next)
+                              Text(
+                                l10n.nextLabel,
+                                style: theme.labelMedium?.copyWith(
+                                  color: colors.gold,
+                                ),
+                              ),
+                          ],
+                        ),
+                        Text(
+                          time,
+                          style: style.copyWith(
+                            fontFeatures: const [FontFeature.tabularFigures()],
                           ),
+                        ),
                       ],
                     ),
-                    Text(
-                      time,
-                      style: style.copyWith(
-                        fontFeatures: const [FontFeature.tabularFigures()],
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
               ),
-            ),
+              const SizedBox(width: 4),
+              SizedBox(width: 48, child: bell),
+            ],
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Turns the notification of one prayer on or off.
+class _Bell extends ConsumerWidget {
+  const _Bell(this.prayer, {required this.on});
+
+  final PrayerTime prayer;
+  final bool on;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final name = l10n.prayerName(prayer);
+    final colors = context.colors;
+    return IconButton(
+      onPressed: () => togglePrayerAlert(context, ref, on: !on, prayer: prayer),
+      tooltip: on ? l10n.prayerAlertOn(name) : l10n.prayerAlertOff(name),
+      color: on ? colors.gold : colors.textSecondary,
+      // The shape says it too, not only the color.
+      icon: Icon(on ? AppIcons.bellActive : AppIcons.bellOff),
     );
   }
 }
@@ -426,7 +475,7 @@ class _MethodDialog extends StatelessWidget {
           ListTile(
             title: Text(l10n.methodName(method.name)),
             selected: method == current,
-            trailing: method == current ? const Icon(Icons.check) : null,
+            trailing: method == current ? const Icon(AppIcons.check) : null,
             onTap: () => Navigator.of(context).pop(method),
           ),
       ],
@@ -476,7 +525,7 @@ class _Adjust extends StatelessWidget {
                       ? () => onChanged(minutes - 1)
                       : null,
                   tooltip: l10n.minuteLess(name),
-                  icon: const Icon(Icons.remove),
+                  icon: const Icon(AppIcons.remove),
                 ),
                 Text(l10n.minutesShift(value)),
                 IconButton(
@@ -484,7 +533,7 @@ class _Adjust extends StatelessWidget {
                       ? () => onChanged(minutes + 1)
                       : null,
                   tooltip: l10n.minuteMore(name),
-                  icon: const Icon(Icons.add),
+                  icon: const Icon(AppIcons.add),
                 ),
               ],
             ),

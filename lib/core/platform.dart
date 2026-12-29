@@ -1,18 +1,33 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+/// What happened to a shared picture.
+enum ImageShare { opened, notInstalled, failed }
+
+/// What happened to a picture that was saved.
+enum ImageSave { saved, cancelled, failed }
+
 /// Small Android features that do not justify a package. The other side is
 /// MainActivity.kt.
 class PlatformBridge {
   PlatformBridge() {
     _channel.setMethodCallHandler((call) async {
       if (call.method == 'volumeKey') onVolumeKey?.call();
+      if (call.method == 'incoming') onIncoming?.call();
     });
   }
 
   static const _channel = MethodChannel('adhkari/platform');
 
   void Function()? onVolumeKey;
+
+  /// Called when another app hands a link or a text to the running app.
+  void Function()? onIncoming;
+
+  /// The link or text that another app handed to this one, once, or null. It
+  /// can be anything, from anyone.
+  Future<String?> takeIncomingText() =>
+      _channel.invokeMethod<String>('takeIncoming');
 
   Future<void> keepScreenOn(bool on) =>
       _channel.invokeMethod('keepScreenOn', on);
@@ -38,6 +53,48 @@ class PlatformBridge {
   /// Offers [text] to other apps. Returns false when no app can take it.
   Future<bool> shareText(String text) async =>
       await _channel.invokeMethod<bool>('shareText', text) ?? false;
+
+  /// Whether the installed app is one whole file that works on other phones. An
+  /// app from the store can be in pieces made for this phone only.
+  Future<bool> canShareApp() async =>
+      await _channel.invokeMethod<bool>('canShareApp') ?? false;
+
+  /// Offers the installed app itself, as a file, to other apps. Returns false
+  /// when it could not be prepared.
+  Future<bool> shareApp() async =>
+      await _channel.invokeMethod<bool>('shareApp') ?? false;
+
+  /// Offers PNG pictures to other apps, or hands them straight to the app of
+  /// [package], with [text] next to them. MainActivity also tries the business
+  /// edition of WhatsApp.
+  Future<ImageShare> shareImages(
+    List<Uint8List> pngs, {
+    String? package,
+    String? text,
+  }) async {
+    final result = await _channel.invokeMethod<String>('shareImages', {
+      'images': pngs,
+      'package': ?package,
+      'text': ?text,
+    });
+    return ImageShare.values.asNameMap()[result] ?? ImageShare.failed;
+  }
+
+  /// Which of [packages] are installed. They must be listed in the queries of
+  /// the manifest.
+  Future<Set<String>> installedPackages(List<String> packages) async => {
+    ...?await _channel.invokeListMethod<String>('installedPackages', packages),
+  };
+
+  /// Puts a picture in the gallery, or, before Android 10, where the user
+  /// says.
+  Future<ImageSave> saveImage(Uint8List png, String name) async {
+    final result = await _channel.invokeMethod<String>('saveImage', {
+      'bytes': png,
+      'name': name,
+    });
+    return ImageSave.values.asNameMap()[result] ?? ImageSave.failed;
+  }
 
   /// Opens a web address in the browser. The app itself never goes online.
   Future<bool> openLink(String url) async =>

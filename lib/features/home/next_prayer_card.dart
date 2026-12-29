@@ -1,3 +1,4 @@
+import 'package:adhkari/app/icons.dart';
 import 'package:adhkari/app/labels.dart';
 import 'package:adhkari/app/router.dart';
 import 'package:adhkari/app/tokens.dart';
@@ -38,7 +39,7 @@ class _Invitation extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (!hasLargeText(context)) ...[
-            const IconTile(Icons.schedule),
+            const IconTile(AppIcons.mosque),
             const SizedBox(width: 12),
           ],
           Expanded(

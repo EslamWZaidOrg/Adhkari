@@ -6,19 +6,22 @@ import 'package:adhkari/app/tokens.dart';
 import 'package:adhkari/app/widgets/widgets.dart';
 import 'package:adhkari/core/clock.dart';
 import 'package:adhkari/core/content.dart';
+import 'package:adhkari/core/database.dart';
 import 'package:adhkari/core/day_logic.dart';
 import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/core/wird_planner.dart';
-import 'package:adhkari/features/dhikr/dhikr_text.dart';
-import 'package:adhkari/features/dhikr/documentation_sheet.dart';
-import 'package:adhkari/features/home/dhikr_of_day.dart';
 import 'package:adhkari/features/home/layout.dart';
 import 'package:adhkari/features/home/next_prayer_card.dart';
 import 'package:adhkari/features/home/quick_access.dart';
 import 'package:adhkari/features/home/time_sheet.dart';
 import 'package:adhkari/features/home/today_card.dart';
 import 'package:adhkari/features/progress/progress_screen.dart';
+import 'package:adhkari/features/reminders/blocked_notice.dart';
 import 'package:adhkari/features/session/session_controller.dart';
+import 'package:adhkari/features/share_today/nudge_offer.dart';
+import 'package:adhkari/features/share_today/share_today_card.dart';
+import 'package:adhkari/features/share/app_share_sheet.dart';
+import 'package:adhkari/features/suggestions/suggestion_controller.dart';
 import 'package:adhkari/l10n/generated/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -28,7 +31,7 @@ class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
 
   static const _between = SizedBox(height: 16);
-  static const _section = SizedBox(height: 32);
+  static const _section = SizedBox(height: 24);
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -38,59 +41,71 @@ class HomeScreen extends ConsumerWidget {
     final content = ref.watch(contentProvider);
     final senior = settings.seniorMode;
     final kind = content.available(settings.boundsAt(now).kindAt(now));
-    final rings = senior
-        ? const <WirdKind>[]
-        : [
-            for (final k in WirdKind.timed)
-              if (content.has(k)) k,
-          ];
-    final daily = senior ? null : dhikrOfDay(content, ref.watch(todayProvider));
+    final wirds = [
+      for (final k in WirdKind.values)
+        if (content.has(k)) k,
+    ];
+    final shared = ref.watch(suggestionProvider).value;
+    final offersApp =
+        !senior && settings.appOffer.showsOn(ref.watch(todayProvider));
 
     return Scaffold(
       body: SafeArea(
         bottom: false,
         child: ListView(
-          padding: const EdgeInsetsDirectional.fromSTEB(
+          padding: EdgeInsetsDirectional.fromSTEB(
             AppSpacing.screenMargin,
             12,
             AppSpacing.screenMargin,
-            32,
+            16 + MediaQuery.paddingOf(context).bottom,
           ),
           children: [
             const AppEntrance(child: _Header()),
+            const BlockedNotice(),
             _between,
             AppEntrance(index: 1, child: _Hero(kind)),
             _between,
             const AppEntrance(index: 2, child: NextPrayerCard()),
-            _section,
-            AppEntrance(
-              index: 3,
-              child: _QuickAccess(current: kind, withCalendar: rings.isEmpty),
-            ),
-            if (rings.isNotEmpty) ...[
+            if (shared != null) ...[
+              _between,
+              AppEntrance(index: 3, child: ShareTodayCard(shared)),
+            ],
+            if (offersApp) ...[
+              _between,
+              const AppEntrance(index: 3, child: DailyAppOffer()),
+            ],
+            if (wirds.isNotEmpty) ...[
               _section,
               AppEntrance(
                 index: 4,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    SectionHeader(
-                      l10n.today,
-                      trailing: TextButton(
-                        onPressed: () => context.push(AppRoutes.progress),
-                        child: Text(l10n.yourDays),
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    TodayCard(rings),
+                    SectionHeader(l10n.today),
+                    const SizedBox(height: 4),
+                    TodayCard(wirds, large: senior),
                   ],
                 ),
               ),
             ],
-            if (daily != null) ...[
-              _section,
-              AppEntrance(index: 5, child: _DailyDhikr(daily)),
-            ],
+            _section,
+            AppEntrance(
+              index: 5,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  SectionHeader(l10n.quickAccess),
+                  const SizedBox(height: 4),
+                  ShortcutGrid([
+                    for (final shortcut in homeShortcuts)
+                      if (shortcut.shown?.call(content) ?? true) shortcut,
+                  ], large: senior),
+                ],
+              ),
+            ),
+            if (shared != null && !senior) const NudgeOffer(),
+            // After everything else: there when it is looked for.
+            if (!offersApp) ...[_section, const ShareAppRow()],
           ],
         ),
       ),
@@ -138,7 +153,7 @@ class _Header extends ConsumerWidget {
             IconButton(
               onPressed: () => context.push(AppRoutes.settings),
               tooltip: l10n.settings,
-              icon: const Icon(Icons.settings_outlined),
+              icon: const Icon(AppIcons.settings),
             ),
           ],
         ),
@@ -168,13 +183,20 @@ class _Hero extends ConsumerWidget {
     final now = ref.watch(nowProvider);
     final bounds = ref.watch(settingsProvider).boundsAt(now);
     final kind = this.kind;
+    final finished =
+        kind != null && isWirdFinished(ref.watch(wirdProgressProvider(kind)));
     return AppCard(
       variant: AppCardVariant.hero,
-      padding: const EdgeInsetsDirectional.fromSTEB(20, 12, 20, 16),
+      padding: const EdgeInsetsDirectional.fromSTEB(20, 8, 20, 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          HorizonArc(progress: bounds.arcProgressAt(now), height: 104),
+          // A finished wird closes the arc, quietly.
+          HorizonArc(
+            progress: finished ? 1 : bounds.arcProgressAt(now),
+            filled: finished,
+            height: 68,
+          ),
           if (kind == null)
             Text(l10n.noContent, textAlign: TextAlign.center)
           else
@@ -200,8 +222,7 @@ class _CurrentWird extends ConsumerWidget {
     final progress = ref.watch(wirdProgressProvider(kind));
     final total = progress?.total ?? ref.watch(contentProvider).of(kind).length;
     final done = progress?.done ?? 0;
-    final completed =
-        (progress?.completed ?? false) && (done == 0 || done == total);
+    final completed = isWirdFinished(progress);
     final started = (progress?.started ?? false) && !completed;
     final canLimit = canLimitTime(ref.watch(contentProvider).of(kind));
 
@@ -217,8 +238,8 @@ class _CurrentWird extends ConsumerWidget {
           const SizedBox(height: 12),
         ],
         if (completed) ...[
-          Icon(Icons.check_circle_outline, color: colors.gold),
-          const SizedBox(height: 4),
+          const Center(child: ExcludeSemantics(child: DoneMark(size: 32))),
+          const SizedBox(height: 8),
         ],
         Semantics(
           header: true,
@@ -236,11 +257,17 @@ class _CurrentWird extends ConsumerWidget {
           textAlign: TextAlign.center,
           style: theme.bodyLarge?.copyWith(color: colors.textSecondary),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 12),
         if (completed)
           OutlinedButton(
-            onPressed: () => _open(context),
-            child: Text(l10n.start),
+            // It stays finished until the first count.
+            onPressed: () async {
+              await ref
+                  .read(databaseProvider)
+                  .restart(ref.read(todayProvider), kind);
+              if (context.mounted) _open(context);
+            },
+            child: Text(l10n.readAgain),
           )
         else
           FilledButton(
@@ -251,7 +278,7 @@ class _CurrentWird extends ConsumerWidget {
           const SizedBox(height: 4),
           TextButton.icon(
             onPressed: () => showTimeSheet(context, kind),
-            icon: const Icon(Icons.schedule, size: AppIconSize.inline),
+            icon: const Icon(AppIcons.clock, size: AppIconSize.inline),
             label: Text(l10n.timeQuestion),
           ),
         ],
@@ -260,98 +287,4 @@ class _CurrentWird extends ConsumerWidget {
   }
 
   void _open(BuildContext context) => context.push(AppRoutes.session(kind));
-}
-
-class _QuickAccess extends ConsumerWidget {
-  const _QuickAccess({required this.current, required this.withCalendar});
-
-  final WirdKind? current;
-
-  /// The calendar gets a card of its own when there are no rings to open it.
-  final bool withCalendar;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context);
-    final content = ref.watch(contentProvider);
-    final showMissing = ref.watch(showsUnreviewedProvider);
-    final senior = ref.watch(settingsProvider.select((s) => s.seniorMode));
-    final shortcuts = [
-      for (final kind in WirdKind.values)
-        if (kind != current)
-          if (content.has(kind))
-            Shortcut(
-              icon: AppIcons.wird(kind),
-              label: l10n.wirdName(kind),
-              onTap: () => context.push(AppRoutes.session(kind)),
-            )
-          else if (showMissing)
-            Shortcut(
-              icon: AppIcons.wird(kind),
-              label: l10n.wirdName(kind),
-              note: l10n.comingSoon,
-            ),
-      Shortcut(
-        icon: Icons.radio_button_unchecked,
-        label: l10n.tabTasbih,
-        onTap: () => context.go(AppRoutes.tasbih),
-      ),
-      if (Chapter.values.any((c) => content.inChapter(c).isNotEmpty))
-        Shortcut(
-          icon: Icons.library_books_outlined,
-          label: l10n.chapters,
-          onTap: () => context.go(AppRoutes.library),
-        ),
-      if (withCalendar)
-        Shortcut(
-          icon: Icons.calendar_month_outlined,
-          label: l10n.yourDays,
-          onTap: () => context.push(AppRoutes.progress),
-        ),
-    ];
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        SectionHeader(l10n.quickAccess),
-        const SizedBox(height: 8),
-        ShortcutGrid(shortcuts, large: senior),
-      ],
-    );
-  }
-}
-
-/// One short dhikr from the content, on a plain surface.
-class _DailyDhikr extends ConsumerWidget {
-  const _DailyDhikr(this.dhikr);
-
-  final Dhikr dhikr;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context);
-    final fontSize = ref.watch(settingsProvider).readingFontSize;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        SectionHeader(l10n.dhikrOfDay),
-        const SizedBox(height: 8),
-        AppCard(
-          onTap: () => context.push(AppRoutes.dhikr(dhikr.id)),
-          padding: const EdgeInsetsDirectional.all(20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              DhikrText(dhikr, fontSize: fontSize),
-              // A missing translation is not worth a line here.
-              if (dhikr.english != null) DhikrTranslation(dhikr),
-              if (!dhikr.reviewed) ...const [
-                SizedBox(height: 12),
-                Center(child: UnreviewedBadge()),
-              ],
-            ],
-          ),
-        ),
-      ],
-    );
-  }
 }

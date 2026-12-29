@@ -1,3 +1,4 @@
+import 'package:adhkari/app/icons.dart';
 import 'package:adhkari/app/tokens.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -135,7 +136,7 @@ class _Option extends StatelessWidget {
                       Expanded(child: text),
                       if (selected)
                         Icon(
-                          Icons.check,
+                          AppIcons.check,
                           size: AppIconSize.inline,
                           color: colors.gold,
                         ),

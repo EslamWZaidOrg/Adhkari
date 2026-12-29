@@ -1,0 +1,94 @@
+/// Which prayer notifications to schedule. Pure, so that it can be tested.
+library;
+
+import 'package:adhkari/core/day_logic.dart';
+import 'package:adhkari/core/prayer_times.dart';
+import 'package:adhkari/core/settings.dart';
+
+/// Planned this far ahead. They stop if the app is not opened for so long.
+const prayerDays = 14;
+
+/// Ids from 1300 to 1399, apart from the wird reminders (100 to 399), their
+/// snoozed ones, the test notification and the dhikr notifications.
+const _prayerBase = 1300;
+
+/// More days than are planned, so that two planned days never share an id.
+const _idDays = 20;
+
+/// How long after its time an alert may still be on its way: Android may
+/// deliver an inexact alarm late, and it must not be cancelled meanwhile.
+const prayerLateness = Duration(hours: 1);
+
+bool isPrayerId(int id) => id >= _prayerBase && id < _prayerBase + 100;
+
+class PlannedPrayer {
+  const PlannedPrayer(this.id, this.prayer, this.at, this.time);
+
+  final int id;
+  final PrayerTime prayer;
+
+  /// When to notify, local time.
+  final DateTime at;
+
+  /// The time of the prayer itself.
+  final DateTime time;
+}
+
+/// Every alert of the calendar days from yesterday, whose isha may fall after
+/// midnight, to the end of the planned days.
+Iterable<PlannedPrayer> _alerts(DateTime now, AppSettings settings) sync* {
+  final city = settings.prayer;
+  final alerts = settings.prayerAlerts;
+  if (settings.muted || city == null || !alerts.enabled) return;
+  for (var i = -1; i < prayerDays; i++) {
+    final date = DateTime(now.year, now.month, now.day + i);
+    final base =
+        _prayerBase + daysBetween('2000-01-01', dayKey(date)) % _idDays * 5;
+    final times = city.timesOn(date);
+    for (final (slot, prayer) in PrayerAlerts.allPrayers.indexed) {
+      if (!alerts.rings(prayer)) continue;
+      final time = times[prayer]!;
+      yield PlannedPrayer(
+        base + slot,
+        prayer,
+        time.subtract(Duration(minutes: alerts.before)),
+        time,
+      );
+    }
+  }
+}
+
+List<PlannedPrayer> planPrayers({
+  required DateTime now,
+  required AppSettings settings,
+}) => [
+  for (final alert in _alerts(now, settings))
+    if (alert.at.isAfter(now)) alert,
+];
+
+/// The ids of alerts that are due but may not have been delivered yet.
+Set<int> latePrayerIds({
+  required DateTime now,
+  required AppSettings settings,
+}) => {
+  for (final alert in _alerts(now, settings))
+    if (!alert.at.isAfter(now) && now.difference(alert.at) < prayerLateness)
+      alert.id,
+};
+
+/// The moments a prayer notification is due on the calendar day of [date] and
+/// around it, for the other notifications to keep away from.
+List<DateTime> prayerAlertTimes(AppSettings settings, DateTime date) {
+  final city = settings.prayer;
+  final alerts = settings.prayerAlerts;
+  if (city == null || !alerts.enabled) return const [];
+  return [
+    for (final offset in [-1, 0, 1])
+      for (final MapEntry(key: prayer, value: time)
+          in city
+              .timesOn(DateTime(date.year, date.month, date.day + offset))
+              .entries)
+        if (alerts.rings(prayer))
+          time.subtract(Duration(minutes: alerts.before)),
+  ];
+}

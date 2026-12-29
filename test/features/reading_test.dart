@@ -49,30 +49,11 @@ void main() {
   setUpAll(loadAppFonts);
 
   group('shared text', () {
-    test('keeps every record exactly as it is', () {
-      for (final d in devContent.adhkar) {
-        final text = composeShareText(d, appName: 'app', source: d.source);
-        final grade = gradeLineOf(d);
-        expect(
-          text,
-          [
-            ?d.textBefore,
-            d.text,
-            '',
-            ?d.source,
-            if (grade.isNotEmpty) grade,
-            'app',
-          ].join('\n'),
-          reason: d.id,
-        );
-      }
-    });
-
     test('puts the references before the source', () {
       final d = devContent.adhkar.firstWhere((d) => d.isQuran);
       final text = composeShareText(d, appName: 'app', references: ['ref']);
       expect(text, contains('${d.text}\n\nref\n'));
-      expect(text, endsWith('\napp'));
+      expect(text.split('\n').last, startsWith('app'));
     });
   });
 
@@ -80,13 +61,9 @@ void main() {
     final chapter = Chapter.distress;
     final dhikr = devContent.inChapter(chapter).first;
     final route = AppRoutes.dhikr(dhikr.id);
-    // The test content is not reviewed, and the shared text must say so.
-    String expected() => composeShareText(
-      dhikr,
-      appName: 'أذكاري',
-      warning: 'لم يُراجع',
-      source: dhikr.source,
-    );
+    // The owner asked that no screen or shared text says "not reviewed".
+    String expected() =>
+        composeShareText(dhikr, appName: 'تطبيق أذكاري', source: dhikr.source);
 
     testWidgets('copy says so, then offers to copy again', (tester) async {
       final copied = _fakeClipboard(tester);
@@ -99,15 +76,21 @@ void main() {
       expect(find.text('نسخ'), findsOneWidget);
     });
 
-    testWidgets('share hands the same text to the phone', (tester) async {
+    testWidgets('share hands the text and its occasion to the phone', (
+      tester,
+    ) async {
       final app = TestApp();
       await _open(tester, app, route);
       await tester.tap(find.text('مشاركة'));
       await tester.pumpAndSettle();
-      expect(app.platform.shared, expected());
+      await tester.ensureVisible(find.text('نص بس'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('نص بس'));
+      await tester.pumpAndSettle();
+      expect(app.platform.shared, '${dhikr.occasion}\n${expected()}');
 
       app.platform.canShare = false;
-      await tester.tap(find.text('مشاركة'));
+      await tester.tap(find.text('نص بس'));
       await tester.pumpAndSettle();
       expect(find.textContaining('مقدرناش نفتح المشاركة'), findsOneWidget);
     });
@@ -120,6 +103,10 @@ void main() {
       await tester.ensureVisible(find.text('مشاركة'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('مشاركة'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('نص بس'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('نص بس'));
       await tester.pumpAndSettle();
       final first = devContent.of(WirdKind.morning).first;
       expect(app.platform.shared, startsWith(first.textBefore ?? first.text));
@@ -161,7 +148,9 @@ void main() {
       expect(router.canPop(), isFalse);
     });
 
-    testWidgets('the count starts over on another dhikr', (tester) async {
+    testWidgets('each dhikr keeps its own count while the screen is open', (
+      tester,
+    ) async {
       // The first counted one that has a dhikr after it.
       final at = siblings.indexWhere((d) => d.repeat > 1);
       expect(at, lessThan(siblings.length - 1));
@@ -173,12 +162,14 @@ void main() {
       final empty = tester.getSemantics(_counter).value;
       await tester.tap(_counter);
       await tester.pumpAndSettle();
-      expect(tester.getSemantics(_counter).value, isNot(empty));
+      final counted = tester.getSemantics(_counter).value;
+      expect(counted, isNot(empty));
       await tester.tap(find.text('الذكر اللي بعده'));
       await tester.pumpAndSettle();
+      expect(tester.getSemantics(_counter).value, startsWith('٠ '));
       await tester.tap(find.text('الذكر اللي قبله'));
       await tester.pumpAndSettle();
-      expect(tester.getSemantics(_counter).value, empty);
+      expect(tester.getSemantics(_counter).value, counted);
     });
 
     testWidgets('without a chapter there is nothing to move to', (

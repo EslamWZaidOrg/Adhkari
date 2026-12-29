@@ -1,3 +1,4 @@
+import 'package:adhkari/app/icons.dart';
 import 'package:adhkari/app/tokens.dart';
 import 'package:adhkari/app/widgets/widgets.dart';
 import 'package:adhkari/core/platform.dart';
@@ -68,7 +69,7 @@ class _ReminderHelpScreenState extends ConsumerState<ReminderHelpScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Icon(
-                      allowed ? Icons.check_circle_outline : Icons.block,
+                      allowed ? AppIcons.checkCircle : AppIcons.blocked,
                       color: colors.gold,
                       size: AppIconSize.inline,
                     ),

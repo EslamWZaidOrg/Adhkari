@@ -2,4 +2,6 @@
 <resources>
     <string name="widget_description">ورد الوقت الحالي وتقدمك فيه</string>
     <string name="widget_empty">افتح أذكاري</string>
+    <!-- The name of the app where another app offers to share a text. -->
+    <string name="receive_wird_label">أذكاري</string>
 </resources>

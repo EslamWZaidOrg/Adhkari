@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:adhkari/app/icons.dart';
 import 'package:adhkari/app/labels.dart';
 import 'package:adhkari/app/tokens.dart';
 import 'package:adhkari/app/widgets/widgets.dart';
@@ -10,7 +11,6 @@ import 'package:adhkari/core/database.dart';
 import 'package:adhkari/core/day_logic.dart';
 import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/features/dhikr/dhikr_text.dart';
-import 'package:adhkari/features/dhikr/documentation_sheet.dart';
 import 'package:adhkari/features/library/library_screen.dart';
 import 'package:adhkari/features/tasbih/tasbih_controller.dart';
 import 'package:adhkari/l10n/generated/app_localizations.dart';
@@ -45,6 +45,8 @@ class TasbihScreen extends ConsumerWidget {
 
     void openSheet(Widget sheet) => showModalBottomSheet<void>(
       context: context,
+      // Above the bottom dock.
+      useRootNavigator: true,
       isScrollControlled: true,
       useSafeArea: true,
       showDragHandle: true,
@@ -59,28 +61,28 @@ class TasbihScreen extends ConsumerWidget {
           IconButton(
             onPressed: () => openSheet(const _PresetsSheet()),
             tooltip: l10n.presets,
-            icon: const Icon(Icons.format_list_bulleted),
+            icon: const Icon(AppIcons.list),
           ),
           IconButton(
             onPressed: () => openSheet(const _LogSheet()),
             tooltip: l10n.tasbihLog,
-            icon: const Icon(Icons.history),
+            icon: const Icon(AppIcons.history),
           ),
         ],
       ),
       body: LayoutBuilder(
         builder: (context, constraints) {
+          // What the dock covers is not room for the counter.
+          final dock = MediaQuery.paddingOf(context).bottom;
+          final height = constraints.maxHeight - dock;
           // With a text above it the ring is smaller and the text takes a
           // limited height, so that the number stays in sight.
           final large = MediaQuery.textScalerOf(context).scale(16) > 21;
           final size = min(
             constraints.maxWidth - AppSpacing.screenMargin * 2,
             dhikr == null
-                ? (constraints.maxHeight * 0.58).clamp(200.0, 340.0)
-                : (constraints.maxHeight * 0.44).clamp(
-                    large ? 144.0 : 168.0,
-                    320.0,
-                  ),
+                ? (height * 0.58).clamp(200.0, 340.0)
+                : (height * 0.44).clamp(large ? 144.0 : 168.0, 320.0),
           );
           // At least one whole line of the text.
           final textHeight = dhikr == null
@@ -91,16 +93,18 @@ class TasbihScreen extends ConsumerWidget {
                         settings.readingFontSize,
                       ).scale(settings.readingFontSize) *
                       dhikrStyle(context, dhikr, 1).height!,
-                  constraints.maxHeight * 0.32,
+                  height * 0.32,
                 );
           return CustomScrollView(
             slivers: [
               SliverFillRemaining(
                 hasScrollBody: false,
                 child: Padding(
-                  padding: const EdgeInsetsDirectional.symmetric(
-                    horizontal: AppSpacing.screenMargin,
-                    vertical: AppSpacing.unit,
+                  padding: EdgeInsetsDirectional.fromSTEB(
+                    AppSpacing.screenMargin,
+                    AppSpacing.unit,
+                    AppSpacing.screenMargin,
+                    dock,
                   ),
                   child: Column(
                     children: [
@@ -114,7 +118,7 @@ class TasbihScreen extends ConsumerWidget {
                               builder: (_) => _TargetDialog(target),
                             ),
                             icon: const Icon(
-                              Icons.flag_outlined,
+                              AppIcons.target,
                               size: AppIconSize.inline,
                             ),
                             label: Text(
@@ -130,13 +134,13 @@ class TasbihScreen extends ConsumerWidget {
                             IconButton(
                               onPressed: controller.removePreset,
                               tooltip: l10n.removePreset,
-                              icon: const Icon(Icons.close),
+                              icon: const Icon(AppIcons.close),
                             )
                           else if (dhikr != null)
                             TextButton.icon(
                               onPressed: controller.removePreset,
                               icon: const Icon(
-                                Icons.close,
+                                AppIcons.close,
                                 size: AppIconSize.inline,
                               ),
                               label: Text(l10n.removePreset),
@@ -160,14 +164,14 @@ class TasbihScreen extends ConsumerWidget {
                             onPressed: tasbih.count > 0
                                 ? controller.undo
                                 : null,
-                            icon: const Icon(Icons.undo),
+                            icon: const Icon(AppIcons.undo),
                             label: Text(l10n.undo),
                           ),
                           TextButton.icon(
                             onPressed: tasbih.count > 0
                                 ? controller.finish
                                 : null,
-                            icon: const Icon(Icons.restart_alt),
+                            icon: const Icon(AppIcons.reset),
                             label: Text(l10n.tasbihReset),
                           ),
                         ],
@@ -246,10 +250,6 @@ class _CounterState extends ConsumerState<_Counter> {
                     key: ValueKey(dhikr.id),
                   ),
                 ),
-                if (!dhikr.reviewed) ...const [
-                  SizedBox(height: AppSpacing.unit),
-                  UnreviewedBadge(),
-                ],
                 const SizedBox(height: AppSpacing.unit * 3),
               ],
               Semantics(
@@ -339,7 +339,7 @@ class _CounterState extends ConsumerState<_Counter> {
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            Icon(Icons.check_circle, color: colors.gold),
+                            Icon(AppIcons.checkCircle, color: colors.gold),
                             const SizedBox(width: AppSpacing.unit),
                             Flexible(
                               child: Text(
@@ -490,14 +490,14 @@ class _PresetsSheet extends ConsumerWidget {
                       children: [
                         Expanded(
                           child: Text(
-                            l10n.repeatTimes(settings.number(dhikr.repeat)),
+                            l10n.timesOf(dhikr.repeat, settings),
                             style: theme.labelMedium?.copyWith(
                               color: colors.gold,
                             ),
                           ),
                         ),
                         if (dhikr.id == current)
-                          Icon(Icons.check, color: colors.gold),
+                          Icon(AppIcons.check, color: colors.gold),
                       ],
                     ),
                   ],

@@ -8,12 +8,16 @@ class QuietAction extends StatelessWidget {
     required this.icon,
     required this.label,
     this.onPressed,
+    this.iconDirection,
     super.key,
   });
 
   final IconData icon;
   final String label;
   final VoidCallback? onPressed;
+
+  /// Mirrors a directional icon against the language of the app.
+  final TextDirection? iconDirection;
 
   @override
   Widget build(BuildContext context) {
@@ -32,7 +36,7 @@ class QuietAction extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: AppIconSize.normal),
+          Icon(icon, size: AppIconSize.normal, textDirection: iconDirection),
           const SizedBox(height: 2),
           // Limited like the labels of a navigation bar, to leave room to
           // read.

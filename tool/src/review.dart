@@ -8,11 +8,13 @@ import 'translation.dart';
 abstract final class Col {
   static const id = 'المعرّف';
   static const categories = 'الوقت';
+  static const alsoIn = 'أقسام إضافية';
   static const before = 'قبل النص';
   static const text = 'النص';
   static const quran = 'الآيات';
   static const repeat = 'العدد';
   static const virtue = 'الفضل';
+  static const virtueQuote = 'الفضل المقتطع من الحديث';
   static const source = 'التخريج';
   static const vocabulary = 'المعاني';
   static const hadith = 'نص الحديث في المصدر';
@@ -35,14 +37,31 @@ abstract final class Col {
   static const fixText = 'تصحيح النص';
   static const fixRepeat = 'تصحيح العدد';
   static const fixVirtue = 'تصحيح الفضل';
+  static const fixVirtueQuote = 'تصحيح الفضل المقتطع';
   static const fixSource = 'تصحيح التخريج';
   static const fixVocabulary = 'تصحيح المعاني';
 
   /// Sheets sent before these columns existed are still accepted.
-  static const optional = {occasion, fixOccasion};
+  static const optional = {
+    occasion,
+    fixOccasion,
+    alsoIn,
+    virtueQuote,
+    fixVirtueQuote,
+  };
 
   static const all = [
-    id, categories, occasion, before, text, quran, repeat, virtue, source, //
+    id,
+    categories,
+    alsoIn,
+    occasion,
+    before,
+    text,
+    quran,
+    repeat,
+    virtue,
+    virtueQuote,
+    source, //
     vocabulary, hadith, suggestedGrade, similar, flags, status,
     decision, reviewer, grade, gradeBy, priority, note,
     fixCategories,
@@ -51,6 +70,7 @@ abstract final class Col {
     fixText,
     fixRepeat,
     fixVirtue,
+    fixVirtueQuote,
     fixSource,
     fixVocabulary, hash,
   ];
@@ -66,6 +86,7 @@ const decisions = {
 const deleteWord = 'احذف';
 
 const categoryNames = {
+  'best': 'أفضل الأذكار',
   'morning': 'صباح',
   'evening': 'مساء',
   'sleep': 'نوم',
@@ -83,7 +104,10 @@ const categoryNames = {
   'funeral': 'الجنازة وزيارة القبور',
   'life': 'مواقف يومية',
   'duas': 'أدعية جامعة',
+  'quran_duas': 'أدعية من القرآن',
+  'istighfar': 'استغفار وتوبة',
   'dhikr': 'ذكر في أي وقت',
+  'hadiths': 'أحاديث قصيرة',
 };
 
 String _categoriesLabel(Json record) =>
@@ -110,14 +134,24 @@ String buildReviewCsv({
     final values = <String, String>{
       Col.id: record['id'] as String,
       Col.categories: _categoriesLabel(record),
+      // For information: changed in content/import_rules.json, not here.
+      Col.alsoIn: [
+        for (final c in record['also_in'] as List? ?? const [])
+          categoryNames[c],
+      ].join(' + '),
       Col.occasion: record['occasion'] as String? ?? '',
       Col.before: record['text_before'] as String? ?? '',
       Col.text: record['text'] as String,
       Col.quran: (record['quran_refs'] as List)
-          .map((r) => 'سورة ${r['surah']}، من ${r['from']} إلى ${r['to']}')
+          .map(
+            (r) =>
+                'سورة ${r['surah']}، من ${r['from']} إلى ${r['to']}'
+                '${r['cut_start'] == true || r['cut_end'] == true ? ' (جزء من الآية)' : ''}',
+          )
           .join('\n'),
       Col.repeat: '${record['repeat']}',
       Col.virtue: record['virtue'] as String? ?? '',
+      Col.virtueQuote: record['virtue_quote'] as String? ?? '',
       Col.source: record['source_text'] as String? ?? '',
       Col.vocabulary: record['vocabulary'] as String? ?? '',
       Col.hadith: record['hadith'] as String? ?? hadithByOrder[sourceId] ?? '',
@@ -245,6 +279,12 @@ Json _applyRow(
     throw const _Refused('نص الآيات من Tanzil ولا يُعدَّل من هنا');
   }
   final occasion = fix(Col.fixOccasion, 'occasion');
+  final quote = fix(Col.fixVirtueQuote, 'virtue_quote');
+  if (quote != old['virtue_quote'] &&
+      quote != null &&
+      !(old['hadith'] as String? ?? '').contains(quote)) {
+    throw const _Refused('«تصحيح الفضل المقتطع» لازم يكون جزء من نص الحديث');
+  }
   final record = <String, dynamic>{
     ...old,
     if (old.containsKey('occasion') || occasion != null) 'occasion': occasion,
@@ -253,6 +293,7 @@ Json _applyRow(
     'text': fix(Col.fixText, 'text') ?? '',
     'repeat': _parseNumber(row[Col.fixRepeat], Col.fixRepeat) ?? old['repeat'],
     'virtue': fix(Col.fixVirtue, 'virtue'),
+    if (old.containsKey('virtue_quote') || quote != null) 'virtue_quote': quote,
     'source_text': fix(Col.fixSource, 'source_text'),
     'vocabulary': fix(Col.fixVocabulary, 'vocabulary'),
     'grade': blankToNull(row[Col.grade]),
