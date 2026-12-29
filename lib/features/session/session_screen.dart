@@ -1,9 +1,9 @@
 import 'dart:async';
 
-import 'package:adhkari/app/horizon_arc.dart';
 import 'package:adhkari/app/icons.dart';
 import 'package:adhkari/app/labels.dart';
 import 'package:adhkari/app/tokens.dart';
+import 'package:adhkari/app/widgets/app_icon_badge.dart';
 import 'package:adhkari/app/widgets/gold_divider.dart';
 import 'package:adhkari/app/widgets/star_medallion.dart';
 import 'package:adhkari/core/day_logic.dart';
@@ -436,7 +436,7 @@ class _Controls extends StatelessWidget {
   }
 }
 
-/// The calm ending: the arc closes and one short sentence.
+/// The calm ending: the book of the app with a check, and one short sentence.
 class _Finished extends ConsumerWidget {
   const _Finished({
     required this.session,
@@ -463,27 +463,7 @@ class _Finished extends ConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (!onlySkipped) ...[
-              TweenAnimationBuilder<double>(
-                tween: Tween(begin: 0, end: 1),
-                duration: MediaQuery.disableAnimationsOf(context)
-                    ? Duration.zero
-                    : AppMotion.slow,
-                builder: (context, value, _) =>
-                    HorizonArc(progress: value, filled: true),
-              ),
-              const SizedBox(height: AppSpacing.unit * 4),
-              Center(
-                child: StarMedallion(
-                  size: 144,
-                  child: Icon(
-                    AppIcons.check,
-                    size: AppIconSize.feature,
-                    color: context.colors.gold,
-                  ),
-                ),
-              ),
-            ],
+            if (!onlySkipped) const Center(child: _FinishedSign()),
             const SizedBox(height: AppSpacing.unit * 4),
             Semantics(
               header: true,
@@ -534,6 +514,64 @@ class _Finished extends ConsumerWidget {
             // Under everything that ends the reading, so it delays nothing.
             if (!onlySkipped) SendOfferCard(session.items),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The book of the app in a soft disc, with a check under it. It grows into
+/// place once, and stands still with reduced motion.
+class _FinishedSign extends StatelessWidget {
+  const _FinishedSign();
+
+  static const _check = 48.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    // Smaller on a short screen, so that the words stay near.
+    final side = MediaQuery.sizeOf(context).height < 700 ? 136.0 : 184.0;
+    return ExcludeSemantics(
+      child: TweenAnimationBuilder<double>(
+        tween: Tween(begin: 0, end: 1),
+        duration: MediaQuery.disableAnimationsOf(context)
+            ? Duration.zero
+            : AppMotion.slow,
+        curve: AppMotion.curve,
+        builder: (context, value, child) => Opacity(
+          opacity: value,
+          child: Transform.scale(scale: 0.94 + 0.06 * value, child: child),
+        ),
+        child: SizedBox(
+          width: side,
+          height: side + _check / 4,
+          child: Stack(
+            alignment: Alignment.topCenter,
+            children: [
+              StarMedallion(
+                size: side,
+                child: AppMark(size: side * 0.6),
+              ),
+              Positioned(
+                bottom: 0,
+                child: Container(
+                  width: _check,
+                  height: _check,
+                  decoration: BoxDecoration(
+                    color: colors.gold,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: colors.background, width: 3),
+                  ),
+                  child: Icon(
+                    AppIcons.check,
+                    size: AppIconSize.normal,
+                    color: colors.onGold,
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

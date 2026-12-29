@@ -12,6 +12,7 @@ class ReminderChoice {
     this.dhikr = true,
     this.prayer = true,
     this.pictures = true,
+    this.message = true,
   });
 
   /// What the offer shows: what the user has chosen already, as it is, or the
@@ -26,6 +27,7 @@ class ReminderChoice {
       dhikr: settings.nudges.enabled,
       prayer: settings.prayerAlerts.enabled,
       pictures: settings.pictures.any,
+      message: settings.message.enabled,
     );
   }
 
@@ -36,18 +38,24 @@ class ReminderChoice {
   /// A picture to share every day.
   final bool pictures;
 
-  bool get isEmpty => wirds.isEmpty && !dhikr && !prayer && !pictures;
+  /// The note of the app about noon.
+  final bool message;
+
+  bool get isEmpty =>
+      wirds.isEmpty && !dhikr && !prayer && !pictures && !message;
 
   ReminderChoice copyWith({
     Set<WirdKind>? wirds,
     bool? dhikr,
     bool? prayer,
     bool? pictures,
+    bool? message,
   }) => ReminderChoice(
     wirds: wirds ?? this.wirds,
     dhikr: dhikr ?? this.dhikr,
     prayer: prayer ?? this.prayer,
     pictures: pictures ?? this.pictures,
+    message: message ?? this.message,
   );
 }
 
@@ -59,7 +67,8 @@ bool anyReminderOn(AppSettings settings, ContentLibrary content) =>
     settings.nudges.enabled ||
     settings.nudges.friday ||
     settings.prayerAlerts.enabled ||
-    settings.pictures.any;
+    settings.pictures.any ||
+    settings.message.enabled;
 
 /// Whether to offer the reminders in a sheet, once. Never to someone who has
 /// stopped all notifications.

@@ -82,6 +82,13 @@ class ReminderChoices extends ConsumerWidget {
             (on) => onChanged(choice.copyWith(pictures: on)),
           ),
         row(
+          AppIcons.note,
+          l10n.msgSwitch,
+          l10n.msgAskNote(l10n.clockTime(settings.message.minute, settings)),
+          choice.message,
+          (on) => onChanged(choice.copyWith(message: on)),
+        ),
+        row(
           AppIcons.mosque,
           l10n.askPrayer,
           settings.prayer == null ? l10n.askPrayerCity : l10n.askPrayerNote,
