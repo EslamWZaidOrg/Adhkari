@@ -6,6 +6,7 @@ import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/features/dhikr/share_text.dart';
 import 'package:adhkari/features/reminders/notification_target.dart';
 import 'package:adhkari/features/reminders/nudge_planner.dart';
+import 'package:adhkari/features/reminders/prayer_planner.dart';
 import 'package:adhkari/features/reminders/reminder_planner.dart';
 import 'package:adhkari/features/suggestions/rotation.dart';
 import 'package:adhkari/features/suggestions/suggestion_controller.dart';
@@ -58,6 +59,9 @@ class ReminderService {
 
   /// The same for the dhikr notifications, with what their words depend on.
   final _nudges = <int, (DateTime, String?, bool)>{};
+
+  /// The same for the prayer notifications.
+  final _prayers = <int, (DateTime, DateTime, String, bool)>{};
 
   /// The language of the scheduled texts.
   AppLanguage? _language;
@@ -116,6 +120,7 @@ class ReminderService {
     if (_language != settings.language) {
       _scheduled.clear();
       _nudges.clear();
+      _prayers.clear();
     }
     _language = settings.language;
     final completed = await db.completedOn(settings.dayKeyAt(now));
@@ -151,7 +156,83 @@ class ReminderService {
       await _schedule(reminder.id, reminder.kind, at, l10n, withSnooze: true);
       _scheduled[reminder.id] = at;
     }
+    // Before the dhikr, which can wait if the time runs out in the background.
+    await _syncPrayers(settings, now, l10n, pending);
     await _syncNudges(db, settings, content, now, l10n, pending);
+  }
+
+  Future<void> _syncPrayers(
+    AppSettings settings,
+    DateTime now,
+    AppLocalizations l10n,
+    Set<int> pending,
+  ) async {
+    final plan = {
+      for (final p in planPrayers(now: now, settings: settings)) p.id: p,
+    };
+    final late = latePrayerIds(now: now, settings: settings);
+    for (final id in pending) {
+      if (isPrayerId(id) && !plan.containsKey(id) && !late.contains(id)) {
+        _prayers.remove(id);
+        await _plugin.cancel(id: id);
+      }
+    }
+    for (final prayer in plan.values) {
+      final at = prayer.at.toUtc();
+      final city = l10n.cityName(settings.prayer!.city);
+      final planned = (
+        at,
+        prayer.time.toUtc(),
+        city,
+        settings.usesEasternDigits,
+      );
+      if (_prayers[prayer.id] == planned) continue;
+      await _schedulePrayer(prayer, at, city, settings, l10n);
+      _prayers[prayer.id] = planned;
+    }
+  }
+
+  /// Says the real time of the prayer, so that a late delivery stays true.
+  Future<void> _schedulePrayer(
+    PlannedPrayer prayer,
+    DateTime at,
+    String city,
+    AppSettings settings,
+    AppLocalizations l10n,
+  ) async {
+    final before = prayer.time.difference(prayer.at);
+    final name = l10n.prayerName(prayer.prayer);
+    final title = before == Duration.zero
+        ? l10n.prayerNowTitle(name)
+        : l10n.prayerSoonTitle(
+            before.inMinutes,
+            settings.number(before.inMinutes),
+            name,
+          );
+    final body = l10n.prayerAlertBody(l10n.timeOf(prayer.time, settings), city);
+    // Long enough to be seen, and gone before it is old news.
+    final kept = before == Duration.zero
+        ? const Duration(minutes: 45)
+        : before + const Duration(minutes: 15);
+    await _plugin.zonedSchedule(
+      id: prayer.id,
+      title: title,
+      body: body,
+      payload: NotificationTarget.prayerPayload,
+      scheduledDate: tz.TZDateTime.from(at, tz.UTC),
+      notificationDetails: NotificationDetails(
+        android: AndroidNotificationDetails(
+          'prayer_times',
+          l10n.prayerChannel,
+          importance: Importance.high,
+          priority: Priority.high,
+          category: AndroidNotificationCategory.reminder,
+          timeoutAfter: kept.inMilliseconds,
+        ),
+      ),
+      // No permission for exact alarms is asked for.
+      androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+    );
   }
 
   Future<void> _syncNudges(
@@ -216,11 +297,7 @@ class ReminderService {
                 ? dhikr.english?.source ?? dhikr.source
                 : dhikr.source,
           );
-    final full = [
-      body,
-      if (note.isNotEmpty) note,
-      if (dhikr != null && !dhikr.reviewed) l10n.unreviewed,
-    ].join('\n');
+    final full = [body, if (note.isNotEmpty) note].join('\n');
     await _plugin.zonedSchedule(
       id: nudge.id,
       title: title,

@@ -6,6 +6,7 @@ import 'dart:math';
 import 'package:adhkari/core/content.dart';
 import 'package:adhkari/core/day_logic.dart';
 import 'package:adhkari/core/settings.dart';
+import 'package:adhkari/features/reminders/prayer_planner.dart';
 import 'package:adhkari/features/suggestions/rotation.dart';
 import 'package:adhkari/features/suggestions/suggestion_pool.dart';
 
@@ -14,6 +15,9 @@ const nudgeDays = 7;
 
 /// How far a dhikr notification keeps from a wird reminder.
 const nudgeSpacing = Duration(minutes: 45);
+
+/// How far a dhikr notification keeps from a prayer notification.
+const prayerSpacing = Duration(minutes: 10);
 
 /// Ids from 1000 to 1299, apart from the wird reminders, their snoozed ones
 /// and the test notification.
@@ -84,7 +88,7 @@ DateTime _atMinute(DateTime date, int minute) =>
 
 /// One time for each slot of [date], spread over the window with a little
 /// variation from day to day. Null where no time is far enough from the wird
-/// reminders.
+/// reminders and the prayer notifications.
 List<DateTime?> _times(
   DateTime date,
   AppSettings settings,
@@ -103,6 +107,7 @@ List<DateTime?> _times(
             DateTime(date.year, date.month, date.day - back),
           ),
   ];
+  final prayers = prayerAlertTimes(settings, date);
   final apart = min(width ~/ 2, 30);
   final taken = <int>[];
   bool free(int minute) =>
@@ -111,6 +116,9 @@ List<DateTime?> _times(
       taken.every((other) => (other - minute).abs() >= apart) &&
       wirds.every(
         (w) => _atMinute(date, minute).difference(w).abs() >= nudgeSpacing,
+      ) &&
+      prayers.every(
+        (p) => _atMinute(date, minute).difference(p).abs() >= prayerSpacing,
       );
 
   int? near(int wanted) {

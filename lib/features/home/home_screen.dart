@@ -15,6 +15,7 @@ import 'package:adhkari/features/home/quick_access.dart';
 import 'package:adhkari/features/home/time_sheet.dart';
 import 'package:adhkari/features/home/today_card.dart';
 import 'package:adhkari/features/progress/progress_screen.dart';
+import 'package:adhkari/features/reminders/blocked_notice.dart';
 import 'package:adhkari/features/session/session_controller.dart';
 import 'package:adhkari/features/suggestions/suggestion_controller.dart';
 import 'package:adhkari/features/suggestions/suggestion_section.dart';
@@ -57,6 +58,7 @@ class HomeScreen extends ConsumerWidget {
           ),
           children: [
             const AppEntrance(child: _Header()),
+            const BlockedNotice(),
             _between,
             AppEntrance(index: 1, child: _Hero(kind)),
             _between,

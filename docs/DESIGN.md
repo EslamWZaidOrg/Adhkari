@@ -78,6 +78,12 @@ display 40/600 (counters, countdown, tabular figures), headline 24/600, title 18
 
 **Memorize, progress, settings, reminders, onboarding, about.** The same components; settings are grouped in `ListGroup`s.
 
+**Asking for reminders.** One list of switches with icon tiles (`ReminderChoices`): the three wirds with their times, the dhikr of the day, the prayer times. The second step of the introduction shows it with one gold button that turns them on and opens the Android dialog directly, and a quiet "not now". Who skipped, or updated, gets the same list once in a bottom sheet over the home screen, before the welcome card, which waits for the next time. With large text or on a short screen the buttons scroll with the list.
+
+**Blocked notifications.** While reminders are chosen and Android blocks them, the home screen has one dismissible line under its header, and the notification center says that nothing will arrive.
+
+**Prayer alerts.** The first section of the notification center: a switch, how long before, one checkbox for each of the five prayers and the city. On the prayer times screen each prayer row ends with a bell (ringing and gold when on, struck through and quiet when off); sunrise has none.
+
 **Share picture.** A 1080 wide picture in one of three looks (midnight, ivory, emerald with a heavier frame): a thin gold frame with a rosette at each corner, the lattice only outside it, the dhikr as large as fits, who recorded it, the count and a quiet footer. It is drawn the same whatever the phone's theme, direction or text size, and a Status keeps the top 250 and bottom 300 pixels free of text.
 
 **Welcome card.** A centered dialog in the fine double gold frame of the share picture, with small stars at its corners: the kind of the text in gold, the whole text, its virtue under a small gold label, and one gold button. It fades and grows in once, not at all with reduced motion, and senior mode leaves it only share and done. The home screen shows the same text in a plain card.

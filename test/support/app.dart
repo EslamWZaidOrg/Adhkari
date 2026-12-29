@@ -10,6 +10,7 @@ import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/features/prayer/city_screen.dart';
 import 'package:adhkari/features/reminders/link_opener.dart';
 import 'package:adhkari/features/reminders/notification_target.dart';
+import 'package:adhkari/features/reminders/reminder_ask.dart';
 import 'package:adhkari/features/reminders/reminder_service.dart';
 import 'package:adhkari/features/suggestions/welcome_presenter.dart';
 import 'package:adhkari/l10n/generated/app_localizations.dart';
@@ -105,6 +106,7 @@ class FakeReminders extends Fake implements ReminderService {
   bool grants = true;
   int requests = 0;
   int tests = 0;
+  int settingsOpened = 0;
 
   @override
   Future<bool> isAllowed() async => allowed;
@@ -115,7 +117,7 @@ class FakeReminders extends Fake implements ReminderService {
   }
 
   @override
-  Future<void> openSettings() async {}
+  Future<void> openSettings() async => settingsOpened++;
   @override
   Future<void> sendTest(AppLocalizations l10n) async => tests++;
 }
@@ -129,6 +131,7 @@ class TestApp {
     this.settings = const AppSettings(onboarded: true),
     this.showsUnreviewed = true,
     this.welcome = false,
+    this.ask = false,
     this.launch,
   }) : db = db ?? memoryDatabase(),
        content = content ?? devContent,
@@ -142,6 +145,10 @@ class TestApp {
   /// Whether the welcome card may appear. Off, so that it does not surprise
   /// tests of other things.
   final bool welcome;
+
+  /// Whether the one-time offer of reminders may appear. Off for the same
+  /// reason.
+  final bool ask;
 
   /// The notification or widget tap that started the app.
   final NotificationTarget? launch;
@@ -160,6 +167,7 @@ class TestApp {
     reminderServiceProvider.overrideWithValue(reminders),
     welcomeEnabledProvider.overrideWithValue(welcome),
     launchTargetProvider.overrideWithValue(launch),
+    reminderAskEnabledProvider.overrideWithValue(ask),
   ];
 
   Future<void> pump(WidgetTester tester) async {

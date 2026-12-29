@@ -1,6 +1,10 @@
 import 'dart:convert';
 
 import 'package:adhkari/core/database.dart';
+import 'package:adhkari/l10n/generated/app_localizations.dart';
+import 'package:adhkari/app/labels.dart';
+import 'package:adhkari/features/reminders/prayer_planner.dart';
+import 'package:adhkari/core/prayer_times.dart';
 import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/features/reminders/notification_target.dart';
 import 'package:adhkari/features/reminders/nudge_planner.dart';
@@ -8,6 +12,7 @@ import 'package:adhkari/features/reminders/reminder_service.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart' show Locale;
 
 import '../support/app.dart';
 
@@ -100,5 +105,68 @@ void main() {
 
     await sync(service, on.copyWith(muted: true));
     expect(pending, isEmpty);
+  });
+
+  test(
+    'prayer notifications say the real time and lead to its screen',
+    () async {
+      final on = AppSettings(
+        prayer: cairo,
+        prayerAlerts: const PrayerAlerts(enabled: true),
+      );
+      final l10n = lookupAppLocalizations(const Locale('ar'));
+      final service = ReminderService();
+      await sync(service, on);
+      final all = scheduled();
+      expect(all.length, 5 * prayerDays);
+      final first = all.first;
+      final android = first['platformSpecifics']! as Map;
+      expect(android['channelId'], 'prayer_times');
+      expect(android['importance'], Importance.high.value);
+      expect(android['scheduleMode'], 'inexactAllowWhileIdle');
+      expect(
+        android['timeoutAfter'],
+        const Duration(minutes: 45).inMilliseconds,
+      );
+      expect(first['payload'], 'prayer');
+      expect(first['title'], l10n.prayerNowTitle(l10n.prayerFajr));
+      final time = cairo.timesOn(tomorrow)[PrayerTime.fajr]!;
+      expect(
+        first['body'],
+        l10n.prayerAlertBody(l10n.timeOf(time, on), l10n.cityName(cairo.city)),
+      );
+
+      calls.clear();
+      await sync(service, on);
+      expect(scheduled(), isEmpty);
+
+      final early = on.copyWith(
+        prayerAlerts: on.prayerAlerts.copyWith(before: 10),
+      );
+      await sync(service, early);
+      expect(
+        scheduled().first['title'],
+        l10n.prayerSoonTitle(10, '١٠', 'الفجر'),
+      );
+      expect(
+        (scheduled().first['platformSpecifics']! as Map)['timeoutAfter'],
+        const Duration(minutes: 25).inMilliseconds,
+      );
+
+      await sync(service, early.withoutCity());
+      expect(pending.where(isPrayerId), isEmpty);
+    },
+  );
+
+  test('no notification carries the review label', () async {
+    final service = ReminderService();
+    await sync(
+      service,
+      const AppSettings(nudges: NudgeSettings(enabled: true)),
+    );
+    final label = lookupAppLocalizations(const Locale('ar')).unreviewed;
+    for (final arguments in scheduled()) {
+      expect(arguments['body'], isNot(contains(label)));
+    }
   });
 }

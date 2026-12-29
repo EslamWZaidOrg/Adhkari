@@ -5,6 +5,7 @@ import 'package:adhkari/core/database.dart';
 import 'package:adhkari/core/day_logic.dart';
 import 'package:adhkari/core/prayer_times.dart';
 import 'package:adhkari/core/sync.dart';
+import 'package:flutter/foundation.dart' show immutable;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart' show Locale, ThemeMode;
 
@@ -163,6 +164,90 @@ class NudgeSettings {
   };
 }
 
+/// The notifications of the five prayers. They need a chosen city.
+@immutable
+class PrayerAlerts {
+  const PrayerAlerts({
+    this.enabled = false,
+    this.prayers = allPrayers,
+    this.before = 0,
+  });
+
+  /// Damaged values fall back to the defaults.
+  factory PrayerAlerts.fromJson(Object? json) {
+    const defaults = PrayerAlerts();
+    if (json is! Map<String, dynamic>) return defaults;
+    final names = json['prayers'];
+    return PrayerAlerts(
+      enabled: switch (json['enabled']) {
+        final bool value => value,
+        _ => defaults.enabled,
+      },
+      prayers: names is List
+          ? {
+              for (final prayer in allPrayers)
+                if (names.contains(prayer.name)) prayer,
+            }
+          : defaults.prayers,
+      before: switch (json['before']) {
+        final int n when beforeChoices.contains(n) => n,
+        _ => defaults.before,
+      },
+    );
+  }
+
+  /// Sunrise is not a prayer.
+  static const allPrayers = {
+    PrayerTime.fajr,
+    PrayerTime.dhuhr,
+    PrayerTime.asr,
+    PrayerTime.maghrib,
+    PrayerTime.isha,
+  };
+  static const beforeChoices = [0, 5, 10, 15, 20, 30];
+
+  final bool enabled;
+  final Set<PrayerTime> prayers;
+
+  /// Minutes before the prayer. 0 is at its time.
+  final int before;
+
+  /// Whether [prayer] is announced.
+  bool rings(PrayerTime prayer) => enabled && prayers.contains(prayer);
+
+  PrayerAlerts copyWith({
+    bool? enabled,
+    Set<PrayerTime>? prayers,
+    int? before,
+  }) => PrayerAlerts(
+    enabled: enabled ?? this.enabled,
+    prayers: prayers ?? this.prayers,
+    before: before ?? this.before,
+  );
+
+  /// One prayer turned on or off. Turning on a bell while everything is off
+  /// gives that prayer alone, and the last bell to go turns everything off and
+  /// forgets no choice.
+  PrayerAlerts withPrayer(PrayerTime prayer, bool on) {
+    if (on) {
+      return copyWith(
+        enabled: true,
+        prayers: {if (enabled) ...prayers, prayer},
+      );
+    }
+    final rest = prayers.difference({prayer});
+    return rest.isEmpty
+        ? copyWith(enabled: false, prayers: allPrayers)
+        : copyWith(prayers: rest);
+  }
+
+  Map<String, dynamic> toJson() => {
+    'enabled': enabled,
+    'prayers': [for (final prayer in prayers) prayer.name],
+    'before': before,
+  };
+}
+
 class AppSettings {
   const AppSettings({
     this.fontSize = 26,
@@ -185,6 +270,9 @@ class AppSettings {
     this.nudges = const NudgeSettings(),
     this.muted = false,
     this.nudgeOfferDone = false,
+    this.prayerAlerts = const PrayerAlerts(),
+    this.remindersAsked = false,
+    this.blockedNoticeDone = false,
   });
 
   /// Unknown or damaged values fall back to the defaults.
@@ -264,6 +352,9 @@ class AppSettings {
       nudges: NudgeSettings.fromJson(json['nudges']),
       muted: read('muted', defaults.muted),
       nudgeOfferDone: read('nudgeOfferDone', defaults.nudgeOfferDone),
+      prayerAlerts: PrayerAlerts.fromJson(json['prayerAlerts']),
+      remindersAsked: read('remindersAsked', defaults.remindersAsked),
+      blockedNoticeDone: read('blockedNoticeDone', defaults.blockedNoticeDone),
     );
   }
 
@@ -313,6 +404,15 @@ class AppSettings {
 
   /// The offer of a daily dhikr was accepted or dismissed.
   final bool nudgeOfferDone;
+
+  final PrayerAlerts prayerAlerts;
+
+  /// The one offer to turn reminders on was shown, in the introduction or
+  /// after it.
+  final bool remindersAsked;
+
+  /// The notice that notifications are blocked was dismissed.
+  final bool blockedNoticeDone;
 
   /// With a city, the morning starts at Fajr and the evening at Asr of that
   /// day. The start of the sleep time is always the user's.
@@ -379,6 +479,9 @@ class AppSettings {
     NudgeSettings? nudges,
     bool? muted,
     bool? nudgeOfferDone,
+    PrayerAlerts? prayerAlerts,
+    bool? remindersAsked,
+    bool? blockedNoticeDone,
   }) => AppSettings(
     fontSize: fontSize ?? this.fontSize,
     themeMode: themeMode ?? this.themeMode,
@@ -400,6 +503,9 @@ class AppSettings {
     nudges: nudges ?? this.nudges,
     muted: muted ?? this.muted,
     nudgeOfferDone: nudgeOfferDone ?? this.nudgeOfferDone,
+    prayerAlerts: prayerAlerts ?? this.prayerAlerts,
+    remindersAsked: remindersAsked ?? this.remindersAsked,
+    blockedNoticeDone: blockedNoticeDone ?? this.blockedNoticeDone,
   );
 
   /// English readers get the translation without having to look for it.
@@ -408,7 +514,10 @@ class AppSettings {
     showTranslation: language == AppLanguage.english,
   );
 
-  AppSettings withoutCity() => AppSettings.fromJson(toJson()..remove('prayer'));
+  /// The prayer alerts cannot outlive the city they are worked out from.
+  AppSettings withoutCity() =>
+      AppSettings.fromJson(toJson()..remove('prayer'))
+          .copyWith(prayerAlerts: prayerAlerts.copyWith(enabled: false));
 
   Map<String, dynamic> toJson() => {
     'fontSize': fontSize,
@@ -436,6 +545,9 @@ class AppSettings {
     'nudges': nudges.toJson(),
     'muted': muted,
     'nudgeOfferDone': nudgeOfferDone,
+    'prayerAlerts': prayerAlerts.toJson(),
+    'remindersAsked': remindersAsked,
+    'blockedNoticeDone': blockedNoticeDone,
   };
 
   static const storageKey = 'settings';
@@ -476,6 +588,7 @@ class SettingsController extends Notifier<AppSettings> {
         !identical(before.bounds, after.bounds) ||
         !identical(before.prayer, after.prayer) ||
         !identical(before.nudges, after.nudges) ||
+        !identical(before.prayerAlerts, after.prayerAlerts) ||
         before.muted != after.muted ||
         before.language != after.language ||
         before.easternDigits != after.easternDigits) {

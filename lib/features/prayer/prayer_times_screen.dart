@@ -8,6 +8,7 @@ import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/features/home/layout.dart';
 import 'package:adhkari/features/prayer/countdown.dart';
 import 'package:adhkari/features/prayer/time_zones.dart';
+import 'package:adhkari/features/reminders/prayer_editor.dart';
 import 'package:adhkari/l10n/generated/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -121,11 +122,16 @@ class _Times extends ConsumerWidget {
                   time: l10n.timeOf(at, settings),
                   next: at == nextAt,
                   past: !at.isAfter(now),
+                  // Sunrise is not a prayer.
+                  bell: time == PrayerTime.sunrise
+                      ? null
+                      : _Bell(time, on: settings.prayerAlerts.rings(time)),
                 ),
             ],
           ),
         ),
         _Note(l10n.prayerTimesNote),
+        if (settings.prayerAlerts.enabled) _Note(l10n.prayerAlertsNote),
         const SizedBox(height: 24),
         SectionHeader(l10n.calculationSettings),
         const SizedBox(height: 8),
@@ -321,12 +327,14 @@ class _TimeRow extends StatelessWidget {
     required this.time,
     required this.next,
     required this.past,
+    required this.bell,
   });
 
   final String name;
   final String time;
   final bool next;
   final bool past;
+  final Widget? bell;
 
   @override
   Widget build(BuildContext context) {
@@ -341,59 +349,85 @@ class _TimeRow extends StatelessWidget {
           ? FontWeight.w400
           : FontWeight.w500,
     );
-    return MergeSemantics(
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: next ? colors.gold.withValues(alpha: 0.08) : null,
-          border: next
-              ? BorderDirectional(
-                  start: BorderSide(color: colors.gold, width: 3),
-                )
-              : null,
-        ),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 56),
-          child: Padding(
-            padding: const EdgeInsetsDirectional.symmetric(
-              horizontal: 16,
-              vertical: 10,
-            ),
-            child: Align(
-              alignment: AlignmentDirectional.centerStart,
-              heightFactor: 1,
-              child: SizedBox(
-                width: double.infinity,
-                child: Wrap(
-                  alignment: WrapAlignment.spaceBetween,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  spacing: 16,
-                  children: [
-                    Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.start,
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: next ? colors.gold.withValues(alpha: 0.08) : null,
+        border: next
+            ? BorderDirectional(start: BorderSide(color: colors.gold, width: 3))
+            : null,
+      ),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 56),
+        child: Padding(
+          padding: const EdgeInsetsDirectional.fromSTEB(16, 4, 4, 4),
+          child: Row(
+            children: [
+              Expanded(
+                // The name and the time are read as one.
+                child: MergeSemantics(
+                  child: SizedBox(
+                    width: double.infinity,
+                    child: Wrap(
+                      alignment: WrapAlignment.spaceBetween,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: 16,
                       children: [
-                        Text(name, style: style),
-                        if (next)
-                          Text(
-                            l10n.nextLabel,
-                            style: theme.labelMedium?.copyWith(
-                              color: colors.gold,
-                            ),
+                        Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(name, style: style),
+                            if (next)
+                              Text(
+                                l10n.nextLabel,
+                                style: theme.labelMedium?.copyWith(
+                                  color: colors.gold,
+                                ),
+                              ),
+                          ],
+                        ),
+                        Text(
+                          time,
+                          style: style.copyWith(
+                            fontFeatures: const [FontFeature.tabularFigures()],
                           ),
+                        ),
                       ],
                     ),
-                    Text(
-                      time,
-                      style: style.copyWith(
-                        fontFeatures: const [FontFeature.tabularFigures()],
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
               ),
-            ),
+              const SizedBox(width: 4),
+              SizedBox(width: 48, child: bell),
+            ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Turns the notification of one prayer on or off.
+class _Bell extends ConsumerWidget {
+  const _Bell(this.prayer, {required this.on});
+
+  final PrayerTime prayer;
+  final bool on;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final name = l10n.prayerName(prayer);
+    final colors = context.colors;
+    return IconButton(
+      onPressed: () => togglePrayerAlert(context, ref, on: !on, prayer: prayer),
+      tooltip: on ? l10n.prayerAlertOn(name) : l10n.prayerAlertOff(name),
+      color: on ? colors.gold : colors.textSecondary,
+      // The shape says it too, not only the color.
+      icon: Icon(
+        on
+            ? Icons.notifications_active_outlined
+            : Icons.notifications_off_outlined,
       ),
     );
   }

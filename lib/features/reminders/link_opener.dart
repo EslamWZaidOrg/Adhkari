@@ -4,6 +4,7 @@ import 'package:adhkari/app/router.dart';
 import 'package:adhkari/core/clock.dart';
 import 'package:adhkari/core/content.dart';
 import 'package:adhkari/features/reminders/notification_target.dart';
+import 'package:adhkari/features/reminders/reminder_ask.dart';
 import 'package:adhkari/features/share/share_sheet.dart';
 import 'package:adhkari/features/suggestions/welcome_presenter.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -32,6 +33,7 @@ class LinkOpener {
   void open(NotificationTarget target) {
     _openedAt = _ref.read(clockProvider)();
     _ref.read(welcomePresenterProvider).dismiss();
+    _ref.read(reminderAskProvider).dismiss();
     final content = _ref.read(contentProvider);
     final router = _ref.read(routerProvider);
     final location = switch (target) {
@@ -41,6 +43,7 @@ class LinkOpener {
         content.byId(id) == null ? null : AppRoutes.dhikr(id),
       ChapterTarget(:final chapter) =>
         content.inChapter(chapter).isEmpty ? null : AppRoutes.chapter(chapter),
+      PrayerTarget() => AppRoutes.prayerTimes,
       HomeTarget() => null,
     };
     router.go(AppRoutes.home);

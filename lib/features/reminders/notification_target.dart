@@ -13,6 +13,7 @@ sealed class NotificationTarget {
   /// Null without a payload; home for one that is not understood.
   static NotificationTarget? parse(String? payload, {String? actionId}) {
     if (payload == null || payload.isEmpty) return null;
+    if (payload == prayerPayload) return const PrayerTarget();
     final kind = WirdKind.fromCategory(payload);
     if (kind != null) return WirdTarget(kind);
     final colon = payload.indexOf(':');
@@ -27,6 +28,7 @@ sealed class NotificationTarget {
     };
   }
 
+  static const prayerPayload = 'prayer';
   static String dhikrPayload(String id) => 'dhikr:$id';
   static String chapterPayload(Chapter chapter) => 'chapter:${chapter.name}';
 }
@@ -54,4 +56,32 @@ class ChapterTarget extends NotificationTarget {
 
 class HomeTarget extends NotificationTarget {
   const HomeTarget();
+}
+
+/// The prayer times screen.
+class PrayerTarget extends NotificationTarget {
+  const PrayerTarget();
+}
+
+/// Keeps a tap that arrives before the app can open anything.
+class TargetInbox {
+  void Function(NotificationTarget)? _open;
+  NotificationTarget? _waiting;
+
+  void add(NotificationTarget target) {
+    final open = _open;
+    if (open == null) {
+      _waiting = target;
+    } else {
+      open(target);
+    }
+  }
+
+  /// Later targets go straight to [open]. Returns the one that had to wait.
+  NotificationTarget? attach(void Function(NotificationTarget) open) {
+    _open = open;
+    final waiting = _waiting;
+    _waiting = null;
+    return waiting;
+  }
 }

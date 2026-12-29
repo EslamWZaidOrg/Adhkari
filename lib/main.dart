@@ -31,11 +31,9 @@ Future<void> main() async {
   final reminders = ReminderService();
   final content = await _loadContent();
   final settings = await AppSettings.load(db);
-  // Assigned below, before any tap can be delivered.
-  late final ProviderContainer container;
-
-  void open(NotificationTarget target) =>
-      container.read(linkOpenerProvider).open(target);
+  // A tap can be delivered before the app is ready to open anything.
+  final inbox = TargetInbox();
+  final open = inbox.add;
   NotificationTarget? fromWidget(Uri? uri) => switch (uri) {
     null => null,
     _ => switch (kindFromWidgetUri(uri)) {
@@ -58,9 +56,13 @@ Future<void> main() async {
     debugPrint('Startup services failed: $e');
   }
 
+  late final ProviderContainer container;
+  final waiting = inbox.attach(
+    (target) => container.read(linkOpenerProvider).open(target),
+  );
   container = ProviderContainer(
     overrides: [
-      launchTargetProvider.overrideWithValue(launch),
+      launchTargetProvider.overrideWithValue(waiting ?? launch),
       databaseProvider.overrideWithValue(db),
       contentProvider.overrideWithValue(content),
       showsUnreviewedProvider.overrideWithValue(!_isProduction),

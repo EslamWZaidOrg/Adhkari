@@ -226,29 +226,38 @@ void main() {
     );
   });
 
-  testWidgets('onboarding is shown once and asks for permission only on use', (
+  testWidgets('onboarding is shown once and asks for the permission up front', (
     tester,
   ) async {
+    tester.view.physicalSize = const Size(412, 1400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     final app = TestApp(settings: const AppSettings());
     await app.pump(tester);
     expect(find.byType(OnboardingScreen), findsOneWidget);
     await tester.tap(find.text('التالي'));
     await tester.pumpAndSettle();
     expect(app.reminders.requests, 0);
-    await tester.tap(find.text('أذكار الصباح'));
+    // Morning, evening, dhikr and prayer times are preselected.
+    await tester.tap(find.text('مواقيت الصلاة'));
     await tester.pumpAndSettle();
-    expect(app.reminders.requests, 0);
-    await tester.tap(find.text('اسمح'));
+    // No dialog of the app comes before the one of Android.
+    await tester.tap(find.widgetWithText(FilledButton, 'شغّل التذكيرات'));
     await tester.pumpAndSettle();
+    expect(find.byType(AlertDialog), findsNothing);
     expect(app.reminders.requests, 1);
-    await tester.tap(find.text('التالي'));
-    await tester.pumpAndSettle();
     await tester.tap(find.text('ابدأ'));
     await tester.pumpAndSettle();
     expect(find.byType(HomeScreen), findsOneWidget);
     final stored = await AppSettings.load(app.db);
     expect(stored.onboarded, isTrue);
+    expect(stored.remindersAsked, isTrue);
     expect(stored.reminders[WirdKind.morning]!.enabled, isTrue);
+    expect(stored.reminders[WirdKind.evening]!.enabled, isTrue);
+    expect(stored.reminders[WirdKind.sleep]!.enabled, isFalse);
+    expect(stored.nudges.enabled, isTrue);
+    expect(stored.nudges.perDay, 2);
+    expect(stored.prayerAlerts.enabled, isFalse);
   });
 
   testWidgets('choosing a city shows its times and links a reminder', (
@@ -322,23 +331,6 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text(dhikr.english!.source!), findsOneWidget);
     expect((await AppSettings.load(app.db)).showTranslation, isTrue);
-  });
-
-  testWidgets('a refused permission leaves the reminder off', (tester) async {
-    final app = TestApp(settings: const AppSettings());
-    app.reminders.grants = false;
-    await app.pump(tester);
-    await tester.tap(find.text('التالي'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('أذكار الصباح'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('اسمح'));
-    await tester.pumpAndSettle();
-    expect(find.textContaining('الإشعارات مقفولة'), findsOneWidget);
-    expect(
-      (await AppSettings.load(app.db)).reminders[WirdKind.morning]!.enabled,
-      isFalse,
-    );
   });
 
   testWidgets('search, open, save as favorite and memorize', (tester) async {

@@ -70,7 +70,7 @@ class ReminderEditor extends ConsumerWidget {
                   l10n.wirdName(kind),
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
-                subtitle: Text(_describe(l10n, settings, kind)),
+                subtitle: Text(describeReminder(l10n, settings, kind)),
                 value: settings.reminders[kind]!.enabled,
                 onChanged: (on) => _toggle(context, ref, kind, on),
               ),
@@ -84,15 +84,6 @@ class ReminderEditor extends ConsumerWidget {
         ],
       ],
     );
-  }
-
-  /// The fixed time, or the prayer it follows and how long after.
-  String _describe(AppLocalizations l10n, AppSettings settings, WirdKind kind) {
-    final reminder = settings.reminders[kind]!;
-    final prayer = settings.prayer == null ? null : reminder.prayer;
-    if (prayer == null) return l10n.clockTime(reminder.minute, settings);
-    return '${l10n.reminderAfter(l10n.prayerName(prayer))} · '
-        '${_offsetLabel(l10n, settings, reminder.offset)}';
   }
 
   Future<void> _edit(BuildContext context, WirdKind kind) =>
@@ -116,6 +107,20 @@ class ReminderEditor extends ConsumerWidget {
     }
     await _save(ref, kind, (r) => r.copyWith(enabled: on));
   }
+}
+
+/// The fixed time of a wird reminder, or the prayer it follows and how long
+/// after.
+String describeReminder(
+  AppLocalizations l10n,
+  AppSettings settings,
+  WirdKind kind,
+) {
+  final reminder = settings.reminders[kind]!;
+  final prayer = settings.prayer == null ? null : reminder.prayer;
+  if (prayer == null) return l10n.clockTime(reminder.minute, settings);
+  return '${l10n.reminderAfter(l10n.prayerName(prayer))} · '
+      '${_offsetLabel(l10n, settings, reminder.offset)}';
 }
 
 /// Whether notifications may be shown. Asks when they may not, after saying

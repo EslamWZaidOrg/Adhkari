@@ -30,14 +30,14 @@ class WelcomePresenter {
   Route<void>? _route;
 
   /// Moves to a new suggestion for this opening of the app, and shows it in
-  /// the welcome card when the rules allow.
-  Future<void> enter() async {
+  /// the welcome card when the rules allow and [card] is not held back.
+  Future<void> enter({bool card = true}) async {
     if (!_ref.read(welcomeEnabledProvider)) return;
     final opener = _ref.read(linkOpenerProvider);
     if (opener.openedJustNow) return;
     if (!_ref.read(settingsProvider).onboarded) return;
     final dhikr = await _ref.read(suggestionProvider.notifier).enter();
-    if (dhikr == null) return;
+    if (dhikr == null || !card) return;
     final db = _ref.read(databaseProvider);
     final lastShown = await db.readValue(welcomeDayKey);
     final settings = _ref.read(settingsProvider);
@@ -50,7 +50,7 @@ class WelcomePresenter {
           mode: settings.welcome,
           onboarded: settings.onboarded,
           openedFromLink: opener.openedJustNow,
-          homeOnTop: _homeOnTop(),
+          homeOnTop: homeIsOnTop(_ref),
           today: today,
           lastShownDay: lastShown,
         )) {
@@ -84,31 +84,31 @@ class WelcomePresenter {
     await db.writeValue(welcomeDayKey, today);
   }
 
-  /// Whether the home tab is what the user sees, with nothing above it.
-  bool _homeOnTop() {
-    final router = _ref.read(routerProvider);
-    if (router.routerDelegate.currentConfiguration.uri.path != AppRoutes.home) {
-      return false;
-    }
-    final keys = _ref.read(navigatorKeysProvider);
-    bool nothingAbove(NavigatorState? navigator) {
-      var first = true;
-      // Looks at the top route without popping anything.
-      navigator?.popUntil((route) {
-        first = route.isFirst;
-        return true;
-      });
-      return first;
-    }
-
-    return nothingAbove(keys.root.currentState) &&
-        nothingAbove(keys.home.currentState);
-  }
-
   /// Takes the card away, for example when a notification is tapped.
   void dismiss() {
     final route = _route;
     _route = null;
     if (route != null && route.isActive) route.navigator?.removeRoute(route);
   }
+}
+
+/// Whether the home tab is what the user sees, with nothing above it.
+bool homeIsOnTop(Ref ref) {
+  final router = ref.read(routerProvider);
+  if (router.routerDelegate.currentConfiguration.uri.path != AppRoutes.home) {
+    return false;
+  }
+  final keys = ref.read(navigatorKeysProvider);
+  bool nothingAbove(NavigatorState? navigator) {
+    var first = true;
+    // Looks at the top route without popping anything.
+    navigator?.popUntil((route) {
+      first = route.isFirst;
+      return true;
+    });
+    return first;
+  }
+
+  return nothingAbove(keys.root.currentState) &&
+      nothingAbove(keys.home.currentState);
 }

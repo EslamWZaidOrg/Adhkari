@@ -59,6 +59,7 @@ class SettingsScreen extends ConsumerWidget {
               [
                 settings.nudges.enabled,
                 settings.nudges.friday,
+                settings.prayerAlerts.enabled,
               ].where((on) => on).length;
     final city = settings.prayer?.city;
     final readingSwitches = [

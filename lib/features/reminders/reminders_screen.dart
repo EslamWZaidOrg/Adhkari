@@ -3,6 +3,7 @@ import 'package:adhkari/app/tokens.dart';
 import 'package:adhkari/app/widgets/widgets.dart';
 import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/features/reminders/nudge_editor.dart';
+import 'package:adhkari/features/reminders/prayer_editor.dart';
 import 'package:adhkari/features/reminders/reminder_editor.dart';
 import 'package:adhkari/features/reminders/reminder_service.dart';
 import 'package:adhkari/l10n/generated/app_localizations.dart';
@@ -83,19 +84,24 @@ class _RemindersScreenState extends ConsumerState<RemindersScreen> {
               ),
             ),
           section,
+          SectionHeader(l10n.prayerAlertsHeader),
+          Text(l10n.prayerAlertsNote, style: note),
+          gap,
+          const AppEntrance(child: PrayerEditor()),
+          section,
           SectionHeader(l10n.wirdReminders),
           Text(l10n.remindersNote, style: note),
           gap,
-          const AppEntrance(child: ReminderEditor()),
+          const AppEntrance(index: 1, child: ReminderEditor()),
           section,
           SectionHeader(l10n.nudgesTitle),
           Text(l10n.nudgesNote, style: note),
           gap,
-          const AppEntrance(index: 1, child: NudgeEditor()),
+          const AppEntrance(index: 2, child: NudgeEditor()),
           section,
           SectionHeader(l10n.fridayHeader),
           const SizedBox(height: AppSpacing.unit),
-          const AppEntrance(index: 2, child: FridayEditor()),
+          const AppEntrance(index: 3, child: FridayEditor()),
           section,
           ListGroup(
             children: [
@@ -161,6 +167,8 @@ class _Permission extends ConsumerWidget {
             ],
           ),
           if (!allowed) ...[
+            const SizedBox(height: AppSpacing.unit),
+            Text(l10n.nothingArrives),
             const SizedBox(height: AppSpacing.unit * 1.5),
             OutlinedButton(
               onPressed: () async {

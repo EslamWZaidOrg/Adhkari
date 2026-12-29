@@ -1,0 +1,129 @@
+import 'package:adhkari/app/labels.dart';
+import 'package:adhkari/app/router.dart';
+import 'package:adhkari/app/widgets/widgets.dart';
+import 'package:adhkari/core/clock.dart';
+import 'package:adhkari/core/prayer_times.dart';
+import 'package:adhkari/core/settings.dart';
+import 'package:adhkari/features/reminders/reminder_ask.dart';
+import 'package:adhkari/features/reminders/reminder_editor.dart';
+import 'package:adhkari/l10n/generated/app_localizations.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+/// Turns [prayer] on or off, or all of the prayer notifications when it is
+/// null. Turning on asks for the permission and, without one, for a city.
+Future<void> togglePrayerAlert(
+  BuildContext context,
+  WidgetRef ref, {
+  required bool on,
+  PrayerTime? prayer,
+}) async {
+  final settings = ref.read(settingsProvider.notifier);
+  if (!on) {
+    await settings.change(
+      (s) => s.copyWith(
+        prayerAlerts: prayer == null
+            ? s.prayerAlerts.copyWith(enabled: false)
+            : s.prayerAlerts.withPrayer(prayer, false),
+      ),
+    );
+    return;
+  }
+  final ask = ref.read(reminderAskProvider);
+  final why = AppLocalizations.of(context).permissionWhyPrayer;
+  if (!await ensureNotificationsAllowed(context, ref, why: why)) return;
+  await ask.turnOnPrayerAlerts(only: prayer);
+}
+
+/// The notifications of the prayer times: which prayers, and how long before.
+class PrayerEditor extends ConsumerWidget {
+  const PrayerEditor({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final settings = ref.watch(settingsProvider);
+    final alerts = settings.prayerAlerts;
+    final city = settings.prayer;
+    final on = alerts.enabled && city != null;
+    final times = city?.timesOn(ref.watch(nowProvider));
+    String lead(int minutes) => minutes == 0
+        ? l10n.prayerAlertAtTime
+        : l10n.prayerAlertBefore(minutes, settings.number(minutes));
+
+    Future<void> pickLead() async {
+      final picked = await showDialog<int>(
+        context: context,
+        builder: (context) => SimpleDialog(
+          title: Text(l10n.prayerAlertWhen),
+          children: [
+            for (final minutes in PrayerAlerts.beforeChoices)
+              ListTile(
+                title: Text(lead(minutes)),
+                selected: minutes == alerts.before,
+                trailing: minutes == alerts.before
+                    ? const Icon(Icons.check)
+                    : null,
+                onTap: () => Navigator.of(context).pop(minutes),
+              ),
+          ],
+        ),
+      );
+      if (picked != null) {
+        await ref
+            .read(settingsProvider.notifier)
+            .change(
+              (s) => s.copyWith(
+                prayerAlerts: s.prayerAlerts.copyWith(before: picked),
+              ),
+            );
+      }
+    }
+
+    return ListGroup(
+      children: [
+        SwitchListTile(
+          contentPadding: const EdgeInsetsDirectional.symmetric(
+            horizontal: 16,
+            vertical: 6,
+          ),
+          title: Text(
+            l10n.prayerAlertsSwitch,
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+          subtitle: Text(
+            city == null ? l10n.prayerAlertsNeedCity : l10n.cityName(city.city),
+          ),
+          value: on,
+          onChanged: (value) => togglePrayerAlert(context, ref, on: value),
+        ),
+        if (on) ...[
+          NavRow(
+            icon: Icons.more_time,
+            title: l10n.prayerAlertWhen,
+            subtitle: lead(alerts.before),
+            onTap: pickLead,
+          ),
+          for (final prayer in PrayerAlerts.allPrayers)
+            CheckboxListTile(
+              contentPadding: const EdgeInsetsDirectional.symmetric(
+                horizontal: 16,
+              ),
+              controlAffinity: ListTileControlAffinity.leading,
+              title: Text(l10n.prayerName(prayer)),
+              subtitle: Text(l10n.timeOf(times![prayer]!, settings)),
+              value: alerts.prayers.contains(prayer),
+              onChanged: (value) =>
+                  togglePrayerAlert(context, ref, on: value!, prayer: prayer),
+            ),
+          NavRow(
+            icon: Icons.location_city_outlined,
+            title: l10n.changeCity,
+            onTap: () => context.push(AppRoutes.cities),
+          ),
+        ],
+      ],
+    );
+  }
+}

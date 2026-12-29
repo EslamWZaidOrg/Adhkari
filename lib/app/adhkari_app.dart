@@ -7,6 +7,8 @@ import 'package:adhkari/core/clock.dart';
 import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/core/sync.dart';
 import 'package:adhkari/features/reminders/link_opener.dart';
+import 'package:adhkari/features/reminders/reminder_ask.dart';
+import 'package:adhkari/features/reminders/reminder_editor.dart';
 import 'package:adhkari/features/suggestions/welcome_presenter.dart';
 import 'package:adhkari/features/suggestions/welcome_rules.dart';
 import 'package:adhkari/l10n/generated/app_localizations.dart';
@@ -33,6 +35,8 @@ class _AdhkariAppState extends ConsumerState<AdhkariApp> {
     _lifecycle = AppLifecycleListener(
       onResume: () {
         ref.read(nowProvider.notifier).refresh();
+        // The user may come back from the system settings.
+        ref.invalidate(notificationsAllowedProvider);
         _sync();
         final hiddenAt = _hiddenAt;
         _hiddenAt = null;
@@ -58,7 +62,16 @@ class _AdhkariAppState extends ConsumerState<AdhkariApp> {
     });
   }
 
-  void _welcome() => unawaited(ref.read(welcomePresenterProvider).enter());
+  /// The offer of reminders, when it is due, goes first and holds the welcome
+  /// card back for this time.
+  void _welcome() {
+    final ask = ref.read(reminderAskProvider);
+    final welcome = ref.read(welcomePresenterProvider);
+    unawaited(() async {
+      final asked = await ask.maybeShow();
+      if (mounted) await welcome.enter(card: !asked);
+    }());
+  }
 
   @override
   void dispose() {
