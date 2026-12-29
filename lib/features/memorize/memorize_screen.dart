@@ -1,3 +1,4 @@
+import 'package:adhkari/app/icons.dart';
 import 'package:adhkari/app/labels.dart';
 import 'package:adhkari/app/router.dart';
 import 'package:adhkari/app/tokens.dart';
@@ -47,17 +48,18 @@ class MemorizeScreen extends ConsumerWidget {
       ),
     );
     void openLibrary() => context.go(AppRoutes.library);
+    final bottomRoom = MediaQuery.paddingOf(context).bottom;
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.tabMemorize)),
       body: cards.isEmpty
           ? _Welcome(onChoose: openLibrary)
           : ListView(
-              padding: const EdgeInsetsDirectional.fromSTEB(
+              padding: EdgeInsetsDirectional.fromSTEB(
                 AppSpacing.screenMargin,
                 AppSpacing.unit,
                 AppSpacing.screenMargin,
-                AppSpacing.unit * 4,
+                AppSpacing.unit * 4 + bottomRoom,
               ),
               children: [
                 AppEntrance(
@@ -103,7 +105,7 @@ class _DueCard extends StatelessWidget {
       size: 72,
       stroke: 2,
       child: count == 0
-          ? Icon(Icons.check, color: colors.gold, size: AppIconSize.feature)
+          ? Icon(AppIcons.check, color: colors.gold, size: AppIconSize.feature)
           : Text(number, style: theme.displaySmall),
     );
     final texts = Column(
@@ -165,7 +167,11 @@ class _Welcome extends StatelessWidget {
     final theme = Theme.of(context).textTheme;
     return Center(
       child: SingleChildScrollView(
-        padding: const EdgeInsetsDirectional.all(AppSpacing.screenMargin),
+        padding:
+            const EdgeInsetsDirectional.all(AppSpacing.screenMargin) +
+            EdgeInsetsDirectional.only(
+              bottom: MediaQuery.paddingOf(context).bottom,
+            ),
         child: AppEntrance(
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -173,7 +179,7 @@ class _Welcome extends StatelessWidget {
               StarMedallion(
                 size: 176,
                 child: Icon(
-                  Icons.psychology_outlined,
+                  AppIcons.memorize,
                   size: AppIconSize.feature + 8,
                   color: context.colors.gold,
                 ),

@@ -2,6 +2,7 @@ export 'app_card.dart';
 export 'app_entrance.dart';
 export 'app_search_field.dart';
 export 'geometric_pattern.dart';
+export 'glyphs.dart';
 export 'gold_divider.dart';
 export 'icon_tile.dart';
 export 'list_group.dart';

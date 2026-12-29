@@ -58,7 +58,6 @@ class ShareCardData {
     this.occasion,
     this.references = const [],
     this.repeatLabel,
-    this.unreviewedLabel,
     this.site,
   });
 
@@ -68,7 +67,6 @@ class ShareCardData {
   final String? occasion;
   final List<String> references;
   final String? repeatLabel;
-  final String? unreviewedLabel;
   final String? site;
 }
 
@@ -292,10 +290,6 @@ List<_Block> _blocks(ShareCardData data, ShareLook look, double fontSize) {
     if (data.repeatLabel case final label?) ...[
       _Gap(32),
       _Pill(label, _ui(30, c.gold, FontWeight.w600), c.border),
-    ],
-    if (data.unreviewedLabel case final label?) ...[
-      _Gap(20),
-      _Pill(label, _ui(24, c.textSecondary), c.border),
     ],
   ];
 }

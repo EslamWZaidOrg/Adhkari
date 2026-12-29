@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:adhkari/app/icons.dart';
 import 'package:adhkari/app/labels.dart';
 import 'package:adhkari/core/content.dart';
 import 'package:adhkari/core/settings.dart';
@@ -16,7 +17,6 @@ String shareTextFor(Dhikr dhikr, AppLocalizations l10n, AppSettings settings) =>
     composeShareText(
       dhikr,
       appName: l10n.appTitle,
-      warning: dhikr.reviewed ? null : l10n.unreviewed,
       source: settings.language == AppLanguage.english
           ? dhikr.english?.source ?? dhikr.source
           : dhikr.source,
@@ -42,7 +42,7 @@ class ShareButton extends StatelessWidget {
       onPressed: () => showShareSheet(context, dhikr),
       tooltip: label,
       color: color,
-      icon: Icon(Icons.share_outlined, semanticLabel: label),
+      icon: Icon(AppIcons.share, semanticLabel: label),
     );
   }
 }
@@ -108,7 +108,7 @@ class _DhikrActionsState extends ConsumerState<DhikrActions> {
               child: Semantics(
                 liveRegion: _copied,
                 child: QuietAction(
-                  icon: _copied ? Icons.check : Icons.copy_outlined,
+                  icon: _copied ? AppIcons.check : AppIcons.copy,
                   label: _copied ? l10n.copied : l10n.copyText,
                   onPressed: _copy,
                 ),
@@ -117,7 +117,7 @@ class _DhikrActionsState extends ConsumerState<DhikrActions> {
             if (widget.share)
               Expanded(
                 child: QuietAction(
-                  icon: Icons.share_outlined,
+                  icon: AppIcons.share,
                   label: l10n.share,
                   onPressed: () => showShareSheet(context, widget.dhikr),
                 ),

@@ -3,7 +3,6 @@ import 'package:adhkari/app/tokens.dart';
 import 'package:adhkari/core/content.dart';
 import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/features/dhikr/dhikr_text.dart';
-import 'package:adhkari/features/dhikr/documentation_sheet.dart';
 import 'package:adhkari/features/dhikr/occasion_heading.dart';
 import 'package:adhkari/features/dhikr/reading_scroll.dart';
 import 'package:adhkari/l10n/generated/app_localizations.dart';
@@ -32,15 +31,6 @@ class DhikrPage extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (!dhikr.reviewed)
-            const Center(
-              child: Padding(
-                padding: EdgeInsetsDirectional.only(
-                  bottom: AppSpacing.unit * 2,
-                ),
-                child: UnreviewedBadge(),
-              ),
-            ),
           if (occasion != null) OccasionHeading(occasion),
           DhikrText(dhikr, fontSize: settings.readingFontSize),
           if (namesVerses(dhikr)) ...[

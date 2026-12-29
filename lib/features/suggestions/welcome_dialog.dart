@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:adhkari/app/icons.dart';
 import 'package:adhkari/app/tokens.dart';
 import 'package:adhkari/app/widgets/widgets.dart';
 import 'package:adhkari/core/settings.dart';
@@ -60,7 +61,7 @@ class _WelcomeDialogState extends ConsumerState<WelcomeDialog> {
         if (!senior)
           TextButton.icon(
             onPressed: _another,
-            icon: const Icon(Icons.autorenew, size: AppIconSize.inline),
+            icon: const Icon(AppIcons.refresh, size: AppIconSize.inline),
             label: Text(l10n.anotherOne),
           ),
       ],
@@ -114,7 +115,7 @@ class _WelcomeDialogState extends ConsumerState<WelcomeDialog> {
                                 onPressed: () =>
                                     unawaited(showWelcomeModeDialog(context)),
                                 icon: const Icon(
-                                  Icons.tune,
+                                  AppIcons.tune,
                                   size: AppIconSize.inline,
                                 ),
                               ),

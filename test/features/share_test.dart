@@ -387,12 +387,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(
         app.platform.shared,
-        composeShareText(
-          _dhikr,
-          appName: 'أذكاري',
-          warning: 'لم يُراجع',
-          source: _dhikr.source,
-        ),
+        composeShareText(_dhikr, appName: 'أذكاري', source: _dhikr.source),
       );
       expect(app.platform.images, isEmpty);
 

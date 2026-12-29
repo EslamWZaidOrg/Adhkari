@@ -119,17 +119,17 @@ class SettingsScreen extends ConsumerWidget {
               (
                 value: ThemeMode.system,
                 label: l10n.themeSystem,
-                icon: Icons.brightness_auto_outlined,
+                icon: AppIcons.themeAuto,
               ),
               (
                 value: ThemeMode.light,
                 label: l10n.themeLight,
-                icon: Icons.light_mode_outlined,
+                icon: AppIcons.sun,
               ),
               (
                 value: ThemeMode.dark,
                 label: l10n.themeDark,
-                icon: Icons.dark_mode_outlined,
+                icon: AppIcons.moon,
               ),
             ],
             selected: settings.themeMode,
@@ -184,7 +184,7 @@ class SettingsScreen extends ConsumerWidget {
           ListGroup(
             children: [
               NavRow(
-                icon: Icons.notifications_none,
+                icon: AppIcons.bell,
                 title: l10n.notifications,
                 subtitle: remindersOn == 0
                     ? l10n.remindersOff
@@ -192,13 +192,13 @@ class SettingsScreen extends ConsumerWidget {
                 onTap: () => context.push(AppRoutes.reminders),
               ),
               NavRow(
-                icon: Icons.auto_awesome_outlined,
+                icon: AppIcons.sparkle,
                 title: l10n.welcomeSetting,
                 subtitle: l10n.welcomeModeName(settings.welcome),
                 onTap: () => showWelcomeModeDialog(context),
               ),
               NavRow(
-                icon: Icons.schedule_outlined,
+                icon: AppIcons.clock,
                 title: l10n.prayerTimes,
                 subtitle: city == null ? l10n.chooseCity : l10n.cityName(city),
                 onTap: () => context.push(AppRoutes.prayerTimes),
@@ -225,17 +225,17 @@ class SettingsScreen extends ConsumerWidget {
           ListGroup(
             children: [
               NavRow(
-                icon: Icons.menu_book_outlined,
+                icon: AppIcons.sources,
                 title: l10n.sources,
                 onTap: () => context.push(AppRoutes.sources),
               ),
               NavRow(
-                icon: Icons.lock_outline,
+                icon: AppIcons.privacy,
                 title: l10n.privacy,
                 onTap: () => context.push(AppRoutes.privacy),
               ),
               NavRow(
-                icon: Icons.info_outline,
+                icon: AppIcons.info,
                 title: l10n.versionInfo(appVersion, content.version),
               ),
             ],
@@ -309,7 +309,7 @@ class OtherLanguageButton extends ConsumerWidget {
               english ? AppLanguage.arabic : AppLanguage.english,
             ),
           ),
-      icon: const Icon(Icons.language),
+      icon: const Icon(AppIcons.language),
       label: Text(english ? l10n.languageArabic : l10n.languageEnglish),
     );
   }
@@ -514,7 +514,7 @@ class _HijriAdjuster extends ConsumerWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              step(Icons.remove, l10n.hijriEarlier, -1),
+              step(AppIcons.remove, l10n.hijriEarlier, -1),
               Flexible(
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(minWidth: 120),
@@ -529,7 +529,7 @@ class _HijriAdjuster extends ConsumerWidget {
                   ),
                 ),
               ),
-              step(Icons.add, l10n.hijriLater, 1),
+              step(AppIcons.add, l10n.hijriLater, 1),
             ],
           ),
           const SizedBox(height: 12),
@@ -549,12 +549,12 @@ class _Backup extends ConsumerWidget {
     return ListGroup(
       children: [
         NavRow(
-          icon: Icons.save_alt,
+          icon: AppIcons.exportFile,
           title: l10n.exportBackup,
           onTap: () => _export(context, ref),
         ),
         NavRow(
-          icon: Icons.settings_backup_restore,
+          icon: AppIcons.importFile,
           title: l10n.importBackup,
           onTap: () => _import(context, ref),
         ),

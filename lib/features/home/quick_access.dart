@@ -7,12 +7,16 @@ class Shortcut {
   const Shortcut({
     required this.icon,
     required this.label,
+    this.glyph,
     this.note,
     this.onTap,
   });
 
   final IconData icon;
   final String label;
+
+  /// Drawn in place of [icon]. See [IconTile.glyph].
+  final Widget? glyph;
   final String? note;
 
   /// Null for what is not there yet.
@@ -82,7 +86,11 @@ class _Card extends StatelessWidget {
         constraints: BoxConstraints(minHeight: large ? 56 : 40),
         child: Row(
           children: [
-            IconTile(shortcut.icon, size: large ? 52 : 40),
+            IconTile(
+              shortcut.icon,
+              glyph: shortcut.glyph,
+              size: large ? 52 : 40,
+            ),
             const SizedBox(width: 12),
             Expanded(
               child: Column(

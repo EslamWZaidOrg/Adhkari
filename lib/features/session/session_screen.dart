@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:adhkari/app/horizon_arc.dart';
+import 'package:adhkari/app/icons.dart';
 import 'package:adhkari/app/labels.dart';
 import 'package:adhkari/app/tokens.dart';
 import 'package:adhkari/app/widgets/gold_divider.dart';
@@ -226,7 +227,7 @@ class _TopBar extends ConsumerWidget {
           IconButton(
             onPressed: () => context.pop(),
             tooltip: l10n.close,
-            icon: const Icon(Icons.arrow_back),
+            icon: const Icon(AppIcons.back),
           ),
           Expanded(
             // Limited like the title of an app bar, to leave room to read.
@@ -252,7 +253,7 @@ class _TopBar extends ConsumerWidget {
           IconButton(
             onPressed: () => showDocumentation(context, session.current.dhikr),
             tooltip: l10n.documentation,
-            icon: const Icon(Icons.info_outline),
+            icon: const Icon(AppIcons.info),
           ),
         ],
       ),
@@ -336,14 +337,14 @@ class _Controls extends StatelessWidget {
           Expanded(
             child: QuietAction(
               iconDirection: TextDirection.rtl,
-              icon: Icons.navigate_before,
+              icon: AppIcons.previous,
               label: l10n.previous,
               onPressed: session.canGoBack ? controller.previous : null,
             ),
           ),
           Expanded(
             child: QuietAction(
-              icon: Icons.undo,
+              icon: AppIcons.undo,
               label: l10n.undo,
               onPressed: session.canUndo ? controller.undo : null,
             ),
@@ -351,7 +352,7 @@ class _Controls extends StatelessWidget {
           Expanded(
             child: QuietAction(
               iconDirection: TextDirection.rtl,
-              icon: Icons.navigate_next,
+              icon: AppIcons.next,
               label: l10n.skip,
               onPressed: controller.skip,
             ),
@@ -396,7 +397,7 @@ class _Finished extends ConsumerWidget {
                 child: StarMedallion(
                   size: 144,
                   child: Icon(
-                    Icons.check,
+                    AppIcons.check,
                     size: AppIconSize.feature,
                     color: context.colors.gold,
                   ),

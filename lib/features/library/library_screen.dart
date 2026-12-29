@@ -90,9 +90,12 @@ class _Results extends ConsumerWidget {
     final found = ref.watch(contentProvider).search(query);
     if (found.isEmpty) {
       return SingleChildScrollView(
+        padding: EdgeInsetsDirectional.only(
+          bottom: MediaQuery.paddingOf(context).bottom,
+        ),
         child: EmptyNote(
           AppLocalizations.of(context).noResults,
-          icon: Icons.search_off,
+          icon: AppIcons.noResults,
         ),
       );
     }
@@ -103,6 +106,7 @@ class _Results extends ConsumerWidget {
 /// A wird or a chapter as a card of the grid.
 typedef _Entry = ({
   IconData icon,
+  Widget? glyph,
   String title,
   String subtitle,
   VoidCallback? onTap,
@@ -130,6 +134,7 @@ class _Browse extends ConsumerWidget {
 
     _Entry wird(WirdKind kind) => (
       icon: AppIcons.wird(kind),
+      glyph: null,
       title: l10n.wirdName(kind),
       subtitle: content.has(kind)
           ? l10n.wirdSize(settings.number(content.of(kind).length))
@@ -147,6 +152,7 @@ class _Browse extends ConsumerWidget {
         if (content.inChapter(chapter).isNotEmpty)
           (
             icon: AppIcons.chapter(chapter),
+            glyph: AppIcons.chapterGlyph(chapter),
             title: l10n.chapterName(chapter),
             subtitle: l10n.chapterSize(
               chapter,
@@ -176,6 +182,9 @@ class _Browse extends ConsumerWidget {
         filter == _Filter.favorites ||
         (filter == _Filter.all && saved.isNotEmpty);
 
+    // Read outside the LayoutBuilder, whose context does not see it change.
+    final bottomRoom = MediaQuery.paddingOf(context).bottom;
+
     return LayoutBuilder(
       builder: (context, constraints) {
         final large = MediaQuery.textScalerOf(context).scale(16) > 21;
@@ -201,11 +210,11 @@ class _Browse extends ConsumerWidget {
         ];
 
         return ListView(
-          padding: const EdgeInsetsDirectional.fromSTEB(
+          padding: EdgeInsetsDirectional.fromSTEB(
             AppSpacing.screenMargin,
             AppSpacing.unit,
             AppSpacing.screenMargin,
-            AppSpacing.unit * 4,
+            AppSpacing.unit * 4 + bottomRoom,
           ),
           children: [
             Wrap(
@@ -251,7 +260,7 @@ class _Browse extends ConsumerWidget {
                 const SizedBox(height: AppSpacing.unit),
               ],
               if (saved.isEmpty)
-                EmptyNote(l10n.favoritesEmpty, icon: Icons.star_border),
+                EmptyNote(l10n.favoritesEmpty, icon: AppIcons.star),
               for (final d in saved)
                 Padding(
                   padding: const EdgeInsetsDirectional.only(bottom: 12),
@@ -285,7 +294,7 @@ class _SectionCard extends StatelessWidget {
     final colors = context.colors;
     final theme = Theme.of(context).textTheme;
     final label = this.label;
-    final icon = IconTile(entry.icon, size: hero ? 56 : 44);
+    final icon = IconTile(entry.icon, glyph: entry.glyph, size: hero ? 56 : 44);
     final texts = Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -309,7 +318,7 @@ class _SectionCard extends StatelessWidget {
                 Expanded(child: texts),
                 if (entry.onTap != null)
                   Icon(
-                    Icons.chevron_right,
+                    AppIcons.next,
                     size: AppIconSize.inline,
                     color: colors.textMuted,
                   ),
@@ -385,6 +394,7 @@ class ChapterScreen extends ConsumerWidget {
         chapter: chapter,
         header: _SectionTitle(
           icon: AppIcons.chapter(chapter),
+          glyph: AppIcons.chapterGlyph(chapter),
           name: l10n.chapterName(chapter),
           count: l10n.chapterSize(
             chapter,
@@ -401,11 +411,13 @@ class ChapterScreen extends ConsumerWidget {
 class _SectionTitle extends StatelessWidget {
   const _SectionTitle({
     required this.icon,
+    this.glyph,
     required this.name,
     required this.count,
   });
 
   final IconData icon;
+  final Widget? glyph;
   final String name;
   final String count;
 
@@ -414,7 +426,7 @@ class _SectionTitle extends StatelessWidget {
     final theme = Theme.of(context).textTheme;
     return Column(
       children: [
-        IconTile(icon, size: 56),
+        IconTile(icon, glyph: glyph, size: 56),
         const SizedBox(height: 12),
         Semantics(
           header: true,
@@ -456,14 +468,16 @@ class DhikrList extends StatelessWidget {
     final header = this.header;
     final extra = header == null ? 0 : 1;
     final ordered = chapter != null || kind != null;
+    // The end of the list clears the system bar, or the dock on a tab.
     return SafeArea(
       top: false,
+      bottom: false,
       child: ListView.separated(
-        padding: const EdgeInsetsDirectional.fromSTEB(
+        padding: EdgeInsetsDirectional.fromSTEB(
           AppSpacing.screenMargin,
           AppSpacing.unit,
           AppSpacing.screenMargin,
-          AppSpacing.unit * 4,
+          AppSpacing.unit * 4 + MediaQuery.paddingOf(context).bottom,
         ),
         itemCount: adhkar.length + extra,
         separatorBuilder: (_, _) => const SizedBox(height: 12),
@@ -702,7 +716,7 @@ class _TileBar extends ConsumerWidget {
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 Icon(
-                                  Icons.check_circle_outline,
+                                  AppIcons.checkCircle,
                                   size: AppIconSize.inline,
                                   color: colors.gold,
                                 ),

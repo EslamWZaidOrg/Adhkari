@@ -4,7 +4,6 @@ import 'package:adhkari/core/arabic_text.dart';
 import 'package:adhkari/core/content.dart';
 import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/features/dhikr/dhikr_text.dart';
-import 'package:adhkari/features/dhikr/documentation_sheet.dart';
 import 'package:adhkari/features/suggestions/suggestion_labels.dart';
 import 'package:adhkari/l10n/generated/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -64,7 +63,6 @@ class SuggestionText extends ConsumerWidget {
           ),
         ],
         if (by.isNotEmpty) ...[gap, DhikrNote(by)],
-        if (!dhikr.reviewed) ...const [gap, Center(child: UnreviewedBadge())],
       ],
     );
   }

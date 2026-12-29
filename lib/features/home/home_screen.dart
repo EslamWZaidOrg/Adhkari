@@ -49,11 +49,11 @@ class HomeScreen extends ConsumerWidget {
       body: SafeArea(
         bottom: false,
         child: ListView(
-          padding: const EdgeInsetsDirectional.fromSTEB(
+          padding: EdgeInsetsDirectional.fromSTEB(
             AppSpacing.screenMargin,
             12,
             AppSpacing.screenMargin,
-            32,
+            16 + MediaQuery.paddingOf(context).bottom,
           ),
           children: [
             const AppEntrance(child: _Header()),
@@ -137,7 +137,7 @@ class _Header extends ConsumerWidget {
             IconButton(
               onPressed: () => context.push(AppRoutes.settings),
               tooltip: l10n.settings,
-              icon: const Icon(Icons.settings_outlined),
+              icon: const Icon(AppIcons.settings),
             ),
           ],
         ),
@@ -216,7 +216,7 @@ class _CurrentWird extends ConsumerWidget {
           const SizedBox(height: 12),
         ],
         if (completed) ...[
-          Icon(Icons.check_circle_outline, color: colors.gold),
+          Icon(AppIcons.checkCircle, color: colors.gold),
           const SizedBox(height: 4),
         ],
         Semantics(
@@ -250,7 +250,7 @@ class _CurrentWird extends ConsumerWidget {
           const SizedBox(height: 4),
           TextButton.icon(
             onPressed: () => showTimeSheet(context, kind),
-            icon: const Icon(Icons.schedule, size: AppIconSize.inline),
+            icon: const Icon(AppIcons.clock, size: AppIconSize.inline),
             label: Text(l10n.timeQuestion),
           ),
         ],
@@ -291,19 +291,20 @@ class _QuickAccess extends ConsumerWidget {
               note: l10n.comingSoon,
             ),
       Shortcut(
-        icon: Icons.radio_button_unchecked,
+        icon: AppIcons.radioOff,
+        glyph: const TasbihGlyph(),
         label: l10n.tabTasbih,
         onTap: () => context.go(AppRoutes.tasbih),
       ),
       if (Chapter.values.any((c) => content.inChapter(c).isNotEmpty))
         Shortcut(
-          icon: Icons.library_books_outlined,
+          icon: AppIcons.library,
           label: l10n.chapters,
           onTap: () => context.go(AppRoutes.library),
         ),
       if (withCalendar)
         Shortcut(
-          icon: Icons.calendar_month_outlined,
+          icon: AppIcons.calendar,
           label: l10n.yourDays,
           onTap: () => context.push(AppRoutes.progress),
         ),

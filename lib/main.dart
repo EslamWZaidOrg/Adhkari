@@ -151,6 +151,7 @@ Stream<LicenseEntry> _licenses() async* {
     'IBM Plex Sans Arabic': 'assets/fonts/OFL-ibmplexsansarabic.txt',
     'Morning-And-Evening-Adhkar-DB': 'content/raw/seen-arabic/LICENSE',
     'Natural Earth (city list)': 'assets/legal/natural_earth.txt',
+    'Phosphor Icons': 'assets/fonts/MIT-phosphor.txt',
     'Tanzil Quran Text': 'assets/legal/tanzil.txt',
   };
   for (final MapEntry(key: name, value: path) in assets.entries) {

@@ -199,6 +199,8 @@ Future<void> loadAppFonts() async {
     ],
     'Amiri': ['assets/fonts/Amiri-Regular.ttf', 'assets/fonts/Amiri-Bold.ttf'],
     'AmiriQuran': ['assets/fonts/AmiriQuran-Regular.ttf'],
+    'Phosphor': ['assets/fonts/Phosphor.ttf'],
+    'PhosphorFill': ['assets/fonts/Phosphor-Fill.ttf'],
     'MaterialIcons': ['fonts/MaterialIcons-Regular.otf'],
   };
   for (final MapEntry(key: family, value: files) in fonts.entries) {

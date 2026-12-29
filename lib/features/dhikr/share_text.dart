@@ -48,12 +48,11 @@ String attributionOf(Dhikr dhikr, {String? source}) {
 
 /// The text that is copied or shared: the dhikr exactly as stored, a blank
 /// line, its verses if it has any, who recorded it, and the app name with the
-/// sites that its text comes from. [warning] marks a text that no reviewer has
-/// approved. Missing fields are left out; nothing is added or changed.
+/// sites that its text comes from. Missing fields are left out; nothing is
+/// added or changed.
 String composeShareText(
   Dhikr dhikr, {
   required String appName,
-  String? warning,
   String? source,
   List<String> references = const [],
 }) {
@@ -64,7 +63,6 @@ String composeShareText(
     '',
     ...references,
     if (attribution.isNotEmpty) attribution,
-    ?warning,
     [appName, ...creditsOf(dhikr)].join(' · '),
   ].join('\n');
 }

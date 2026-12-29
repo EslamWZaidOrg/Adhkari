@@ -40,7 +40,7 @@ The accent no longer changes with the time of day. Dark is the default theme for
 - Spacing: 4, 8, 12, 16, 20 (screen margin), 24, 32, 48.
 - Radius: `small` 12 (chips, icon tiles), `medium` 18 (buttons, inputs), `large` 24 (cards), `sheet` 28.
 - Shadow: `soft` (blur 24, y 8, black 24% in dark, warm brown 8% in light) for the hero card and the counter only. Everything else uses a 1px border.
-- Icons: 20 inline, 24 normal, 32 feature. Outlined Material icons only.
+- Icons: 20 inline, 24 normal, 32 feature. One family: Phosphor, regular weight; the fill variant only for a selected tab and a marked favorite. Every icon is a named `static const` in `lib/app/icons.dart` (nothing else writes `IconData`, so release builds can drop unused glyphs). Arrows and chevrons set `matchTextDirection`. The tasbih beads and the two raised hands are drawn in `lib/app/widgets/glyphs.dart` in the same rounded line. No `hands-praying`, no crosses, skulls or living beings. Material widgets keep their own built-in marks (chip check, drop-down arrow).
 - Motion: `fast` 120 ms press, `standard` 200 ms, `slow` 250 ms; curve `easeOutCubic`. The entrance is one fade with an 8px rise, once per screen, at most 6 items with 30 ms between them.
 - Gradients: only `heroGradient` (elevated to surface, top to bottom) and `goldGradient` (goldBright to gold, for ornament strokes and progress).
 
@@ -54,7 +54,8 @@ display 40/600 (counters, countdown, tabular figures), headline 24/600, title 18
 |---|---|
 | `AppCard({child, onTap, padding, variant})` | variants `plain`, `hero` (gradient, soft shadow, optional pattern), `outlined` |
 | `SectionHeader(text, {trailing})` | section titles, `Semantics(header: true)` |
-| `IconTile(icon, {selected, size})` | rounded square with a thin border and a gold icon |
+| `IconTile(icon, {glyph, selected, size})` | rounded square (radius 30% of its side) with a soft gold tint fading downwards, a gold hairline and a gold icon; selected: stronger tint and a full 1.5 gold edge |
+| `TasbihGlyph`, `DuaGlyph({filled, size, color})` | the two drawn icons, styled by the `IconTheme` |
 | `ListGroup({children})` | settings-style group: one card, rows with inset dividers |
 | `NavRow({icon, title, subtitle, trailing, onTap})` | a row inside `ListGroup` or alone |
 | `GeometricPattern({opacity, child})` | eight-fold star lattice, line art, 4–6% opacity |
@@ -82,4 +83,6 @@ display 40/600 (counters, countdown, tabular figures), headline 24/600, title 18
 
 **Welcome card.** A centered dialog in the fine double gold frame of the share picture, with small stars at its corners: the kind of the text in gold, the whole text, its virtue under a small gold label, and one gold button. It fades and grows in once, not at all with reduced motion, and senior mode leaves it only share and done. The home screen shows the same text in a plain card.
 
-**Bottom navigation.** Four tabs. Surface color with a hairline on top; the selected tab has a gold icon, a gold label and a small gold pill indicator with 14% gold behind the icon.
+**Bottom navigation** (`lib/app/bottom_dock.dart`). A floating dock: `elevated` surface, radius 28, hairline border (with a breath of gold in the dark), a soft shadow, 16 from the sides (8 under 360 wide) and 10 above the system bar, at most 520 wide. The screen runs under it and fades into the background around it. Four tabs, three in senior mode: outline icon, filled when selected; a gold pill behind the selected tab slides to it in `slow` (not with reduced motion); the label is always there, gold and semi-bold when selected; a light haptic on a change (if haptics are on); a tap on the current tab returns to its root. A `NavigationBar` inside it keeps the spoken "selected, tab x of n". Labels stop growing at 130% (115% on a narrow screen) and the bar grows with them.
+
+Every scrolling tab screen ends its padding with `MediaQuery.paddingOf(context).bottom`, which is the height of the dock. Sheets opened from a tab use `useRootNavigator: true`, so that the dock does not cover them.

@@ -1,3 +1,4 @@
+import 'package:adhkari/app/icons.dart';
 import 'package:adhkari/app/tokens.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -12,8 +13,9 @@ SystemUiOverlayStyle systemOverlayStyle(Brightness brightness) {
     statusBarIconBrightness: icons,
     // iOS describes the background, not the icons.
     statusBarBrightness: brightness,
-    systemNavigationBarColor: colors.surface,
-    systemNavigationBarDividerColor: colors.surface,
+    // The floating dock and every screen end in the background color.
+    systemNavigationBarColor: colors.background,
+    systemNavigationBarDividerColor: colors.background,
     systemNavigationBarIconBrightness: icons,
   );
 }
@@ -134,6 +136,10 @@ ThemeData buildAppTheme(Brightness brightness, {bool largeControls = false}) {
     splashColor: c.gold.withValues(alpha: 0.10),
     highlightColor: c.gold.withValues(alpha: 0.06),
     iconTheme: IconThemeData(color: c.text, size: AppIconSize.normal),
+    actionIconTheme: ActionIconThemeData(
+      backButtonIconBuilder: (context) => const Icon(AppIcons.back),
+      closeButtonIconBuilder: (context) => const Icon(AppIcons.close),
+    ),
     appBarTheme: AppBarTheme(
       backgroundColor: c.background,
       foregroundColor: c.text,
@@ -287,11 +293,9 @@ ThemeData buildAppTheme(Brightness brightness, {bool largeControls = false}) {
       circularTrackColor: c.border,
     ),
     navigationBarTheme: NavigationBarThemeData(
-      backgroundColor: c.surface,
+      // The dock of app_shell.dart draws the surface and the indicator.
       surfaceTintColor: const Color(0x00000000),
       elevation: 0,
-      height: 72,
-      indicatorColor: c.gold.withValues(alpha: 0.14),
       iconTheme: WidgetStateProperty.resolveWith(
         (states) => IconThemeData(
           size: AppIconSize.normal,
@@ -303,10 +307,10 @@ ThemeData buildAppTheme(Brightness brightness, {bool largeControls = false}) {
       labelTextStyle: WidgetStateProperty.resolveWith((states) {
         final selected = states.contains(WidgetState.selected);
         return style(
-          13,
+          12.5,
           selected ? FontWeight.w600 : FontWeight.w500,
           color: selected ? c.gold : c.textSecondary,
-        );
+        ).copyWith(overflow: TextOverflow.ellipsis);
       }),
     ),
   );

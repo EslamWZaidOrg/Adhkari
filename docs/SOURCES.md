@@ -10,6 +10,12 @@
 | Amiri | الأذكار | SIL OFL 1.1 |
 | Amiri Quran | الآيات | SIL OFL 1.1 |
 
+## الأيقونات
+
+[Phosphor Icons](https://phosphoricons.com): الحزمة `@phosphor-icons/web` الإصدار 2.1.2، رخصة MIT (نصها في `assets/fonts/MIT-phosphor.txt` ومرفق داخل التطبيق). مأخوذة من `https://registry.npmjs.org/@phosphor-icons/web/-/web-2.1.2.tgz` (sha256 `40e3096099ca818c047979cece6a3764944d5200c67b64092f7bcd8bcd1d2b08`). استُخدم ملفان كما هما: `src/regular/Phosphor.ttf` و`src/fill/Phosphor-Fill.ttf`. حزمة `phosphor_flutter` غير مستخدمة.
+
+أيقونتا السبحة واليدين المرفوعتين مرسومتان بالكود لهذا المشروع في `lib/app/widgets/glyphs.dart`.
+
 ## الحزم
 
 | الحزمة | الاستخدام | الرخصة |

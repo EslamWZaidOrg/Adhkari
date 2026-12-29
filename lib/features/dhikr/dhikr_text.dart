@@ -5,7 +5,6 @@ import 'package:adhkari/app/widgets/gold_divider.dart';
 import 'package:adhkari/core/arabic_text.dart';
 import 'package:adhkari/core/content.dart';
 import 'package:adhkari/core/settings.dart';
-import 'package:adhkari/features/dhikr/documentation_sheet.dart';
 import 'package:adhkari/features/dhikr/share_text.dart';
 import 'package:adhkari/l10n/generated/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -232,10 +231,6 @@ class DhikrTranslation extends ConsumerWidget {
             english?.text ?? AppLocalizations.of(context).translationMissing,
             amiri: english?.text == null,
           ),
-        if (dhikr.reviewed && english != null && !english.reviewed) ...const [
-          SizedBox(height: AppSpacing.unit),
-          UnreviewedBadge(),
-        ],
       ],
     );
   }

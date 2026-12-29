@@ -1,3 +1,4 @@
+import 'package:adhkari/app/icons.dart';
 import 'package:adhkari/app/tokens.dart';
 import 'package:adhkari/core/clock.dart';
 import 'package:adhkari/core/content.dart';
@@ -27,7 +28,7 @@ class FavoriteButton extends ConsumerWidget {
           .setFavorite(dhikr.id, ref.read(clockProvider)(), on: !isFavorite),
       tooltip: isFavorite ? l10n.removeFavorite : l10n.addFavorite,
       icon: Icon(
-        isFavorite ? Icons.star : Icons.star_border,
+        isFavorite ? AppIcons.starFill : AppIcons.star,
         color: isFavorite ? context.colors.gold : null,
       ),
     );
