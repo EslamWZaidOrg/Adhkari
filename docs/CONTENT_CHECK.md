@@ -27,6 +27,9 @@ were used for comparison only and are not in the repository or the app.
 - Grade: morning-evening-012, 013, 014, 015, 017, 023, 024 and 029. Scholars
   differ on them, and at least one of their sources is graded weak or lower.
 
+These 18 records are `withheld`: no build contains them until a reviewer
+approves them. HadeethEnc has no other row with the same words to use instead.
+
 Each point is a question in `content/review/adhkar_review.csv` and
 `docs/CONTENT_TODO.md`.
 

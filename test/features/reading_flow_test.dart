@@ -159,7 +159,10 @@ void main() {
       expect(find.text('كمّل'), findsOneWidget);
       expect(inTile(_wird.first, 'تم'), findsOneWidget);
       expect(
-        inTile(_wird.first, '${number.number(1)} / ${number.number(26)}'),
+        inTile(
+          _wird.first,
+          '${number.number(1)} / ${number.number(_wird.length)}',
+        ),
         findsOneWidget,
       );
       await tester.scrollUntilVisible(

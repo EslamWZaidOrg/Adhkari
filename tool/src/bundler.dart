@@ -41,7 +41,8 @@ Json? _translation(Json record, {required bool production}) {
 }
 
 /// Selects what ships in the app. Production gets approved records only and
-/// refuses to build without any; development gets all but rejected ones.
+/// refuses to build without any; development gets all but rejected ones
+/// and withheld ones that nobody approved yet.
 Json buildBundle(
   List<Json> records, {
   required bool production,
@@ -51,7 +52,9 @@ Json buildBundle(
       .where(
         (r) => production
             ? r['review_status'] == ReviewStatus.approved
-            : r['review_status'] != ReviewStatus.rejected,
+            : r['review_status'] != ReviewStatus.rejected &&
+                  (r['withheld'] != true ||
+                      r['review_status'] == ReviewStatus.approved),
       )
       .map(
         (r) => {

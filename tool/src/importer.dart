@@ -178,6 +178,19 @@ void addMemberships(List<Json> records, Json rules) {
   }
 }
 
+/// Marks the records of rules['withheld']: doubtful texts that stay in the
+/// review sheet but do not ship in any build until a reviewer approves them.
+void markWithheld(List<Json> records, Json rules) {
+  final withheld = {...?(rules['withheld'] as List?)?.cast<String>()};
+  for (final record in records) {
+    record.remove('withheld');
+    if (withheld.remove(record['id'])) record['withheld'] = true;
+  }
+  if (withheld.isNotEmpty) {
+    throw FormatException('withheld: no record "${withheld.first}"');
+  }
+}
+
 /// Quotes the parts of the source that talk about authenticity. It only
 /// points the reviewer to them and never states a grade itself.
 String? suggestGrade(String source) {

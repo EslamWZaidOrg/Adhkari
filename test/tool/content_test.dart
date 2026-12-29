@@ -368,6 +368,32 @@ void main() {
       final bundle = buildBundle(records, production: false, quran: quran);
       expect((bundle['adhkar'] as List).single['id'], 'morning-evening-002');
     });
+
+    test('withheld records ship only after a reviewer approves them', () {
+      List<Object?> ids({required bool production}) => [
+        for (final r
+            in buildBundle(
+                  records,
+                  production: production,
+                  quran: quran,
+                )['adhkar']
+                as List)
+          (r as Json)['id'],
+      ];
+      markWithheld(records, {
+        'withheld': ['morning-evening-001'],
+      });
+      expect(ids(production: false), ['morning-evening-002']);
+      review(records, fill(sheet(records), 1, approve));
+      expect(ids(production: false), contains('morning-evening-001'));
+      expect(ids(production: true), ['morning-evening-001']);
+      expect(
+        () => markWithheld(records, {
+          'withheld': ['x'],
+        }),
+        throwsFormatException,
+      );
+    });
   });
 
   group('hadith excerpts', () {

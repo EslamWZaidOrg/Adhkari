@@ -78,6 +78,7 @@ void main() {
     ) as List).cast<Json>(),
   );
   addMemberships(result.records, rules);
+  markWithheld(result.records, rules);
   writeRecords(result.records);
   File(Paths.todo).writeAsStringSync(buildTodo(result.records, rules));
 
