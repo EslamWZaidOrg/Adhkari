@@ -4,6 +4,7 @@ import 'package:adhkari/app/tokens.dart';
 import 'package:adhkari/app/widgets/widgets.dart';
 import 'package:adhkari/core/content.dart';
 import 'package:adhkari/core/settings.dart';
+import 'package:adhkari/features/reminders/message_editor.dart';
 import 'package:adhkari/features/reminders/nudge_editor.dart';
 import 'package:adhkari/features/reminders/on_time.dart';
 import 'package:adhkari/features/reminders/prayer_editor.dart';
@@ -90,6 +91,8 @@ class _RemindersScreenState extends ConsumerState<RemindersScreen> {
           ),
           gap,
           const AppEntrance(index: 1, child: ReminderEditor()),
+          gap,
+          const AppEntrance(index: 2, child: MessageEditor()),
           gap,
           if (hasPictures) ...[
             const AppEntrance(index: 2, child: SharePicturesEditor()),

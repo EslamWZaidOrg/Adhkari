@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:adhkari/app/icons.dart';
 import 'package:adhkari/app/tokens.dart';
+import 'package:adhkari/app/widgets/app_icon_badge.dart';
 import 'package:adhkari/app/widgets/widgets.dart';
 import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/features/dhikr/dhikr_actions.dart';
@@ -90,6 +91,14 @@ class _WelcomeDialogState extends ConsumerState<WelcomeDialog> {
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
+                        // The sign of the app, where there is room for it.
+                        if (!scrollingActions &&
+                            MediaQuery.sizeOf(context).height >= 640) ...[
+                          const SizedBox(height: AppSpacing.unit / 2),
+                          const Center(
+                            child: ExcludeSemantics(child: AppMark(size: 52)),
+                          ),
+                        ],
                         Row(
                           children: [
                             // Keeps the label in the middle.
@@ -167,13 +176,13 @@ class _WelcomeDialogState extends ConsumerState<WelcomeDialog> {
   }
 }
 
-/// A fine double line of gold with a small star at every corner, as on the
-/// shared picture.
+/// A fine double line of gold with a small diamond at every corner, like the
+/// one of [GoldDivider].
 class _FramePainter extends CustomPainter {
   const _FramePainter(this.colors);
 
   static const _inset = 7.0;
-  static const _star = 5.0;
+  static const _diamond = 4.5;
 
   final AppColors colors;
 
@@ -201,12 +210,15 @@ class _FramePainter extends CustomPainter {
       Offset(reach, size.height - reach),
       Offset(size.width - reach, size.height - reach),
     ]) {
+      final diamond = Path()
+        ..moveTo(corner.dx, corner.dy - _diamond)
+        ..lineTo(corner.dx + _diamond, corner.dy)
+        ..lineTo(corner.dx, corner.dy + _diamond)
+        ..lineTo(corner.dx - _diamond, corner.dy)
+        ..close();
       canvas
-        ..drawPath(
-          eightPointStar(corner, _star),
-          Paint()..color = colors.surface,
-        )
-        ..drawPath(eightPointStar(corner, _star), line(1));
+        ..drawPath(diamond, Paint()..color = colors.surface)
+        ..drawPath(diamond, line(1));
     }
   }
 

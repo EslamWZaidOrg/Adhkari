@@ -2,6 +2,7 @@ import 'package:adhkari/app/icons.dart';
 import 'package:adhkari/app/labels.dart';
 import 'package:adhkari/app/router.dart';
 import 'package:adhkari/app/tokens.dart';
+import 'package:adhkari/app/widgets/app_icon_badge.dart';
 import 'package:adhkari/app/widgets/widgets.dart';
 import 'package:adhkari/core/arabic_text.dart';
 import 'package:adhkari/core/content.dart';
@@ -86,14 +87,17 @@ class _Failed extends StatelessWidget {
 }
 
 class _Medallion extends StatelessWidget {
-  const _Medallion(this.icon);
+  /// The book of the app, or [icon] when something went wrong.
+  const _Medallion([this.icon]);
 
-  final IconData icon;
+  final IconData? icon;
 
   @override
   Widget build(BuildContext context) => StarMedallion(
-    size: 96,
-    child: Icon(icon, size: AppIconSize.feature, color: context.colors.gold),
+    size: 112,
+    child: icon == null
+        ? const AppMark(size: 68)
+        : Icon(icon, size: AppIconSize.feature, color: context.colors.gold),
   );
 }
 
@@ -273,7 +277,7 @@ class _PreviewState extends ConsumerState<_Preview> {
       children: [
         // The room goes to the words and the buttons on a tight screen.
         if (!inline) ...const [
-          Center(child: ExcludeSemantics(child: _Medallion(AppIcons.myWird))),
+          Center(child: ExcludeSemantics(child: _Medallion())),
           SizedBox(height: AppSpacing.unit * 2),
         ],
         Semantics(

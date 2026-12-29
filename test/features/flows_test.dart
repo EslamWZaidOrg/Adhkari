@@ -283,7 +283,8 @@ void main() {
     expect(stored.reminders[WirdKind.evening]!.enabled, isTrue);
     expect(stored.reminders[WirdKind.sleep]!.enabled, isFalse);
     expect(stored.nudges.enabled, isTrue);
-    expect(stored.nudges.perDay, 2);
+    expect(stored.nudges.perDay, 1);
+    expect(stored.message.enabled, isTrue);
     expect(stored.prayerAlerts.enabled, isFalse);
   });
 

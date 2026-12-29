@@ -56,6 +56,7 @@ class ReminderAsk {
         },
         nudges: s.nudges.copyWith(enabled: choice.dhikr),
         pictures: s.pictures.withAll(on: pictures),
+        message: s.message.copyWith(enabled: choice.message),
         nudgeOfferDone: true,
         // Without a city they are turned on only once one is chosen.
         prayerAlerts: s.prayerAlerts.copyWith(

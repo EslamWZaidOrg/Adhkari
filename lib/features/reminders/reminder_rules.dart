@@ -12,6 +12,7 @@ class ReminderChoice {
     this.dhikr = true,
     this.prayer = true,
     this.pictures = true,
+    this.message = true,
   });
 
   /// What the offer shows: what the user has chosen already, as it is, or the
@@ -26,6 +27,7 @@ class ReminderChoice {
       dhikr: settings.nudges.enabled,
       prayer: settings.prayerAlerts.enabled,
       pictures: settings.pictures.any,
+      message: settings.message.enabled,
     );
   }
 
@@ -36,22 +38,30 @@ class ReminderChoice {
   /// A picture to share every day.
   final bool pictures;
 
-  bool get isEmpty => wirds.isEmpty && !dhikr && !prayer && !pictures;
+  /// The note of the app about noon.
+  final bool message;
+
+  bool get isEmpty =>
+      wirds.isEmpty && !dhikr && !prayer && !pictures && !message;
 
   ReminderChoice copyWith({
     Set<WirdKind>? wirds,
     bool? dhikr,
     bool? prayer,
     bool? pictures,
+    bool? message,
   }) => ReminderChoice(
     wirds: wirds ?? this.wirds,
     dhikr: dhikr ?? this.dhikr,
     prayer: prayer ?? this.prayer,
     pictures: pictures ?? this.pictures,
+    message: message ?? this.message,
   );
 }
 
-/// Whether any kind of notification is turned on.
+/// Whether any kind of notification that the user chose is turned on. The note
+/// of the app is left out: it is on from the start, and nobody who never chose
+/// a reminder is told that reminders are blocked.
 bool anyReminderOn(AppSettings settings, ContentLibrary content) =>
     WirdKind.timed.any(
       (kind) => content.has(kind) && settings.reminders[kind]!.enabled,

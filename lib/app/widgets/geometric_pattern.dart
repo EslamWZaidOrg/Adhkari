@@ -3,7 +3,7 @@ import 'dart:math';
 import 'package:adhkari/app/tokens.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// A faint lattice of eight-fold stars behind [child], or filling its parent.
+/// A faint lattice of pointed arches behind [child], or filling its parent.
 /// Never put it behind dhikr text or verses.
 class GeometricPattern extends StatelessWidget {
   const GeometricPattern({this.opacity = 0.06, this.child, super.key});
@@ -61,27 +61,62 @@ Path eightPointStar(Offset center, double radius) {
 class _LatticePainter extends CustomPainter {
   const _LatticePainter(this.color);
 
-  /// The distance between two stars. Their tips touch, which leaves a cross
-  /// between every four of them.
-  static const _cell = 64.0;
+  /// The width of one arch and the height of a whole wave.
+  static const _width = 40.0;
+  static const _height = 64.0;
 
   final Color color;
 
   @override
   void paint(Canvas canvas, Size size) {
     if (size.isEmpty) return;
-    const half = _cell / 2;
-    final motif = eightPointStar(Offset.zero, half)
-      ..addPath(eightPointStar(Offset.zero, half * 0.42), Offset.zero)
-      ..addOval(Rect.fromCircle(center: Offset.zero, radius: half * 0.14));
     // Centered, so that the pattern is cut the same way on both sides.
-    final columns = (size.width / 2 / _cell).ceil();
-    final rows = (size.height / 2 / _cell).ceil();
+    final columns = (size.width / 2 / _width).ceil() + 1;
+    final rows = (size.height / 2 / _height).ceil() + 1;
     final center = size.center(Offset.zero);
     final lattice = Path();
     for (var x = -columns; x <= columns; x++) {
+      // Every other line waves the other way, so two of them meet and part
+      // and leave a row of pointed arches between them.
+      final swing = x.isEven ? _width / 2 : -_width / 2;
+      final left = center.dx + x * _width;
+      var top = center.dy - rows * _height;
+      lattice.moveTo(left, top);
+      for (var y = -rows; y < rows; y++) {
+        lattice
+          ..cubicTo(
+            left,
+            top + _height * 0.22,
+            left + swing,
+            top + _height * 0.28,
+            left + swing,
+            top + _height / 2,
+          )
+          ..cubicTo(
+            left + swing,
+            top + _height * 0.72,
+            left,
+            top + _height * 0.78,
+            left,
+            top + _height,
+          );
+        top += _height;
+      }
+    }
+    final dots = Path();
+    for (var x = -columns; x <= columns; x++) {
       for (var y = -rows; y <= rows; y++) {
-        lattice.addPath(motif, center + Offset(x * _cell, y * _cell));
+        dots.addOval(
+          Rect.fromCircle(
+            center:
+                center +
+                Offset(
+                  x * _width + _width / 2,
+                  y * _height + (x.isEven ? 0 : _height / 2),
+                ),
+            radius: 1.5,
+          ),
+        );
       }
     }
     canvas
@@ -94,6 +129,7 @@ class _LatticePainter extends CustomPainter {
           ..strokeWidth = 1
           ..color = color,
       )
+      ..drawPath(dots, Paint()..color = color)
       ..restore();
   }
 

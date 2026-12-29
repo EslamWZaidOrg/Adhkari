@@ -20,7 +20,11 @@ extension SuggestionLabels on AppLocalizations {
       SuggestionType.dhikr => (shareCallDhikr, shareCallDhikr2),
       SuggestionType.hadith => (shareCallHadith, shareCallHadith2),
     };
-    return day.isEven ? one : two;
+    return switch (day % 3) {
+      0 => one,
+      1 => two,
+      _ => msgShareCall,
+    };
   }
 
   String welcomeModeName(WelcomeMode mode) => switch (mode) {

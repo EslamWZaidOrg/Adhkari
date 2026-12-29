@@ -12,12 +12,18 @@ const fontFace = (weight, file) => {
   return `@font-face{font-family:P;font-weight:${weight};src:url(data:font/ttf;base64,${data})}`;
 };
 
-// An eight-fold star lattice: in every tile two squares, joined to the next tile by short lines.
+// A lattice of pointed arches, as in lib/app/widgets/geometric_pattern.dart: two lines that
+// wave against each other in every tile.
 const lattice = `<svg class="lattice" width="1024" height="500">
-  <defs><pattern id="stars" width="100" height="100" patternUnits="userSpaceOnUse" x="12" y="0">
-    <path fill="none" stroke="#B08436" stroke-width="1" d="M25.3,25.3H74.7V74.7H25.3ZM50,15.1L84.9,50L50,84.9L15.1,50ZM0,50H15.1M84.9,50H100M50,0V15.1M50,84.9V100M0,0L25.3,25.3M100,0L74.7,25.3M0,100L25.3,74.7M100,100L74.7,74.7"/>
+  <defs><pattern id="arches" width="80" height="80" patternUnits="userSpaceOnUse" x="12" y="0">
+    <g fill="none" stroke="#B08436" stroke-width="1">
+      <path d="M0,0C0,18 20,22 20,40C20,58 0,62 0,80"/>
+      <path d="M40,0C40,18 20,22 20,40C20,58 40,62 40,80"/>
+      <path d="M40,0C40,18 60,22 60,40C60,58 40,62 40,80"/>
+      <path d="M80,0C80,18 60,22 60,40C60,58 80,62 80,80"/>
+    </g>
   </pattern></defs>
-  <rect width="1024" height="500" fill="url(#stars)"/>
+  <rect width="1024" height="500" fill="url(#arches)"/>
 </svg>`;
 
 const feature = `<div class="art">
@@ -62,6 +68,9 @@ const featureStyle = `
     await render(path.join(res, `mipmap-${density}/ic_launcher.png`), size, size, svg,
       `${full}body>svg{border-radius:22%}`);
   }
+  // The picture beside the words of the daily note.
+  await render(path.join(res, 'drawable-nodpi/ic_message_large.png'), 192, 192, svg,
+    `${full}body>svg{border-radius:22%}`);
   await render(path.join(__dirname, 'icon-512.png'), 512, 512, svg, full);
   await render(path.join(__dirname, 'feature-graphic.png'), 1024, 500, feature, featureStyle);
   await browser.close();

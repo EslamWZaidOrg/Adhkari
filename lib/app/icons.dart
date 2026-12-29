@@ -398,4 +398,7 @@ abstract final class AppIcons {
     Chapter.dhikr => dhikr,
     Chapter.hadiths => hadiths,
   };
+
+  /// Phosphor `envelope-simple`.
+  static const IconData note = IconData(0xe218, fontFamily: _regular);
 }

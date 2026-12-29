@@ -1,11 +1,8 @@
-import 'dart:math';
-
 import 'package:adhkari/app/tokens.dart';
-import 'package:adhkari/app/widgets/geometric_pattern.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// The signature of the app: a gold line rosette with [child] in the middle.
-/// The child is scaled down to stay inside the inner circle.
+/// A calm soft disc with a fine gold ring and [child] in the middle. The child
+/// is scaled down to stay inside the ring.
 class StarMedallion extends StatelessWidget {
   const StarMedallion({this.size = 176, this.child, super.key});
 
@@ -25,7 +22,8 @@ class StarMedallion extends StatelessWidget {
             child: ExcludeSemantics(
               child: RepaintBoundary(
                 child: CustomPaint(
-                  painter: _RosettePainter(
+                  painter: _DiscPainter(
+                    fill: colors.heroGradient,
                     gold: colors.gold,
                     goldBright: colors.goldBright,
                   ),
@@ -35,8 +33,8 @@ class StarMedallion extends StatelessWidget {
           ),
           if (child != null)
             SizedBox(
-              width: size * 0.5,
-              height: size * 0.44,
+              width: size * 0.64,
+              height: size * 0.56,
               child: FittedBox(fit: BoxFit.scaleDown, child: child),
             ),
         ],
@@ -45,9 +43,14 @@ class StarMedallion extends StatelessWidget {
   }
 }
 
-class _RosettePainter extends CustomPainter {
-  const _RosettePainter({required this.gold, required this.goldBright});
+class _DiscPainter extends CustomPainter {
+  const _DiscPainter({
+    required this.fill,
+    required this.gold,
+    required this.goldBright,
+  });
 
+  final Gradient fill;
   final Color gold;
   final Color goldBright;
 
@@ -56,9 +59,10 @@ class _RosettePainter extends CustomPainter {
     if (size.isEmpty) return;
     final center = size.center(Offset.zero);
     final radius = size.shortestSide / 2 - 1;
+    final inner = radius * 0.88;
     final bounds = Rect.fromCircle(center: center, radius: radius);
 
-    Paint line(double width, double alpha) => Paint()
+    Paint ring(double width, double alpha) => Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = width
       ..shader = LinearGradient(
@@ -70,46 +74,14 @@ class _RosettePainter extends CustomPainter {
         ],
       ).createShader(bounds);
 
-    // The outer ring, with a bead between every two tips.
-    canvas.drawCircle(center, radius, line(1, 0.35));
-    final bead = Paint()..color = goldBright;
-    for (var i = 0; i < 8; i++) {
-      final angle = pi / 8 + i * pi / 4;
-      canvas.drawCircle(
-        center + Offset(cos(angle), sin(angle)) * radius * 0.86,
-        max(1.2, radius * 0.018),
-        bead,
-      );
-    }
-
-    // The two squares, and their echo just inside.
-    for (final (scale, width, alpha) in const [
-      (1.0, 1.4, 1.0),
-      (0.93, 0.8, 0.4),
-    ]) {
-      for (var square = 0; square < 2; square++) {
-        final path = Path();
-        for (var i = 0; i < 4; i++) {
-          final angle = square * pi / 4 + i * pi / 2;
-          final point =
-              center + Offset(cos(angle), sin(angle)) * radius * scale;
-          if (i == 0) {
-            path.moveTo(point.dx, point.dy);
-          } else {
-            path.lineTo(point.dx, point.dy);
-          }
-        }
-        canvas.drawPath(path..close(), line(width, alpha));
-      }
-    }
-
-    // The frame of the content.
     canvas
-      ..drawCircle(center, radius * 0.62, line(1.2, 0.9))
-      ..drawPath(eightPointStar(center, radius * 0.62), line(0.6, 0.22));
+      // A faint halo, then the disc and its ring.
+      ..drawCircle(center, radius, ring(1, 0.28))
+      ..drawCircle(center, inner, Paint()..shader = fill.createShader(bounds))
+      ..drawCircle(center, inner, ring(1.4, 0.85));
   }
 
   @override
-  bool shouldRepaint(_RosettePainter old) =>
-      old.gold != gold || old.goldBright != goldBright;
+  bool shouldRepaint(_DiscPainter old) =>
+      old.fill != fill || old.gold != gold || old.goldBright != goldBright;
 }

@@ -273,7 +273,7 @@ class _CounterState extends ConsumerState<_Counter> {
                         Positioned.fill(
                           child: RepaintBoundary(
                             child: CustomPaint(
-                              painter: _RosettePainter(
+                              painter: _BeadsPainter(
                                 gold: colors.gold,
                                 goldBright: colors.goldBright,
                               ),
@@ -395,9 +395,12 @@ class _PresetTextState extends State<_PresetText> {
   );
 }
 
-/// Two turned squares and two hairline circles around the ring.
-class _RosettePainter extends CustomPainter {
-  const _RosettePainter({required this.gold, required this.goldBright});
+/// A string of beads around the ring between two hairline circles, with the
+/// larger bead that closes it at the top. It is ornament: it counts nothing.
+class _BeadsPainter extends CustomPainter {
+  const _BeadsPainter({required this.gold, required this.goldBright});
+
+  static const _beads = 48;
 
   final Color gold;
   final Color goldBright;
@@ -407,39 +410,36 @@ class _RosettePainter extends CustomPainter {
     if (size.isEmpty) return;
     final center = size.center(Offset.zero);
     final radius = size.shortestSide / 2 - 1;
-    Paint line(double width, double alpha) => Paint()
+    Paint line(double alpha) => Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = width
+      ..strokeWidth = 1
       ..color = gold.withValues(alpha: alpha);
+    final string = radius * 0.89;
 
     canvas
-      ..drawCircle(center, radius, line(1, 0.22))
-      ..drawPath(eightPointStar(center, radius), line(1, 0.55))
-      ..drawPath(eightPointStar(center, radius * 0.95), line(0.6, 0.25));
-    for (var square = 0; square < 2; square++) {
-      final path = Path();
-      for (var i = 0; i < 4; i++) {
-        final angle = square * pi / 4 + i * pi / 2;
-        final point = center + Offset(cos(angle), sin(angle)) * radius;
-        i == 0
-            ? path.moveTo(point.dx, point.dy)
-            : path.lineTo(point.dx, point.dy);
-      }
-      canvas.drawPath(path..close(), line(0.6, 0.18));
-    }
-    final bead = Paint()..color = goldBright;
-    for (var i = 0; i < 8; i++) {
-      final angle = pi / 8 + i * pi / 4;
+      ..drawCircle(center, radius, line(0.2))
+      ..drawCircle(center, string, line(0.28))
+      ..drawCircle(center, radius * 0.78, line(0.14));
+    final bead = Paint()..color = goldBright.withValues(alpha: 0.75);
+    final small = max(2.0, radius * 0.026);
+    // The top is left to the larger bead.
+    for (var i = 1; i < _beads; i++) {
+      final angle = -pi / 2 + i * 2 * pi / _beads;
       canvas.drawCircle(
-        center + Offset(cos(angle), sin(angle)) * radius * 0.89,
-        max(1.2, radius * 0.014),
+        center + Offset(cos(angle), sin(angle)) * string,
+        small,
         bead,
       );
     }
+    canvas.drawCircle(
+      center.translate(0, -string),
+      small * 2,
+      Paint()..color = gold,
+    );
   }
 
   @override
-  bool shouldRepaint(_RosettePainter old) =>
+  bool shouldRepaint(_BeadsPainter old) =>
       old.gold != gold || old.goldBright != goldBright;
 }
 

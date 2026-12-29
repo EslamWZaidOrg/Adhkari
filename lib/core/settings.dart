@@ -81,7 +81,7 @@ enum WelcomeMode { always, daily, off }
 class NudgeSettings {
   const NudgeSettings({
     this.enabled = false,
-    this.perDay = 2,
+    this.perDay = 1,
     this.from = 10 * 60,
     this.to = 21 * 60,
     this.types = const {...SuggestionType.values},
@@ -162,6 +162,41 @@ class NudgeSettings {
     'friday': friday,
     'fridayMinute': fridayMinute,
   };
+}
+
+/// "A note from Adhkari": one a day about noon, a dhikr or a friendly word
+/// about a wird that is still waiting. On for who allows notifications.
+@immutable
+class AppMessage {
+  const AppMessage({this.enabled = true, this.minute = 12 * 60});
+
+  /// Damaged values fall back to the defaults.
+  factory AppMessage.fromJson(Object? json) {
+    const defaults = AppMessage();
+    if (json is! Map<String, dynamic>) return defaults;
+    return AppMessage(
+      enabled: switch (json['enabled']) {
+        final bool value => value,
+        _ => defaults.enabled,
+      },
+      minute: switch (json['minute']) {
+        final int m when m >= 0 && m < 24 * 60 => m,
+        _ => defaults.minute,
+      },
+    );
+  }
+
+  final bool enabled;
+
+  /// Minutes after midnight. It moves away from the other notifications.
+  final int minute;
+
+  AppMessage copyWith({bool? enabled, int? minute}) => AppMessage(
+    enabled: enabled ?? this.enabled,
+    minute: minute ?? this.minute,
+  );
+
+  Map<String, dynamic> toJson() => {'enabled': enabled, 'minute': minute};
 }
 
 /// The notifications of the five prayers. They need a chosen city.
@@ -645,6 +680,7 @@ class AppSettings {
     this.sendOffer = const SendOffer(),
     this.appOffer = const AppOffer(),
     this.shareStats = const ShareStats(),
+    this.message = const AppMessage(),
   });
 
   /// Unknown or damaged values fall back to the defaults.
@@ -661,7 +697,12 @@ class AppSettings {
       sleep: minute(json['sleepStart'], defaults.bounds.sleep),
     );
     final reminders = read<Map<String, dynamic>>('reminders', const {});
-    final nudges = NudgeSettings.fromJson(json['nudges']);
+    var nudges = NudgeSettings.fromJson(json['nudges']);
+    // From before the note of the app: two dhikr a day was the default then,
+    // and with the note and the picture it would be four messages.
+    if (!json.containsKey('message') && nudges.perDay == 2) {
+      nudges = nudges.copyWith(perDay: 1);
+    }
     final prayerAlerts = PrayerAlerts.fromJson(json['prayerAlerts']);
     final reminded =
         reminders.values.any((r) => r is Map && r['enabled'] == true) ||
@@ -735,6 +776,7 @@ class AppSettings {
       sendOffer: SendOffer.fromJson(json['sendOffer']),
       appOffer: AppOffer.fromJson(json['appOffer']),
       shareStats: ShareStats.fromJson(json['shareStats']),
+      message: AppMessage.fromJson(json['message']),
     );
   }
 
@@ -803,6 +845,8 @@ class AppSettings {
   final AppOffer appOffer;
 
   final ShareStats shareStats;
+
+  final AppMessage message;
 
   /// With a city, the morning starts at Fajr and the evening at Asr of that
   /// day. The start of the sleep time is always the user's.
@@ -878,6 +922,7 @@ class AppSettings {
     SendOffer? sendOffer,
     AppOffer? appOffer,
     ShareStats? shareStats,
+    AppMessage? message,
   }) => AppSettings(
     fontSize: fontSize ?? this.fontSize,
     themeMode: themeMode ?? this.themeMode,
@@ -908,6 +953,7 @@ class AppSettings {
     sendOffer: sendOffer ?? this.sendOffer,
     appOffer: appOffer ?? this.appOffer,
     shareStats: shareStats ?? this.shareStats,
+    message: message ?? this.message,
   );
 
   /// English readers get the translation without having to look for it.
@@ -956,6 +1002,7 @@ class AppSettings {
     'sendOffer': sendOffer.toJson(),
     'appOffer': appOffer.toJson(),
     'shareStats': shareStats.toJson(),
+    'message': message.toJson(),
   };
 
   static const storageKey = 'settings';
@@ -1009,6 +1056,7 @@ class SettingsController extends Notifier<AppSettings> {
         !identical(before.nudges, after.nudges) ||
         !identical(before.prayerAlerts, after.prayerAlerts) ||
         !identical(before.pictures, after.pictures) ||
+        !identical(before.message, after.message) ||
         before.muted != after.muted ||
         before.language != after.language ||
         before.easternDigits != after.easternDigits) {
