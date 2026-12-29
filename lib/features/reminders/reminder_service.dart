@@ -226,8 +226,7 @@ class ReminderService {
           timeoutAfter: kept.inMilliseconds,
         ),
       ),
-      // No permission for exact alarms is asked for.
-      androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+      androidScheduleMode: await _scheduleMode(),
     );
   }
 
@@ -319,7 +318,7 @@ class ReminderService {
           ],
         ),
       ),
-      androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+      androidScheduleMode: await _scheduleMode(),
     );
   }
 

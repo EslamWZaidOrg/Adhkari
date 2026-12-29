@@ -480,7 +480,7 @@
   "prayerAlertsHeader": "Prayer alerts",
   "prayerAlertsSwitch": "Alert me at prayer times",
   "prayerAlertsNeedCity": "You will choose your city first.",
-  "prayerAlertsNote": "With your phone's usual notification sound, not an adhan. It can arrive a few minutes late to save battery. If the app is not opened for 14 days, these alerts stop until you open it.",
+  "prayerAlertsNote": "With your phone's usual notification sound, not an adhan. Android can deliver it late to save battery, sometimes by up to an hour, so do not rely on it alone. If the app is not opened for 14 days, these alerts stop until you open it.",
   "prayerAlertWhen": "When to alert",
   "prayerAlertAtTime": "At the prayer time",
   "prayerAlertBefore": "{count, plural, other{{number} minutes before}}",

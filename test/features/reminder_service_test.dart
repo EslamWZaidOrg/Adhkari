@@ -23,12 +23,14 @@ void main() {
   const channel = MethodChannel('dexterous.com/flutter/local_notifications');
   final calls = <MethodCall>[];
   final pending = <int>{};
+  var exactAllowed = false;
   late AppDatabase db;
 
   setUp(() {
     AndroidFlutterLocalNotificationsPlugin.registerWith();
     calls.clear();
     pending.clear();
+    exactAllowed = false;
     db = memoryDatabase();
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(channel, (call) async {
@@ -48,7 +50,7 @@ void main() {
             case 'getActiveNotifications':
               return <Object>[];
             case 'canScheduleExactNotifications':
-              return false;
+              return exactAllowed;
           }
           return null;
         });
@@ -154,6 +156,27 @@ void main() {
       expect(pending.where(isPrayerId), isEmpty);
     },
   );
+
+  test('everything is exact where Android asks no permission for it', () async {
+    exactAllowed = true;
+    await sync(
+      ReminderService(),
+      AppSettings(
+        nudges: const NudgeSettings(enabled: true),
+        prayer: cairo,
+        prayerAlerts: const PrayerAlerts(enabled: true),
+      ),
+    );
+    final all = scheduled();
+    expect(all.where((call) => isPrayerId(call['id']! as int)), isNotEmpty);
+    expect(
+      {
+        for (final call in all)
+          (call['platformSpecifics']! as Map)['scheduleMode'],
+      },
+      {'exactAllowWhileIdle'},
+    );
+  });
 
   test('no notification carries the review label', () async {
     final service = ReminderService();
