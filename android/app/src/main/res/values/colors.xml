@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- The launch screen and the window behind the first frame: midnight in day and night,
+    <!-- The launch screen and the window behind the first frame: ivory in day and night,
          like the default theme of the app. See docs/DESIGN.md. -->
-    <color name="app_background">#10151C</color>
+    <color name="app_background">#F7F3EB</color>
     <!-- The home screen widget: the light colors of docs/DESIGN.md. -->
     <color name="widget_surface">#FFFDF8</color>
     <color name="widget_border">#E2D9C8</color>

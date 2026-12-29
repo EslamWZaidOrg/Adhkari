@@ -35,7 +35,7 @@ Never: photos or drawings of people, mosques or Kaaba; calligraphy of divine nam
 | border | `#303640` | `#E2D9C8` |
 | onGold | `#10151C` | `#FFFFFF` |
 
-The accent no longer changes with the time of day. Dark is the default theme for new installs; stored choices stay.
+The accent no longer changes with the time of day. Light is the default theme since 1.6.0 (the owner's choice); the launch screen is ivory to match. Dark and "follow the system" stay one tap away.
 
 - Spacing: 4, 8, 12, 16, 20 (screen margin), 24, 32, 48.
 - Radius: `small` 12 (chips, icon tiles), `medium` 18 (buttons, inputs), `large` 24 (cards), `sheet` 28.

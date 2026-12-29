@@ -44,18 +44,23 @@ void main() {
     await app.db.close();
   });
 
-  test('dark is the theme of new installs and stored choices stay', () {
-    expect(const AppSettings().themeMode, ThemeMode.dark);
+  test('light is the theme of new installs and stored choices stay', () {
+    expect(const AppSettings().themeMode, ThemeMode.light);
     for (final mode in ThemeMode.values) {
       final json = AppSettings(themeMode: mode).toJson();
       expect(AppSettings.fromJson(json).themeMode, mode);
     }
-    final old = const AppSettings().toJson()..remove('themeMode');
+    final old = const AppSettings().toJson()..remove('theme');
     expect(AppSettings.fromJson(old).themeMode, ThemeMode.system);
-    expect(
-      AppSettings.fromJson({'themeMode': 'sepia'}).themeMode,
-      ThemeMode.dark,
-    );
+    expect(AppSettings.fromJson({'theme': 'sepia'}).themeMode, ThemeMode.light);
+    // Dark was the default under the old key, so it was not always a choice.
+    for (final (stored, read) in [
+      ('dark', ThemeMode.light),
+      ('light', ThemeMode.light),
+      ('system', ThemeMode.system),
+    ]) {
+      expect(AppSettings.fromJson({'themeMode': stored}).themeMode, read);
+    }
   });
 
   test('the Hijri adjustment is saved and damaged values are dropped', () {

@@ -251,7 +251,7 @@ class PrayerAlerts {
 class AppSettings {
   const AppSettings({
     this.fontSize = 26,
-    this.themeMode = ThemeMode.dark,
+    this.themeMode = ThemeMode.light,
     this.haptics = true,
     this.volumeCount = false,
     this.autoAdvance = true,
@@ -295,12 +295,7 @@ class AppSettings {
         'fontSize',
         defaults.fontSize,
       ).toDouble().clamp(minFontSize, maxFontSize),
-      // A stored file without the key is from before dark became the default:
-      // its owner keeps following the system.
-      themeMode: json.containsKey('themeMode')
-          ? ThemeMode.values.asNameMap()[json['themeMode']] ??
-                defaults.themeMode
-          : ThemeMode.system,
+      themeMode: _themeMode(json, defaults.themeMode),
       haptics: read('haptics', defaults.haptics),
       volumeCount: read('volumeCount', defaults.volumeCount),
       autoAdvance: read('autoAdvance', defaults.autoAdvance),
@@ -526,7 +521,7 @@ class AppSettings {
 
   Map<String, dynamic> toJson() => {
     'fontSize': fontSize,
-    'themeMode': themeMode.name,
+    'theme': themeMode.name,
     'haptics': haptics,
     'volumeCount': volumeCount,
     'autoAdvance': autoAdvance,
@@ -567,6 +562,17 @@ class AppSettings {
       return const AppSettings();
     }
   }
+}
+
+/// Until 1.5.1 the key was `themeMode`, and it said "dark" for everyone who had
+/// never chosen a theme. That one gives way to the light default.
+ThemeMode _themeMode(Map<String, dynamic> json, ThemeMode fallback) {
+  final names = ThemeMode.values.asNameMap();
+  if (json.containsKey('theme')) return names[json['theme']] ?? fallback;
+  // Older still: no key, and the app followed the system.
+  if (!json.containsKey('themeMode')) return ThemeMode.system;
+  final old = names[json['themeMode']];
+  return old == null || old == ThemeMode.dark ? fallback : old;
 }
 
 /// Read once in main(), before the first frame.

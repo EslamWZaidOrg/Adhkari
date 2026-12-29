@@ -31,7 +31,7 @@ void main() {
     String name,
     String route, {
     int hour = 8,
-    ThemeMode mode = ThemeMode.dark,
+    ThemeMode mode = ThemeMode.light,
     Future<void> Function()? before,
   }) async {
     // Tests draw shadows as black blocks; the pictures need the real ones.
@@ -103,7 +103,7 @@ void main() {
     );
   });
   testWidgets('calendar', (t) => shoot(t, '7_calendar', AppRoutes.progress));
-  testWidgets('light', (t) {
-    return shoot(t, '8_light', AppRoutes.home, mode: ThemeMode.light);
+  testWidgets('dark', (t) {
+    return shoot(t, '8_dark', AppRoutes.home, mode: ThemeMode.dark);
   });
 }
