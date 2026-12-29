@@ -430,6 +430,12 @@ void main() {
             expect(_sheet, findsOneWidget);
             await check();
             await _tap(tester, find.text(l10n.notNow));
+            // The notice is under the card of the wird, below a small screen.
+            await tester.scrollUntilVisible(
+              find.text(l10n.blockedNotice),
+              200,
+              scrollable: find.byType(Scrollable).hitTestable().first,
+            );
             expect(find.text(l10n.blockedNotice), findsOneWidget);
             await check();
 

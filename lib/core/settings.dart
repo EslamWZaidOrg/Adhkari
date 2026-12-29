@@ -645,6 +645,7 @@ class AppSettings {
     this.sendOffer = const SendOffer(),
     this.appOffer = const AppOffer(),
     this.shareStats = const ShareStats(),
+    this.noticeDay,
   });
 
   /// Unknown or damaged values fall back to the defaults.
@@ -735,6 +736,10 @@ class AppSettings {
       sendOffer: SendOffer.fromJson(json['sendOffer']),
       appOffer: AppOffer.fromJson(json['appOffer']),
       shareStats: ShareStats.fromJson(json['shareStats']),
+      noticeDay: switch (json['noticeDay']) {
+        final String day => day,
+        _ => null,
+      },
     );
   }
 
@@ -803,6 +808,9 @@ class AppSettings {
   final AppOffer appOffer;
 
   final ShareStats shareStats;
+
+  /// The day key on which the notice of the home screen was dismissed.
+  final String? noticeDay;
 
   /// With a city, the morning starts at Fajr and the evening at Asr of that
   /// day. The start of the sleep time is always the user's.
@@ -878,6 +886,7 @@ class AppSettings {
     SendOffer? sendOffer,
     AppOffer? appOffer,
     ShareStats? shareStats,
+    String? noticeDay,
   }) => AppSettings(
     fontSize: fontSize ?? this.fontSize,
     themeMode: themeMode ?? this.themeMode,
@@ -908,6 +917,7 @@ class AppSettings {
     sendOffer: sendOffer ?? this.sendOffer,
     appOffer: appOffer ?? this.appOffer,
     shareStats: shareStats ?? this.shareStats,
+    noticeDay: noticeDay ?? this.noticeDay,
   );
 
   /// English readers get the translation without having to look for it.
@@ -956,6 +966,7 @@ class AppSettings {
     'sendOffer': sendOffer.toJson(),
     'appOffer': appOffer.toJson(),
     'shareStats': shareStats.toJson(),
+    'noticeDay': noticeDay,
   };
 
   static const storageKey = 'settings';

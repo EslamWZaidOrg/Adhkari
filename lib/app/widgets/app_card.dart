@@ -21,6 +21,7 @@ class AppCard extends StatelessWidget {
     this.padding = const EdgeInsetsDirectional.all(16),
     this.variant = AppCardVariant.plain,
     this.pattern = true,
+    this.gradient,
     super.key,
   });
 
@@ -33,6 +34,9 @@ class AppCard extends StatelessWidget {
 
   /// Whether a [AppCardVariant.hero] card draws its pattern.
   final bool pattern;
+
+  /// In place of the gradient of a [AppCardVariant.hero] card.
+  final Gradient? gradient;
 
   @override
   Widget build(BuildContext context) {
@@ -57,7 +61,7 @@ class AppCard extends StatelessWidget {
       child: Ink(
         decoration: BoxDecoration(
           color: variant == AppCardVariant.plain ? colors.surface : null,
-          gradient: hero ? colors.heroGradient : null,
+          gradient: hero ? gradient ?? colors.heroGradient : null,
           border: Border.all(color: colors.border),
           borderRadius: radius,
         ),

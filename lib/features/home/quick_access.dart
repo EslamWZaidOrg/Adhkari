@@ -38,11 +38,6 @@ final homeShortcuts = <HomeShortcut>[
     (context) => context.push(AppRoutes.myWird),
   ),
   HomeShortcut(
-    AppIcons.compass,
-    (l10n) => l10n.qibla,
-    (context) => context.push(AppRoutes.qibla),
-  ),
-  HomeShortcut(
     AppIcons.radioOff,
     (l10n) => l10n.tabTasbih,
     (context) => context.go(AppRoutes.tasbih),

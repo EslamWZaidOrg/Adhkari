@@ -470,8 +470,8 @@ void main() {
     );
     await app.pump(tester);
     expect(find.text('أهلًا برجوعك. نبدأ من هنا.'), findsOneWidget);
-    await tester.scrollUntilVisible(find.text('أيامك'), 100);
-    await tester.ensureVisible(find.text('أيامك'));
+    // The last thing on the home screen.
+    await tester.drag(find.byType(ListView), const Offset(0, -3000));
     await tester.pumpAndSettle();
     await tester.tap(find.text('أيامك'));
     await tester.pumpAndSettle();

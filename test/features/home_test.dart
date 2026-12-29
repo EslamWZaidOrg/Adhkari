@@ -1,4 +1,4 @@
-import 'package:adhkari/app/horizon_arc.dart';
+import 'package:adhkari/app/widgets/widgets.dart';
 import 'package:adhkari/app/labels.dart';
 import 'package:adhkari/core/content.dart';
 import 'package:adhkari/core/day_logic.dart';
@@ -6,6 +6,7 @@ import 'package:adhkari/core/prayer_times.dart';
 import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/features/dhikr/dhikr_screen.dart';
 import 'package:adhkari/features/dhikr/dhikr_text.dart';
+import 'package:adhkari/features/home/hero_card.dart';
 import 'package:adhkari/features/home/today_card.dart';
 import 'package:adhkari/features/library/library_screen.dart';
 import 'package:adhkari/features/my_wird/my_wird_screen.dart';
@@ -14,7 +15,10 @@ import 'package:adhkari/features/prayer/countdown.dart';
 import 'package:adhkari/features/prayer/prayer_times_screen.dart';
 import 'package:adhkari/features/progress/progress_screen.dart';
 import 'package:adhkari/features/qibla/qibla_screen.dart';
+import 'package:adhkari/features/reminders/reminders_screen.dart';
 import 'package:adhkari/features/session/session_screen.dart';
+import 'package:adhkari/features/share/app_share_sheet.dart';
+import 'package:adhkari/features/share/share_sheet.dart';
 import 'package:adhkari/features/share_today/share_today_card.dart';
 import 'package:adhkari/l10n/generated/app_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -29,7 +33,7 @@ final _l10n = lookupAppLocalizations(const Locale('ar'));
 final _withCity = AppSettings(onboarded: true, prayer: cairo);
 
 void _tall(WidgetTester tester) {
-  tester.view.physicalSize = const Size(412, 2400);
+  tester.view.physicalSize = const Size(412, 3000);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
 }
@@ -169,9 +173,26 @@ void main() {
       find.bySemanticsLabel(_l10n.wirdDone(_l10n.wirdMorning)),
       findsWidgets,
     );
-    // The hero closes its arc and offers no time-limited start.
-    expect(tester.widget<HorizonArc>(find.byType(HorizonArc)).filled, isTrue);
-    expect(find.byType(FilledButton), findsNothing);
+    // The hero fills its ring and offers no time-limited start.
+    expect(
+      tester
+          .widget<ProgressRing>(
+            find.descendant(
+              of: find.byType(HeroCard),
+              matching: find.byType(ProgressRing),
+            ),
+          )
+          .value,
+      1,
+    );
+    expect(find.text(_l10n.homeLineDone), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(HeroCard),
+        matching: find.byType(FilledButton),
+      ),
+      findsNothing,
+    );
     // Reading it again starts from the first dhikr, and it stays finished.
     await tester.tap(find.text(_l10n.readAgain));
     await tester.pumpAndSettle();
@@ -234,6 +255,115 @@ void main() {
       find.descendant(of: first.first, matching: find.text(cairo.city.nameAr)),
       findsOneWidget,
     );
+    semantics.dispose();
+  });
+
+  testWidgets('the wird button is there on opening the app', (tester) async {
+    tester.view.physicalSize = const Size(412, 892);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    // With the tallest things above and under it: a notice and a city.
+    await TestApp(settings: _withCity).pump(tester);
+    final button = tester.getRect(
+      find.widgetWithText(FilledButton, _l10n.start),
+    );
+    expect(button.bottom, lessThan(892 - 100));
+  });
+
+  testWidgets('the hero speaks of where the wird stands', (tester) async {
+    _tall(tester);
+    final app = TestApp();
+    await app.pump(tester);
+    expect(find.text(_l10n.homeLineMorning), findsOneWidget);
+    final first = devContent.of(WirdKind.morning).first;
+    await app.db.saveStep(
+      day: '2026-03-10',
+      kind: WirdKind.morning,
+      dhikrId: first.id,
+      count: first.repeat,
+      skipped: false,
+      currentId: first.id,
+    );
+    await tester.pumpAndSettle();
+    expect(find.text(_l10n.homeLineMiddle), findsOneWidget);
+    expect(find.text(_l10n.resume), findsOneWidget);
+  });
+
+  testWidgets('one notice, which stays away for the day once closed', (
+    tester,
+  ) async {
+    _tall(tester);
+    final app = TestApp(
+      settings: const AppSettings(onboarded: true, nudgeOfferDone: true),
+    );
+    await app.pump(tester);
+    final close = find.byTooltip(_l10n.blockedNoticeDismiss);
+    expect(close, findsOneWidget);
+    await tester.tap(close);
+    await tester.pumpAndSettle();
+    expect(close, findsNothing);
+    expect((await AppSettings.load(app.db)).noticeDay, '2026-03-10');
+  });
+
+  testWidgets('a notice leads to its place', (tester) async {
+    _tall(tester);
+    await TestApp().pump(tester);
+    await tester.tap(find.text(_l10n.offerNudges));
+    await tester.pumpAndSettle();
+    expect(find.byType(RemindersScreen), findsOneWidget);
+  });
+
+  testWidgets('the shares card invites, then counts without a zero', (
+    tester,
+  ) async {
+    _tall(tester);
+    final semantics = tester.ensureSemantics();
+    await TestApp().pump(tester);
+    expect(find.text(_l10n.homeSharesInvite), findsOneWidget);
+    expect(find.text(_l10n.homeSharesTotal), findsNothing);
+    expect(find.text('٠'), findsNothing);
+    final shown = tester
+        .widget<SharePreview>(find.byType(SharePreview))
+        .dhikr
+        .id;
+    await tester.tap(find.text(_l10n.homeShareAnother));
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<ShareSheet>(find.byType(ShareSheet)).dhikr.id,
+      isNot(shown),
+    );
+    await tester.pumpWidget(const SizedBox());
+
+    // Shared before, not yet today: the total alone.
+    await TestApp(
+      settings: const AppSettings(
+        onboarded: true,
+        shareStats: ShareStats(total: 7, lastDay: '2026-03-09', onLastDay: 1),
+      ),
+    ).pump(tester);
+    expect(find.text(_l10n.homeSharesTotal), findsOneWidget);
+    expect(
+      find.bySemanticsLabel(RegExp('^${_l10n.homeSharesToday}:')),
+      findsNothing,
+    );
+    expect(find.text(_l10n.homeSharesAgain), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+
+    await TestApp(
+      settings: const AppSettings(
+        onboarded: true,
+        shareStats: ShareStats(total: 7, lastDay: '2026-03-10', onLastDay: 2),
+      ),
+    ).pump(tester);
+    expect(
+      find.bySemanticsLabel('${_l10n.homeSharesToday}: ٢'),
+      findsOneWidget,
+    );
+    expect(find.text(_l10n.homeSharesThanks), findsOneWidget);
+    // The app itself is offered in the same card.
+    await tester.tap(find.byType(DailyAppOffer));
+    await tester.pumpAndSettle();
+    expect(find.byType(AppShareSheet), findsOneWidget);
     semantics.dispose();
   });
 }

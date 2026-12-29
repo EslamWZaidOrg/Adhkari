@@ -22,7 +22,10 @@ Future<void> showAppShareSheet(BuildContext context) =>
 
 /// The quiet row that opens [showAppShareSheet].
 class ShareAppRow extends StatelessWidget {
-  const ShareAppRow({super.key});
+  const ShareAppRow({this.grouped = true, super.key});
+
+  /// Off inside a card, which is never put inside another.
+  final bool grouped;
 
   @override
   Widget build(BuildContext context) {
@@ -30,16 +33,15 @@ class ShareAppRow extends StatelessWidget {
     // The icon gives its room to the text on a narrow phone with large text.
     final narrow =
         hasLargeText(context) && MediaQuery.sizeOf(context).width < 360;
-    return ListGroup(
-      children: [
-        NavRow(
-          icon: narrow ? null : AppIcons.gift,
-          title: l10n.inviteAction,
-          subtitle: l10n.inviteSubtitle,
-          onTap: () => showAppShareSheet(context),
-        ),
-      ],
+    final row = NavRow(
+      icon: narrow ? null : AppIcons.gift,
+      title: l10n.inviteAction,
+      subtitle: l10n.inviteSubtitle,
+      onTap: () => showAppShareSheet(context),
     );
+    return grouped
+        ? ListGroup(children: [row])
+        : Material(type: MaterialType.transparency, child: row);
   }
 }
 
@@ -54,7 +56,7 @@ final canShareAppProvider = FutureProvider<bool>((ref) async {
   }
 });
 
-/// Once a day on the home screen: send the app to someone, each day someone
+/// Once a day in the sharing card of the home screen: send the app to someone, each day someone
 /// else. It goes when the app was sent or it was waved away, and comes back on
 /// the next day. The settings turn it off for good.
 class DailyAppOffer extends ConsumerWidget {
@@ -73,15 +75,15 @@ class DailyAppOffer extends ConsumerWidget {
       l10n.inviteDailyMissed,
     ];
     final title = titles[daysBetween('2000-01-01', day) % titles.length];
-    return AppCard(
-      padding: EdgeInsetsDirectional.zero,
+    return Material(
+      type: MaterialType.transparency,
       child: Row(
         children: [
           Expanded(
             child: Semantics(
               button: true,
               child: InkWell(
-                borderRadius: BorderRadius.circular(AppRadius.large),
+                borderRadius: BorderRadius.circular(AppRadius.medium),
                 onTap: () => showAppShareSheet(context),
                 child: Padding(
                   padding: const EdgeInsetsDirectional.fromSTEB(16, 14, 4, 14),
