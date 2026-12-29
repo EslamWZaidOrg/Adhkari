@@ -843,10 +843,10 @@
   "shareLookSand": "رملي",
   "sharePreviousLook": "الشكل اللي قبله",
   "shareNextLook": "الشكل اللي بعده",
-  "shareOptions": "خيارات",
-  "shareShowVirtue": "اعرض الفضل",
-  "shareShowTimes": "اعرض عدد المرات",
-  "shareShowOccasion": "اعرض المناسبة",
+  "shareOptions": "اللي يظهر",
+  "shareShowVirtue": "الفضل",
+  "shareShowTimes": "عدد المرات",
+  "shareShowOccasion": "المناسبة",
   "shareSendText": "ابعت النص مع الصورة",
   "shareSeries": "النص طويل، فهيتقسم على {pages} صور ورا بعض.",
   "@shareSeries": {"placeholders": {"pages": {"type": "String"}}},
@@ -864,5 +864,12 @@
   "shareWirdTimes": "في وردي: {times}",
   "@shareWirdTimes": {"placeholders": {"times": {"type": "String"}}},
   "shareWirdTooMany": "وردك فيه أكتر من {max} أذكار، وواتساب بيتلخبط مع صور كتير. ابعته نص.",
-  "@shareWirdTooMany": {"placeholders": {"max": {"type": "String"}}}
+  "@shareWirdTooMany": {"placeholders": {"max": {"type": "String"}}},
+  "shareChoose": "اختار اللي يظهر في المشاركة",
+  "shareShowSource": "الراوي والمصدر",
+  "shareShowGrade": "درجة الحديث",
+  "shareShowVerses": "السورة ورقم الآيات",
+  "shareShowTranslation": "الترجمة",
+  "shareShowApp": "اسم التطبيق",
+  "shareSiteStays": "اسم الموقع اللي النص جاي منه بيفضل ظاهر، لأن رخصته بتطلب كده."
 }

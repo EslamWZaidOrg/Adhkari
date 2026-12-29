@@ -400,7 +400,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(
         app.platform.shared,
-        composeShareText(_dhikr, appName: 'أذكاري', source: _dhikr.source),
+        '${_dhikr.occasion}\n'
+        '${composeShareText(_dhikr, appName: 'أذكاري', source: _dhikr.source)}',
       );
       expect(app.platform.images, isEmpty);
 
@@ -482,7 +483,7 @@ void main() {
           await tester.pumpAndSettle();
         }
         expect(app.platform.shared, isNotNull);
-        await _tap(tester, find.text(english ? 'Options' : 'خيارات'));
+        await _tap(tester, find.text(english ? 'What to show' : 'اللي يظهر'));
         await tester.pumpAndSettle();
         await _tap(
           tester,

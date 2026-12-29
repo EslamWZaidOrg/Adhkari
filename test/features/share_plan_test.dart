@@ -223,7 +223,7 @@ void main() {
       });
     }
 
-    test('options add and remove lines, never the credits', () {
+    test('options add and remove lines', () {
       final d = devContent.adhkar.firstWhere(
         (d) =>
             d.shownVirtue != null &&
@@ -295,6 +295,11 @@ void main() {
         virtue: false,
         times: false,
         occasion: false,
+        source: false,
+        grade: false,
+        verses: false,
+        translation: false,
+        appName: false,
         withText: true,
       );
       final loaded = AppSettings.fromJson(

@@ -588,10 +588,10 @@
   "shareLookSand": "Sand",
   "sharePreviousLook": "Previous look",
   "shareNextLook": "Next look",
-  "shareOptions": "Options",
-  "shareShowVirtue": "Show the virtue",
-  "shareShowTimes": "Show the number of times",
-  "shareShowOccasion": "Show the occasion",
+  "shareOptions": "What to show",
+  "shareShowVirtue": "Virtue",
+  "shareShowTimes": "Number of times",
+  "shareShowOccasion": "Occasion",
   "shareSendText": "Send the text with the picture",
   "shareSeries": "The text is long, so it will go as {pages} pictures.",
   "@shareSeries": {"placeholders": {"pages": {"type": "String"}}},
@@ -609,5 +609,12 @@
   "shareWirdTimes": "In my wird: {times}",
   "@shareWirdTimes": {"placeholders": {"times": {"type": "String"}}},
   "shareWirdTooMany": "Your wird has more than {max} adhkar, and WhatsApp gets awkward with that many pictures. Send it as text.",
-  "@shareWirdTooMany": {"placeholders": {"max": {"type": "String"}}}
+  "@shareWirdTooMany": {"placeholders": {"max": {"type": "String"}}},
+  "shareChoose": "Choose what is shared",
+  "shareShowSource": "Narrator and source",
+  "shareShowGrade": "Grade",
+  "shareShowVerses": "Surah and verses",
+  "shareShowTranslation": "Translation",
+  "shareShowApp": "App name",
+  "shareSiteStays": "The site that the text comes from always stays, because its license asks for it."
 }

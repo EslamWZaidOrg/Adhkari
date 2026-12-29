@@ -76,7 +76,9 @@ void main() {
       expect(find.text('نسخ'), findsOneWidget);
     });
 
-    testWidgets('share hands the same text to the phone', (tester) async {
+    testWidgets('share hands the text and its occasion to the phone', (
+      tester,
+    ) async {
       final app = TestApp();
       await _open(tester, app, route);
       await tester.tap(find.text('مشاركة'));
@@ -85,7 +87,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('نص بس'));
       await tester.pumpAndSettle();
-      expect(app.platform.shared, expected());
+      expect(app.platform.shared, '${dhikr.occasion}\n${expected()}');
 
       app.platform.canShare = false;
       await tester.tap(find.text('نص بس'));

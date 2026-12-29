@@ -261,6 +261,11 @@ class SharePrefs {
     this.virtue,
     this.times = true,
     this.occasion = true,
+    this.source = true,
+    this.grade = true,
+    this.verses = true,
+    this.translation = true,
+    this.appName = true,
     this.withText = false,
   });
 
@@ -284,6 +289,11 @@ class SharePrefs {
       },
       times: flag('times', defaults.times),
       occasion: flag('occasion', defaults.occasion),
+      source: flag('source', defaults.source),
+      grade: flag('grade', defaults.grade),
+      verses: flag('verses', defaults.verses),
+      translation: flag('translation', defaults.translation),
+      appName: flag('appName', defaults.appName),
       withText: flag('withText', defaults.withText),
     );
   }
@@ -298,6 +308,15 @@ class SharePrefs {
   final bool times;
   final bool occasion;
 
+  /// Who recorded it.
+  final bool source;
+  final bool grade;
+
+  /// The surah and the numbers of the verses.
+  final bool verses;
+  final bool translation;
+  final bool appName;
+
   /// Whether the text is sent next to the picture.
   final bool withText;
 
@@ -307,6 +326,11 @@ class SharePrefs {
     bool? virtue,
     bool? times,
     bool? occasion,
+    bool? source,
+    bool? grade,
+    bool? verses,
+    bool? translation,
+    bool? appName,
     bool? withText,
   }) => SharePrefs(
     look: look ?? this.look,
@@ -314,6 +338,11 @@ class SharePrefs {
     virtue: virtue ?? this.virtue,
     times: times ?? this.times,
     occasion: occasion ?? this.occasion,
+    source: source ?? this.source,
+    grade: grade ?? this.grade,
+    verses: verses ?? this.verses,
+    translation: translation ?? this.translation,
+    appName: appName ?? this.appName,
     withText: withText ?? this.withText,
   );
 
@@ -323,6 +352,11 @@ class SharePrefs {
     'virtue': virtue,
     'times': times,
     'occasion': occasion,
+    'source': source,
+    'grade': grade,
+    'verses': verses,
+    'translation': translation,
+    'appName': appName,
     'withText': withText,
   };
 }

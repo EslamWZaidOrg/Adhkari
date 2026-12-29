@@ -154,12 +154,13 @@ void main() {
     _phone(tester);
     final app = TestApp();
     await _open(tester, app);
-    await _tap(tester, 'خيارات');
+    await _tap(tester, 'اللي يظهر');
     await _tap(tester, 'ابعت النص مع الصورة');
     await _send(tester, app, 'تطبيقات تانية');
     expect(
       app.platform.images.last.text,
-      composeShareText(_dhikr, appName: 'أذكاري', source: _dhikr.source),
+      '${_dhikr.occasion}\n'
+      '${composeShareText(_dhikr, appName: 'أذكاري', source: _dhikr.source)}',
     );
     expect((await AppSettings.load(app.db)).share.withText, isTrue);
   });
@@ -173,13 +174,69 @@ void main() {
       find.byKey(const ValueKey('sharePreviewCard')),
     );
     expect(card().data.repeatLabel, isNotNull);
-    await _tap(tester, 'خيارات');
-    await _tap(tester, 'اعرض عدد المرات');
+    await _tap(tester, 'اللي يظهر');
+    await _tap(tester, 'عدد المرات');
     expect(card().data.repeatLabel, isNull);
-    await _tap(tester, 'اعرض المناسبة');
+    await _tap(tester, 'المناسبة');
     expect(card().data.occasion, isNull);
     final stored = (await AppSettings.load(app.db)).share;
     expect((stored.times, stored.occasion), (false, false));
+  });
+
+  testWidgets('what is switched off leaves the picture and the text', (
+    tester,
+  ) async {
+    _phone(tester);
+    final copied = _clipboard(tester);
+    final app = TestApp();
+    final d = _counted.firstWhere(
+      (d) =>
+          d.shownVirtue != null &&
+          d.grade != null &&
+          d.occasion != null &&
+          d.quranRefs.isEmpty &&
+          creditsOf(d).isNotEmpty,
+    );
+    await _open(tester, app, d);
+    ShareCardData data() => tester
+        .widget<ShareCard>(find.byKey(const ValueKey('sharePreviewCard')))
+        .data;
+    await _tap(tester, 'اللي يظهر');
+    if (data().virtue == null) await _tap(tester, 'الفضل');
+    expect(data().virtue, d.shownVirtue);
+    await _tap(tester, 'نسخ النص');
+    expect(copied.last, contains('فضله: ${d.shownVirtue}'));
+    expect(copied.last, contains(data().attribution));
+
+    await _tap(tester, 'درجة الحديث');
+    expect(
+      data().attribution,
+      attributionOf(d, source: d.source, grade: false),
+    );
+    for (final label in [
+      'الفضل',
+      'الراوي والمصدر',
+      'المناسبة',
+      'اسم التطبيق',
+      if (d.repeat > 1) 'عدد المرات',
+    ]) {
+      await _tap(tester, label);
+    }
+    expect(data().virtue, isNull);
+    expect(data().attribution, isEmpty);
+    expect(data().appName, isNull);
+    // The license of the text asks for its site.
+    expect(data().site, creditsOf(d).join(' · '));
+    await _tap(tester, 'نسخ النص');
+    expect(
+      copied.last,
+      [?d.textBefore, d.text, '', creditsOf(d).join(' · ')].join('\n'),
+    );
+    final stored = (await AppSettings.load(app.db)).share;
+    expect(
+      (stored.virtue, stored.source, stored.grade, stored.appName),
+      (false, false, false, false),
+    );
   });
 
   testWidgets('swiping changes the look and remembers it', (tester) async {
@@ -224,7 +281,8 @@ void main() {
     await _tap(tester, 'نسخ النص');
     expect(
       copied.single,
-      composeShareText(_dhikr, appName: 'أذكاري', source: _dhikr.source),
+      '${_dhikr.occasion}\n'
+      '${composeShareText(_dhikr, appName: 'أذكاري', source: _dhikr.source)}',
     );
     expect(find.text('اتنسخ'), findsOneWidget);
   });

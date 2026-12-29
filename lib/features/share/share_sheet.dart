@@ -42,12 +42,17 @@ ShareCardData shareCardData(Dhikr dhikr, AppSettings settings, {int? times}) {
   final virtue = english?.virtue ?? dhikr.shownVirtue;
   final data = ShareCardData(
     dhikr: dhikr,
-    appName: arabic.appTitle,
-    attribution: attributionOf(dhikr, source: english?.source ?? dhikr.source),
+    appName: prefs.appName ? arabic.appTitle : null,
+    attribution: attributionOf(
+      dhikr,
+      source: prefs.source ? english?.source ?? dhikr.source : null,
+      grade: prefs.grade,
+    ),
     occasion: prefs.occasion ? english?.occasion ?? dhikr.occasion : null,
     references: [
-      for (final r in dhikr.quranRefs)
-        arabic.verseReference(r, (n) => formatNumber(n, eastern: true)),
+      if (prefs.verses)
+        for (final r in dhikr.quranRefs)
+          arabic.verseReference(r, (n) => formatNumber(n, eastern: true)),
     ],
     repeatLabel: !prefs.times
         ? null
@@ -63,7 +68,7 @@ ShareCardData shareCardData(Dhikr dhikr, AppSettings settings, {int? times}) {
     virtueLabel: virtue == null || isArabic(virtue)
         ? arabic.virtueLabel
         : lookupAppLocalizations(const Locale('en')).virtueLabel,
-    translation: english?.text,
+    translation: prefs.translation ? english?.text : null,
   );
   if (virtue == null || prefs.virtue == false) return data;
   final withVirtue = data.withVirtue(virtue);
@@ -194,6 +199,11 @@ class _SheetState extends ConsumerState<_Sheet> {
       share.virtue,
       share.times,
       share.occasion,
+      share.source,
+      share.grade,
+      share.verses,
+      share.translation,
+      share.appName,
     );
     if (key == _plannedFor) return;
     _plannedFor = key;
@@ -260,32 +270,40 @@ class _SheetState extends ConsumerState<_Sheet> {
     );
   }
 
-  /// The text that is sent without a picture, or next to it.
+  /// The text that is sent without a picture, or next to it. It has what the
+  /// picture shows, in the language of the app.
   String _text() {
     final l10n = AppLocalizations.of(context);
     final settings = ref.read(settingsProvider);
-    if (!widget.wird) {
-      return shareTextFor(widget.items.single.dhikr, l10n, settings);
-    }
-    return composeWirdText(
+    final prefs = settings.share;
+    String counted(int n) => l10n.times(n, settings.number(n));
+    return composeChosenText(
       [
-        for (final item in widget.items)
-          (
-            dhikr: item.dhikr,
-            source: settings.language == AppLanguage.english
-                ? item.dhikr.english?.source ?? item.dhikr.source
-                : item.dhikr.source,
+        for (final (i, item) in widget.items.indexed)
+          ShareTextItem(
+            item.dhikr,
+            occasion: _cards[i].occasion,
+            translation: _cards[i].translation,
             references: [
-              for (final r in item.dhikr.quranRefs)
-                verseLabel(l10n, settings, r),
+              if (prefs.verses)
+                for (final r in item.dhikr.quranRefs)
+                  verseLabel(l10n, settings, r),
             ],
-            times: l10n.shareWirdTimes(
-              l10n.times(item.times!, settings.number(item.times!)),
-            ),
+            attribution: _cards[i].attribution,
+            times: !prefs.times
+                ? null
+                : switch (item.times) {
+                    final own? => l10n.shareWirdTimes(counted(own)),
+                    null when item.dhikr.isCounted && item.dhikr.repeat > 1 =>
+                      counted(item.dhikr.repeat),
+                    null => null,
+                  },
+            virtue: _cards[i].virtue,
+            virtueLabel: _cards[i].virtueLabel,
           ),
       ],
-      title: l10n.myWird,
-      appName: l10n.appTitle,
+      title: widget.wird ? l10n.myWird : null,
+      appName: prefs.appName ? l10n.appTitle : null,
     );
   }
 
@@ -547,6 +565,7 @@ class _SheetState extends ConsumerState<_Sheet> {
       textAlign: TextAlign.center,
       style: Theme.of(context).textTheme.bodyLarge,
     ),
+    ..._choices(l10n, settings, picture: false),
     const SizedBox(height: 16),
     FilledButton.icon(
       onPressed: _busy ? null : _sendText,
@@ -778,7 +797,7 @@ class _SheetState extends ConsumerState<_Sheet> {
       ),
       if (!plan.storyFits) quiet(l10n.shareStoryTooLong),
       if (series) quiet(l10n.shareSeries(settings.number(frames.length))),
-      if (_options) ..._switches(l10n, settings),
+      if (_options) ..._choices(l10n, settings),
       const SizedBox(height: 12),
       FilledButton.icon(
         onPressed: _busy ? null : () => _sendPictures(package: whatsAppPackage),
@@ -813,46 +832,114 @@ class _SheetState extends ConsumerState<_Sheet> {
     ];
   }
 
-  /// The quiet switches of what the picture shows.
-  List<Widget> _switches(AppLocalizations l10n, AppSettings settings) {
+  /// What the picture and the text show, as chips that stay under the preview,
+  /// so that every choice is seen at once. Only what these adhkar have.
+  List<Widget> _choices(
+    AppLocalizations l10n,
+    AppSettings settings, {
+    bool picture = true,
+  }) {
+    final theme = Theme.of(context).textTheme;
     final prefs = settings.share;
     final dhikrs = widget.items.map((i) => i.dhikr);
     final english = settings.language == AppLanguage.english;
     Widget option(String label, bool value, SharePrefs Function(bool) edit) =>
-        SwitchListTile(
-          value: value,
-          onChanged: _busy ? null : (on) => _remember((_) => edit(on)),
-          title: Text(label, style: Theme.of(context).textTheme.bodyMedium),
-          contentPadding: EdgeInsets.zero,
+        FilterChip(
+          label: Text(label),
+          selected: value,
+          materialTapTargetSize: MaterialTapTargetSize.padded,
+          onSelected: _busy ? null : (on) => _remember((_) => edit(on)),
         );
     return [
-      if (dhikrs.any(
-        (d) =>
-            (english ? d.english?.virtue : null) != null ||
-            d.shownVirtue != null,
-      ))
-        option(
-          l10n.shareShowVirtue,
-          _cards.any((c) => c.virtue != null),
-          (on) => prefs.copyWith(virtue: on),
-        ),
-      if (widget.wird || dhikrs.any((d) => d.isCounted && d.repeat > 1))
-        option(
-          l10n.shareShowTimes,
-          prefs.times,
-          (on) => prefs.copyWith(times: on),
-        ),
-      if (dhikrs.any((d) => d.occasion != null))
-        option(
-          l10n.shareShowOccasion,
-          prefs.occasion,
-          (on) => prefs.copyWith(occasion: on),
-        ),
-      option(
-        l10n.shareSendText,
-        prefs.withText,
-        (on) => prefs.copyWith(withText: on),
+      const SizedBox(height: 4),
+      Text(
+        l10n.shareChoose,
+        textAlign: TextAlign.center,
+        style: theme.titleSmall,
       ),
+      Semantics(
+        container: true,
+        explicitChildNodes: true,
+        label: l10n.shareChoose,
+        child: Wrap(
+          alignment: WrapAlignment.center,
+          spacing: AppSpacing.unit,
+          children: [
+            if (dhikrs.any(
+              (d) =>
+                  (english ? d.english?.virtue : null) != null ||
+                  d.shownVirtue != null,
+            ))
+              option(
+                l10n.shareShowVirtue,
+                _cards.any((c) => c.virtue != null),
+                (on) => prefs.copyWith(virtue: on),
+              ),
+            if (dhikrs.any(
+              (d) => attributionOf(
+                d,
+                source: (english ? d.english?.source : null) ?? d.source,
+                grade: false,
+              ).isNotEmpty,
+            ))
+              option(
+                l10n.shareShowSource,
+                prefs.source,
+                (on) => prefs.copyWith(source: on),
+              ),
+            if (dhikrs.any((d) => d.grade != null))
+              option(
+                l10n.shareShowGrade,
+                prefs.grade,
+                (on) => prefs.copyWith(grade: on),
+              ),
+            if (dhikrs.any((d) => d.quranRefs.isNotEmpty))
+              option(
+                l10n.shareShowVerses,
+                prefs.verses,
+                (on) => prefs.copyWith(verses: on),
+              ),
+            if (widget.wird || dhikrs.any((d) => d.isCounted && d.repeat > 1))
+              option(
+                l10n.shareShowTimes,
+                prefs.times,
+                (on) => prefs.copyWith(times: on),
+              ),
+            if (dhikrs.any((d) => d.occasion != null))
+              option(
+                l10n.shareShowOccasion,
+                prefs.occasion,
+                (on) => prefs.copyWith(occasion: on),
+              ),
+            if (english && dhikrs.any((d) => d.english != null))
+              option(
+                l10n.shareShowTranslation,
+                prefs.translation,
+                (on) => prefs.copyWith(translation: on),
+              ),
+            option(
+              l10n.shareShowApp,
+              prefs.appName,
+              (on) => prefs.copyWith(appName: on),
+            ),
+          ],
+        ),
+      ),
+      if (dhikrs.any((d) => creditsOf(d).isNotEmpty))
+        Text(
+          l10n.shareSiteStays,
+          textAlign: TextAlign.center,
+          style: theme.bodySmall,
+        ),
+      if (picture)
+        SwitchListTile(
+          value: prefs.withText,
+          onChanged: _busy
+              ? null
+              : (on) => _remember((_) => prefs.copyWith(withText: on)),
+          title: Text(l10n.shareSendText, style: theme.bodyMedium),
+          contentPadding: EdgeInsets.zero,
+        ),
     ];
   }
 }

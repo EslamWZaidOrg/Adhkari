@@ -30,7 +30,7 @@ bool citesHadeethEnc(Dhikr dhikr) =>
 /// name its verses and the project: both are shown apart. What remains is one line for almost every record; the few that
 /// join several hadiths have one for each, and all of them are kept. Nothing
 /// inside a line is shortened.
-String attributionOf(Dhikr dhikr, {String? source}) {
+String attributionOf(Dhikr dhikr, {String? source, bool grade = true}) {
   final lines = [
     for (final line in (source ?? '').split('\n'))
       if (line.trim().isNotEmpty) line.trim(),
@@ -43,7 +43,10 @@ String attributionOf(Dhikr dhikr, {String? source}) {
               dhikr.quranRefs.any((r) => line.contains(r.surahName))));
   final recorders = lines.where((line) => !shownApart(line)).join(' ');
   // The dot stays with the words before it when the line wraps.
-  return [if (recorders.isNotEmpty) recorders, ?dhikr.grade].join('\u00A0· ');
+  return [
+    if (recorders.isNotEmpty) recorders,
+    if (grade) ?dhikr.grade,
+  ].join('\u00A0· ');
 }
 
 /// The text that is copied or shared: the dhikr exactly as stored, a blank
@@ -67,36 +70,67 @@ String composeShareText(
   ].join('\n');
 }
 
-/// One dhikr of the wird of the user, as it is shared.
-typedef WirdTextItem = ({
-  Dhikr dhikr,
-  String? source,
-  List<String> references,
-  String times,
-});
+/// What the share sheet sends of one dhikr as text. A null or empty field was
+/// switched off by the user, or the record has none.
+class ShareTextItem {
+  const ShareTextItem(
+    this.dhikr, {
+    this.occasion,
+    this.translation,
+    this.references = const [],
+    this.attribution = '',
+    this.times,
+    this.virtue,
+    this.virtueLabel = '',
+  });
 
-/// The whole wird as text: every dhikr exactly as stored, with its verses, who
-/// recorded it and the user's number of times, then the app name once with
-/// every site that any of the texts comes from.
-String composeWirdText(
-  List<WirdTextItem> items, {
-  required String title,
-  required String appName,
-}) => [
-  title,
-  for (final item in items) ...[
-    '',
-    ?item.dhikr.textBefore,
-    item.dhikr.text,
-    ...item.references,
-    if (attributionOf(item.dhikr, source: item.source) case final who
-        when who.isNotEmpty)
-      who,
-    item.times,
-  ],
-  '',
-  [
-    appName,
+  final Dhikr dhikr;
+  final String? occasion;
+  final String? translation;
+  final List<String> references;
+  final String attribution;
+  final String? times;
+  final String? virtue;
+  final String virtueLabel;
+
+  List<String> get lines {
+    final details = [
+      ...references,
+      if (attribution.isNotEmpty) attribution,
+      ?times,
+      if (virtue case final virtue?) '$virtueLabel: $virtue',
+    ];
+    return [
+      ?occasion,
+      ?dhikr.textBefore,
+      dhikr.text,
+      ?translation,
+      if (details.isNotEmpty) ...['', ...details],
+    ];
+  }
+}
+
+/// The text of [items] with what the user chose to show, every text exactly as
+/// stored. The sites that the texts come from are named once at the end,
+/// whatever was switched off: their licenses ask for it.
+String composeChosenText(
+  List<ShareTextItem> items, {
+  String? title,
+  String? appName,
+}) {
+  final last = [
+    ?appName,
     ...{for (final item in items) ...creditsOf(item.dhikr)},
-  ].join(' · '),
-].join('\n');
+  ].join(' · ');
+  return [
+    ?title,
+    for (final (i, item) in items.indexed) ...[
+      if (i > 0 || title != null) '',
+      ...item.lines,
+    ],
+    if (last.isNotEmpty) ...[
+      if (items.length > 1 || items.single.lines.length == 1) '',
+      last,
+    ],
+  ].join('\n');
+}

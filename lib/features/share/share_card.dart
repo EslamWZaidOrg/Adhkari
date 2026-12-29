@@ -75,7 +75,7 @@ enum ShareLook {
 class ShareCardData {
   const ShareCardData({
     required this.dhikr,
-    required this.appName,
+    this.appName,
     this.attribution = '',
     this.occasion,
     this.references = const [],
@@ -87,7 +87,7 @@ class ShareCardData {
   });
 
   final Dhikr dhikr;
-  final String appName;
+  final String? appName;
   final String attribution;
   final String? occasion;
   final List<String> references;
@@ -540,7 +540,12 @@ List<_Block> _blocks(
         key: const ValueKey('shareTranslation'),
       ),
     ],
-    if (text != null || translation != null) ...[
+    // Nothing to divide when every detail is switched off.
+    if ((text != null || translation != null) &&
+        (attribution.isNotEmpty ||
+            data.references.isNotEmpty ||
+            data.repeatLabel != null ||
+            virtue != null)) ...[
       _Gap(44),
       _Divider(c.goldBright),
       _Gap(32),
@@ -600,12 +605,14 @@ List<_Block> _footer(ShareCardData data, ShareLook look, String? pageLabel) {
       _Pill(pageLabel, _ui(28, c.gold, FontWeight.w600), c.border),
       _Gap(24),
     ],
-    _Mark(c.goldBright),
-    _Gap(10),
-    _Words(
-      TextSpan(text: data.appName, style: _ui(34, c.gold, FontWeight.w600)),
-      direction: _directionOf(data.appName),
-    ),
+    if (data.appName case final name?) ...[
+      _Mark(c.goldBright),
+      _Gap(10),
+      _Words(
+        TextSpan(text: name, style: _ui(34, c.gold, FontWeight.w600)),
+        direction: _directionOf(name),
+      ),
+    ],
     if (data.site case final site?)
       _Words(
         TextSpan(text: site, style: _ui(24, c.textSecondary)),
