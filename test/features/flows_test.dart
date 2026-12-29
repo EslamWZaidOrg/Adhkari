@@ -12,6 +12,7 @@ import 'package:adhkari/features/session/session_controller.dart';
 import 'package:adhkari/features/session/session_screen.dart';
 import 'package:adhkari/features/session/session_state.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:adhkari/features/share/share_sheet.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -239,6 +240,26 @@ void main() {
     final app = TestApp(settings: const AppSettings());
     await app.pump(tester);
     expect(find.byType(OnboardingScreen), findsOneWidget);
+    // The look is changed on the spot; light is the start.
+    expect(
+      Theme.of(tester.element(find.byType(OnboardingScreen))).brightness,
+      Brightness.light,
+    );
+    await tester.tap(find.text('داكن'));
+    await tester.pumpAndSettle();
+    expect(
+      Theme.of(tester.element(find.byType(OnboardingScreen))).brightness,
+      Brightness.dark,
+    );
+    await tester.tap(find.text('التالي'));
+    await tester.pumpAndSettle();
+    // The picture of the day can be sent at once.
+    await tester.tap(find.text('جرّب تبعت دي دلوقتي'));
+    await tester.pumpAndSettle();
+    expect(find.byType(ShareSheet), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byType(ShareSheet), findsNothing);
     await tester.tap(find.text('التالي'));
     await tester.pumpAndSettle();
     expect(app.reminders.requests, 0);
@@ -255,6 +276,8 @@ void main() {
     expect(find.byType(HomeScreen), findsOneWidget);
     final stored = await AppSettings.load(app.db);
     expect(stored.onboarded, isTrue);
+    expect(stored.themeMode, ThemeMode.dark);
+    expect(stored.pictures.daily, isTrue);
     expect(stored.remindersAsked, isTrue);
     expect(stored.reminders[WirdKind.morning]!.enabled, isTrue);
     expect(stored.reminders[WirdKind.evening]!.enabled, isTrue);
@@ -461,7 +484,16 @@ void main() {
     await app.pump(tester);
     await tester.tap(find.byTooltip('الإعدادات'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('النسخة الاحتياطية'));
+    // Under the card of the other program.
+    final backup = find.text('النسخة الاحتياطية');
+    await tester.scrollUntilVisible(
+      backup,
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tester.ensureVisible(backup);
+    await tester.pumpAndSettle();
+    await tester.tap(backup);
     await tester.pumpAndSettle();
     await tester.tap(find.text('احفظ نسخة'));
     await tester.pumpAndSettle();

@@ -237,12 +237,13 @@ void main() {
       settings: const AppSettings(onboarded: true, themeMode: ThemeMode.dark),
     );
     await _open(tester, app);
-    expect(find.text('كحلي'), findsOneWidget);
+    // The first look is ivory in a dark app too.
+    expect(find.text('عاجي'), findsOneWidget);
     // Arabic turns to the right.
     await tester.drag(find.byType(PageView), const Offset(300, 0));
     await tester.pumpAndSettle();
-    expect(find.text('عاجي'), findsOneWidget);
-    expect((await AppSettings.load(app.db)).share.look, 'ivory');
+    expect(find.text('كحلي'), findsOneWidget);
+    expect((await AppSettings.load(app.db)).share.look, 'midnight');
   });
 
   testWidgets('saves the picture, and says so', (tester) async {

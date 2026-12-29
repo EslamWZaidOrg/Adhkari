@@ -48,13 +48,14 @@ const double _postPaddingBottom = 122;
 const double _footerGap = 56;
 
 enum ShareLook {
-  midnight(AppColors.dark, ShareFrameStyle.classic),
+  // The first one is what is offered until another is picked.
   ivory(AppColors.light, ShareFrameStyle.classic),
+  midnight(AppColors.dark, ShareFrameStyle.classic),
   emerald(AppColors.shareEmerald, ShareFrameStyle.ornate),
   plain(AppColors.sharePlain, ShareFrameStyle.hairline, large: true),
   maroon(AppColors.shareMaroon, ShareFrameStyle.arch, postHeadroom: 96),
   dusk(AppColors.shareDusk, ShareFrameStyle.bands, linkedFootroom: 40),
-  sand(AppColors.shareSand, ShareFrameStyle.corners);
+  sand(AppColors.shareSand, ShareFrameStyle.corners, linkedFootroom: 110);
 
   const ShareLook(
     this.colors,
@@ -655,7 +656,7 @@ class _AppLine extends _Block {
     child: Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        AppIconBadge(size: _appIcon),
+        const AppIconBadge(size: _appIcon),
         const SizedBox(width: 20),
         _words.build(),
       ],
@@ -663,12 +664,19 @@ class _AppLine extends _Block {
   );
 }
 
-/// The same with the way to get the app: the name, a fine line and the QR code.
+/// The icon, the name with what to do, and the QR code as large as the icon.
+/// The picture reads from the right, so the icon is on the right side.
 class _LinkedAppLine extends _Block {
   _LinkedAppLine(ShareCardData data, String link, this.colors, this.pill)
-    : _words = _appName(data.appName, colors),
+    : _words = _Words(
+        TextSpan(
+          text: data.appName,
+          style: _ui(46, colors.gold, FontWeight.w600),
+        ),
+        direction: _directionOf(data.appName),
+      ),
       _hint = _Words(
-        TextSpan(text: data.scanHint, style: _ui(28, colors.textSecondary)),
+        TextSpan(text: data.scanHint, style: _ui(30, colors.textSecondary)),
         direction: _directionOf(data.scanHint),
       ),
       _plate = QrPlate(
@@ -691,32 +699,31 @@ class _LinkedAppLine extends _Block {
 
   @override
   Widget build() => SizedBox(
+    width: shareTextWidth,
     height: height,
     child: Row(
-      mainAxisSize: MainAxisSize.min,
       children: [
-        AppIconBadge(size: _appIcon),
-        const SizedBox(width: 20),
-        Column(
-          mainAxisSize: MainAxisSize.min,
-          // The name and what to do start beside the icon.
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _words.build(),
-            _hint.build(),
-            if (pill case final pill?) ...[
-              const SizedBox(height: 12),
-              pill.build(),
-            ],
-          ],
+        AppIconBadge(size: _plate.side),
+        Expanded(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            // Never wider than its room, whatever the font does.
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _words.build(),
+                  _hint.build(),
+                  if (pill case final pill?) ...[
+                    const SizedBox(height: 12),
+                    pill.build(),
+                  ],
+                ],
+              ),
+            ),
+          ),
         ),
-        const SizedBox(width: 40),
-        SizedBox(
-          width: 2,
-          height: _plate.side * 0.7,
-          child: ColoredBox(color: colors.gold.withValues(alpha: 0.4)),
-        ),
-        const SizedBox(width: 40),
         _plate,
       ],
     ),

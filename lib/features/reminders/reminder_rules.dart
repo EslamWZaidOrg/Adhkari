@@ -33,7 +33,7 @@ class ReminderChoice {
   final bool dhikr;
   final bool prayer;
 
-  /// The two weekly pictures.
+  /// A picture to share every day.
   final bool pictures;
 
   bool get isEmpty => wirds.isEmpty && !dhikr && !prayer && !pictures;

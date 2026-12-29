@@ -138,7 +138,13 @@ class FakePlatform implements PlatformBridge {
   }
 
   @override
-  Future<bool> openLink(String url) async => true;
+  Future<bool> openLink(String url) async {
+    links.add(url);
+    return true;
+  }
+
+  /// Every page that was opened in the browser.
+  final links = <String>[];
   @override
   Future<bool> openBatterySettings() async => true;
   @override

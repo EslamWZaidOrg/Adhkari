@@ -2,6 +2,7 @@ import 'package:adhkari/app/icons.dart';
 import 'package:adhkari/app/router.dart';
 import 'package:adhkari/app/tokens.dart';
 import 'package:adhkari/app/widgets/widgets.dart';
+import 'package:adhkari/core/app_link.dart';
 import 'package:adhkari/core/content.dart';
 import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/features/home/layout.dart';
@@ -136,7 +137,11 @@ class _SharePreviewState extends ConsumerState<SharePreview> {
   late ShareFrame _frame;
 
   ShareFrame _plan(AppSettings settings, ShareLook look) {
-    final data = shareCardData(widget.dhikr, settings);
+    final data = shareCardData(
+      widget.dhikr,
+      settings,
+      link: ref.read(appLinkProvider),
+    );
     // A text that no Status can hold is shown as a post.
     return (planShare(data, settings.share.format, large: look.large) ??
             planShare(data, ShareFormat.post, large: look.large)!)
@@ -146,7 +151,7 @@ class _SharePreviewState extends ConsumerState<SharePreview> {
   @override
   Widget build(BuildContext context) {
     final settings = ref.watch(settingsProvider);
-    final look = chosenLook(context, settings);
+    final look = chosenLook(settings);
     final key = (widget.dhikr.id, settings.share, settings.language, look);
     if (key != _plannedFor) {
       _plannedFor = key;

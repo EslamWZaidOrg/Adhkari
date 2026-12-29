@@ -7,7 +7,7 @@ import 'package:adhkari/l10n/generated/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// The notifications of the two weekly pictures in one card.
+/// The notifications that offer a picture to share, in one card.
 class SharePicturesEditor extends ConsumerWidget {
   const SharePicturesEditor({super.key});
 
@@ -18,7 +18,7 @@ class SharePicturesEditor extends ConsumerWidget {
     final settings = ref.watch(settingsProvider);
     final pictures = settings.pictures;
 
-    Future<void> save(ShareSlot slot, {bool? on, int? minute}) => ref
+    Future<void> save(ShareSlot? slot, {bool? on, int? minute}) => ref
         .read(settingsProvider.notifier)
         .change(
           (s) => s.copyWith(
@@ -26,7 +26,7 @@ class SharePicturesEditor extends ConsumerWidget {
           ),
         );
 
-    Widget row(ShareSlot slot, String name) => ReminderRow(
+    Widget row(ShareSlot? slot, String name) => ReminderRow(
       icon: AppIcons.share,
       name: name,
       time: l10n.clockTime(pictures.minuteOf(slot), settings),
@@ -60,6 +60,7 @@ class SharePicturesEditor extends ConsumerWidget {
             ],
           ),
         ),
+        row(null, l10n.dailyShareTitle),
         row(ShareSlot.thursday, l10n.dailyThursdayTitle),
         row(ShareSlot.friday, l10n.dailyFridayTitle),
       ],

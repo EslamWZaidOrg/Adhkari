@@ -11,6 +11,18 @@ extension SuggestionLabels on AppLocalizations {
     SuggestionType.hadith => kindHadith,
   };
 
+  /// The title of the daily notification that asks to share [dhikr]. The words
+  /// change with the [day], so that it does not say the same every evening.
+  String shareCall(Dhikr dhikr, int day) {
+    final (one, two) = switch (suggestionTypeOf(dhikr)) {
+      SuggestionType.quranDua => (shareCallQuranDua, shareCallQuranDua2),
+      SuggestionType.dua => (shareCallDua, shareCallDua2),
+      SuggestionType.dhikr => (shareCallDhikr, shareCallDhikr2),
+      SuggestionType.hadith => (shareCallHadith, shareCallHadith2),
+    };
+    return day.isEven ? one : two;
+  }
+
   String welcomeModeName(WelcomeMode mode) => switch (mode) {
     WelcomeMode.always => welcomeAlways,
     WelcomeMode.daily => welcomeDaily,

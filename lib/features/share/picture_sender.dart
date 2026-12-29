@@ -27,12 +27,9 @@ Future<void> showShareModal(BuildContext context, Widget sheet) =>
       builder: (context) => sheet,
     );
 
-/// The look that was picked, or the one that suits the theme of the app.
-ShareLook chosenLook(BuildContext context, AppSettings settings) =>
-    ShareLook.values.asNameMap()[settings.share.look] ??
-    (Theme.of(context).brightness == Brightness.dark
-        ? ShareLook.midnight
-        : ShareLook.ivory);
+/// The look that was picked, or the first one.
+ShareLook chosenLook(AppSettings settings) =>
+    ShareLook.values.asNameMap()[settings.share.look] ?? ShareLook.values.first;
 
 String shareLookName(AppLocalizations l10n, ShareLook look) => switch (look) {
   ShareLook.midnight => l10n.shareLookMidnight,

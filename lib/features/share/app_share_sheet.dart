@@ -88,7 +88,7 @@ class DailyAppOffer extends ConsumerWidget {
                   child: Row(
                     children: [
                       if (!hasLargeText(context)) ...[
-                        ExcludeSemantics(child: AppIconBadge(size: 44)),
+                        const ExcludeSemantics(child: AppIconBadge(size: 44)),
                         const SizedBox(width: 12),
                       ],
                       Expanded(
@@ -149,7 +149,7 @@ class AppShareSheet extends ConsumerStatefulWidget {
 class _AppShareSheetState extends ConsumerState<AppShareSheet>
     with PictureSender {
   /// The height of a post over its width decides how the preview is framed.
-  static const _postAspectLinked = 0.68;
+  static const _postAspectLinked = 0.8;
   static const _postAspectPlain = 0.95;
 
   @override
@@ -157,7 +157,7 @@ class _AppShareSheetState extends ConsumerState<AppShareSheet>
     final settings = ref.read(settingsProvider);
     return [
       InviteCard(
-        look: chosenLook(context, settings),
+        look: chosenLook(settings),
         format: settings.share.format,
         link: ref.read(appLinkProvider),
       ),
@@ -189,7 +189,7 @@ class _AppShareSheetState extends ConsumerState<AppShareSheet>
     final arabic = lookupAppLocalizations(const Locale('ar'));
     final settings = ref.watch(settingsProvider);
     final link = ref.watch(appLinkProvider);
-    final look = chosenLook(context, settings);
+    final look = chosenLook(settings);
     final format = settings.share.format;
     final screen = MediaQuery.sizeOf(context).height;
     return ShareSheetBody(

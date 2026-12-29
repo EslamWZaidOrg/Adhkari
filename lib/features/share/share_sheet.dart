@@ -209,7 +209,7 @@ class _SheetState extends ConsumerState<_Sheet> with PictureSender {
 
   @override
   List<Widget> picturesToSend() {
-    final look = chosenLook(context, ref.read(settingsProvider));
+    final look = chosenLook(ref.read(settingsProvider));
     return [
       for (final frame in _plan(look).frames) ShareCard.of(frame, look: look),
     ];
@@ -300,7 +300,7 @@ class _SheetState extends ConsumerState<_Sheet> with PictureSender {
 
   List<Widget> _pictures(AppLocalizations l10n, AppSettings settings) {
     final theme = Theme.of(context);
-    final look = chosenLook(context, settings);
+    final look = chosenLook(settings);
     final plan = _plan(look);
     final frames = plan.frames;
     final page = min(_page, frames.length - 1);

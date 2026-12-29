@@ -113,7 +113,7 @@ class _SendOfferCardState extends ConsumerState<SendOfferCard> {
                                   link: ref.watch(appLinkProvider),
                                 ),
                                 key: const ValueKey('sendOfferPicture'),
-                                look: chosenLook(context, settings),
+                                look: chosenLook(settings),
                                 // A post has no empty room at the top and the
                                 // foot, so it reads better this small.
                                 format: ShareFormat.post,

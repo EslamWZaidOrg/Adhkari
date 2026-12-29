@@ -329,10 +329,10 @@ void main() {
         const Offset(300, 200),
       );
       expect(size, const Size(1080, 1920));
-      // Ivory is the look of a light app until one is picked.
+      // Ivory is the look until one is picked.
       _expectNear(color, AppColors.light.elevated);
 
-      await _tap(tester, find.byTooltip('الشكل اللي قبله'));
+      await _tap(tester, find.byTooltip('الشكل اللي بعده'));
       await tester.pumpAndSettle();
       await _tap(tester, find.text('منشور'));
       await tester.pumpAndSettle();
@@ -468,10 +468,8 @@ void main() {
           find.byTooltip(english ? 'Next look' : 'الشكل اللي بعده'),
         );
         await tester.pumpAndSettle();
-        // One after midnight in a dark app, one after ivory in a light one.
-        final next = mode == ThemeMode.dark
-            ? (english ? 'Ivory' : 'عاجي')
-            : (english ? 'Emerald' : 'زمردي');
+        // One after ivory, which is the first in a light and in a dark app.
+        final next = english ? 'Midnight' : 'كحلي';
         expect(find.text(next), findsOneWidget);
         for (final label in [
           english ? 'Post' : 'منشور',

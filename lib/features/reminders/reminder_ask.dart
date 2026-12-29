@@ -41,7 +41,7 @@ class ReminderAsk {
     final granted = await _ref
         .read(reminderServiceProvider)
         .requestPermission();
-    // The weekly pictures are never turned on while notifications are blocked.
+    // The pictures are never turned on while notifications are blocked.
     final pictures =
         choice.pictures && granted && dailySharePool(content).isNotEmpty;
     _ref.invalidate(notificationsAllowedProvider);
@@ -55,9 +55,7 @@ class ReminderAsk {
                 : reminder,
         },
         nudges: s.nudges.copyWith(enabled: choice.dhikr),
-        pictures: s.pictures
-            .withSlot(ShareSlot.thursday, on: pictures)
-            .withSlot(ShareSlot.friday, on: pictures),
+        pictures: s.pictures.withAll(on: pictures),
         nudgeOfferDone: true,
         // Without a city they are turned on only once one is chosen.
         prayerAlerts: s.prayerAlerts.copyWith(

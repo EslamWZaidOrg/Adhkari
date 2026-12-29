@@ -233,6 +233,10 @@ class ReminderService {
       title: switch (share.slot) {
         ShareSlot.thursday => l10n.dailyThursdayNotification,
         ShareSlot.friday => l10n.dailyFridayNotification,
+        null => l10n.shareCall(
+          share.dhikr,
+          daysBetween('2000-01-01', dayKey(share.at)),
+        ),
       },
       body: full,
       payload: NotificationTarget.sharePayload(share.dhikr.id),

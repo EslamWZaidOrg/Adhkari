@@ -298,8 +298,7 @@ class SharePrefs {
     );
   }
 
-  /// The name of the look, or null until one is picked: then it follows the
-  /// light or dark appearance of the app.
+  /// The name of the look, or null until one is picked: then it is the first.
   final String? look;
   final ShareFormat format;
 
@@ -468,10 +467,13 @@ enum ShareSlot {
       values.where((s) => s.weekday == date.weekday).firstOrNull;
 }
 
-/// The notifications of the two weekly pictures.
+/// The notifications that offer a picture to share: one of the day, and the two
+/// weekly ones, which take its place on their days.
 @immutable
 class SharePictures {
   const SharePictures({
+    this.daily = false,
+    this.dailyMinute = 20 * 60,
     this.thursday = false,
     this.thursdayMinute = 17 * 60,
     this.friday = false,
@@ -479,11 +481,12 @@ class SharePictures {
   });
 
   /// Damaged values fall back to the defaults. Settings from before the weekly
-  /// pictures have no key: they are [on] for who had reminders.
+  /// pictures have no key: they are [on] for who had reminders. Settings from
+  /// before the daily one follow the weekly choice.
   factory SharePictures.fromJson(Object? json, {bool on = false}) {
     const defaults = SharePictures();
     if (json is! Map<String, dynamic>) {
-      return SharePictures(thursday: on, friday: on);
+      return SharePictures(daily: on, thursday: on, friday: on);
     }
     bool flag(String key, bool fallback) => switch (json[key]) {
       final bool value => value,
@@ -493,43 +496,71 @@ class SharePictures {
       final int m when m >= 0 && m < 24 * 60 => m,
       _ => fallback,
     };
+    final thursday = flag('thursday', defaults.thursday);
+    final friday = flag('friday', defaults.friday);
     return SharePictures(
-      thursday: flag('thursday', defaults.thursday),
+      daily: flag('daily', thursday || friday),
+      dailyMinute: minute('dailyMinute', defaults.dailyMinute),
+      thursday: thursday,
       thursdayMinute: minute('thursdayMinute', defaults.thursdayMinute),
-      friday: flag('friday', defaults.friday),
+      friday: friday,
       fridayMinute: minute('fridayMinute', defaults.fridayMinute),
     );
   }
 
+  final bool daily;
+  final int dailyMinute;
   final bool thursday;
   final int thursdayMinute;
   final bool friday;
   final int fridayMinute;
 
-  bool get any => thursday || friday;
+  bool get any => daily || thursday || friday;
 
-  bool isOn(ShareSlot slot) => switch (slot) {
+  /// Whether [slot] is announced; null is the picture of the day.
+  bool isOn(ShareSlot? slot) => switch (slot) {
+    null => daily,
     ShareSlot.thursday => thursday,
     ShareSlot.friday => friday,
   };
 
-  int minuteOf(ShareSlot slot) => switch (slot) {
+  int minuteOf(ShareSlot? slot) => switch (slot) {
+    null => dailyMinute,
     ShareSlot.thursday => thursdayMinute,
     ShareSlot.friday => fridayMinute,
   };
 
-  /// One slot switched or moved, the other as it is.
-  SharePictures withSlot(ShareSlot slot, {bool? on, int? minute}) {
-    final thu = slot == ShareSlot.thursday;
+  /// What is announced on the calendar day of [date], if anything: the weekly
+  /// picture of that day when it is on, and otherwise the one of the day.
+  ({ShareSlot? slot})? announcedOn(DateTime date) {
+    final slot = ShareSlot.on(date);
+    if (slot != null && isOn(slot)) return (slot: slot);
+    return daily ? (slot: null) : null;
+  }
+
+  /// All three switched together.
+  SharePictures withAll({required bool on}) => withSlot(
+    null,
+    on: on,
+  ).withSlot(ShareSlot.thursday, on: on).withSlot(ShareSlot.friday, on: on);
+
+  /// One slot switched or moved, the others as they are.
+  SharePictures withSlot(ShareSlot? slot, {bool? on, int? minute}) {
+    bool flag(ShareSlot? s) => s == slot ? on ?? isOn(s) : isOn(s);
+    int time(ShareSlot? s) => s == slot ? minute ?? minuteOf(s) : minuteOf(s);
     return SharePictures(
-      thursday: thu ? on ?? thursday : thursday,
-      thursdayMinute: thu ? minute ?? thursdayMinute : thursdayMinute,
-      friday: thu ? friday : on ?? friday,
-      fridayMinute: thu ? fridayMinute : minute ?? fridayMinute,
+      daily: flag(null),
+      dailyMinute: time(null),
+      thursday: flag(ShareSlot.thursday),
+      thursdayMinute: time(ShareSlot.thursday),
+      friday: flag(ShareSlot.friday),
+      fridayMinute: time(ShareSlot.friday),
     );
   }
 
   Map<String, dynamic> toJson() => {
+    'daily': daily,
+    'dailyMinute': dailyMinute,
     'thursday': thursday,
     'thursdayMinute': thursdayMinute,
     'friday': friday,

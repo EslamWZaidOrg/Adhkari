@@ -1,7 +1,7 @@
 name: adhkari
 description: "Arabic-first, offline adhkar app for Android."
 publish_to: none
-version: 1.7.2+12
+version: 1.8.0+13
 
 environment:
   sdk: ^3.14.4
@@ -42,6 +42,7 @@ flutter:
     - assets/fonts/OFL-ibmplexsansarabic.txt
     - assets/fonts/MIT-phosphor.txt
     - assets/cities.tsv
+    - assets/images/tilawa.webp
     - assets/legal/natural_earth.txt
     - assets/legal/privacy_ar.txt
     - assets/legal/privacy_en.txt
