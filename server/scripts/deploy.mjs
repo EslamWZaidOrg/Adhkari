@@ -3,6 +3,7 @@
 import { execFileSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
+import { embed } from './embed.mjs';
 
 process.chdir(new URL('..', import.meta.url).pathname);
 const env = { ...process.env, CI: '1' };
@@ -54,6 +55,15 @@ if (bucket) {
   } catch (e) {
     if (!/already (exists|own)|10004/i.test(`${e.stdout}${e.stderr}`)) throw e;
   }
+}
+
+// Behind a proxy that replaces the Authorization header, the one-time token of the asset upload is
+// lost. There the dashboard goes inside the Worker instead.
+if (process.env.EMBED_DASHBOARD) {
+  embed();
+  const without = source.replace(/^\s*"assets": \{[\s\S]*?^ {2}\},\n/m, '').replace('"main": "src/index.ts"', '"main": ".embed/entry.ts"');
+  if (without.includes('"assets"') || !without.includes('.embed/entry.ts')) throw new Error('wrangler.jsonc has an unexpected shape.');
+  source = without;
 }
 
 // Next to wrangler.jsonc, so that its relative paths still hold. Ignored by git.

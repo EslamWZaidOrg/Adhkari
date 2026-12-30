@@ -4,3 +4,4 @@ node_modules/
 wrangler.deploy.jsonc
 test-results/
 playwright-report/
+.embed/

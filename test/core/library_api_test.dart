@@ -20,7 +20,8 @@ void main() {
   group('the address', () {
     test('is https, or this machine in a debug build', () {
       expect(libraryBaseOf(null), isNull);
-      expect(libraryUrl, isNull);
+      // The one of the app: usable, and written as the server writes it.
+      expect(libraryBaseOf(libraryUrl, debug: false).toString(), libraryUrl);
       expect(libraryBaseOf('https://a.org/'), Uri.parse('https://a.org'));
       expect(libraryBaseOf('http://a.org'), isNull);
       expect(libraryBaseOf('ftp://a.org'), isNull);

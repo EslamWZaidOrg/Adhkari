@@ -7,6 +7,7 @@ import 'package:adhkari/core/clock.dart';
 import 'package:adhkari/core/compass.dart';
 import 'package:adhkari/core/content.dart';
 import 'package:adhkari/core/database.dart';
+import 'package:adhkari/core/library_api.dart';
 import 'package:adhkari/core/location.dart';
 import 'package:adhkari/core/platform.dart';
 import 'package:adhkari/core/prayer_times.dart';
@@ -331,6 +332,8 @@ class TestApp {
     launchTargetProvider.overrideWithValue(launch),
     reminderAskEnabledProvider.overrideWithValue(ask),
     appLinkProvider.overrideWithValue(link),
+    // No test reaches the real library: it is off, or brings its own.
+    if (extra.isEmpty) libraryUrlProvider.overrideWithValue(null),
     ...extra,
   ];
 

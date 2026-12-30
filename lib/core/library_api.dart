@@ -9,9 +9,10 @@ import 'dart:typed_data';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// The server of the library, without a slash at its end. While null the app
-/// has no library at all: no section, no screen and no request.
-const String? libraryUrl = null;
+/// The server of the library, without a slash at its end. Where the
+/// provider gives null the app has no library at all: no section, no screen and
+/// no request.
+const String libraryUrl = 'https://adhkari-library.adhkari-app.workers.dev';
 
 /// For trials: `--dart-define=LIBRARY_URL=https://...`.
 const _definedUrl = String.fromEnvironment('LIBRARY_URL');
