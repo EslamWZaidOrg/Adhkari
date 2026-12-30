@@ -340,7 +340,6 @@ void main() {
     expect(manifest, contains('android.intent.action.SEND'));
     expect(manifest, contains('android:mimeType="text/plain"'));
     expect(manifest, isNot(contains('android.permission.CAMERA')));
-    expect(manifest, isNot(contains('android.permission.INTERNET')));
     expect(wirdCodeScheme, 'adhkari://wird/');
   });
 

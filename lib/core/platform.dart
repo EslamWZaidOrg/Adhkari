@@ -101,7 +101,7 @@ class PlatformBridge {
     return ImageSave.values.asNameMap()[result] ?? ImageSave.failed;
   }
 
-  /// Opens a web address in the browser. The app itself never goes online.
+  /// Opens a web address in the browser.
   Future<bool> openLink(String url) async =>
       await _channel.invokeMethod<bool>('openLink', url) ?? false;
 

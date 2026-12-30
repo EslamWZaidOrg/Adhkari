@@ -7,9 +7,11 @@ import 'package:adhkari/core/app_info.dart';
 import 'package:adhkari/core/clock.dart';
 import 'package:adhkari/core/content.dart';
 import 'package:adhkari/core/day_logic.dart';
+import 'package:adhkari/core/library_api.dart';
 import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/features/reminders/reminder_editor.dart';
 import 'package:adhkari/features/dhikr/dhikr_text.dart';
+import 'package:adhkari/features/online_library/library_storage_row.dart';
 import 'package:adhkari/features/settings/tilawa_card.dart';
 import 'package:adhkari/features/share/app_share_sheet.dart';
 import 'package:adhkari/l10n/generated/app_localizations.dart';
@@ -119,6 +121,8 @@ class SettingsScreen extends ConsumerWidget {
         ],
       ),
       const TilawaCard(),
+      if (ref.watch(libraryBaseProvider) != null)
+        LibraryStorageRow(showIcon: showIcon),
       ListGroup(
         children: [
           page(

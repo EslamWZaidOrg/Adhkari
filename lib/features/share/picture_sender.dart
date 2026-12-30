@@ -145,6 +145,10 @@ mixin PictureSender<T extends ConsumerStatefulWidget> on ConsumerState<T> {
     }
   }
 
+  /// The pictures as PNG files. A screen that has them already overrides this.
+  @protected
+  Future<List<Uint8List>> pngsToSend() => _draw();
+
   /// Draws the pictures one at a time, off screen, at their full size.
   Future<List<Uint8List>> _draw() async {
     final pictures = picturesToSend();
@@ -206,7 +210,7 @@ mixin PictureSender<T extends ConsumerStatefulWidget> on ConsumerState<T> {
     () => _reporting(() async {
       final platform = ref.read(platformProvider);
       final text = sendsTextWithPictures ? textToSend() : null;
-      final pngs = await _draw();
+      final pngs = await pngsToSend();
       if (!mounted) return null;
       var result = await platform.shareImages(
         pngs,
@@ -228,7 +232,7 @@ mixin PictureSender<T extends ConsumerStatefulWidget> on ConsumerState<T> {
     () => _reporting(() async {
       final platform = ref.read(platformProvider);
       final stamp = ref.read(clockProvider)().millisecondsSinceEpoch;
-      final pngs = await _draw();
+      final pngs = await pngsToSend();
       if (!mounted) return null;
       for (final (i, png) in pngs.indexed) {
         switch (await platform.saveImage(png, 'adhkari-$stamp-${i + 1}.png')) {

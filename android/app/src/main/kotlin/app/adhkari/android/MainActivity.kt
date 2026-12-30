@@ -123,6 +123,8 @@ class MainActivity : FlutterActivity() {
                 ),
             )
             "canShareApp" -> result.success(isOneFile())
+            // What the library keeps: never part of a backup.
+            "libraryDir" -> result.success(File(noBackupFilesDir, "library").absolutePath)
             "shareApp" -> shareApp(result)
             "shareImages" -> shareImages(
                 call.argument<List<ByteArray>>("images")!!,

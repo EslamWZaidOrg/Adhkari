@@ -1,8 +1,12 @@
 Adhkari privacy policy
 
-Last updated: 29 December 2026
+Last updated: 30 December 2026
 
-The app does not collect any data about you and does not send anything to anyone. There are no accounts, ads, tracking or analytics. The app does not even ask for internet permission.
+The app does not collect any data about you. There are no accounts, ads, tracking or analytics.
+
+Adhkar, prayer times and the qibla work without the internet. Only the library uses it, to fetch its content, with no account and no tracking.
+
+The library only asks its server for pictures and articles, and sends no number or detail about you or your phone with that. As with any website, the server and its host see the IP address a request came from, and when.
 
 Kept on your device only:
 - Your progress and the days you read on.
@@ -11,12 +15,14 @@ Kept on your device only:
 - Which adhkar were suggested to you, so that they do not repeat.
 - The city you choose for prayer times, if you choose one. The app does not ask for your location and does not know it.
 - Your approximate reading speed, used to estimate how long the adhkar take.
+- What you opened in the library, so that it shows without the internet. You can clear it in the settings.
 
 This data is not copied to your Google account. All of it is deleted when you uninstall the app or clear its data in the device settings.
 
 Backup: if you choose to save a backup, a file is written where you choose. The file is not encrypted, and keeping it safe is up to you.
 
 Permissions:
+- Internet: for the library only.
 - Notifications: to show the reminders, adhkar and prayer time alerts you choose. Asked for when you turn them on.
 - Run after restart: to schedule the reminders again.
 - Vibration: while counting and for notifications.

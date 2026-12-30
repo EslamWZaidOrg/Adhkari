@@ -14,6 +14,7 @@ import 'package:adhkari/features/home/next_prayer_card.dart';
 import 'package:adhkari/features/home/notice_card.dart';
 import 'package:adhkari/features/home/quick_access.dart';
 import 'package:adhkari/features/home/today_card.dart';
+import 'package:adhkari/features/online_library/library_home_section.dart';
 import 'package:adhkari/features/share_today/share_today_card.dart';
 import 'package:adhkari/features/share_today/shares_card.dart';
 import 'package:adhkari/features/suggestions/suggestion_controller.dart';
@@ -71,6 +72,7 @@ class HomeScreen extends ConsumerWidget {
             ],
             _between,
             AppEntrance(index: 4, child: SharesCard(shared)),
+            const AppEntrance(index: 4, child: LibraryHomeSection()),
             if (wirds.isNotEmpty) ...[
               _section,
               AppEntrance(
