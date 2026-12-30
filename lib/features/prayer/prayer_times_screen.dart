@@ -352,9 +352,11 @@ class _Hero extends ConsumerWidget {
                   ),
                 ),
               ),
-              if (prayer.city.located) const LocateButton(compact: true),
+              if (prayer.city.located)
+                const LocateButton(compact: true, again: true),
             ],
           ),
+          if (!prayer.city.located) const LocateButton(compact: true),
           Text(
             [
               l10n.date(now, settings, format: 'EEEE d MMMM'),

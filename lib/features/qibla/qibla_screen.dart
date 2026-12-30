@@ -237,9 +237,12 @@ class _QiblaState extends ConsumerState<_Qibla> with CompassListening {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Flexible(child: CityButton(widget.city)),
-            if (widget.city.located) const LocateButton(compact: true),
+            if (widget.city.located)
+              const LocateButton(compact: true, again: true),
           ],
         ),
+        if (!widget.city.located)
+          const Center(child: LocateButton(compact: true)),
         const SizedBox(height: 8),
         AppEntrance(
           child: AppCard(

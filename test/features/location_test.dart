@@ -127,6 +127,37 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('scrolling the list while it searches keeps the answer', (
+    tester,
+  ) async {
+    final app = TestApp();
+    await app.pump(tester);
+    app.location.hold = Completer<void>();
+    await _go(tester, AppRoutes.cities);
+    await tester.tap(find.text(_find));
+    await tester.pump();
+    await tester.drag(find.byType(Scrollable).last, const Offset(0, -3000));
+    await tester.pump(const Duration(seconds: 1));
+    expect(app.location.cancels, 0);
+    app.location.hold!.complete();
+    await tester.pumpAndSettle();
+    expect(find.byType(CityScreen), findsNothing);
+  });
+
+  testWidgets('a city chosen by hand still offers the location', (
+    tester,
+  ) async {
+    _tall(tester);
+    final app = TestApp(settings: AppSettings(onboarded: true, prayer: cairo));
+    await app.pump(tester);
+    await _go(tester, AppRoutes.qibla);
+    await tester.tap(find.text(_find));
+    await tester.pumpAndSettle();
+    expect(app.location.finds, [true]);
+    expect(find.text(_find), findsNothing);
+    expect(find.byTooltip('حدّث مكاني'), findsOneWidget);
+  });
+
   testWidgets('a far place is said to be far', (tester) async {
     _tall(tester);
     final app = TestApp();

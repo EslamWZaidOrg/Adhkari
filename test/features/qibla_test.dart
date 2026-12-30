@@ -77,6 +77,7 @@ void main() {
   testWidgets('it says how to turn, then that the phone faces the qibla', (
     tester,
   ) async {
+    _tall(tester);
     final app = _app();
     await _open(tester, app);
     expect(app.compass.city?.name, 'Cairo');
@@ -244,6 +245,7 @@ void main() {
   testWidgets('the prayer tab listens only while it is the one shown', (
     tester,
   ) async {
+    _tall(tester);
     final app = _app();
     await app.pump(tester);
     expect(app.compass.started, 0);

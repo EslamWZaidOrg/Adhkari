@@ -71,24 +71,39 @@ class Locator {
   }
 }
 
-/// "حدّد مكاني تلقائي", or, when [compact], a small button that reads the
-/// location again. It says why when it cannot, and offers what helps.
+/// "حدّد مكاني تلقائي", or, when [compact], a small button next to the name of
+/// the place: with words while the city was chosen by hand, and an icon that
+/// reads the location again afterwards. It says why when it cannot, and offers
+/// what helps.
 class LocateButton extends ConsumerStatefulWidget {
-  const LocateButton({this.compact = false, this.onFound, super.key});
+  const LocateButton({
+    this.compact = false,
+    this.again = false,
+    this.onFound,
+    super.key,
+  });
 
   final bool compact;
+
+  /// Whether the place already comes from the phone.
+  final bool again;
   final VoidCallback? onFound;
 
   @override
   ConsumerState<LocateButton> createState() => _LocateButtonState();
 }
 
-class _LocateButtonState extends ConsumerState<LocateButton> {
+class _LocateButtonState extends ConsumerState<LocateButton>
+    with AutomaticKeepAliveClientMixin {
   bool _busy = false;
   LocationFailure? _failure;
 
   /// Kept to cancel with, when the screen closes while it is searching.
   LocationSource? _searching;
+
+  /// Scrolling a list away while it is searching must not lose the answer.
+  @override
+  bool get wantKeepAlive => _busy;
 
   @override
   void dispose() {
@@ -104,6 +119,7 @@ class _LocateButtonState extends ConsumerState<LocateButton> {
       _busy = true;
       _failure = null;
     });
+    updateKeepAlive();
     _searching = source;
     LocationFailure? failure;
     try {
@@ -118,6 +134,7 @@ class _LocateButtonState extends ConsumerState<LocateButton> {
       _busy = false;
       _failure = failure == LocationFailure.cancelled ? null : failure;
     });
+    updateKeepAlive();
     if (failure == null) {
       widget.onFound?.call();
       if (widget.compact) {
@@ -165,11 +182,19 @@ class _LocateButtonState extends ConsumerState<LocateButton> {
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     final l10n = AppLocalizations.of(context);
     const spinner = SizedBox.square(
       dimension: 20,
       child: CircularProgressIndicator(strokeWidth: 2),
     );
+    if (widget.compact && !widget.again) {
+      return TextButton.icon(
+        onPressed: _busy ? null : _locate,
+        icon: _busy ? spinner : const Icon(AppIcons.myLocation, size: 20),
+        label: Text(_busy ? l10n.locFinding : l10n.locFind),
+      );
+    }
     if (widget.compact) {
       return IconButton(
         onPressed: _busy ? null : _locate,
