@@ -77,6 +77,16 @@
 
 مرسومة بالكود لهذا المشروع. فيها نسخ من `store/icon.svg` ومن خطي IBM Plex Sans Arabic (Regular وSemiBold) كما هما مع رخصتهما (SIL OFL 1.1)، وصور صغيرة من `store/screenshots/`، ونسخة من `assets/images/tilawa.webp` (كارت برنامج التلاوة). يولّدها `store/render_site.js` ومعها صورة المعاينة `site/preview-book.png`. رسومات الأيقونات جوه `site/index.html` هي أشكال من Phosphor (MIT، الإصدار 2.1.2 المذكور فوق). لا شعارات ولا طلبات خارجية.
 
+## الموقع (`site/web/`)
+
+| المصدر | الاستخدام | الرخصة |
+|---|---|---|
+| [adhan](https://github.com/batoulapps/adhan-js) 4.4.6 | حساب المواقيت | MIT |
+| esbuild 0.28.2 (بناء فقط) | تجميع ملف الـ Worker | MIT |
+| `@phosphor-icons/core` 2.1.1 | أيقونتا الشمس والقمر | MIT |
+
+خطا IBM Plex Sans Arabic في `static/` هما نفس ملفات `site/assets/` مضغوطين woff2 من غير تغيير في الحروف (SIL OFL 1.1). أماكن المدن في `places.json` من `assets/cities.tsv`، والصور من `store/`.
+
 ## كارت برنامج التلاوة
 
 `assets/images/tilawa.webp`: لقطة من أعلى الشاشة الرئيسية لموقع <https://quran-tilawa-xi.vercel.app/>، وهو موقع صاحب المشروع وبطلبه، متاخدة يوم 2026-12-29 بعد إخفاء زرار «علّمني». مفيش فيها آيات. التطبيق بيفتح الموقع في المتصفح بس، ومش بيحمّل منه حاجة.
