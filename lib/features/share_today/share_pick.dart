@@ -43,21 +43,82 @@ const weeklyShareIds = [
   'quran-7-23',
 ];
 
+/// What the daily picture offers: chosen by hand as good to send to anyone at
+/// any time, with no occasion of its own. Remembrance is the largest share,
+/// then short hadiths, supplications and verses. Ids only, as above. To be
+/// gone over by the reviewer with the rest of the content.
+const dailyShareIds = [
+  // Remembrance.
+  'hadith-6211',
+  'hadith-5516',
+  'hadith-5507',
+  'hadith-5508',
+  'hadith-4201',
+  'hadith-6112',
+  'hadith-3567',
+  'hadith-5477',
+  'hadith-65905',
+  'hadith-10915-1',
+  'hadith-65158',
+  'hadith-65906',
+  'hadith-65925',
+  'hadith-4817',
+  'hadith-65923',
+  'morning-evening-004',
+  // Short hadiths.
+  'hadith-5509',
+  'hadith-5913',
+  'hadith-4716',
+  'hadith-4177',
+  'hadith-4717',
+  'hadith-5348',
+  'hadith-3017',
+  'hadith-66255',
+  'hadith-5866',
+  'hadith-4302',
+  // Supplications.
+  'hadith-5502',
+  'hadith-3057',
+  'hadith-3142',
+  'hadith-5915',
+  'hadith-65910',
+  'hadith-5482',
+  'hadith-6331',
+  // Verses.
+  'quran-20-25',
+  'quran-20-114',
+  'quran-18-10',
+  'quran-27-19',
+  'quran-17-24',
+  'quran-3-173',
+  'quran-21-87',
+];
+
 /// The longest text that still makes a large, airy picture, in letters without
 /// marks. A test checks every record of the pool with the sizes of a Status.
 const maxPictureLetters = 220;
 
-/// What the daily picture is chosen from: short records of the general
-/// sections, with their grade or from the Quran while there are enough, and
-/// without the weekly ones, so that no two days in a row are alike.
+/// What the daily picture is chosen from: [dailyShareIds] as far as the build
+/// has them. A build with too few of them approved falls back to the short
+/// records of the general sections.
 List<Dhikr> dailySharePool(ContentLibrary content) {
-  final all = suggestionPool(content);
-  var short = [
-    for (final d in all)
-      if (normalizeForSearch(d.text).replaceAll(' ', '').length <=
-          maxPictureLetters)
-        d,
+  final chosen = [
+    for (final id in dailyShareIds)
+      if (content.byId(id) case final d? when _fitsPicture(d)) d,
   ];
+  final pool = chosen.length >= _enough ? chosen : _generalPool(content);
+  int rank(Dhikr d) => stableHash('share:${d.id}');
+  return [...pool]..sort((a, b) => rank(a).compareTo(rank(b)));
+}
+
+bool _fitsPicture(Dhikr d) =>
+    normalizeForSearch(d.text).replaceAll(' ', '').length <= maxPictureLetters;
+
+/// With their grade or from the Quran while there are enough, and without the
+/// weekly ones, so that no two days in a row are alike.
+List<Dhikr> _generalPool(ContentLibrary content) {
+  final all = suggestionPool(content);
+  var short = all.where(_fitsPicture).toList();
   // Better a long one than none.
   if (short.isEmpty) short = all;
   final graded = [
@@ -69,9 +130,7 @@ List<Dhikr> dailySharePool(ContentLibrary content) {
     for (final d in good)
       if (!weeklyShareIds.contains(d.id)) d,
   ];
-  final pool = others.length >= _enough ? others : good;
-  int rank(Dhikr d) => stableHash('share:${d.id}');
-  return [...pool]..sort((a, b) => rank(a).compareTo(rank(b)));
+  return others.length >= _enough ? others : good;
 }
 
 const _enough = 7;

@@ -5,7 +5,6 @@ import 'package:adhkari/app/widgets/widgets.dart';
 import 'package:adhkari/core/app_link.dart';
 import 'package:adhkari/core/content.dart';
 import 'package:adhkari/core/settings.dart';
-import 'package:adhkari/features/home/layout.dart';
 import 'package:adhkari/features/share/picture_sender.dart';
 import 'package:adhkari/features/share/share_card.dart';
 import 'package:adhkari/features/share/share_sheet.dart';
@@ -17,13 +16,14 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// The picture of the day, or of Thursday or Friday, ready on the home screen:
-/// the finished picture, small, beside one button to send it.
+/// the finished picture, large enough to read, over one button to send it.
 class ShareTodayCard extends ConsumerWidget {
   const ShareTodayCard(this.dhikr, {super.key});
 
   final Dhikr dhikr;
 
-  static const _width = 92.0;
+  /// The widest the picture gets.
+  static const _width = 260.0;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -36,84 +36,71 @@ class ShareTodayCard extends ConsumerWidget {
       ShareSlot.friday => l10n.dailyFridayTitle,
       null => l10n.dailyTitle,
     };
-    void send() => showShareSheet(context, dhikr);
     // The picture leads to the whole text.
     void read() => context.push(AppRoutes.dhikr(dhikr.id));
 
-    final large = senior || hasLargeText(context);
-
-    final heading = Semantics(
-      header: true,
-      child: Text(title, style: theme.titleMedium),
-    );
-    final picture = Semantics(
-      container: true,
-      button: true,
-      image: true,
-      label: '${l10n.kindName(dhikr)}: ${dhikr.text}',
-      onTap: read,
-      excludeSemantics: true,
-      child: GestureDetector(
-        onTap: read,
-        child: SharePreview(dhikr, width: _width),
-      ),
-    );
-    final button = FilledButton.tonalIcon(
-      onPressed: send,
-      style: FilledButton.styleFrom(
-        backgroundColor: context.colors.gold.withValues(alpha: 0.14),
-        foregroundColor: context.colors.text,
-        padding: const EdgeInsetsDirectional.symmetric(horizontal: 12),
-      ),
-      icon: const Icon(AppIcons.send, size: AppIconSize.inline),
-      label: Text(l10n.homeSendWhatsApp, textAlign: TextAlign.center),
-    );
-    final another = senior
-        ? null
-        : TextButton.icon(
-            onPressed: () => ref.read(suggestionProvider.notifier).next(),
-            icon: const Icon(AppIcons.refresh, size: AppIconSize.inline),
-            label: Text(l10n.dailyAnother),
-          );
-
-    // Large words need the whole width, so the buttons go under the picture.
-    if (large) {
-      return AppCard(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                picture,
-                const SizedBox(width: 16),
-                Expanded(child: heading),
-              ],
-            ),
-            const SizedBox(height: 12),
-            button,
-            ?another,
-          ],
-        ),
-      );
-    }
     return AppCard(
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          picture,
-          const SizedBox(width: 16),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                heading,
-                const SizedBox(height: 2),
-                Text(l10n.dailyReady, style: theme.bodySmall),
-                const SizedBox(height: 10),
-                button,
-                ?another,
-              ],
+          Semantics(
+            header: true,
+            child: Text(
+              title,
+              style: theme.titleMedium,
+              textAlign: TextAlign.center,
             ),
           ),
+          const SizedBox(height: 2),
+          Text(
+            l10n.dailyReady,
+            style: theme.bodySmall,
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 12),
+          Center(
+            child: Semantics(
+              container: true,
+              button: true,
+              image: true,
+              label: '${l10n.kindName(dhikr)}: ${dhikr.text}',
+              onTap: read,
+              excludeSemantics: true,
+              child: GestureDetector(
+                onTap: read,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(AppRadius.small),
+                    boxShadow: context.colors.softShadow,
+                  ),
+                  child: LayoutBuilder(
+                    builder: (context, box) => SharePreview(
+                      dhikr,
+                      width: box.maxWidth.clamp(0, _width),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 16),
+          Center(
+            child: ShineButton(
+              onPressed: () => showShareSheet(context, dhikr),
+              icon: AppIcons.send,
+              label: l10n.homeSendWhatsApp,
+            ),
+          ),
+          if (!senior) ...[
+            const SizedBox(height: 4),
+            Center(
+              child: TextButton.icon(
+                onPressed: () => ref.read(suggestionProvider.notifier).next(),
+                icon: const Icon(AppIcons.refresh, size: AppIconSize.inline),
+                label: Text(l10n.dailyAnother),
+              ),
+            ),
+          ],
         ],
       ),
     );

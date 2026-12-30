@@ -12,6 +12,7 @@ import 'package:adhkari/features/reminders/prayer_planner.dart';
 import 'package:adhkari/features/reminders/reminder_planner.dart';
 import 'package:adhkari/features/reminders/share_planner.dart';
 import 'package:adhkari/features/share_today/share_pick.dart';
+import 'package:adhkari/features/suggestions/suggestion_pool.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/app.dart';
@@ -33,7 +34,7 @@ List<PlannedShare> _plan(DateTime now, [AppSettings settings = _both]) =>
 void main() {
   group('the record of the day', () {
     test('is the same for a day and never the same two days in a row', () {
-      expect(_pool.length, greaterThan(100));
+      expect(_pool.length, greaterThan(30));
       var key = '2026-01-01';
       String? previous;
       for (var i = 0; i < 800; i++) {
@@ -355,5 +356,19 @@ void main() {
       });
       expect((damaged.thursday, damaged.thursdayMinute), (false, 17 * 60));
     });
+  });
+
+  test('the picked records are there, sourced, and mostly remembrance', () {
+    final pool = dailySharePool(devContent);
+    expect(pool.map((d) => d.id).toSet(), dailyShareIds.toSet());
+    for (final d in pool) {
+      expect(d.isQuran || (d.source != null && d.grade != null), isTrue);
+    }
+    final kinds = <SuggestionType, int>{};
+    for (final d in pool) {
+      kinds.update(suggestionTypeOf(d), (n) => n + 1, ifAbsent: () => 1);
+    }
+    final remembrance = kinds.remove(SuggestionType.dhikr)!;
+    expect(kinds.values.every((n) => n < remembrance), isTrue);
   });
 }
