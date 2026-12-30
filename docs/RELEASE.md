@@ -86,3 +86,11 @@ keytool -genkeypair -v -keystore upload.jks -alias upload -keyalg RSA -keysize 4
 
 - زرار «افتحه في أذكاري» بيفتح `adhkari://wird/…`. طول ما `STORE_URL` فاضي بيستهدف حزمة التجربة `app.adhkari.android.dev`، وبعده `app.adhkari.android`.
 - صور الصفحة مأخوذة من نسخة التجربة. بعد اعتماد المحتوى أو أي تغيير في الشكل: `TZ=Africa/Cairo flutter test --update-goldens store/screenshots_test.dart` وبعدها `node store/render_site.js`.
+
+## الموقع (من 1.9.0)
+
+التطبيق بقى بيطلب إذن المكان (اختياري، في المقدمة بس). قبل رفع النسخة على Google Play:
+
+- **Data safety:** الموقع بيتعالج على الجهاز ومش بيخرج منه، فمش بيتعلن كبيانات مجمّعة ولا متشاركة (التفاصيل في `docs/DATA_SAFETY.md`). راجع تعريف Google الحالي لـ "collection" وقت الرفع.
+- **سياسة الخصوصية:** انشر النسخة الجديدة من `assets/legal/privacy_*.txt` في نفس الرابط المكتوب في المتجر.
+- **إعلان إذن الموقع:** الموقع مش في الخلفية، فمش محتاج نموذج `ACCESS_BACKGROUND_LOCATION`.

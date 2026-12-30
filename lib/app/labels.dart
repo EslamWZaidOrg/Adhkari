@@ -117,7 +117,11 @@ extension AppLabels on AppLocalizations {
     );
   }
 
-  String cityName(City city) => localeName == 'ar' ? city.nameAr : city.name;
+  String cityName(City city) {
+    final name = localeName == 'ar' ? city.nameAr : city.name;
+    // Where the phone was read, the city is only the nearest one.
+    return city.located ? locHereNear(name) : name;
+  }
 
   String date(
     DateTime date,

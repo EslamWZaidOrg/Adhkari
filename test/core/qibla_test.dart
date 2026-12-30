@@ -1,7 +1,86 @@
+import 'dart:io';
+import 'dart:math';
+
+import 'package:adhkari/core/prayer_times.dart';
 import 'package:adhkari/core/qibla.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+/// The bearing from vectors, not from the formula of the app: the direction of
+/// the Kaaba seen from the centre of the Earth, projected on the east and north
+/// of the place.
+double _byVectors(double latitude, double longitude) {
+  (double, double, double) point(double lat, double lon) {
+    final a = lat * pi / 180;
+    final o = lon * pi / 180;
+    return (cos(a) * cos(o), cos(a) * sin(o), sin(a));
+  }
+
+  final (kx, ky, kz) = point(21.4225, 39.8262);
+  final a = latitude * pi / 180;
+  final o = longitude * pi / 180;
+  final east = -sin(o) * kx + cos(o) * ky;
+  final north = -sin(a) * cos(o) * kx - sin(a) * sin(o) * ky + cos(a) * kz;
+  return (atan2(east, north) * 180 / pi + 360) % 360;
+}
+
+const _capitals = [
+  'Cairo', 'Giza', 'Alexandria', 'Benha', 'Shibin el Kom', 'Tanta', //
+  'El Mansura', 'Zagazig', 'Damanhûr', 'Kafr el Sheikh', 'Dumyat',
+  'Bur Said', 'Ismaïlia', 'Suez', 'El Arish', 'El Tur', 'El Faiyum',
+  'Beni Suef', 'El Minya', 'Asyut', 'Sohag', 'Qena', 'Luxor', 'Aswan',
+  'Hurghada', 'El Kharga', 'Matruh',
+];
+
+const _world = [
+  'London', 'Paris', 'Berlin', 'Moscow', 'Istanbul', 'Riyadh', 'Dubai', //
+  'Baghdad', 'Tehran', 'Karachi', 'Delhi', 'Jakarta', 'Tokyo', 'Sydney',
+  'New York', 'Los Angeles', 'São Paulo', 'Cape Town', 'Lagos', 'Casablanca',
+];
+
 void main() {
+  test('the qibla of every governorate and of twenty cities of the world', () {
+    final list = CityList.parse(File('assets/cities.tsv').readAsStringSync());
+    expect(_capitals, hasLength(27));
+    expect(_world, hasLength(20));
+    for (final name in [..._capitals, ..._world]) {
+      final city = list.cities.firstWhere((c) => c.name == name);
+      expect(
+        qiblaFrom(city.latitude, city.longitude).bearing,
+        closeTo(_byVectors(city.latitude, city.longitude), 0.05),
+        reason: name,
+      );
+    }
+  });
+
+  // Values of the package "ephem" (XEphem), without refraction: latitude,
+  // longitude, time, azimuth, altitude.
+  test('the sun is where an independent calculation puts it', () {
+    const sun = [
+      (30.0444, 31.2357, '2026-03-20T07:00:00Z', 116.212, 37.163),
+      (30.0444, 31.2357, '2026-06-21T14:30:00Z', 281.556, 29.543),
+      (30.0444, 31.2357, '2026-12-21T09:15:00Z', 169.228, 35.742),
+      (30.0444, 31.2357, '2027-09-01T03:00:00Z', 75.717, -7.554),
+      (51.5074, -0.1278, '2026-03-20T07:00:00Z', 100.320, 7.944),
+      (51.5074, -0.1278, '2026-06-21T14:30:00Z', 239.344, 50.165),
+      (51.5074, -0.1278, '2026-12-21T09:15:00Z', 142.779, 6.917),
+      (-33.87, 151.21, '2026-03-20T07:00:00Z', 278.775, 13.026),
+      (-33.87, 151.21, '2026-12-21T09:15:00Z', 239.372, -2.559),
+      (-33.87, 151.21, '2027-09-01T03:00:00Z', 337.064, 45.042),
+    ];
+    for (final (lat, lon, time, azimuth, altitude) in sun) {
+      final at = sunAt(lat, lon, DateTime.parse(time));
+      expect(
+        turnBetween(at.azimuth, azimuth).abs(),
+        lessThan(0.1),
+        reason: '$lat $time',
+      );
+      expect(at.altitude, closeTo(altitude, 0.1), reason: '$lat $time');
+    }
+    expect(sunHelps(4), isFalse);
+    expect(sunHelps(30), isTrue);
+    expect(sunHelps(75), isFalse);
+  });
+
   // The expected values are the geodesics on the WGS84 ellipsoid from
   // GeographicLib (Python package "geographiclib", Geodesic.WGS84.Inverse) to
   // 21.4225 N, 39.8262 E. The app works on a sphere, which differs from the

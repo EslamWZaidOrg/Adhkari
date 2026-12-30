@@ -57,14 +57,25 @@ mixin CompassListening<T extends ConsumerStatefulWidget> on ConsumerState<T> {
 
   late final qibla = qiblaFrom(city.latitude, city.longitude);
 
-  /// False so close to Makkah that a city says nothing about the direction.
-  bool get known => qibla.km >= qiblaUnknownWithinKm;
+  /// False so close to Makkah that the place says nothing about the direction:
+  /// a whole city, or a few hundred metres where the phone itself was read.
+  bool get known =>
+      qibla.km >=
+      (city.located ? qiblaUnknownFromPhoneKm : qiblaUnknownWithinKm);
 
   /// Null until the compass says something.
   double? heading;
   bool lowAccuracy = false;
+
+  /// Metal or a magnet is near.
+  bool disturbed = false;
   bool noCompass = false;
+
+  /// Facing the qibla with a reading that can be trusted.
   bool aligned = false;
+
+  /// The heading is within reach of the qibla, trusted or not.
+  bool near = false;
 
   StreamSubscription<CompassReading>? _readings;
   late final AppLifecycleListener _lifecycle;
@@ -116,6 +127,7 @@ mixin CompassListening<T extends ConsumerStatefulWidget> on ConsumerState<T> {
               noCompass = true;
               heading = null;
               aligned = false;
+              near = false;
             });
             _listenIfVisible();
           },
@@ -123,12 +135,17 @@ mixin CompassListening<T extends ConsumerStatefulWidget> on ConsumerState<T> {
   }
 
   void _onReading(CompassReading reading) {
-    final next = smoothHeading(heading, reading.heading);
-    final now = isAligned(next, qibla.bearing, was: aligned);
-    heard(next, aligned: now, changed: now != aligned);
+    // Already smoothed by time, in CompassDecoder.
+    final next = reading.heading;
+    final close = isAligned(next, qibla.bearing, was: near);
+    final now = close && reading.reliable;
+    final changed = now != aligned;
+    lowAccuracy = reading.lowAccuracy;
+    disturbed = reading.disturbed;
+    near = close;
+    heard(next, aligned: now, changed: changed);
     setState(() {
       heading = next;
-      lowAccuracy = reading.lowAccuracy;
       aligned = now;
     });
   }

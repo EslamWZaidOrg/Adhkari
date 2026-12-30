@@ -47,6 +47,8 @@ class _QiblaCardState extends ConsumerState<QiblaCard> with CompassListening {
         ? l10n.qiblaCardWaiting
         : aligned
         ? l10n.qiblaAligned
+        : near
+        ? l10n.locUnsure
         : turnInstruction(
             l10n,
             settings,
@@ -94,9 +96,9 @@ class _QiblaCardState extends ConsumerState<QiblaCard> with CompassListening {
             fontWeight: FontWeight.w600,
           ),
         ),
-        if (lowAccuracy && heading != null)
+        if ((lowAccuracy || disturbed) && heading != null)
           Text(
-            l10n.qiblaLowAccuracy,
+            disturbed ? l10n.locCardDisturbed : l10n.qiblaLowAccuracy,
             textAlign: stacked ? TextAlign.center : TextAlign.start,
             style: theme.bodySmall,
           ),

@@ -151,6 +151,51 @@ void main() {
     expect(find.textContaining('على شكل رقم'), findsNothing);
   });
 
+  testWidgets('an unreliable compass never says that you face it', (
+    tester,
+  ) async {
+    _tall(tester);
+    final app = _app();
+    await _open(tester, app);
+    final buzzes = _haptics(tester);
+    app.compass.add(136, disturbed: true);
+    await tester.pumpAndSettle();
+    expect(find.text('إنت متجه للقبلة'), findsNothing);
+    expect(find.text('الاتجاه مش مضمون دلوقتي'), findsOneWidget);
+    expect(find.textContaining('فيه معدن أو مغناطيس'), findsOneWidget);
+    app.compass.add(136, low: true);
+    await tester.pumpAndSettle();
+    expect(find.text('إنت متجه للقبلة'), findsNothing);
+    expect(find.textContaining('على شكل رقم'), findsOneWidget);
+    expect(buzzes, isEmpty);
+    app.compass.add(136);
+    await tester.pumpAndSettle();
+    expect(find.text('إنت متجه للقبلة'), findsOneWidget);
+    expect(buzzes, hasLength(1));
+  });
+
+  testWidgets('by day the sun checks the compass, at night it says nothing', (
+    tester,
+  ) async {
+    _tall(tester);
+    final app = _app()..now = DateTime.utc(2026, 3, 10, 7);
+    await _open(tester, app);
+    app.compass.add(10);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('وجّه علامة الشمس'), findsOneWidget);
+    expect(find.textContaining('متبصش في الشمس'), findsOneWidget);
+    // Without a compass, the qibla from the sun itself.
+    app.compass.fail();
+    await tester.pumpAndSettle();
+    expect(find.textContaining('تقدر تعرفها من الشمس'), findsOneWidget);
+
+    final night = _app()..now = DateTime.utc(2026, 3, 10, 21);
+    await _open(tester, night);
+    night.compass.add(10);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('الشمس'), findsNothing);
+  });
+
   testWidgets('a phone without a compass gets the angle from north', (
     tester,
   ) async {
@@ -299,6 +344,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(app.compass.started, 0);
     expect(find.byType(FilledButton), findsOneWidget);
+    await tester.ensureVisible(find.text('اختار المدينة'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('اختار المدينة'));
     await tester.pumpAndSettle();
     expect(find.byType(CityScreen), findsOneWidget);

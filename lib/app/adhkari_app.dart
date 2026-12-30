@@ -7,6 +7,7 @@ import 'package:adhkari/core/clock.dart';
 import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/core/sync.dart';
 import 'package:adhkari/features/my_wird/incoming_wird.dart';
+import 'package:adhkari/features/prayer/locate.dart';
 import 'package:adhkari/features/reminders/link_opener.dart';
 import 'package:adhkari/features/reminders/on_time.dart';
 import 'package:adhkari/features/reminders/reminder_ask.dart';
@@ -42,6 +43,7 @@ class _AdhkariAppState extends ConsumerState<AdhkariApp> {
           ..invalidate(notificationsAllowedProvider)
           ..invalidate(exactAlarmsAllowedProvider);
         _sync();
+        _relocate();
         final hiddenAt = _hiddenAt;
         _hiddenAt = null;
         if (hiddenAt != null &&
@@ -57,6 +59,7 @@ class _AdhkariAppState extends ConsumerState<AdhkariApp> {
     );
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _sync();
+      _relocate();
       unawaited(_start());
     });
   }
@@ -86,6 +89,9 @@ class _AdhkariAppState extends ConsumerState<AdhkariApp> {
     _lifecycle.dispose();
     super.dispose();
   }
+
+  /// Only reads an automatic location that is old; it never asks.
+  void _relocate() => unawaited(ref.read(locatorProvider).refreshQuietly());
 
   void _sync() => unawaited(ref.read(syncProvider)());
 

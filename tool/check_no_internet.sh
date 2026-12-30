@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Fails if the given APK requests the INTERNET permission.
+# Fails if the given APK requests the INTERNET permission, or the location in
+# the background.
 set -euo pipefail
 
 apk="$1"
@@ -11,5 +12,10 @@ echo "$permissions"
 
 if grep -q "android.permission.INTERNET" <<<"$permissions"; then
   echo "ERROR: $apk requests INTERNET" >&2
+  exit 1
+fi
+
+if grep -q "android.permission.ACCESS_BACKGROUND_LOCATION" <<<"$permissions"; then
+  echo "ERROR: $apk requests the location in the background" >&2
   exit 1
 fi
