@@ -158,6 +158,13 @@ class FakePlatform implements PlatformBridge {
 
   /// Every page that was opened in the browser.
   final links = <String>[];
+
+  /// What the phone says of its battery saving.
+  bool? batteryUnrestricted = true;
+
+  @override
+  Future<bool?> ignoresBatteryLimits() async => batteryUnrestricted;
+
   @override
   Future<bool> openBatterySettings() async => true;
   @override
@@ -199,6 +206,11 @@ class FakeReminders extends Fake implements ReminderService {
   Future<void> openSettings() async => settingsOpened++;
   @override
   Future<void> sendTest(AppLocalizations l10n) async => tests++;
+
+  int laterTests = 0;
+
+  @override
+  Future<void> scheduleTest(AppLocalizations l10n) async => laterTests++;
 }
 
 /// A compass that says only what a test tells it to.

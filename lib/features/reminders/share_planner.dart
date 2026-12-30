@@ -10,7 +10,7 @@ import 'package:adhkari/features/reminders/reminder_planner.dart';
 import 'package:adhkari/features/share_today/share_pick.dart';
 
 /// Planned this far ahead. They stop if the app is not opened for so long.
-const shareWeeks = 4;
+const shareWeeks = 2;
 
 /// Ids from 1400 to 1499, apart from all other notifications. Ten for each
 /// weekly slot, then forty for the days: more than are planned.
@@ -21,9 +21,6 @@ const _idDays = 40;
 
 /// How far a picture keeps after a wird reminder or a prayer alert.
 const shareSpacing = Duration(minutes: 10);
-
-/// How long after its time a notification may still be on its way.
-const shareLateness = Duration(hours: 1);
 
 bool isShareId(int id) => id >= _shareBase && id < _shareBase + 100;
 
@@ -66,7 +63,7 @@ DateTime shareTimeOn(
 }
 
 /// Every notification from yesterday to the end of the planned weeks.
-Iterable<PlannedShare> _all(
+Iterable<PlannedShare> allShares(
   DateTime now,
   AppSettings settings,
   ContentLibrary content,
@@ -100,17 +97,6 @@ List<PlannedShare> planShares({
   required AppSettings settings,
   required ContentLibrary content,
 }) => [
-  for (final share in _all(now, settings, content))
+  for (final share in allShares(now, settings, content))
     if (share.at.isAfter(now)) share,
 ];
-
-/// The ids that are due but may not have been delivered yet.
-Set<int> lateShareIds({
-  required DateTime now,
-  required AppSettings settings,
-  required ContentLibrary content,
-}) => {
-  for (final share in _all(now, settings, content))
-    if (!share.at.isAfter(now) && now.difference(share.at) < shareLateness)
-      share.id,
-};

@@ -53,4 +53,22 @@ extension NotificationLabels on AppLocalizations {
     1 => msgFridayBody2,
     _ => msgFridayBody3,
   };
+
+  String afterPrayerCall(String prayer, int day) => switch (day % 3) {
+    0 => notifAfterPrayer1(prayer),
+    1 => notifAfterPrayer2(prayer),
+    _ => notifAfterPrayer3(prayer),
+  };
+
+  String myWirdCallTitle(int day) =>
+      day.isEven ? notifMyWirdTitle1 : notifMyWirdTitle2;
+
+  String myWirdCallBody(int day) =>
+      day.isEven ? notifMyWirdBody1 : notifMyWirdBody2;
+
+  String reviewCallTitle(int day) =>
+      day.isEven ? notifReviewTitle1 : notifReviewTitle2;
+
+  String reviewCallBody(int day) =>
+      day.isEven ? notifReviewBody1 : notifReviewBody2;
 }

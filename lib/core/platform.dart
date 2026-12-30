@@ -108,6 +108,11 @@ class PlatformBridge {
   Future<bool> openBatterySettings() async =>
       await _channel.invokeMethod<bool>('openBatterySettings') ?? false;
 
+  /// Whether Android leaves the app out of its battery saving, or null when
+  /// the phone does not say.
+  Future<bool?> ignoresBatteryLimits() =>
+      _channel.invokeMethod<bool>('ignoresBatteryLimits');
+
   /// Lets the user pick a place for the file. Returns false when cancelled.
   Future<bool> saveFile(String name, String content) async =>
       await _channel.invokeMethod<bool>('saveFile', {

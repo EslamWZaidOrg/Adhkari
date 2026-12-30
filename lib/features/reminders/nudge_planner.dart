@@ -47,6 +47,7 @@ List<PlannedNudge> planNudges({
   required AppSettings settings,
   required ContentLibrary content,
   required int seed,
+  bool past = false,
 }) {
   final nudges = settings.nudges;
   if (settings.muted || !(nudges.enabled || nudges.friday)) return const [];
@@ -57,14 +58,14 @@ List<PlannedNudge> planNudges({
             if (nudges.types.contains(suggestionTypeOf(d))) d,
         ], seed);
   final plan = <PlannedNudge>[];
-  for (var i = 0; i < nudgeDays; i++) {
+  for (var i = past ? -1 : 0; i < nudgeDays; i++) {
     final date = DateTime(now.year, now.month, now.day + i);
     final key = dayKey(date);
     final number = daysBetween('2000-01-01', key);
     final idDay = number % _idDays;
     if (order.isNotEmpty) {
       for (final (slot, at) in _times(date, settings, content).indexed) {
-        if (at == null || !at.isAfter(now)) continue;
+        if (at == null || !(past || at.isAfter(now))) continue;
         plan.add(
           PlannedNudge(
             _nudgeBase + idDay * _idsPerDay + slot,
@@ -78,7 +79,9 @@ List<PlannedNudge> planNudges({
     }
     if (nudges.friday && date.weekday == DateTime.friday) {
       final at = _atMinute(date, nudges.fridayMinute);
-      if (at.isAfter(now)) plan.add(PlannedNudge(_fridayBase + idDay, at));
+      if (past || at.isAfter(now)) {
+        plan.add(PlannedNudge(_fridayBase + idDay, at));
+      }
     }
   }
   return plan;

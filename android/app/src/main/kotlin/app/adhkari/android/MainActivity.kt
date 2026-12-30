@@ -13,6 +13,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Environment
+import android.os.PowerManager
 import android.provider.MediaStore
 import android.provider.Settings
 import android.view.KeyEvent
@@ -165,6 +166,9 @@ class MainActivity : FlutterActivity() {
                             Uri.fromParts("package", packageName, null),
                         ),
                     ),
+            )
+            "ignoresBatteryLimits" -> result.success(
+                (getSystemService(POWER_SERVICE) as PowerManager).isIgnoringBatteryOptimizations(packageName),
             )
             "saveFile" -> {
                 pickFile(

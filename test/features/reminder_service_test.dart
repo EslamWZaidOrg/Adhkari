@@ -7,6 +7,7 @@ import 'package:adhkari/core/prayer_times.dart';
 import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/features/reminders/message_planner.dart';
 import 'package:adhkari/features/reminders/notification_target.dart';
+import 'package:adhkari/features/reminders/reminder_kinds.dart';
 import 'package:adhkari/features/reminders/nudge_planner.dart';
 import 'package:adhkari/features/reminders/prayer_planner.dart';
 import 'package:adhkari/features/reminders/reminder_planner.dart';
@@ -143,7 +144,7 @@ void main() {
       final on = AppSettings(
         message: const AppMessage(enabled: false),
         prayer: cairo,
-        prayerAlerts: const PrayerAlerts(enabled: true),
+        prayerAlerts: const PrayerAlerts(enabled: true, early: false),
       );
       final l10n = lookupAppLocalizations(const Locale('ar'));
       final service = ReminderService();
@@ -172,7 +173,11 @@ void main() {
       expect(scheduled(), isEmpty);
 
       final early = on.copyWith(
-        prayerAlerts: on.prayerAlerts.copyWith(before: 10),
+        prayerAlerts: on.prayerAlerts.copyWith(
+          before: 10,
+          early: true,
+          atTime: false,
+        ),
       );
       await sync(service, early);
       expect(scheduled().first['title'], l10n.prayerSoonTitle('الفجر'));
@@ -332,5 +337,85 @@ void main() {
     final days = scheduled().take(3).toList();
     expect({for (final d in days) d['title']}.length, 3);
     expect({for (final d in days) d['body']}.length, 3);
+  });
+
+  test('one that cannot be set does not stop the others', () async {
+    final on = withPreset(
+      AppSettings(prayer: cairo),
+      ReminderPreset.many,
+      devContent,
+    );
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, (call) async {
+          calls.add(call);
+          switch (call.method) {
+            case 'pendingNotificationRequests':
+              throw PlatformException(code: 'corrupt');
+            case 'getActiveNotifications' || 'cancel':
+              throw PlatformException(code: 'no');
+            case 'zonedSchedule':
+              final id = (call.arguments as Map)['id'] as int;
+              // Every wird reminder fails.
+              if (id < 400) throw PlatformException(code: 'no');
+              pending.add(id);
+            case 'canScheduleExactNotifications':
+              return false;
+          }
+          return null;
+        });
+    await sync(ReminderService(), on);
+    expect(pending.where(isPrayerId), isNotEmpty);
+    expect(pending.where(isShareId), isNotEmpty);
+    expect(pending.where(isNudgeId), isNotEmpty);
+    expect(pending.where(isMessageId), isNotEmpty);
+    expect(pending.where((id) => id >= 1700 && id < 1800), isNotEmpty);
+  });
+
+  test('the soonest ones are set first', () async {
+    await sync(
+      ReminderService(),
+      withPreset(AppSettings(prayer: cairo), ReminderPreset.many, devContent),
+    );
+    final times = [
+      for (final a in scheduled()) a['scheduledDateTime']! as String,
+    ];
+    expect(times, [...times]..sort());
+    expect(times.length, lessThan(395));
+  });
+
+  test('an exact alarm that is refused is set the ordinary way', () async {
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, (call) async {
+          calls.add(call);
+          switch (call.method) {
+            case 'canScheduleExactNotifications':
+              return true;
+            case 'pendingNotificationRequests':
+              return <Object>[];
+            case 'zonedSchedule':
+              final android = (call.arguments as Map)['platformSpecifics'];
+              if ((android as Map)['scheduleMode'] != 'inexactAllowWhileIdle') {
+                throw PlatformException(code: 'exact_alarms_not_permitted');
+              }
+              pending.add((call.arguments as Map)['id'] as int);
+          }
+          return null;
+        });
+    await sync(
+      ReminderService(),
+      AppSettings(
+        prayer: cairo,
+        prayerAlerts: const PrayerAlerts(enabled: true),
+      ),
+    );
+    expect(pending.length, 10 * prayerDays);
+  });
+
+  test('the test in a minute is a real alarm that a sync leaves', () async {
+    final service = ReminderService();
+    await service.scheduleTest(lookupAppLocalizations(const Locale('ar')));
+    expect(scheduled().single['id'], 991);
+    await sync(service, const AppSettings());
+    expect(pending, {991});
   });
 }

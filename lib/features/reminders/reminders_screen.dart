@@ -4,12 +4,13 @@ import 'package:adhkari/app/tokens.dart';
 import 'package:adhkari/app/widgets/widgets.dart';
 import 'package:adhkari/core/content.dart';
 import 'package:adhkari/core/settings.dart';
+import 'package:adhkari/features/reminders/extra_editor.dart';
 import 'package:adhkari/features/reminders/message_editor.dart';
 import 'package:adhkari/features/reminders/nudge_editor.dart';
-import 'package:adhkari/features/reminders/on_time.dart';
+import 'package:adhkari/features/reminders/preset_chooser.dart';
+import 'package:adhkari/features/reminders/status_card.dart';
 import 'package:adhkari/features/reminders/prayer_editor.dart';
 import 'package:adhkari/features/reminders/reminder_editor.dart';
-import 'package:adhkari/features/reminders/reminder_service.dart';
 import 'package:adhkari/features/reminders/share_pictures_editor.dart';
 import 'package:adhkari/features/share_today/share_pick.dart';
 import 'package:adhkari/l10n/generated/app_localizations.dart';
@@ -17,8 +18,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Everything about notifications: the wird reminders, the dhikr of the day,
-/// Friday, the switch that stops them all and the state of the permission.
+/// Everything about notifications: what the phone allows and what comes next,
+/// how many, then each kind, and the switch that stops them all.
 class RemindersScreen extends ConsumerStatefulWidget {
   const RemindersScreen({super.key});
 
@@ -37,7 +38,9 @@ class _RemindersScreenState extends ConsumerState<RemindersScreen> {
     super.initState();
     // The user may come back from the system settings.
     _lifecycle = AppLifecycleListener(
-      onResume: () => ref.invalidate(notificationsAllowedProvider),
+      onResume: () => ref
+        ..invalidate(notificationsAllowedProvider)
+        ..invalidate(batteryUnrestrictedProvider),
     );
   }
 
@@ -55,7 +58,6 @@ class _RemindersScreenState extends ConsumerState<RemindersScreen> {
     final l10n = AppLocalizations.of(context);
     final noCity = ref.watch(settingsProvider.select((s) => s.prayer == null));
     final muted = ref.watch(settingsProvider.select((s) => s.muted));
-    final allowed = ref.watch(notificationsAllowedProvider).value;
     final content = ref.watch(contentProvider);
     final hasPictures = dailySharePool(content).isNotEmpty;
     final note = Theme.of(context).textTheme.bodyMedium
@@ -71,7 +73,7 @@ class _RemindersScreenState extends ConsumerState<RemindersScreen> {
           AppSpacing.unit * 4,
         ),
         children: [
-          if (allowed != null) _Permission(allowed: allowed),
+          const NotificationStatusCard(),
           // The switch is at the end; what it does is said at the top.
           if (muted)
             Padding(
@@ -81,8 +83,10 @@ class _RemindersScreenState extends ConsumerState<RemindersScreen> {
                 child: Text(l10n.allMuted, style: note),
               ),
             ),
-          const OnTimeCard(),
           gap,
+          const PresetChooser(),
+          gap,
+          SectionHeader(l10n.notifGroupPrayer),
           AppEntrance(
             child: PrayerEditor(
               open: _open.contains('prayer'),
@@ -90,8 +94,14 @@ class _RemindersScreenState extends ConsumerState<RemindersScreen> {
             ),
           ),
           gap,
+          const AfterPrayerEditor(),
+          gap,
+          SectionHeader(l10n.notifGroupMine),
           const AppEntrance(index: 1, child: ReminderEditor()),
           gap,
+          const PersonalEditor(),
+          gap,
+          SectionHeader(l10n.notifGroupShare),
           const AppEntrance(index: 2, child: MessageEditor()),
           gap,
           if (hasPictures) ...[
@@ -133,18 +143,6 @@ class _RemindersScreenState extends ConsumerState<RemindersScreen> {
           gap,
           ListGroup(
             children: [
-              if (allowed ?? false)
-                NavRow(
-                  icon: AppIcons.bellActive,
-                  title: l10n.sendTest,
-                  onTap: () async {
-                    final messenger = ScaffoldMessenger.of(context);
-                    await ref.read(reminderServiceProvider).sendTest(l10n);
-                    messenger.showSnackBar(
-                      SnackBar(content: Text(l10n.testSent)),
-                    );
-                  },
-                ),
               if (noCity)
                 NavRow(
                   icon: AppIcons.city,
@@ -159,57 +157,6 @@ class _RemindersScreenState extends ConsumerState<RemindersScreen> {
               ),
             ],
           ),
-        ],
-      ),
-    );
-  }
-}
-
-/// What the phone allows, and the way to fix it.
-class _Permission extends ConsumerWidget {
-  const _Permission({required this.allowed});
-
-  final bool allowed;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context);
-    return AppCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Icon(
-                allowed ? AppIcons.checkCircle : AppIcons.blocked,
-                color: context.colors.gold,
-                size: AppIconSize.inline,
-              ),
-              const SizedBox(width: AppSpacing.unit),
-              Expanded(
-                child: Text(
-                  allowed ? l10n.troubleStatusOn : l10n.troubleStatusOff,
-                ),
-              ),
-            ],
-          ),
-          if (!allowed) ...[
-            const SizedBox(height: AppSpacing.unit),
-            Text(l10n.nothingArrives),
-            const SizedBox(height: AppSpacing.unit * 1.5),
-            OutlinedButton(
-              onPressed: () async {
-                final service = ref.read(reminderServiceProvider);
-                // Android stops asking after two refusals: then the settings.
-                if (!await service.requestPermission()) {
-                  await service.openSettings();
-                }
-                ref.invalidate(notificationsAllowedProvider);
-              },
-              child: Text(l10n.allow),
-            ),
-          ],
         ],
       ),
     );

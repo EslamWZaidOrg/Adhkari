@@ -126,6 +126,30 @@ class _ReminderHelpScreenState extends ConsumerState<ReminderHelpScreen> {
             title: l10n.helpStepReopen,
             children: [Text(l10n.reopenNote)],
           ),
+          const SizedBox(height: AppSpacing.unit * 2),
+          _Step(
+            number: 4,
+            title: l10n.notifBrandsTitle,
+            children: [
+              Text(l10n.notifBrandsNote, style: theme.bodySmall),
+              for (final (name, steps) in [
+                ('Samsung', l10n.notifSamsung),
+                ('Xiaomi / Redmi / POCO', l10n.notifXiaomi),
+                ('Oppo / Realme', l10n.notifOppo),
+                ('Huawei / Honor', l10n.notifHuawei),
+              ])
+                ExpansionTile(
+                  tilePadding: EdgeInsetsDirectional.zero,
+                  childrenPadding: const EdgeInsetsDirectional.only(bottom: 12),
+                  expandedAlignment: AlignmentDirectional.centerStart,
+                  expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
+                  shape: const Border(),
+                  collapsedShape: const Border(),
+                  title: Text(name, style: theme.titleMedium),
+                  children: [Text(steps)],
+                ),
+            ],
+          ),
         ],
       ),
     );
