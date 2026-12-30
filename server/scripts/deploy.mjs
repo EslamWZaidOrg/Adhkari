@@ -61,6 +61,7 @@ if (bucket) {
 // lost. There the dashboard goes inside the Worker instead.
 if (process.env.EMBED_DASHBOARD) {
   embed();
+  execFileSync('npx', ['tsc', '--noEmit', '-p', 'tsconfig.embed.json'], { stdio: 'inherit' });
   const without = source.replace(/^\s*"assets": \{[\s\S]*?^ {2}\},\n/m, '').replace('"main": "src/index.ts"', '"main": ".embed/entry.ts"');
   if (without.includes('"assets"') || !without.includes('.embed/entry.ts')) throw new Error('wrangler.jsonc has an unexpected shape.');
   source = without;

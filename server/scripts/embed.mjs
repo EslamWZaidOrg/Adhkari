@@ -80,7 +80,7 @@ const ASSETS = {
 } as unknown as Fetcher;
 
 export default {
-  fetch: (request: Request, env: Env) => worker.fetch(request, { ...env, ASSETS }),
+  fetch: (request: Request, env: Env, ctx: ExecutionContext) => worker.fetch(request, { ...env, ASSETS }, ctx),
   scheduled: (event: ScheduledController, env: Env) => worker.scheduled(event, { ...env, ASSETS }),
 } satisfies ExportedHandler<Env>;
 `,
