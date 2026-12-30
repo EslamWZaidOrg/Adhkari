@@ -121,14 +121,14 @@ describe('editing', () => {
     const unused = await c.upload(png(10, 10, 9), 'image/png');
     const item = await publish(c, { type: 'image', title: 'صورة', religious: false, image: image.name, thumb: thumb.name });
     await worker.scheduled(createScheduledController(), testEnv);
-    expect(await testEnv.MEDIA.head(unused.name)).not.toBeNull();
+    expect(await testEnv.MEDIA_KV.get(unused.name)).not.toBeNull();
     await maintain(testEnv, Date.now() + 2 * DAY);
-    expect(await testEnv.MEDIA.head(unused.name)).toBeNull();
-    expect(await testEnv.MEDIA.head(image.name)).not.toBeNull();
+    expect(await testEnv.MEDIA_KV.get(unused.name)).toBeNull();
+    expect(await testEnv.MEDIA_KV.get(image.name)).not.toBeNull();
     await c.api('DELETE', `items/${item.id}`);
     await c.api('DELETE', `items/${item.id}?forever=1`);
-    expect(await testEnv.MEDIA.head(image.name)).toBeNull();
-    expect(await testEnv.MEDIA.head(thumb.name)).toBeNull();
+    expect(await testEnv.MEDIA_KV.get(image.name)).toBeNull();
+    expect(await testEnv.MEDIA_KV.get(thumb.name)).toBeNull();
   });
 
   it('searches without minding harakat or the shape of alef, and filters', async () => {

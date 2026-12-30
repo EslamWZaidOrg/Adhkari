@@ -23,6 +23,7 @@ export async function overviewView() {
   bar.style.width = `${data.media.bytes ? Math.max(1, share) : 0}%`;
   return [
     title(t('home'), h('a', { class: 'button primary', href: '#/new' }, icon('plus'), h('span', {}, t('add')))),
+    share >= 80 && notice(t('storageAlmost'), { danger: true }),
     h('div', { class: 'stats' }, stat('published', '#/items?state=published'), stat('draft', '#/items?state=draft'), stat('hidden', '#/items?state=hidden'), stat('trash', '#/items?state=trash')),
     h('div', { class: 'columns stack' },
       h('section', { class: 'card' }, h('h2', {}, t('storage')), h('div', { class: 'meter', role: 'img', 'aria-label': `${number(Math.round(share))}%` }, bar),

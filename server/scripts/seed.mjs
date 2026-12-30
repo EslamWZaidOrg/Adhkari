@@ -46,7 +46,8 @@ const sql = [];
 function media(bytes, width, height) {
   const name = `${createHash('sha256').update(bytes).digest('hex')}.png`;
   writeFileSync(`${dir}/${name}`, bytes);
-  wrangler('r2', 'object', 'put', `adhkari-library-media/${name}`, '--file', `${dir}/${name}`, '--content-type', 'image/png');
+  const metadata = JSON.stringify({ type: 'image/png', size: bytes.length });
+  wrangler('kv', 'key', 'put', name, '--binding', 'MEDIA_KV', '--path', `${dir}/${name}`, '--metadata', metadata);
   sql.push(`INSERT OR IGNORE INTO media VALUES (${q(name)}, ${width}, ${height}, ${bytes.length}, '2026-01-01T00:00:00.000Z');`);
   return name;
 }

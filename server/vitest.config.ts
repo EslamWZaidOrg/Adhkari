@@ -7,6 +7,8 @@ export default defineConfig(async () => ({
     cloudflareTest({
       wrangler: { configPath: './wrangler.jsonc' },
       miniflare: {
+        // Bound to the Worker only by the tests that try the optional R2 store.
+        r2Buckets: ['TEST_R2'],
         bindings: {
           SETUP_TOKEN: 'test-setup-token-0123456789',
           MIGRATIONS: await readD1Migrations(path.join(import.meta.dirname, 'migrations')),

@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { HASH_HERE_BYTES } from '../src/admin';
+import { mediaStore } from '../src/media_store';
 import { article, call, jpeg, png, publish, signIn, testEnv, webp } from './helpers';
 
 const list = async (query = '') => (await call(`/v1/library${query}`)).json() as Promise<any>;
@@ -114,7 +116,7 @@ describe('media', () => {
     expect(await refused(new Uint8Array(4 * 1024 * 1024 + 1), 'image/png', 413)).toBe('too_large');
     expect((await c.upload(png(5, 5), 'image/png', 422, '0'.repeat(64))).error).toBe('bad_hash');
     expect((await c.upload(png(5, 5), 'image/png', 422, 'x')).error).toBe('bad_hash');
-    expect((await testEnv.MEDIA.list()).objects).toEqual([]);
+    expect((await testEnv.MEDIA_KV.list()).keys).toEqual([]);
   });
 
   it('wants a thumbnail of at most 480 pixels', async () => {
@@ -154,6 +156,57 @@ describe('media', () => {
     await c.api('POST', `items/${item.id}/state`, { state: 'hidden', baseUpdatedAt: item.updatedAt });
     expect((await call(path)).status).toBe(404);
     expect((await call('/media/..%2F..%2Fx')).status).toBe(404);
+  });
+});
+
+describe('the media store', () => {
+  it('keeps type and size beside the file, and writes a file once', async () => {
+    const c = await signIn();
+    const image = await c.upload(png(9, 9, 1), 'image/png');
+    const stored = await testEnv.MEDIA_KV.getWithMetadata(image.name, 'arrayBuffer');
+    expect(stored.metadata).toEqual({ type: 'image/png', size: png(9, 9, 1).length });
+    await testEnv.MEDIA_KV.delete(image.name);
+    await c.upload(png(9, 9, 1), 'image/png');
+    expect(await testEnv.MEDIA_KV.get(image.name)).toBeNull();
+  });
+
+  it('checks the hash of a large file too', async () => {
+    const c = await signIn();
+    const large = webp(100, 100);
+    const padded = new Uint8Array(HASH_HERE_BYTES + 100);
+    padded.set(large);
+    new DataView(padded.buffer).setUint32(4, padded.length - 8, true);
+    new DataView(padded.buffer).setUint32(large.length + 4, padded.length - large.length - 8, true);
+    expect((await c.upload(padded, 'image/webp', 422, '0'.repeat(64))).error).toBe('bad_hash');
+    await c.upload(padded, 'image/webp');
+  });
+
+  it('serves a published file from the cache without reading the store again', async () => {
+    const c = await signIn();
+    const image = await c.upload(png(11, 11, 2), 'image/png');
+    const item = await publish(c, { type: 'image', title: 'ص', religious: false, image: image.name, thumb: image.name });
+    await (await call(`/media/${image.name}`)).arrayBuffer();
+    await testEnv.MEDIA_KV.delete(image.name);
+    const again = await call(`/media/${image.name}`);
+    expect(new Uint8Array(await again.arrayBuffer())).toEqual(png(11, 11, 2));
+    // The cache never overrules "hidden".
+    await c.api('POST', `items/${item.id}/state`, { state: 'hidden', baseUpdatedAt: item.updatedAt });
+    expect((await call(`/media/${image.name}`)).status).toBe(404);
+  });
+
+  it('uses R2 only when it is bound, and still finds files that are in KV', async () => {
+    const bucket = (testEnv as unknown as { TEST_R2: R2Bucket }).TEST_R2;
+    const bytes = png(3, 3);
+    await mediaStore(testEnv).put('old', bytes as Uint8Array<ArrayBuffer>, 'image/png');
+    const store = mediaStore({ ...testEnv, MEDIA_R2: bucket });
+    await store.put('new', bytes as Uint8Array<ArrayBuffer>, 'image/png');
+    expect(await testEnv.MEDIA_KV.get('new')).toBeNull();
+    for (const name of ['old', 'new']) {
+      const file = (await store.get(name))!;
+      expect(new Uint8Array(await new Response(file.body).arrayBuffer())).toEqual(bytes);
+    }
+    await store.delete(['old', 'new']);
+    expect([await store.get('old'), await store.get('new')]).toEqual([null, null]);
   });
 });
 

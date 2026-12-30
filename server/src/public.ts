@@ -2,6 +2,7 @@ import { currentAdmin } from './auth';
 import type { Env } from './env';
 import { HttpError, json, securityHeaders, sha256 } from './http';
 import { mimeOf, type Ext } from './images';
+import { mediaStore } from './media_store';
 import { MEDIA_NAME, type Block } from './validate';
 
 export interface Row {
@@ -158,7 +159,7 @@ export async function item(env: Env, request: Request, url: URL, id: string) {
 }
 
 /** Media of published items are public; anything else is for a signed-in admin only. */
-export async function media(env: Env, request: Request, name: string) {
+export async function media(env: Env, request: Request, name: string, ctx: ExecutionContext) {
   if (!MEDIA_NAME.test(name)) throw new HttpError(404, 'not_found');
   const published = await env.DB.prepare(
     `SELECT 1 AS x FROM items WHERE image = ?1 AND state = 'published' AND deleted_at IS NULL
@@ -166,7 +167,11 @@ export async function media(env: Env, request: Request, name: string) {
   )
     .bind(name)
     .first();
-  if (!published && !(await currentAdmin(env, request))) throw new HttpError(404, 'not_found');
+  if (!published) {
+    const admin = await currentAdmin(env, request);
+    const known = admin && (await env.DB.prepare('SELECT 1 AS x FROM media WHERE name = ?').bind(name).first());
+    if (!known) throw new HttpError(404, 'not_found');
+  }
   const etag = `"${name.slice(0, 64)}"`;
   const headers: Record<string, string> = {
     ...securityHeaders,
@@ -176,8 +181,17 @@ export async function media(env: Env, request: Request, name: string) {
     ...(published ? cors : {}),
   };
   if (published && matches(request, etag)) return new Response(null, { status: 304, headers });
-  const object = await env.MEDIA.get(name);
-  if (!object) throw new HttpError(404, 'not_found');
-  headers['Content-Length'] = String(object.size);
-  return new Response(object.body, { headers });
+  // The database was asked first, so a hidden item stays hidden whatever the cache holds. The cache
+  // spares reads of the store; on a workers.dev address Cloudflare ignores it, on a domain it works.
+  const key = new Request(new URL(`/media/${name}`, request.url));
+  if (published) {
+    const hit = await caches.default.match(key);
+    if (hit) return new Response(hit.body, { headers });
+  }
+  const file = await mediaStore(env).get(name);
+  if (!file) throw new HttpError(404, 'not_found');
+  headers['Content-Length'] = String(file.size);
+  const response = new Response(file.body, { headers });
+  if (published && request.method === 'GET') ctx.waitUntil(caches.default.put(key, response.clone()));
+  return response;
 }

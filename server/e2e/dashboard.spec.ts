@@ -37,7 +37,7 @@ async function signIn(page: Page) {
 const nav = (page: Page, name: string) => page.locator('nav.dock').getByRole('link', { name }).click();
 
 /** A real PNG, made here so that no picture is kept in the repository. */
-function png(width: number, height: number): Buffer {
+function png(width: number, height: number, noisy = false): Buffer {
   const table = Array.from({ length: 256 }, (_, n) => {
     for (let k = 0; k < 8; k++) n = n & 1 ? 0xedb88320 ^ (n >>> 1) : n >>> 1;
     return n >>> 0;
@@ -54,7 +54,8 @@ function png(width: number, height: number): Buffer {
   const rows = Buffer.alloc(height * (width * 3 + 1));
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
-      rows.set([40 + (x * 180) / width, 60 + (y * 120) / height, 110], y * (width * 3 + 1) + 1 + x * 3);
+      const noise = noisy ? ((x * 7919 + y * 104729 + x * y) % 97) : 0;
+      rows.set([40 + (x * 150) / width + noise, 60 + (y * 120) / height + ((noise * 3) % 89), 100 + ((noise * 7) % 83)], y * (width * 3 + 1) + 1 + x * 3);
     }
   }
   const head = Buffer.alloc(13);
@@ -116,7 +117,7 @@ test.describe.serial('the whole dashboard', () => {
     await page.goto('/#/edit?type=image');
     await expect(page.getByText('اسحب صورة هنا')).toBeVisible();
     await look(page, '06-image-empty');
-    await page.locator('input[type="file"]').setInputFiles({ name: 'a.png', mimeType: 'image/png', buffer: png(1600, 2000) });
+    await page.locator('input[type="file"]').setInputFiles({ name: 'a.png', mimeType: 'image/png', buffer: png(1600, 2000, true) });
     await expect(page.getByText('اتحفظ', { exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'ستوري 9:16' }).click();
     await expect.poll(async () => (await api(page, '/admin/api/items?q=' + encodeURIComponent('من الاختبار'))).total).toBeDefined();
@@ -142,6 +143,8 @@ test.describe.serial('the whole dashboard', () => {
     expect(published.image.width / published.image.height).toBeCloseTo(9 / 16, 2);
     expect(published.image.url).toMatch(/\.webp$/);
     expect(published.thumb.width).toBeLessThanOrEqual(480);
+    expect(published.image.bytes).toBeLessThanOrEqual(400_000);
+    expect(published.thumb.bytes).toBeLessThanOrEqual(60_000);
     await look(page, '08-image-published');
     if (test.info().project.name === 'phone') {
       await page.getByRole('button', { name: 'معاينة' }).click();

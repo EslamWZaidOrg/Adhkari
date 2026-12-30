@@ -1,7 +1,8 @@
 import type { Admin, Env } from './env';
 import { history } from './history';
-import { HttpError, json, now, randomHex, readBytes, readJson } from './http';
+import { HttpError, json, now, randomHex, readBytes, readJson, sha256 } from './http';
 import { inspectImage, MAX_IMAGE_BYTES, mimeOf } from './images';
+import { mediaStore } from './media_store';
 import { mediaShape, SELECT_ITEMS, type Row } from './public';
 import { contentHash, missingToPublish, parseContent, searchable, type Block, type Content } from './validate';
 
@@ -335,25 +336,29 @@ export async function deleteCategory(env: Env, admin: Admin, id: string) {
 
 // Media.
 
-const maxStorage = (env: Env) => Number(env.MAX_STORAGE_BYTES ?? 9_000_000_000);
+/** A little under the 1 GB that KV gives for free. */
+const maxStorage = (env: Env) => Number(env.MAX_STORAGE_BYTES ?? 950_000_000);
+
+/** Above this, hashing is done where there is CPU time to spare. */
+export const HASH_HERE_BYTES = 512 * 1024;
 
 export async function uploadMedia(env: Env, request: Request) {
   const bytes = await readBytes(request, MAX_IMAGE_BYTES);
   const info = inspectImage(bytes);
   if (request.headers.get('Content-Type') !== mimeOf[info.ext]) throw new HttpError(422, 'type_mismatch');
-  // The browser names the file by its hash and R2 verifies it: hashing here would cost CPU time.
-  const sha = request.headers.get('X-Content-SHA256') ?? '';
-  if (!/^[0-9a-f]{64}$/.test(sha)) throw new HttpError(422, 'bad_hash');
+  const sha =
+    bytes.length <= HASH_HERE_BYTES
+      ? await sha256(bytes)
+      : await env.HASHER.get(env.HASHER.idFromName('media')).digest(bytes);
+  if (request.headers.get('X-Content-SHA256') !== sha) throw new HttpError(422, 'bad_hash');
   const name = `${sha}.${info.ext}`;
   const used = await env.DB.prepare('SELECT COALESCE(SUM(bytes), 0) AS n FROM media WHERE name != ?')
     .bind(name)
     .first<number>('n');
   if (used! + bytes.length > maxStorage(env)) throw new HttpError(507, 'storage_full');
-  try {
-    await env.MEDIA.put(name, bytes, { sha256: sha, httpMetadata: { contentType: mimeOf[info.ext] } });
-  } catch (e) {
-    if (/checksum/i.test(String(e))) throw new HttpError(422, 'bad_hash');
-    throw e;
+  // A file already here is not written again: the free plan counts writes.
+  if (!(await env.DB.prepare('SELECT 1 AS x FROM media WHERE name = ?').bind(name).first())) {
+    await mediaStore(env).put(name, bytes, mimeOf[info.ext]);
   }
   await env.DB.prepare(
     `INSERT INTO media (name, width, height, bytes, created_at) VALUES (?, ?, ?, ?, ?)
@@ -374,8 +379,13 @@ async function dropUnused(env: Env, names: (string | null)[]) {
     if (!used) unused.push(name);
   }
   if (!unused.length) return;
-  await env.DB.batch(unused.map((n) => env.DB.prepare('DELETE FROM media WHERE name = ?').bind(n)));
-  await env.MEDIA.delete(unused);
+  await removeMedia(env, unused);
+}
+
+async function removeMedia(env: Env, names: string[]) {
+  if (!names.length) return;
+  await env.DB.batch(names.map((n) => env.DB.prepare('DELETE FROM media WHERE name = ?').bind(n)));
+  await mediaStore(env).delete(names);
 }
 
 /** The daily clean-up: the trash after 30 days, and files that were uploaded and never saved. */
@@ -386,11 +396,11 @@ export async function maintain(env: Env, at = Date.now()) {
     .all();
   const orphans = await env.DB.prepare(
     `SELECT name FROM media m WHERE created_at < ? AND NOT EXISTS (SELECT 1 FROM items WHERE image = m.name)
-       AND NOT EXISTS (SELECT 1 FROM items WHERE thumb = m.name) LIMIT 40`,
+       AND NOT EXISTS (SELECT 1 FROM items WHERE thumb = m.name) LIMIT 200`,
   )
     .bind(new Date(at - 86400_000).toISOString())
     .all<{ name: string }>();
-  await dropUnused(env, orphans.results.map((r) => r.name));
+  await removeMedia(env, orphans.results.map((r) => r.name));
   await env.DB.batch([
     env.DB.prepare('DELETE FROM sessions WHERE expires_at < ?').bind(new Date(at).toISOString()),
     env.DB.prepare('DELETE FROM attempts WHERE at < ?').bind(at - 3600_000),

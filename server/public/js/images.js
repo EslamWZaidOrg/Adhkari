@@ -2,7 +2,6 @@
 // browser cannot), of a sensible size, and drops EXIF with the place and the camera.
 
 export const RATIOS = { none: null, '916': 9 / 16, '11': 1 };
-const MAX_BYTES = 4 * 1024 * 1024;
 
 export const decode = (file) => createImageBitmap(file, { imageOrientation: 'from-image' });
 
@@ -46,22 +45,37 @@ async function stripJpeg(blob) {
   return new Blob(parts, { type: 'image/jpeg' });
 }
 
-async function encode(canvas) {
-  for (const quality of [0.86, 0.76, 0.62, 0.45]) {
-    let blob = await toBlob(canvas, 'image/webp', quality);
-    if (blob.type !== 'image/webp') blob = await stripJpeg(await toBlob(canvas, 'image/jpeg', quality));
-    if (blob.size <= MAX_BYTES) return blob;
-  }
-  throw Object.assign(new Error('too_large'), { code: 'too_large' });
+/** The free store is small, so pictures aim for these sizes. */
+export const TARGET = { image: 400_000, thumb: 60_000 };
+
+async function toFile(canvas, quality) {
+  const blob = await toBlob(canvas, 'image/webp', quality);
+  return blob.type === 'image/webp' ? blob : stripJpeg(await toBlob(canvas, 'image/jpeg', quality));
 }
 
-/** The picture (longer side up to 2160) and its thumbnail (up to 480 wide). */
+/** Lowers the quality a little, then the size, until the file is at most [target] bytes. */
+async function encode(canvas, target) {
+  let current = canvas;
+  for (;;) {
+    let blob;
+    for (const quality of [0.86, 0.78, 0.7, 0.62]) {
+      blob = await toFile(current, quality);
+      if (blob.size <= target) return blob;
+    }
+    // Text in a picture suffers more from low quality than from fewer pixels.
+    if (Math.max(current.width, current.height) <= 320) return blob;
+    const [w, h] = [Math.round(current.width * 0.85), Math.round(current.height * 0.85)];
+    current = draw(current, { x: 0, y: 0, w: current.width, h: current.height }, w, h);
+  }
+}
+
+/** The picture (longer side up to 1920) and its thumbnail (up to 480 wide). */
 export async function process(bitmap, ratio, shift) {
   const rect = cropRect(bitmap, ratio, shift);
   const fit = (scale) => [Math.max(1, Math.round(rect.w * scale)), Math.max(1, Math.round(rect.h * scale))];
-  const image = draw(bitmap, rect, ...fit(Math.min(1, 2160 / Math.max(rect.w, rect.h))));
+  const image = draw(bitmap, rect, ...fit(Math.min(1, 1920 / Math.max(rect.w, rect.h))));
   const thumb = draw(bitmap, rect, ...fit(Math.min(1, 480 / rect.w, 960 / rect.h)));
-  return { image: await encode(image), thumb: await encode(thumb) };
+  return { image: await encode(image, TARGET.image), thumb: await encode(thumb, TARGET.thumb) };
 }
 
 export { draw };

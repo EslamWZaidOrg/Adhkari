@@ -1,37 +1,80 @@
-// Deploys to the Cloudflare account of CLOUDFLARE_API_TOKEN (or of `wrangler login`):
-// makes the database and the bucket if they are missing, applies migrations, deploys.
+// Deploys to the Cloudflare account of CLOUDFLARE_API_TOKEN (or of `wrangler login`). Makes the
+// database and the media namespace if wrangler.jsonc has no real ids, applies migrations, deploys.
 import { execFileSync } from 'node:child_process';
+import { randomBytes } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 
 process.chdir(new URL('..', import.meta.url).pathname);
 const env = { ...process.env, CI: '1' };
 const run = (...args) => execFileSync('npx', ['wrangler', ...args], { stdio: 'inherit', env });
-const read = (...args) => execFileSync('npx', ['wrangler', ...args], { encoding: 'utf8', env, stdio: ['ignore', 'pipe', 'inherit'] });
+const read = (args, input) =>
+  execFileSync('npx', ['wrangler', ...args], { encoding: 'utf8', env, input, stdio: ['pipe', 'pipe', 'inherit'] });
+/** wrangler may print a banner before the JSON. */
+const readJson = (...args) => JSON.parse(read(args).replace(/^[^[{]*(?=[[{])/, ''));
 
-const source = readFileSync('wrangler.jsonc', 'utf8');
-const name = source.match(/"database_name": "([^"]+)"/)[1];
-const bucket = source.match(/"bucket_name": "([^"]+)"/)[1];
-const databases = () => JSON.parse(read('d1', 'list', '--json'));
-
-let database = databases().find((d) => d.name === name);
-if (!database) {
-  run('d1', 'create', name);
-  database = databases().find((d) => d.name === name);
+/** Finds a resource by its name, making it first if it is not there. */
+function ensure(list, matches, create) {
+  let found = list().find(matches);
+  if (!found) {
+    create();
+    found = list().find(matches);
+  }
+  if (!found) throw new Error('The resource was not found after it was created.');
+  return found;
 }
-try {
-  execFileSync('npx', ['wrangler', 'r2', 'bucket', 'create', bucket], { env, stdio: 'pipe' });
-  console.log(`Created the bucket ${bucket}.`);
-} catch (e) {
-  const output = `${e.stdout}${e.stderr}`;
-  if (!/already (exists|own)|10004/i.test(output)) {
-    console.error(output);
-    console.error('Could not create the bucket. Is R2 enabled on the account? See docs/SERVER.md.');
-    process.exit(1);
+
+let source = readFileSync('wrangler.jsonc', 'utf8');
+const original = source;
+const active = source.replace(/^\s*\/\/.*$/gm, '');
+const noDatabase = '00000000-0000-0000-0000-000000000000';
+const noNamespace = '"00000000000000000000000000000000"';
+
+if (source.includes(noDatabase)) {
+  const name = active.match(/"database_name": "([^"]+)"/)[1];
+  const database = ensure(
+    () => readJson('d1', 'list', '--json'),
+    (d) => d.name === name,
+    () => run('d1', 'create', name),
+  );
+  source = source.replace(noDatabase, database.uuid);
+}
+if (source.includes(noNamespace)) {
+  const title = 'adhkari-library-media';
+  const namespace = ensure(
+    () => readJson('kv', 'namespace', 'list'),
+    (n) => n.title === title,
+    () => run('kv', 'namespace', 'create', title),
+  );
+  source = source.replace(noNamespace, `"${namespace.id}"`);
+}
+const bucket = active.match(/"bucket_name": "([^"]+)"/)?.[1];
+if (bucket) {
+  try {
+    execFileSync('npx', ['wrangler', 'r2', 'bucket', 'create', bucket], { env, stdio: 'pipe' });
+  } catch (e) {
+    if (!/already (exists|own)|10004/i.test(`${e.stdout}${e.stderr}`)) throw e;
   }
 }
 
 // Next to wrangler.jsonc, so that its relative paths still hold. Ignored by git.
-writeFileSync('wrangler.deploy.jsonc', source.replace('00000000-0000-0000-0000-000000000000', database.uuid));
-run('d1', 'migrations', 'apply', 'DB', '--remote', '-c', 'wrangler.deploy.jsonc');
-run('deploy', '-c', 'wrangler.deploy.jsonc');
-console.log('\nDone. First time: set the secret SETUP_TOKEN, then open the address above (docs/SERVER.md).');
+const config = source === original ? 'wrangler.jsonc' : 'wrangler.deploy.jsonc';
+if (source !== original) writeFileSync(config, source);
+run('d1', 'migrations', 'apply', 'DB', '--remote', '-c', config);
+run('deploy', '-c', config);
+
+// On Cloudflare's own build machine only, whose log the account owner alone reads: the first time,
+// make the setup code and show it there. Elsewhere a log may end up in a chat, so nothing is made.
+if (process.env.WORKERS_CI) {
+  try {
+    const admins = readJson('d1', 'execute', 'DB', '--remote', '-c', config, '--json', '--command', 'SELECT COUNT(*) AS n FROM admins');
+    const secrets = readJson('secret', 'list', '-c', config, '--format', 'json');
+    if (admins[0].results[0].n === 0 && !secrets.some((s) => s.name === 'SETUP_TOKEN')) {
+      const code = randomBytes(18).toString('hex');
+      read(['secret', 'put', 'SETUP_TOKEN', '-c', config], code);
+      console.log(`\n==================================================\nSETUP CODE (كود الإعداد): ${code}\n==================================================\n`);
+    }
+  } catch {
+    console.log('Could not make SETUP_TOKEN. Add it by hand: see docs/SERVER.md.');
+  }
+}
+console.log('\nDone. Open the address above; docs/SERVER.md has the next steps.');

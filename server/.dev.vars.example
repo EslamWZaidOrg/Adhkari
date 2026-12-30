@@ -1,3 +1,4 @@
-# Local development only. Copy to .dev.vars (npm run dev does it for you).
-# In production set SETUP_TOKEN as a Worker secret, never in a file.
-SETUP_TOKEN=change-me-to-a-long-random-value
+# Local development only: `npm run dev` writes .dev.vars itself.
+# In production SETUP_TOKEN is a Worker secret, never in a file (see docs/SERVER.md).
+# Commented out on purpose, so that the deploy page of Cloudflare asks for nothing.
+# SETUP_TOKEN=

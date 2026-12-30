@@ -84,7 +84,9 @@ const S = {
   e_bad_password: ['كلمة السر الحالية غلط.', 'The current password is wrong.'], e_username_taken: ['الاسم ده موجود.', 'That name is taken.'],
   e_too_large: ['الملف أو النص أكبر من المسموح.', 'That is too large.'], e_too_long: ['النص أطول من المسموح.', 'The text is too long.'], e_too_many_blocks: ['أقصى حاجة ٢٠٠ جزء.', 'At most 200 blocks.'],
   e_https_only: ['اللينك لازم يبدأ بـ https://', 'The link must start with https://'], e_unsupported_image: ['نوع الصورة مش مدعوم.', 'That kind of picture is not supported.'],
-  e_bad_image: ['الصورة مش سليمة.', 'The picture is damaged.'], e_image_too_big: ['مقاس الصورة كبير.', 'The picture is too big.'], e_storage_full: ['المساحة المجانية قربت تخلص. امسح صور قديمة.', 'Storage is full. Delete old pictures.'],
+  e_bad_image: ['الصورة مش سليمة.', 'The picture is damaged.'], e_image_too_big: ['مقاس الصورة كبير.', 'The picture is too big.'], e_storage_full: ['المساحة المجانية للصور (حوالي ٩٥٠ ميجا) خلصت. امسح عناصر قديمة «حذف نهائي» من المحذوفات وحاول تاني.', 'The free space for pictures (about 950 MB) is full. Delete old items for good from the trash, then try again.'],
+  e_daily_limit: ['وصلت لحد الرفع المجاني النهارده (١٠٠٠ ملف). جرّب تاني بكرة.', 'The free limit of 1,000 files a day is reached. Try again tomorrow.'],
+  storageAlmost: ['المساحة المجانية للصور قربت تخلص. خد نسخة احتياطية وامسح القديم.', 'The free space for pictures is nearly full. Take a backup and delete old items.'],
   e_network: ['مفيش اتصال بالسيرفر.', 'The server cannot be reached.'], e_not_found: ['مش موجود.', 'Not found.'], e_other: ['حصلت مشكلة ({code}).', 'Something went wrong ({code}).'],
   e_bad_zip: ['الملف ده مش نسخة احتياطية سليمة.', 'This is not a backup file.'],
 };

@@ -1,5 +1,5 @@
 import { DurableObject } from 'cloudflare:workers';
-import { hex } from './http';
+import { hex, sha256 } from './http';
 
 /** The most PBKDF2 iterations one WebCrypto call may ask for on Workers. */
 export const ITERATIONS = 100_000;
@@ -17,6 +17,10 @@ export async function pbkdf2(password: string, salt: Uint8Array<ArrayBuffer>, it
 
 /** Stores nothing. It exists for its CPU allowance. */
 export class Hasher extends DurableObject {
+  digest(bytes: Uint8Array<ArrayBuffer>): Promise<string> {
+    return sha256(bytes);
+  }
+
   derive(password: string, salt: Uint8Array<ArrayBuffer>, iterations: number, rounds: number): Promise<string> {
     return pbkdf2(password, salt, iterations, rounds);
   }

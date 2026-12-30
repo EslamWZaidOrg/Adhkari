@@ -62,7 +62,7 @@ async function adminApi(env: Env, request: Request, url: URL, path: string): Pro
   throw new HttpError(404, 'not_found');
 }
 
-async function route(env: Env, request: Request): Promise<Response> {
+async function route(env: Env, request: Request, ctx: ExecutionContext): Promise<Response> {
   const url = new URL(request.url);
   const path = url.pathname;
   if (path.startsWith('/admin/api/')) return adminApi(env, request, url, path.slice('/admin/api/'.length));
@@ -74,16 +74,16 @@ async function route(env: Env, request: Request): Promise<Response> {
     if (path === '/v1/library') return pub.library(env, request, url);
     const id = path.match(/^\/v1\/items\/([A-Za-z0-9-]{1,64})$/);
     if (id) return pub.item(env, request, url, id[1]);
-    if (path.startsWith('/media/')) return pub.media(env, request, path.slice('/media/'.length));
+    if (path.startsWith('/media/')) return pub.media(env, request, path.slice('/media/'.length), ctx);
     throw new HttpError(404, 'not_found');
   }
   return env.ASSETS.fetch(request);
 }
 
 export default {
-  async fetch(request: Request, env: Env): Promise<Response> {
+  async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     try {
-      return await route(env, request);
+      return await route(env, request, ctx);
     } catch (e) {
       if (e instanceof HttpError) {
         const retry = e.extra.retryAfter;
