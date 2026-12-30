@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:adhkari/app/icons.dart';
 import 'package:adhkari/app/labels.dart';
 import 'package:adhkari/app/router.dart';
@@ -8,21 +6,15 @@ import 'package:adhkari/app/widgets/widgets.dart';
 import 'package:adhkari/core/app_info.dart';
 import 'package:adhkari/core/clock.dart';
 import 'package:adhkari/core/content.dart';
-import 'package:adhkari/core/database.dart';
 import 'package:adhkari/core/day_logic.dart';
-import 'package:adhkari/core/platform.dart';
 import 'package:adhkari/core/settings.dart';
-import 'package:adhkari/core/sync.dart';
 import 'package:adhkari/features/reminders/reminder_editor.dart';
-import 'package:adhkari/features/settings/backup.dart';
 import 'package:adhkari/features/settings/choice_bar.dart';
 import 'package:adhkari/features/settings/theme_choice.dart';
 import 'package:adhkari/features/settings/settings_screen.dart';
 import 'package:adhkari/features/share/app_share_sheet.dart';
-import 'package:adhkari/features/suggestions/suggestion_controller.dart';
 import 'package:adhkari/features/suggestions/suggestion_labels.dart';
 import 'package:adhkari/features/suggestions/welcome_mode_dialog.dart';
-import 'package:adhkari/features/tasbih/tasbih_controller.dart';
 import 'package:adhkari/l10n/generated/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -257,22 +249,6 @@ class DaySettingsScreen extends ConsumerWidget {
   }
 }
 
-class BackupSettingsScreen extends StatelessWidget {
-  const BackupSettingsScreen({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    return SettingsPage(
-      title: l10n.backup,
-      children: [
-        Text(l10n.backupNote, style: Theme.of(context).textTheme.bodyMedium),
-        const _Backup(),
-      ],
-    );
-  }
-}
-
 class AboutSettingsScreen extends ConsumerWidget {
   const AboutSettingsScreen({super.key});
 
@@ -436,88 +412,5 @@ class _HijriAdjuster extends ConsumerWidget {
         ],
       ),
     );
-  }
-}
-
-class _Backup extends ConsumerWidget {
-  const _Backup();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context);
-    return ListGroup(
-      children: [
-        NavRow(
-          icon: AppIcons.exportFile,
-          title: l10n.exportBackup,
-          onTap: () => _export(context, ref),
-        ),
-        NavRow(
-          icon: AppIcons.importFile,
-          title: l10n.importBackup,
-          onTap: () => _import(context, ref),
-        ),
-      ],
-    );
-  }
-
-  Future<void> _export(BuildContext context, WidgetRef ref) async {
-    final l10n = AppLocalizations.of(context);
-    final messenger = ScaffoldMessenger.of(context);
-    final now = ref.read(clockProvider)();
-    try {
-      final saved = await ref
-          .read(platformProvider)
-          .saveFile(
-            'adhkari-${dayKey(now)}.json',
-            await exportBackup(ref.read(databaseProvider), now),
-          );
-      if (saved) {
-        messenger.showSnackBar(SnackBar(content: Text(l10n.exportDone)));
-      }
-    } on Exception {
-      messenger.showSnackBar(SnackBar(content: Text(l10n.backupError)));
-    }
-  }
-
-  Future<void> _import(BuildContext context, WidgetRef ref) async {
-    final l10n = AppLocalizations.of(context);
-    final messenger = ScaffoldMessenger.of(context);
-    // Riverpod objects are read up front: the screen may close meanwhile.
-    final db = ref.read(databaseProvider);
-    final settings = ref.read(settingsProvider.notifier);
-    final sync = ref.read(syncProvider);
-    final container = ProviderScope.containerOf(context, listen: false);
-    try {
-      final source = await ref.read(platformProvider).openFile();
-      if (source == null || !context.mounted) return;
-      final confirmed = await showDialog<bool>(
-        context: context,
-        builder: (context) => AlertDialog(
-          content: Text(l10n.importConfirm),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(false),
-              child: Text(l10n.cancel),
-            ),
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(true),
-              child: Text(l10n.replace),
-            ),
-          ],
-        ),
-      );
-      if (confirmed != true) return;
-      await importBackup(db, source);
-      await settings.reload();
-      container.invalidate(tasbihProvider);
-      container.invalidate(suggestionProvider);
-      unawaited(sync());
-      messenger.showSnackBar(SnackBar(content: Text(l10n.importDone)));
-    } on InvalidBackup {
-      messenger.showSnackBar(SnackBar(content: Text(l10n.importFailed)));
-    } on Exception {
-      messenger.showSnackBar(SnackBar(content: Text(l10n.backupError)));
-    }
   }
 }

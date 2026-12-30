@@ -207,6 +207,11 @@ class _SheetState extends ConsumerState<_Sheet> with PictureSender {
     );
   }
 
+  /// A whole wird is not one thing that could be offered to others.
+  @override
+  String? get sharedId =>
+      widget.items.length == 1 ? widget.items.single.dhikr.id : null;
+
   @override
   List<Widget> picturesToSend() {
     final look = chosenLook(ref.read(settingsProvider));

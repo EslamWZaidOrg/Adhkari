@@ -1,8 +1,11 @@
 import 'dart:async';
 import 'dart:typed_data';
 
+import 'package:adhkari/features/stats/popular.dart';
 import 'package:adhkari/core/clock.dart';
+import 'package:adhkari/core/database.dart';
 import 'package:adhkari/core/library_api.dart';
+import 'package:adhkari/features/online_library/library_news.dart';
 import 'package:adhkari/features/online_library/library_repository.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -46,6 +49,8 @@ class LibraryHomeNotifier extends Notifier<LibraryHome> {
       try {
         final page = await repository.page(query);
         repository.cache.homeChecked = now;
+        await startLibraryNews(ref.read(databaseProvider), page.items);
+        ref.invalidate(popularProvider);
         if (ref.mounted) state = (items: page.items, loading: false);
       } on LibraryException {
         if (ref.mounted) state = (items: items, loading: false);
@@ -121,7 +126,12 @@ class LibraryFeedNotifier extends Notifier<LibraryFeed> {
     state = state.copyWith(loading: true, problem: state.problem);
     try {
       final page = await repository.page(query);
-      if (ref.mounted && round == _round) state = _of(page);
+      if (!ref.mounted || round != _round) return;
+      state = _of(page);
+      // On the screen now, so no notification has to tell of it.
+      if (query.category == null) {
+        await markLibrarySeen(ref.read(databaseProvider), page.items);
+      }
     } on LibraryException catch (e) {
       if (ref.mounted && round == _round) {
         state = state.copyWith(loading: false, problem: e.problem);

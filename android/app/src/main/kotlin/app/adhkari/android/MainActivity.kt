@@ -30,15 +30,19 @@ import java.io.IOException
 
 /** The Android side of lib/core/platform.dart. */
 class MainActivity : FlutterActivity() {
-    private companion object {
-        const val SAVE_FILE = 1
-        const val OPEN_FILE = 2
-        const val SAVE_IMAGE = 3
-        const val MAX_FILE_BYTES = 10 * 1024 * 1024
+    companion object {
+        /** Whether the user sees the app now. Read on the main thread. */
+        var isVisible = false
+            private set
+
+        private const val SAVE_FILE = 1
+        private const val OPEN_FILE = 2
+        private const val SAVE_IMAGE = 3
+        private const val MAX_FILE_BYTES = 10 * 1024 * 1024
 
         // WhatsApp, then its business edition.
-        const val WHATSAPP = "com.whatsapp"
-        const val WHATSAPP_BUSINESS = "com.whatsapp.w4b"
+        private const val WHATSAPP = "com.whatsapp"
+        private const val WHATSAPP_BUSINESS = "com.whatsapp.w4b"
     }
 
     private var channel: MethodChannel? = null
@@ -60,6 +64,17 @@ class MainActivity : FlutterActivity() {
         if (savedInstanceState == null && intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0) {
             incoming = IncomingActivity.textOf(intent)
         }
+        LibraryNewsJob.schedule(this)
+    }
+
+    override fun onStart() {
+        super.onStart()
+        isVisible = true
+    }
+
+    override fun onStop() {
+        isVisible = false
+        super.onStop()
     }
 
     override fun onNewIntent(intent: Intent) {

@@ -55,50 +55,59 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
     // Beside the title when there is room, on a line of its own when not.
     final below =
         hasLargeText(context) || MediaQuery.sizeOf(context).width < 340;
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(l10n.tabLibrary),
-        actions: [
-          if (!below)
-            const Padding(
-              padding: EdgeInsetsDirectional.only(end: AppSpacing.screenMargin),
-              child: _SavedButton(),
-            ),
-        ],
-      ),
-      body: Column(
-        children: [
-          if (below)
-            const Padding(
-              padding: EdgeInsetsDirectional.symmetric(
-                horizontal: AppSpacing.screenMargin,
-              ),
-              child: Align(
-                alignment: AlignmentDirectional.centerEnd,
+    // Back clears the search first.
+    return PopScope(
+      canPop: !searching,
+      onPopInvokedWithResult: (popped, _) {
+        if (!popped) setState(_query.clear);
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(l10n.tabLibrary),
+          actions: [
+            if (!below)
+              const Padding(
+                padding: EdgeInsetsDirectional.only(
+                  end: AppSpacing.screenMargin,
+                ),
                 child: _SavedButton(),
               ),
+          ],
+        ),
+        body: Column(
+          children: [
+            if (below)
+              const Padding(
+                padding: EdgeInsetsDirectional.symmetric(
+                  horizontal: AppSpacing.screenMargin,
+                ),
+                child: Align(
+                  alignment: AlignmentDirectional.centerEnd,
+                  child: _SavedButton(),
+                ),
+              ),
+            Padding(
+              padding: const EdgeInsetsDirectional.symmetric(
+                horizontal: AppSpacing.screenMargin,
+                vertical: AppSpacing.unit,
+              ),
+              child: AppSearchField(
+                controller: _query,
+                hint: l10n.searchHint,
+                clearTooltip: l10n.clearSearch,
+                onChanged: (_) => setState(() {}),
+              ),
             ),
-          Padding(
-            padding: const EdgeInsetsDirectional.symmetric(
-              horizontal: AppSpacing.screenMargin,
-              vertical: AppSpacing.unit,
+            Expanded(
+              child: searching
+                  ? _Results(_query.text)
+                  : _Browse(
+                      filter: _filter,
+                      onFilter: (filter) => setState(() => _filter = filter),
+                    ),
             ),
-            child: AppSearchField(
-              controller: _query,
-              hint: l10n.searchHint,
-              clearTooltip: l10n.clearSearch,
-              onChanged: (_) => setState(() {}),
-            ),
-          ),
-          Expanded(
-            child: searching
-                ? _Results(_query.text)
-                : _Browse(
-                    filter: _filter,
-                    onFilter: (filter) => setState(() => _filter = filter),
-                  ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

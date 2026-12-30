@@ -24,7 +24,10 @@ class ReminderChoice {
 
 /// Whether any kind of notification is turned on.
 bool anyReminderOn(AppSettings settings, ContentLibrary content) =>
-    availableKinds(content).any((kind) => isKindOn(settings, kind));
+    availableKinds(content).any(
+      // News of the library is no reminder: it comes only when there is some.
+      (kind) => kind != ReminderKind.libraryNews && isKindOn(settings, kind),
+    );
 
 /// Whether to offer the reminders in a sheet. Once for each version of the
 /// offer, to who has not turned most kinds on. Never to someone who has

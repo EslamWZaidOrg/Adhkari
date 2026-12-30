@@ -20,6 +20,7 @@ enum ReminderKind {
   dhikr,
   dailyPicture,
   weeklyPictures,
+  libraryNews,
   friday;
 
   static ReminderKind of(WirdKind wird) => switch (wird) {
@@ -68,6 +69,7 @@ bool isKindOn(AppSettings s, ReminderKind kind) => switch (kind) {
   ReminderKind.dhikr => s.nudges.enabled,
   ReminderKind.dailyPicture => s.pictures.daily,
   ReminderKind.weeklyPictures => s.pictures.thursday || s.pictures.friday,
+  ReminderKind.libraryNews => s.libraryNews,
   ReminderKind.friday => s.nudges.friday,
 };
 
@@ -107,12 +109,18 @@ AppSettings withKind(AppSettings s, ReminderKind kind, bool on) =>
             .withSlot(ShareSlot.thursday, on: on)
             .withSlot(ShareSlot.friday, on: on),
       ),
+      ReminderKind.libraryNews => s.copyWith(libraryNews: on),
       ReminderKind.friday => s.copyWith(nudges: s.nudges.copyWith(friday: on)),
     };
 
 /// How many notifications, chosen with one tap.
 enum ReminderPreset {
-  few({ReminderKind.morning, ReminderKind.evening, ReminderKind.prayerAt}, 1),
+  few({
+    ReminderKind.morning,
+    ReminderKind.evening,
+    ReminderKind.prayerAt,
+    ReminderKind.libraryNews,
+  }, 1),
   medium({
     ReminderKind.morning,
     ReminderKind.evening,
@@ -124,6 +132,7 @@ enum ReminderPreset {
     ReminderKind.note,
     ReminderKind.dhikr,
     ReminderKind.weeklyPictures,
+    ReminderKind.libraryNews,
     ReminderKind.friday,
   }, 2),
 

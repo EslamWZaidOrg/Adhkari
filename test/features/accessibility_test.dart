@@ -22,7 +22,6 @@ final _routes = {
   'settings, counting': AppRoutes.settingsCounting,
   'settings, reminders': AppRoutes.settingsReminders,
   'settings, day': AppRoutes.settingsDay,
-  'settings, backup': AppRoutes.settingsBackup,
   'settings, about': AppRoutes.settingsAbout,
   'reminders': AppRoutes.reminders,
   'reminder help': AppRoutes.reminderHelp,

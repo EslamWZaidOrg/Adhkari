@@ -11,6 +11,7 @@ import 'package:adhkari/features/prayer/prayer_times_screen.dart';
 import 'package:adhkari/features/session/session_controller.dart';
 import 'package:adhkari/features/session/session_screen.dart';
 import 'package:adhkari/features/session/session_state.dart';
+import 'package:adhkari/l10n/generated/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:adhkari/features/share/share_sheet.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -131,7 +132,9 @@ void main() {
       expect(_session(tester).items.every((i) => i.count == 0), isTrue);
 
       while (!_session(tester).finished) {
-        await tester.tap(find.text('تخطٍّ'));
+        await tester.tap(
+          find.text(lookupAppLocalizations(const Locale('ar')).skip),
+        );
         await tester.pumpAndSettle();
       }
       expect(find.text('اتخطّيت كل الأذكار.'), findsOneWidget);
@@ -159,8 +162,9 @@ void main() {
       await tester.pump(const Duration(milliseconds: 450));
       await tester.tap(find.byTooltip('التوثيق'));
       await tester.pumpAndSettle();
-      app.platform.onVolumeKey!();
-      await tester.pumpAndSettle();
+      // The keys are given back to the phone, to change the volume.
+      expect(app.platform.capturing, isFalse);
+      expect(app.platform.onVolumeKey, isNull);
       expect(counts(), 1);
     });
 
@@ -207,7 +211,9 @@ void main() {
         expect(text, findsWidgets, reason: dhikr.id);
         final width = tester.getSize(text.first).width;
         expect(width, lessThanOrEqualTo(320 - 40), reason: dhikr.id);
-        await tester.tap(find.text('تخطٍّ'));
+        await tester.tap(
+          find.text(lookupAppLocalizations(const Locale('ar')).skip),
+        );
         await tester.pumpAndSettle();
       }
     });
@@ -476,39 +482,12 @@ void main() {
     // The last thing on the home screen.
     await tester.drag(find.byType(ListView), const Offset(0, -3000));
     await tester.pumpAndSettle();
+    // Clear of the bottom dock.
+    await tester.ensureVisible(find.text('أيامك'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('أيامك'));
     await tester.pumpAndSettle();
     expect(find.bySemanticsLabel(RegExp('٥ مارس، قريت فيه')), findsWidgets);
-  });
-
-  testWidgets('backup from the settings, there and back', (tester) async {
-    final app = TestApp();
-    await app.db.setFavorite('b', app.now, on: true);
-    await app.pump(tester);
-    await tester.tap(find.byTooltip('الإعدادات'));
-    await tester.pumpAndSettle();
-    // Under the card of the other program.
-    final backup = find.text('النسخة الاحتياطية');
-    await tester.scrollUntilVisible(
-      backup,
-      200,
-      scrollable: find.byType(Scrollable).last,
-    );
-    await tester.ensureVisible(backup);
-    await tester.pumpAndSettle();
-    await tester.tap(backup);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('احفظ نسخة'));
-    await tester.pumpAndSettle();
-    expect(app.platform.savedFile, isNotNull);
-
-    await app.db.setFavorite('b', app.now, on: false);
-    app.platform.fileToOpen = app.platform.savedFile;
-    await tester.tap(find.text('رجّع نسخة'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('بدّل'));
-    await tester.pumpAndSettle();
-    expect((await app.db.select(app.db.favorites).getSingle()).dhikrId, 'b');
   });
 
   testWidgets('the time-limited wird appears once priorities exist', (

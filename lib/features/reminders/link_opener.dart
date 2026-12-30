@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:adhkari/app/router.dart';
 import 'package:adhkari/core/clock.dart';
 import 'package:adhkari/core/content.dart';
+import 'package:adhkari/core/library_api.dart';
 import 'package:adhkari/features/reminders/notification_target.dart';
 import 'package:adhkari/features/reminders/reminder_ask.dart';
 import 'package:adhkari/features/share/share_sheet.dart';
@@ -51,6 +52,12 @@ class LinkOpener {
       PrayerTarget() => AppRoutes.prayerTimes,
       MyWirdTarget() => AppRoutes.myWird,
       MemorizeTarget() => AppRoutes.memorize,
+      LibraryTarget(:final id) =>
+        _ref.read(libraryBaseProvider) == null
+            ? null
+            : id != null && isLibraryId(id)
+            ? AppRoutes.onlineItem(id)
+            : AppRoutes.onlineLibrary,
       HomeTarget() || SharePictureTarget() => null,
     };
     router.go(AppRoutes.home);

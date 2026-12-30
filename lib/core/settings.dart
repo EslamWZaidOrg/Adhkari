@@ -748,6 +748,7 @@ class AppSettings {
     this.shareStats = const ShareStats(),
     this.noticeDay,
     this.message = const AppMessage(enabled: false),
+    this.libraryNews = true,
     this.afterPrayer = defaultAfterPrayer,
     this.myWirdReminder = defaultMyWirdReminder,
     this.memorizeReminder = defaultMemorizeReminder,
@@ -855,6 +856,7 @@ class AppSettings {
         final String day => day,
         _ => null,
       },
+      libraryNews: read('libraryNews', defaults.libraryNews),
       message: json.containsKey('message')
           ? AppMessage.fromJson(json['message'])
           // Whoever already asked for reminders hears it; nobody else does.
@@ -951,6 +953,9 @@ class AppSettings {
   final String? noticeDay;
   final AppMessage message;
 
+  /// Tell when something new is in the online library.
+  final bool libraryNews;
+
   /// The after-prayer adhkar, [ExtraReminder.value] minutes after each prayer.
   final ExtraReminder afterPrayer;
 
@@ -1034,6 +1039,7 @@ class AppSettings {
     ShareStats? shareStats,
     String? noticeDay,
     AppMessage? message,
+    bool? libraryNews,
     ExtraReminder? afterPrayer,
     ExtraReminder? myWirdReminder,
     ExtraReminder? memorizeReminder,
@@ -1069,6 +1075,7 @@ class AppSettings {
     shareStats: shareStats ?? this.shareStats,
     noticeDay: noticeDay ?? this.noticeDay,
     message: message ?? this.message,
+    libraryNews: libraryNews ?? this.libraryNews,
     afterPrayer: afterPrayer ?? this.afterPrayer,
     myWirdReminder: myWirdReminder ?? this.myWirdReminder,
     memorizeReminder: memorizeReminder ?? this.memorizeReminder,
@@ -1122,6 +1129,7 @@ class AppSettings {
     'shareStats': shareStats.toJson(),
     'noticeDay': noticeDay,
     'message': message.toJson(),
+    'libraryNews': libraryNews,
     'afterPrayer': afterPrayer.toJson(),
     'myWirdReminder': myWirdReminder.toJson(),
     'memorizeReminder': memorizeReminder.toJson(),

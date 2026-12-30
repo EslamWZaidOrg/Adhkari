@@ -56,7 +56,7 @@ const english = {
   capLibrary: 'Library',
   capPrayer: 'Prayer times',
   privacyTitle: 'Your privacy',
-  privacy: 'Adhkar, prayer times and the qibla work without the internet. Only the library uses it, to fetch its content, with no account and no tracking. Your data stays on your phone. Finding your location for prayer times and the qibla is optional, stays on your phone and is not sent to anyone.',
+  privacy: 'No account, no ads and no tracking. The app only keeps anonymous totals: installs, daily opens and what was shared. Your data stays on your phone. Finding your location for prayer times and the qibla is optional, stays on your phone and is not sent to anyone.',
   sendTitle: 'Do you like the app?',
   sendBody: 'Send this page to someone you love, to download it from here.',
   send: 'Send the app to someone',

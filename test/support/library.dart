@@ -77,6 +77,15 @@ class FakeLibraryTransport implements LibraryTransport {
   final media = <String, Uint8List>{};
   bool offline = false;
 
+  /// Every message that was sent.
+  final posted = <String>[];
+
+  @override
+  Future<void> post(Uri url, String json) async {
+    if (offline) throw const LibraryException(LibraryProblem.offline);
+    posted.add(json);
+  }
+
   /// Every address that was asked for.
   final asked = <Uri>[];
 

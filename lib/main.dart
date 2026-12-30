@@ -1,14 +1,20 @@
 import 'dart:async';
 
+import 'package:adhkari/features/stats/usage_counts.dart';
 import 'package:adhkari/app/adhkari_app.dart';
 import 'package:adhkari/core/content.dart';
 import 'package:adhkari/core/database.dart';
+import 'package:adhkari/core/library_api.dart';
+import 'package:adhkari/core/library_cache.dart';
 import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/core/sync.dart';
+import 'package:adhkari/features/online_library/library_news.dart';
+import 'package:adhkari/features/online_library/library_repository.dart';
 import 'package:adhkari/features/reminders/link_opener.dart';
 import 'package:adhkari/features/reminders/notification_target.dart';
 import 'package:adhkari/features/reminders/reminder_service.dart';
 import 'package:adhkari/features/widget/home_widget_sync.dart';
+import 'package:adhkari/l10n/generated/app_localizations.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -134,13 +140,50 @@ Future<void> _syncAll(
 /// Started without a window by TimeChangeReceiver.kt after the clock or the
 /// time zone changes.
 @pragma('vm:entry-point')
-Future<void> syncInBackground() async {
+Future<void> syncInBackground() => _inBackground();
+
+/// Started without a window by LibraryNewsJob.kt every few hours: the reminders
+/// of the coming days, then the news of the library.
+@pragma('vm:entry-point')
+Future<void> refreshInBackground() => _inBackground(_tellLibraryNews);
+
+/// Nothing is kept on the phone from here: the app may be open too, and only
+/// one of them may write the folder of the library.
+Future<void> _tellLibraryNews(AppDatabase db, ReminderService reminders) async {
+  final base = libraryBaseOf(libraryAddress);
+  if (base == null) return;
+  // Shares that could not be told when they were made.
+  await sendCounts(db, HttpLibraryTransport(base), base);
+  if (!await reminders.isAllowed()) return;
+  final settings = await AppSettings.load(db);
+  await checkLibraryNews(
+    db: db,
+    settings: settings,
+    repository: LibraryRepository(
+      base,
+      HttpLibraryTransport(base),
+      LibraryCache(null),
+    ),
+    now: DateTime.now(),
+    show: (news, picture) => reminders.showLibraryNews(
+      news,
+      picture,
+      settings,
+      lookupAppLocalizations(settings.language.locale),
+    ),
+  );
+}
+
+Future<void> _inBackground([
+  Future<void> Function(AppDatabase, ReminderService)? then,
+]) async {
   WidgetsFlutterBinding.ensureInitialized();
   final db = AppDatabase();
   try {
     final reminders = ReminderService();
     await reminders.initialize(onOpen: (_) {});
     await _syncAll(db, await _loadContent(), reminders);
+    await then?.call(db, reminders);
   } finally {
     await db.close();
     await const MethodChannel('adhkari/background').invokeMethod<void>('done');

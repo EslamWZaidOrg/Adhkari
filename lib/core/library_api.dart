@@ -1,6 +1,6 @@
-// The online library: the only part of the app that goes online. It sends
-// plain GET requests to one server, with no cookies, ids or device data. The
-// contract is described in docs/DECISIONS.md.
+// The only part of the app that goes online: the library, and the anonymous
+// totals. It talks to one server, with no cookies, ids or device data. The
+// contract is described in docs/SERVER.md.
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -17,9 +17,10 @@ const String libraryUrl = 'https://adhkari-library.adhkari-app.workers.dev';
 /// For trials: `--dart-define=LIBRARY_URL=https://...`.
 const _definedUrl = String.fromEnvironment('LIBRARY_URL');
 
-final libraryUrlProvider = Provider<String?>(
-  (_) => _definedUrl.isEmpty ? libraryUrl : _definedUrl,
-);
+/// The address in use, for the work that runs without the providers.
+const libraryAddress = _definedUrl == '' ? libraryUrl : _definedUrl;
+
+final libraryUrlProvider = Provider<String?>((_) => libraryAddress);
 
 /// The address the requests go to, or null when there is no usable one.
 final libraryBaseProvider = Provider<Uri?>(
@@ -333,6 +334,31 @@ typedef LibraryResponse = ({Uint8List? body, String? etag});
 abstract interface class LibraryTransport {
   /// Throws a [LibraryException].
   Future<LibraryResponse> get(Uri url, {String? etag, required int maxBytes});
+
+  /// Sends the anonymous totals. Throws a [LibraryException].
+  Future<void> post(Uri url, String json);
+}
+
+/// Where the totals go, and where the most shared are read.
+Uri countUrl(Uri base) => base.replace(path: '${base.path}/v1/count');
+Uri popularUrl(Uri base) => base.replace(path: '${base.path}/v1/popular');
+
+/// The ids of what was shared most, the most first. Empty when the answer is
+/// not what is expected.
+List<String> parsePopular(String json) {
+  try {
+    final data = jsonDecode(json);
+    if (data is! Map || data['schema'] != librarySchema) return const [];
+    final id = RegExp(r'^[A-Za-z0-9:_-]{1,80}$');
+    return [
+      if (data['items'] case final List<Object?> items)
+        for (final item in items.take(20))
+          if (item case {'id': final String value} when id.hasMatch(value))
+            value,
+    ];
+  } on FormatException {
+    return const [];
+  }
 }
 
 /// GET requests to the server of [base] and to nowhere else.
@@ -396,6 +422,35 @@ class HttpLibraryTransport implements LibraryTransport {
         );
       }
       throw const LibraryException(LibraryProblem.server);
+    } on TimeoutException {
+      throw const LibraryException(LibraryProblem.offline);
+    } on IOException {
+      throw const LibraryException(LibraryProblem.offline);
+    } finally {
+      client.close(force: true);
+    }
+  }
+
+  /// Sends [json]. Nothing is followed and no answer is read but its status.
+  @override
+  Future<void> post(Uri url, String json) async {
+    if (!isLibraryUrl(base, url)) {
+      throw const LibraryException(LibraryProblem.server);
+    }
+    final client = HttpClient()
+      ..connectionTimeout = timeout
+      ..userAgent = userAgent;
+    if (_localHosts.contains(base.host)) client.findProxy = (_) => 'DIRECT';
+    try {
+      final request = await client.postUrl(url).timeout(timeout);
+      request.followRedirects = false;
+      request.headers.contentType = ContentType.json;
+      request.add(utf8.encode(json));
+      final response = await request.close().timeout(timeout);
+      await response.drain<void>().timeout(timeout);
+      if (response.statusCode ~/ 100 != 2) {
+        throw const LibraryException(LibraryProblem.server);
+      }
     } on TimeoutException {
       throw const LibraryException(LibraryProblem.offline);
     } on IOException {

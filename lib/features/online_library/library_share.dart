@@ -4,38 +4,18 @@ import 'dart:ui' as ui;
 import 'package:adhkari/core/library_api.dart';
 import 'package:adhkari/l10n/generated/app_localizations.dart';
 
-/// The text that goes with a picture: its title, its source, then the app and
-/// its link.
-String libraryImageText(
-  LibraryItem item,
-  AppLocalizations l10n, {
-  String? link,
-}) => [
-  item.title,
-  if (item.source.isNotEmpty) l10n.olibSource(item.source),
-  '',
-  l10n.shareAppName,
-  ?link,
-].join('\n');
+/// The text that goes with a picture: its title and the name of the app. The
+/// source and the link stay in the app, as the owner of the project asked.
+String libraryImageText(LibraryItem item, AppLocalizations l10n) =>
+    [item.title, l10n.shareAppName].join('\n');
 
-/// The whole article as text, every word as the server sent it, each quote
-/// with its source.
-String libraryArticleText(
-  LibraryItem item,
-  AppLocalizations l10n, {
-  String? link,
-}) => [
+/// The whole article as text, every word as the server sent it, and the name of
+/// the app. The sources are read in the app.
+String libraryArticleText(LibraryItem item, AppLocalizations l10n) => [
   item.title,
-  for (final block in item.body) ...[
-    '',
-    block.text,
-    if (block.source case final source?) l10n.olibSource(source),
-  ],
-  if (item.source.isNotEmpty) ...['', l10n.olibSource(item.source)],
-  ?item.sourceUrl?.toString(),
+  for (final block in item.body) ...['', block.text],
   '',
   l10n.shareAppName,
-  ?link,
 ].join('\n');
 
 /// The longest side of a picture that is handed to other apps.

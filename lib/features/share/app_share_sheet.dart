@@ -1,3 +1,4 @@
+import 'package:adhkari/features/stats/usage_counts.dart';
 import 'package:adhkari/app/icons.dart';
 import 'package:adhkari/app/tokens.dart';
 import 'package:adhkari/app/widgets/app_icon_badge.dart';
@@ -176,6 +177,9 @@ class _AppShareSheetState extends ConsumerState<AppShareSheet>
 
   @override
   void onSent() => markAppOfferDone(ref);
+
+  @override
+  String? get sharedId => appShareId;
 
   void _remember(SharePrefs Function(SharePrefs) edit) {
     setState(clearMessage);

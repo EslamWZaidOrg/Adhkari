@@ -9,6 +9,7 @@ class NavRow extends StatelessWidget {
     required this.title,
     this.icon,
     this.subtitle,
+    this.subtitleMaxLines,
     this.trailing,
     this.onTap,
     super.key,
@@ -17,6 +18,9 @@ class NavRow extends StatelessWidget {
   final IconData? icon;
   final String title;
   final String? subtitle;
+
+  /// The rest is cut off with dots.
+  final int? subtitleMaxLines;
 
   /// Replaces the arrow that is shown when [onTap] is set.
   final Widget? trailing;
@@ -62,7 +66,14 @@ class NavRow extends StatelessWidget {
                     children: [
                       Text(title, style: theme.bodyLarge),
                       if (subtitle != null)
-                        Text(subtitle, style: theme.bodySmall),
+                        Text(
+                          subtitle,
+                          style: theme.bodySmall,
+                          maxLines: subtitleMaxLines,
+                          overflow: subtitleMaxLines == null
+                              ? null
+                              : TextOverflow.ellipsis,
+                        ),
                     ],
                   ),
                 ),

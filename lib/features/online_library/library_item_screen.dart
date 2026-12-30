@@ -1,12 +1,12 @@
 import 'dart:math';
 import 'dart:typed_data';
 
+import 'package:adhkari/features/stats/usage_counts.dart';
 import 'package:adhkari/app/back_fallback.dart';
 import 'package:adhkari/app/icons.dart';
 import 'package:adhkari/app/router.dart';
 import 'package:adhkari/app/tokens.dart';
 import 'package:adhkari/app/widgets/widgets.dart';
-import 'package:adhkari/core/app_link.dart';
 import 'package:adhkari/core/library_api.dart';
 import 'package:adhkari/core/platform.dart';
 import 'package:adhkari/core/settings.dart';
@@ -141,6 +141,9 @@ class _PictureViewState extends ConsumerState<_PictureView> with PictureSender {
   LibraryImage get _image => widget.item.image!;
 
   @override
+  String? get sharedId => librarySharedId(widget.item.id);
+
+  @override
   List<Widget> picturesToSend() => const [];
 
   /// The picture is already a file: nothing has to be drawn.
@@ -155,11 +158,8 @@ class _PictureViewState extends ConsumerState<_PictureView> with PictureSender {
   bool get sendsTextWithPictures => true;
 
   @override
-  String textToSend() => libraryImageText(
-    widget.item,
-    AppLocalizations.of(context),
-    link: ref.read(appLinkProvider),
-  );
+  String textToSend() =>
+      libraryImageText(widget.item, AppLocalizations.of(context));
 
   @override
   Widget build(BuildContext context) {
@@ -313,17 +313,17 @@ class _ArticleView extends ConsumerStatefulWidget {
 
 class _ArticleViewState extends ConsumerState<_ArticleView> with PictureSender {
   @override
+  String? get sharedId => librarySharedId(widget.item.id);
+
+  @override
   List<Widget> picturesToSend() => const [];
 
   @override
   bool get sendsTextWithPictures => true;
 
   @override
-  String textToSend() => libraryArticleText(
-    widget.item,
-    AppLocalizations.of(context),
-    link: ref.read(appLinkProvider),
-  );
+  String textToSend() =>
+      libraryArticleText(widget.item, AppLocalizations.of(context));
 
   @override
   Widget build(BuildContext context) {

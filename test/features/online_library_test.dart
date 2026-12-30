@@ -109,7 +109,6 @@ void main() {
     expect(router.state.uri.path, AppRoutes.home);
     router.go(AppRoutes.settings);
     await tester.pumpAndSettle();
-    expect(find.text(ar.olibClear), findsNothing);
   });
 
   testWidgets('the home shows the newest after the shares', (tester) async {
@@ -180,14 +179,15 @@ void main() {
     expect(find.text(ar.olibEmptyHere), findsOneWidget);
   });
 
-  testWidgets('offline shows what was kept and says so', (tester) async {
+  testWidgets('offline shows what was kept and says nothing', (tester) async {
     final library = filled();
     var app = await open(tester, library, route: AppRoutes.onlineLibrary);
     await app.kill(tester);
     library.transport.offline = true;
     app = await open(tester, library, route: AppRoutes.onlineLibrary);
     expect(find.text('title a'), findsOneWidget);
-    expect(find.text(ar.olibOfflineCached), findsOneWidget);
+    expect(find.text(ar.olibOffline), findsNothing);
+    expect(find.text(ar.olibRetry), findsNothing);
 
     await tester.tap(find.text(ar.olibArticles));
     await tester.pumpAndSettle();
@@ -233,7 +233,7 @@ void main() {
     );
   });
 
-  testWidgets('a picture goes to WhatsApp with its source, and counts', (
+  testWidgets('a picture goes to WhatsApp with its name only, and counts', (
     tester,
   ) async {
     final library = filled();
@@ -252,16 +252,7 @@ void main() {
     final sent = app.platform.images.single;
     expect(sent.pngs.single, dot);
     expect(sent.package, 'com.whatsapp');
-    expect(
-      sent.text,
-      [
-        'title a',
-        ar.olibSource('test source'),
-        '',
-        ar.shareAppName,
-        link,
-      ].join('\n'),
-    );
+    expect(sent.text, ['title a', ar.shareAppName].join('\n'));
     expect(container.read(settingsProvider).shareStats.total, 1);
 
     await tester.tap(find.text(ar.shareSave));
@@ -269,7 +260,7 @@ void main() {
     expect(app.platform.saved, hasLength(1));
   });
 
-  testWidgets('an article reads and shares with every source', (tester) async {
+  testWidgets('an article shares without sources or a link', (tester) async {
     final library = filled();
     final app = await open(tester, library, route: AppRoutes.onlineItem('b'));
     for (final text in ['a heading', 'a paragraph', 'a quote', 'a line']) {
@@ -289,14 +280,10 @@ void main() {
         'a paragraph',
         '',
         'a quote',
-        ar.olibSource('of the quote'),
         '',
         'a line',
         '',
-        ar.olibSource('test source'),
-        '',
         ar.shareAppName,
-        link,
       ].join('\n'),
     );
   });
@@ -305,24 +292,6 @@ void main() {
     await open(tester, filled(), route: AppRoutes.onlineItem('gone'));
     expect(find.text(ar.olibNotFound), findsOneWidget);
     expect(find.text(ar.olibRetry), findsNothing);
-  });
-
-  testWidgets('the settings clear what is kept', (tester) async {
-    final library = filled();
-    await open(tester, library);
-    await scrollTo(tester, find.text(ar.olibSeeAll));
-    expect(library.folder.listSync(), isNotEmpty);
-    final router = ProviderScope.containerOf(
-      tester.element(find.text(ar.olibSeeAll)),
-    ).read(routerProvider);
-    router.push(AppRoutes.settings).ignore();
-    await tester.pumpAndSettle();
-    await scrollTo(tester, find.text(ar.olibClear));
-    library.transport.offline = true;
-    await tester.tap(find.text(ar.olibClear));
-    await tester.pumpAndSettle();
-    expect(find.text(ar.olibCleared), findsOneWidget);
-    expect(library.folder.existsSync(), isFalse);
   });
 
   for (final language in AppLanguage.values) {

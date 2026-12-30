@@ -3,6 +3,7 @@ import 'package:adhkari/core/app_info.dart';
 import 'package:adhkari/core/content.dart';
 import 'package:adhkari/core/database.dart';
 import 'package:adhkari/core/day_logic.dart';
+import 'package:adhkari/core/library_api.dart';
 import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/features/dhikr/share_text.dart';
 import 'package:adhkari/features/reminders/message_planner.dart';
@@ -26,6 +27,7 @@ const _snoozeAction = 'snooze';
 const _startAction = 'start';
 const _testId = 990;
 const _laterTestId = 991;
+const _libraryNewsId = 980;
 const _testDelay = Duration(minutes: 1);
 const _snoozeTime = Duration(minutes: 30);
 
@@ -259,6 +261,41 @@ class ReminderService {
     ),
     await _scheduleMode(),
   );
+
+  /// Says what is new in the library, the newest first in [news], with the
+  /// small [picture] of the first. A tap opens it, or the list of several.
+  Future<void> showLibraryNews(
+    List<LibraryItem> news,
+    Uint8List? picture,
+    AppSettings settings,
+    AppLocalizations l10n,
+  ) {
+    final one = news.length == 1;
+    final title = one
+        ? news.first.title
+        : l10n.libraryNewsMany(news.length, settings.number(news.length));
+    final body = one
+        ? l10n.libraryNewsOne
+        : news.take(3).map((item) => item.title).join('\n');
+    final bitmap = picture == null ? null : ByteArrayAndroidBitmap(picture);
+    return _plugin.show(
+      id: _libraryNewsId,
+      title: title,
+      body: body,
+      payload: NotificationTarget.libraryPayload(one ? news.first.id : ''),
+      notificationDetails: NotificationDetails(
+        android: AndroidNotificationDetails(
+          'library_news',
+          l10n.libraryNewsSwitch,
+          category: AndroidNotificationCategory.recommendation,
+          largeIcon: bitmap,
+          styleInformation: one && bitmap != null
+              ? BigPictureStyleInformation(bitmap, hideExpandedLargeIcon: true)
+              : BigTextStyleInformation(body),
+        ),
+      ),
+    );
+  }
 
   _Notice _noticeOf(Planned item, AppSettings settings, AppLocalizations l10n) {
     final day = _dayNumber(item.at);

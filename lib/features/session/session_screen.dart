@@ -6,6 +6,7 @@ import 'package:adhkari/app/tokens.dart';
 import 'package:adhkari/app/widgets/app_icon_badge.dart';
 import 'package:adhkari/app/widgets/gold_divider.dart';
 import 'package:adhkari/app/widgets/medallion.dart';
+import 'package:adhkari/core/clock.dart';
 import 'package:adhkari/core/day_logic.dart';
 import 'package:adhkari/core/platform.dart';
 import 'package:adhkari/core/settings.dart';
@@ -76,7 +77,18 @@ class _ReadingScreenState extends ConsumerState<ReadingScreen> {
   /// reader does not count the next one by accident.
   static const _settleTime = Duration(milliseconds: 400);
 
+  /// The reading opened last. A tapped notification can open a new one before
+  /// the old one is gone, which must not take the screen and keys from it.
+  static _ReadingScreenState? _latest;
+
+  /// Long enough for a new day to begin a new reading. A shorter look at
+  /// something else around midnight does not break into one.
+  static const _newDayAfter = Duration(minutes: 30);
+
   late final PlatformBridge _platform;
+  late final AppLifecycleListener _lifecycle;
+  DateTime? _hiddenAt;
+  bool _keys = false;
   Timer? _settling;
 
   /// Whether the reading stands where [ReadingScreen.at] asked for.
@@ -88,12 +100,12 @@ class _ReadingScreenState extends ConsumerState<ReadingScreen> {
   void initState() {
     super.initState();
     _platform = ref.read(platformProvider);
+    _latest = this;
     _platform.keepScreenOn(true).ignore();
-    if (ref.read(settingsProvider).volumeCount) {
-      _platform
-        ..onVolumeKey = _count
-        ..captureVolumeKeys(true).ignore();
-    }
+    _lifecycle = AppLifecycleListener(
+      onHide: () => _hiddenAt ??= ref.read(clockProvider)(),
+      onResume: _startNewDay,
+    );
     if (!_placed) _openAt(widget.at!);
   }
 
@@ -110,11 +122,35 @@ class _ReadingScreenState extends ConsumerState<ReadingScreen> {
   @override
   void dispose() {
     _settling?.cancel();
-    _platform
-      ..onVolumeKey = null
-      ..keepScreenOn(false).ignore()
-      ..captureVolumeKeys(false).ignore();
+    _lifecycle.dispose();
+    if (_latest == this) {
+      _takeKeys(false);
+      _latest = null;
+      _platform.keepScreenOn(false).ignore();
+    }
     super.dispose();
+  }
+
+  /// The volume keys count only while there is something to count in front of
+  /// the user. Everywhere else they change the volume.
+  void _takeKeys(bool take) {
+    if (take == _keys || _latest != this) return;
+    _keys = take;
+    _platform
+      ..onVolumeKey = take ? _count : null
+      ..captureVolumeKeys(take).ignore();
+  }
+
+  /// Left open since another day: today's reading, not that one.
+  void _startNewDay() {
+    final hiddenAt = _hiddenAt;
+    _hiddenAt = null;
+    final session = ref.read(widget.provider).value;
+    if (hiddenAt == null || session == null) return;
+    final now = ref.read(clockProvider)();
+    if (now.difference(hiddenAt) < _newDayAfter) return;
+    if (ref.read(settingsProvider).dayKeyAt(now) == session.day) return;
+    ref.invalidate(widget.provider);
   }
 
   Future<void> _count() async {
@@ -148,6 +184,14 @@ class _ReadingScreenState extends ConsumerState<ReadingScreen> {
   @override
   Widget build(BuildContext context) {
     final session = ref.watch(widget.provider);
+    final reading = session.value;
+    _takeKeys(
+      ref.watch(settingsProvider.select((s) => s.volumeCount)) &&
+          (ModalRoute.isCurrentOf(context) ?? true) &&
+          reading != null &&
+          reading.items.isNotEmpty &&
+          !reading.finished,
+    );
     return Scaffold(
       body: SafeArea(
         child: switch (session) {

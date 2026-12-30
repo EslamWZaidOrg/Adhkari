@@ -1,3 +1,4 @@
+import 'package:adhkari/features/stats/popular_card.dart';
 import 'package:adhkari/app/icons.dart';
 import 'package:adhkari/app/labels.dart';
 import 'package:adhkari/app/router.dart';
@@ -72,6 +73,7 @@ class HomeScreen extends ConsumerWidget {
             ],
             _between,
             AppEntrance(index: 4, child: SharesCard(shared)),
+            const AppEntrance(index: 4, child: PopularCard()),
             const AppEntrance(index: 4, child: LibraryHomeSection()),
             if (wirds.isNotEmpty) ...[
               _section,

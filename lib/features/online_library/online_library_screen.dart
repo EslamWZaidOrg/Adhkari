@@ -165,37 +165,8 @@ class _OnlineLibraryScreenState extends ConsumerState<OnlineLibraryScreen> {
         ),
       ];
     }
+    // What the phone keeps is shown as it is, without a word about where from.
     return [
-      if (feed.problem != null)
-        box(
-          Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: AppCard(
-              variant: AppCardVariant.outlined,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Semantics(
-                    liveRegion: true,
-                    child: Text(
-                      feed.problem == LibraryProblem.offline
-                          ? l10n.olibOfflineCached
-                          : l10n.olibError,
-                      textAlign: TextAlign.center,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Center(
-                    child: TextButton(
-                      onPressed: notifier.refresh,
-                      child: Text(l10n.olibRetry),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
       SliverPadding(
         // The columns of pictures bring half of their gap with them.
         padding: _kind == LibraryKind.article

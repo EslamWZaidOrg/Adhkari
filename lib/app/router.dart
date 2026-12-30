@@ -49,7 +49,6 @@ abstract final class AppRoutes {
   static const settingsCounting = '/settings/counting';
   static const settingsReminders = '/settings/reminders';
   static const settingsDay = '/settings/day';
-  static const settingsBackup = '/settings/backup';
   static const settingsAbout = '/settings/about';
   static const reminders = '/reminders';
   static const reminderHelp = '/reminder-help';
@@ -184,7 +183,6 @@ final routerProvider = Provider<GoRouter>((ref) {
       _page(AppRoutes.settingsCounting, (_) => const CountingSettingsScreen()),
       _page(AppRoutes.settingsReminders, (_) => const ReminderSettingsScreen()),
       _page(AppRoutes.settingsDay, (_) => const DaySettingsScreen()),
-      _page(AppRoutes.settingsBackup, (_) => const BackupSettingsScreen()),
       _page(AppRoutes.settingsAbout, (_) => const AboutSettingsScreen()),
       _page(AppRoutes.reminders, (_) => const RemindersScreen()),
       _page(AppRoutes.reminderHelp, (_) => const ReminderHelpScreen()),

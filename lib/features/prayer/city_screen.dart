@@ -6,6 +6,7 @@ import 'package:adhkari/app/tokens.dart';
 import 'package:adhkari/app/widgets/widgets.dart';
 import 'package:adhkari/core/clock.dart';
 import 'package:adhkari/core/governorates.dart';
+import 'package:adhkari/core/location.dart';
 import 'package:adhkari/core/prayer_times.dart';
 import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/features/library/library_screen.dart';
@@ -44,7 +45,7 @@ class _CityScreenState extends ConsumerState<CityScreen> {
   Future<void> _choose(City city) async {
     final change = ref
         .read(settingsProvider.notifier)
-        .change((s) => s.copyWith(prayer: PrayerSettings.forCity(city)));
+        .change((s) => s.copyWith(prayer: relocate(s.prayer, city)));
     context.pop();
     await change;
   }

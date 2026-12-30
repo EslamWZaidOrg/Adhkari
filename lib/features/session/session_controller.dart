@@ -137,12 +137,17 @@ class WirdProgress {
     required this.total,
     required this.started,
     required this.completed,
+    this.adhkar = const [],
   });
 
   final int done;
   final int total;
   final bool started;
   final bool completed;
+
+  /// What is read today: fewer than the whole wird after a short time was
+  /// chosen.
+  final List<Dhikr> adhkar;
 
   static WirdProgress of(
     ContentLibrary content,
@@ -165,6 +170,7 @@ class WirdProgress {
       total: wird.length,
       started: byId.values.any((c) => c.count > 0 || c.skipped),
       completed: session?.completedAt != null,
+      adhkar: wird,
     );
   }
 }

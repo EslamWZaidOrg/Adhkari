@@ -27,6 +27,7 @@ sealed class NotificationTarget {
         final Chapter chapter => ChapterTarget(chapter),
         null => const HomeTarget(),
       },
+      'library' => LibraryTarget(rest.isEmpty ? null : rest),
       _ => const HomeTarget(),
     };
   }
@@ -36,6 +37,7 @@ sealed class NotificationTarget {
   static const memorizePayload = 'memorize';
   static String dhikrPayload(String id) => 'dhikr:$id';
   static String sharePayload(String id) => 'share:$id';
+  static String libraryPayload([String id = '']) => 'library:$id';
   static String chapterPayload(Chapter chapter) => 'chapter:${chapter.name}';
 }
 
@@ -65,6 +67,13 @@ class ChapterTarget extends NotificationTarget {
   const ChapterTarget(this.chapter);
 
   final Chapter chapter;
+}
+
+/// Something new in the online library, or its list when it is several things.
+class LibraryTarget extends NotificationTarget {
+  const LibraryTarget(this.id);
+
+  final String? id;
 }
 
 class HomeTarget extends NotificationTarget {

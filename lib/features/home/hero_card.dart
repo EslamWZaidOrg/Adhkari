@@ -65,8 +65,8 @@ class _CurrentWird extends ConsumerWidget {
     final colors = context.colors;
     final settings = ref.watch(settingsProvider);
     final number = settings.number;
-    final adhkar = ref.watch(contentProvider).of(kind);
     final progress = ref.watch(wirdProgressProvider(kind));
+    final adhkar = progress?.adhkar ?? ref.watch(contentProvider).of(kind);
     final counts = ref.watch(wirdCountsProvider(kind));
     final total = progress?.total ?? adhkar.length;
     final completed = isWirdFinished(progress);

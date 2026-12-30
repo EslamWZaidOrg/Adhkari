@@ -1,6 +1,10 @@
 import 'dart:async';
 import 'dart:math';
 
+import 'package:adhkari/features/stats/usage_counts.dart';
+import 'package:adhkari/features/online_library/library_repository.dart';
+import 'package:adhkari/core/library_api.dart';
+import 'package:adhkari/core/database.dart';
 import 'package:adhkari/app/router.dart';
 import 'package:adhkari/app/theme.dart';
 import 'package:adhkari/core/clock.dart';
@@ -44,6 +48,7 @@ class _AdhkariAppState extends ConsumerState<AdhkariApp> {
           ..invalidate(exactAlarmsAllowedProvider);
         _sync();
         _relocate();
+        _count();
         final hiddenAt = _hiddenAt;
         _hiddenAt = null;
         if (hiddenAt != null &&
@@ -60,6 +65,7 @@ class _AdhkariAppState extends ConsumerState<AdhkariApp> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _sync();
       _relocate();
+      _count();
       unawaited(_start());
     });
   }
@@ -94,6 +100,21 @@ class _AdhkariAppState extends ConsumerState<AdhkariApp> {
   void _relocate() => unawaited(ref.read(locatorProvider).refreshQuietly());
 
   void _sync() => unawaited(ref.read(syncProvider)());
+
+  /// The anonymous totals. Never waited for, and nothing is shown of it.
+  void _count() {
+    final transport = ref.read(libraryTransportProvider);
+    final base = ref.read(libraryBaseProvider);
+    if (transport == null || base == null) return;
+    unawaited(
+      sendCounts(
+        ref.read(databaseProvider),
+        transport,
+        base,
+        opened: ref.read(todayProvider),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {

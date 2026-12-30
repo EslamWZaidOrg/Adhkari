@@ -2,6 +2,7 @@ import 'package:adhkari/app/router.dart';
 import 'package:adhkari/core/day_logic.dart';
 import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/features/home/home_screen.dart';
+import 'package:adhkari/l10n/generated/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -118,7 +119,9 @@ void main() {
   testWidgets('the introduction can be skipped at once', (tester) async {
     final app = TestApp(settings: const AppSettings());
     await app.pump(tester);
-    await tester.tap(find.text('تخطٍّ'));
+    await tester.tap(
+      find.text(lookupAppLocalizations(const Locale('ar')).skipIntro),
+    );
     await tester.pumpAndSettle();
     expect(find.byType(HomeScreen), findsOneWidget);
     expect(app.reminders.requests, 0);

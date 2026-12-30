@@ -167,7 +167,7 @@ City placeFor(LocationFix fix, CityList list, DateTime now) {
   );
 }
 
-/// The settings after the phone says it is at [place]. The method and the
+/// The settings after the user, or the phone, says that it is [place]. The method and the
 /// minutes the user added stay while the country is the same.
 PrayerSettings relocate(PrayerSettings? old, City place) {
   if (old == null) return PrayerSettings.forCity(place);

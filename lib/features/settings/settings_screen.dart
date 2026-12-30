@@ -7,11 +7,10 @@ import 'package:adhkari/core/app_info.dart';
 import 'package:adhkari/core/clock.dart';
 import 'package:adhkari/core/content.dart';
 import 'package:adhkari/core/day_logic.dart';
-import 'package:adhkari/core/library_api.dart';
+import 'package:adhkari/core/platform.dart';
 import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/features/reminders/reminder_editor.dart';
 import 'package:adhkari/features/dhikr/dhikr_text.dart';
-import 'package:adhkari/features/online_library/library_storage_row.dart';
 import 'package:adhkari/features/settings/tilawa_card.dart';
 import 'package:adhkari/features/share/app_share_sheet.dart';
 import 'package:adhkari/l10n/generated/app_localizations.dart';
@@ -121,15 +120,13 @@ class SettingsScreen extends ConsumerWidget {
         ],
       ),
       const TilawaCard(),
-      if (ref.watch(libraryBaseProvider) != null)
-        LibraryStorageRow(showIcon: showIcon),
       ListGroup(
         children: [
-          page(
-            AppIcons.exportFile,
-            l10n.backup,
-            l10n.backupSummary,
-            AppRoutes.settingsBackup,
+          NavRow(
+            icon: showIcon ? AppIcons.help : null,
+            title: l10n.support,
+            subtitle: l10n.supportNote,
+            onTap: () => _support(context, ref),
           ),
           page(
             AppIcons.info,
@@ -142,6 +139,27 @@ class SettingsScreen extends ConsumerWidget {
     ];
 
     return SettingsPage(title: l10n.settings, children: groups);
+  }
+}
+
+/// The owner of the app, on WhatsApp.
+const supportNumber = '201128968983';
+
+/// Opens a chat that already says which version the words are about.
+Future<void> _support(BuildContext context, WidgetRef ref) async {
+  final l10n = AppLocalizations.of(context);
+  final messenger = ScaffoldMessenger.of(context);
+  final opened = await ref
+      .read(platformProvider)
+      .openLink(
+        Uri.https('wa.me', '/$supportNumber', {
+          'text': l10n.supportMessage(appVersion),
+        }).toString(),
+      );
+  if (!opened) {
+    messenger.showSnackBar(
+      SnackBar(content: Text(l10n.supportFailed('+$supportNumber'))),
+    );
   }
 }
 

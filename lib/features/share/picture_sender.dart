@@ -5,6 +5,10 @@ import 'package:adhkari/app/icons.dart';
 import 'package:adhkari/app/tokens.dart';
 import 'package:adhkari/core/clock.dart';
 import 'package:adhkari/core/platform.dart';
+import 'package:adhkari/core/database.dart';
+import 'package:adhkari/features/online_library/library_repository.dart';
+import 'package:adhkari/features/stats/usage_counts.dart';
+import 'package:adhkari/core/library_api.dart';
 import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/features/share/share_card.dart';
 import 'package:adhkari/features/share/share_targets.dart';
@@ -112,6 +116,9 @@ mixin PictureSender<T extends ConsumerStatefulWidget> on ConsumerState<T> {
   /// Called after something was really handed over.
   void onSent() {}
 
+  /// Under which name it is counted, or null not to count it.
+  String? get sharedId => null;
+
   /// Hands over the file of the app itself.
   Future<void> sendAppFile() => _run(
     () => _reporting(() async {
@@ -193,6 +200,17 @@ mixin PictureSender<T extends ConsumerStatefulWidget> on ConsumerState<T> {
   /// again.
   void _noteShared() {
     onSent();
+    if (sharedId case final id?) {
+      final db = ref.read(databaseProvider);
+      final transport = ref.read(libraryTransportProvider);
+      final base = ref.read(libraryBaseProvider);
+      unawaited(() async {
+        await noteShare(db, id);
+        if (transport != null && base != null) {
+          await sendCounts(db, transport, base);
+        }
+      }());
+    }
     final day = ref.read(todayProvider);
     unawaited(
       ref
