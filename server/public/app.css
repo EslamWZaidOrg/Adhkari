@@ -133,6 +133,10 @@ a.item:hover { border-color: var(--ornament); }
 .top li:last-child { border-bottom: 0; }
 .top li > :first-child { min-width: 0; overflow-wrap: anywhere; }
 .top b { font-variant-numeric: tabular-nums; }
+.top p { margin: 0; white-space: pre-line; }
+.top .dhikr { line-height: 1.9; }
+.top .source { font-size: .875rem; }
+.ways { display: flex; flex-wrap: wrap; gap: .375rem; margin-top: .375rem; }
 
 /* The editor. */
 .editor { display: grid; gap: 1rem; grid-template-columns: minmax(0, 1fr); }

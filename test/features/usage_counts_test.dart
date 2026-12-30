@@ -35,15 +35,15 @@ void main() {
     await sendCounts(db, server, base, opened: '2026-03-10');
     expect(server.posted, hasLength(1));
 
-    await noteShare(db, 'a');
-    await noteShare(db, 'a');
-    await noteShare(db, librarySharedId('b'));
+    await noteShare(db, 'a', 'copy');
+    await noteShare(db, 'a', 'copy');
+    await noteShare(db, librarySharedId('b'), 'whatsapp');
     await sendCounts(db, server, base);
     expect(message(1), {
       'schema': 1,
       'install': false,
       'open': false,
-      'shares': {'a': 2, 'lib:b': 1},
+      'shares': {'a@copy': 2, 'lib:b@whatsapp': 1},
     });
     await sendCounts(db, server, base, opened: '2026-03-11');
     expect(message(2)['open'], true);
@@ -52,12 +52,12 @@ void main() {
 
   test('without a network nothing is lost', () async {
     server.offline = true;
-    await noteShare(db, 'a');
+    await noteShare(db, 'a', 'save');
     await sendCounts(db, server, base, opened: '2026-03-10');
     server.offline = false;
     await sendCounts(db, server, base, opened: '2026-03-10');
     expect(message(0)['install'], true);
-    expect(message(0)['shares'], {'a': 1});
+    expect(message(0)['shares'], {'a@save': 1});
   });
 
   test('damaged answers and data give nothing', () {

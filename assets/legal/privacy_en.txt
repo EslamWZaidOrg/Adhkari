@@ -4,7 +4,7 @@ Last updated: 30 December 2026
 
 There are no accounts, ads or tracking, and we collect nothing that says who you are or which phone you use.
 
-To know whether the app is useful we keep anonymous counts: that a copy was installed, that the app was opened today, and what was shared from it. No name, number or device identifier goes with them, and only the total of each day is kept. As with any website, the server and its host see the IP address a request came from; we do not store it.
+To know whether the app is useful we keep anonymous counts: that a copy was installed, that the app was opened today, and what was shared from it and how (WhatsApp, copying and so on). No name, number or device identifier goes with them, and only the total of each day is kept. As with any website, the server and its host see the IP address a request came from; we do not store it.
 
 Kept on your device only:
 - Your progress and the days you read on.

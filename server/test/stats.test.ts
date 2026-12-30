@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { cairoDay, count, daysBefore, popular, stats } from '../src/stats';
+import content from '../../content/adhkar.json';
+import { textsOf } from '../scripts/texts.mjs';
+import adhkar from '../src/adhkar_texts.json';
 import { article, call, ORIGIN, publish, signIn, testEnv } from './helpers';
 
 const report = (extra: Record<string, unknown> = {}) => ({ schema: 1, install: false, open: false, shares: {}, ...extra });
@@ -197,9 +200,31 @@ describe('statistics', () => {
     expect(data.days[29]).toEqual({ day: today, active: 10 });
     expect(data.shares).toEqual({ today: 3, week: 3, total: 8 });
     expect(data.top).toEqual([
-      { id: `lib:${item.id}`, count: 5, title: 'عنوان تجريبي' },
-      { id: 'hadith-1', count: 2, title: null },
-      { id: 'app', count: 1, title: null },
+      { id: `lib:${item.id}`, count: 5, title: 'عنوان تجريبي', text: null, source: null, how: [] },
+      { id: 'hadith-1', count: 2, title: null, text: null, source: null, how: [] },
+      { id: 'app', count: 1, title: null, text: null, source: null, how: [] },
     ]);
+  });
+
+  it('gives the words of a dhikr and how it was shared', async () => {
+    const c = await signIn();
+    expect((await send(report({ shares: { 'hadith-65906@copy': 1, 'hadith-65906@whatsapp': 3 } }))).status).toBe(204);
+    expect((await send(report({ shares: { 'hadith-65906': 1 } }))).status).toBe(204);
+    const data = await c.api('GET', 'stats');
+    expect(data.top).toEqual([
+      {
+        id: 'hadith-65906',
+        count: 5,
+        title: null,
+        text: adhkar['hadith-65906'].text,
+        source: adhkar['hadith-65906'].source,
+        how: [{ how: 'whatsapp', count: 3 }, { how: 'copy', count: 1 }],
+      },
+    ]);
+    expect(await popularItems()).toEqual([{ id: 'hadith-65906', count: 5 }]);
+  });
+
+  it('keeps the words as the app has them', async () => {
+    expect(adhkar).toEqual(textsOf(content));
   });
 });

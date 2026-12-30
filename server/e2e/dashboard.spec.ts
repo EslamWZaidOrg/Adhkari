@@ -234,12 +234,14 @@ test.describe.serial('the whole dashboard', () => {
     await nav(page, 'الإحصائيات');
     await expect(page.getByText('لسه مفيش أرقام')).toBeVisible();
     await look(page, '17a-stats-empty');
-    const shares = { app: 2, 'hadith-65928': 5, [`lib:${'0'.repeat(36)}`]: 3 };
+    const shares = { app: 2, 'hadith-65906@whatsapp': 4, 'hadith-65906@copy': 2, 'hadith-4201@text': 3, 'quran-20-25@save': 1, [`lib:${'0'.repeat(36)}`]: 3 };
     const sent = await page.request.post('/v1/count', { data: { schema: 1, install: true, open: true, shares } });
     expect(sent.status()).toBe(204);
     await page.reload();
     await expect(page.getByRole('heading', { name: 'التحميلات' })).toBeVisible();
     await expect(page.locator('.chart i')).toHaveCount(30);
+    await expect(page.getByText(/صورة واتساب/).first()).toBeVisible();
+    await expect(page.locator('.top .dhikr').first()).toBeVisible();
     await look(page, '17b-stats');
     await page.setViewportSize({ width: 360, height: 740 });
     await look(page, '17c-stats-360');

@@ -124,7 +124,7 @@ mixin PictureSender<T extends ConsumerStatefulWidget> on ConsumerState<T> {
     () => _reporting(() async {
       final opened = await ref.read(platformProvider).shareApp();
       if (!opened) return _Message.appFileFailed;
-      _noteShared();
+      _noteShared('file');
       return null;
     }, _Message.appFileFailed),
   );
@@ -198,14 +198,14 @@ mixin PictureSender<T extends ConsumerStatefulWidget> on ConsumerState<T> {
 
   /// Counts it, and whoever shares by themselves hears the quiet suggestion
   /// again.
-  void _noteShared() {
+  void _noteShared(String how) {
     onSent();
     if (sharedId case final id?) {
       final db = ref.read(databaseProvider);
       final transport = ref.read(libraryTransportProvider);
       final base = ref.read(libraryBaseProvider);
       unawaited(() async {
-        await noteShare(db, id);
+        await noteShare(db, id, how);
         if (transport != null && base != null) {
           await sendCounts(db, transport, base);
         }
@@ -238,13 +238,22 @@ mixin PictureSender<T extends ConsumerStatefulWidget> on ConsumerState<T> {
       final missing = result == ImageShare.notInstalled;
       if (missing) result = await platform.shareImages(pngs, text: text);
       if (result != ImageShare.opened) return _Message.imageFailed;
-      _noteShared();
+      _noteShared(missing ? 'other' : _appName(package));
       if (!missing) return null;
       return package == whatsAppPackage
           ? _Message.noWhatsApp
           : _Message.appMissing;
     }, _Message.imageFailed),
   );
+
+  /// How a picture sent to [package] is counted.
+  static String _appName(String? package) {
+    if (whatsAppPackages.contains(package)) return 'whatsapp';
+    for (final target in ShareTarget.values) {
+      if (target.packages.contains(package)) return target.name;
+    }
+    return 'other';
+  }
 
   Future<void> save() => _run(
     () => _reporting(() async {
@@ -263,7 +272,7 @@ mixin PictureSender<T extends ConsumerStatefulWidget> on ConsumerState<T> {
             return _Message.saveFailed;
         }
       }
-      _noteShared();
+      _noteShared('save');
       return _Message.saved;
     }, _Message.saveFailed),
   );
@@ -272,7 +281,7 @@ mixin PictureSender<T extends ConsumerStatefulWidget> on ConsumerState<T> {
     () => _reporting(() async {
       final opened = await ref.read(platformProvider).shareText(textToSend());
       if (!opened) return _Message.textFailed;
-      _noteShared();
+      _noteShared('text');
       return null;
     }, _Message.textFailed),
   );
@@ -280,7 +289,7 @@ mixin PictureSender<T extends ConsumerStatefulWidget> on ConsumerState<T> {
   Future<void> copyText() => _run(
     () => _reporting(() async {
       await Clipboard.setData(ClipboardData(text: textToSend()));
-      _noteShared();
+      _noteShared('copy');
       return _Message.copied;
     }, _Message.textFailed),
   );
