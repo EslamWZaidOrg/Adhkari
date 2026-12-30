@@ -43,7 +43,7 @@ ${p.noindex ? "" : `<link rel="canonical" href="${url}">`}
 ${(p.alternates ?? []).map(([l, u]) => `<link rel="alternate" hreflang="${l}" href="${o}${u}">`).join("\n")}
 <meta name="theme-color" content="#F7F3EB">
 <script src="/theme.js?h=${ctx.hash}"></script>
-${ctx.verify.google ? `<meta name="google-site-verification" content="${esc(ctx.verify.google)}">` : ""}${ctx.verify.bing ? `<meta name="msvalidate.01" content="${esc(ctx.verify.bing)}">` : ""}
+${[ctx.verify.google].flat().filter(Boolean).map((c) => `<meta name="google-site-verification" content="${esc(c)}">`).join("\n")}${ctx.verify.bing ? `<meta name="msvalidate.01" content="${esc(ctx.verify.bing)}">` : ""}
 <meta property="og:type" content="website">
 <meta property="og:locale" content="${en ? "en_US" : "ar_EG"}">
 <meta property="og:site_name" content="تطبيق أذكاري">
