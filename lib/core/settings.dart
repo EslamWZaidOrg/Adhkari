@@ -769,6 +769,9 @@ class AppSettings {
       evening: minute(json['eveningStart'], defaults.bounds.evening),
       sleep: minute(json['sleepStart'], defaults.bounds.sleep),
     );
+    // Until 1.10 the reminders came at fixed hours and the after-prayer one 20
+    // minutes on. Who never changed those gets the new times, once.
+    final before110 = !json.containsKey('pinned');
     final reminders = read<Map<String, dynamic>>('reminders', const {});
     var nudges = NudgeSettings.fromJson(json['nudges']);
     // From before the note of the app: two dhikr a day was the default then,
@@ -798,6 +801,9 @@ class AppSettings {
         for (final MapEntry(key: kind, value: fallback)
             in defaultReminders.entries)
           kind: switch (reminders[kind.category]) {
+            {'minute': final int m} && final r
+                when before110 && r['prayer'] == null && m == fallback.minute =>
+              fallback.copyWith(enabled: r['enabled'] == true),
             {'enabled': final bool enabled, 'minute': final int m} && final r =>
               ReminderSetting(
                 enabled: enabled,
@@ -865,10 +871,15 @@ class AppSettings {
           ? AppMessage.fromJson(json['message'])
           // Whoever already asked for reminders hears it; nobody else does.
           : AppMessage(enabled: reminded),
-      afterPrayer: ExtraReminder.fromJson(
+      afterPrayer: switch (ExtraReminder.fromJson(
         json['afterPrayer'],
         defaultAfterPrayer,
-      ),
+      )) {
+        final old when before110 && old.value == 20 => old.copyWith(
+          value: defaultAfterPrayer.value,
+        ),
+        final chosen => chosen,
+      },
       myWirdReminder: ExtraReminder.fromJson(
         json['myWirdReminder'],
         defaultMyWirdReminder,

@@ -13,6 +13,9 @@ const popupHours = [9, 12, 15, 18, 21];
 /// Planned this far ahead, and again at every sync.
 const popupDays = 3;
 
+/// One this late may still be on its way. Also in Popups.kt.
+const popupLateness = Duration(minutes: 20);
+
 /// Short records only, so that each is read at a glance.
 const popupMaxLetters = 160;
 
@@ -21,7 +24,7 @@ List<Dhikr> shortDhikrPool(ContentLibrary content) {
   final all = dailySharePool(content);
   final short = [
     for (final d in all)
-      if (d.text.length <= popupMaxLetters * 2) d,
+      if (d.text.length <= popupMaxLetters) d,
   ];
   return short.isEmpty ? all : short;
 }
@@ -49,7 +52,7 @@ List<({DateTime at, Dhikr dhikr})> popupPlan(
     for (var i = 0; i < popupDays; i++)
       for (final hour in popupHours)
         if (DateTime(now.year, now.month, now.day + i, hour) case final at
-            when at.isAfter(now))
+            when now.difference(at) < popupLateness)
           if (dhikrOfSlot(pool, at) case final dhikr?) (at: at, dhikr: dhikr),
   ];
 }

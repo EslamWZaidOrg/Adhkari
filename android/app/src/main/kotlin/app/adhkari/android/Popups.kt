@@ -31,6 +31,13 @@ import org.json.JSONObject
 object Popups {
     private const val STORE = "popups"
     private const val KEY = "planned"
+    private const val SHOWN = "shownUpTo"
+
+    /** Later than this the moment has passed. Also in popup_plan.dart. */
+    private const val LATE_MS = 20 * 60_000L
+
+    /** How much later than planned Android may deliver it. */
+    private const val WINDOW_MS = 10 * 60_000L
 
     fun attach(context: Context, messenger: BinaryMessenger) {
         MethodChannel(messenger, "adhkari/popup").setMethodCallHandler { call, result ->
@@ -67,7 +74,8 @@ object Popups {
     /** One alarm, for the soonest one still to come. */
     fun scheduleNext(context: Context) {
         val alarms = context.getSystemService(AlarmManager::class.java) ?: return
-        val next = planned(context).filter { it.first > System.currentTimeMillis() }.minByOrNull { it.first }
+        // One whose alarm is still on its way stays: planning again must not lose it.
+        val next = waiting(context).minByOrNull { it.first }
         val intent = PendingIntent.getBroadcast(
             context,
             0,
@@ -75,13 +83,23 @@ object Popups {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
         // Not exact, and it does not wake the phone: a popup nobody sees is no use.
-        if (next == null) alarms.cancel(intent) else alarms.set(AlarmManager.RTC, next.first, intent)
+        if (next == null) alarms.cancel(intent) else alarms.setWindow(AlarmManager.RTC, next.first, WINDOW_MS, intent)
     }
 
-    /** The one that is due now. One that is late by much is left out. */
-    fun due(context: Context): String? {
+    /** Those not handled yet and not too old. */
+    private fun waiting(context: Context): List<Pair<Long, String>> {
         val now = System.currentTimeMillis()
-        return planned(context).filter { it.first <= now && now - it.first < 20 * 60_000L }.maxByOrNull { it.first }?.second
+        // A clock that was turned back must not hold everything up.
+        val shown = store(context).getLong(SHOWN, 0).let { if (it > now) 0 else it }
+        return planned(context).filter { it.first > shown && now - it.first < LATE_MS }
+    }
+
+    /** The one that is due now, taken off the list. */
+    fun take(context: Context): String? {
+        val now = System.currentTimeMillis()
+        val due = waiting(context).filter { it.first <= now }.maxByOrNull { it.first } ?: return null
+        store(context).edit().putLong(SHOWN, due.first).apply()
+        return due.second
     }
 }
 
@@ -97,7 +115,7 @@ class PopupReceiver : BroadcastReceiver() {
             Popups.scheduleNext(context)
             return
         }
-        val text = Popups.due(context)
+        val text = Popups.take(context)
         Popups.scheduleNext(context)
         val awake = context.getSystemService(PowerManager::class.java)?.isInteractive == true
         val locked = context.getSystemService(KeyguardManager::class.java)?.isKeyguardLocked == true
@@ -115,7 +133,6 @@ class PopupReceiver : BroadcastReceiver() {
             setTextColor(context.getColor(R.color.widget_text))
             textDirection = View.TEXT_DIRECTION_RTL
             setLineSpacing(0f, 1.3f)
-            maxLines = 7
             setPadding(dp(18), dp(14), dp(18), dp(14))
             background = GradientDrawable().apply {
                 setColor(context.getColor(R.color.widget_surface))
@@ -139,6 +156,9 @@ class PopupReceiver : BroadcastReceiver() {
             gravity = Gravity.TOP or Gravity.RIGHT
             x = dp(12)
             y = dp(96)
+            // The system slides it in from the side. Moving the view ourselves can leave the
+            // words outside the window when frames are slow to come.
+            windowAnimations = android.R.style.Animation_Translucent
         }
         val handler = Handler(Looper.getMainLooper())
         var done = false
@@ -156,8 +176,6 @@ class PopupReceiver : BroadcastReceiver() {
             pending.finish()
             return
         }
-        view.translationX = dp(340).toFloat()
-        view.animate().translationX(0f).setDuration(350).start()
         handler.postDelayed({ close() }, SHOWN_MS)
     }
 }
