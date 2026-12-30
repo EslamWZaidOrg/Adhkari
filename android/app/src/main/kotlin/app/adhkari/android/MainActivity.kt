@@ -43,6 +43,8 @@ class MainActivity : FlutterActivity() {
     private var channel: MethodChannel? = null
     private var compass: Compass? = null
     private var compassChannel: EventChannel? = null
+    private var location: DeviceLocation? = null
+    private var locationChannel: MethodChannel? = null
     private var capturesVolumeKeys = false
     private var fileResult: MethodChannel.Result? = null
     private var bytesToSave: ByteArray? = null
@@ -74,6 +76,9 @@ class MainActivity : FlutterActivity() {
         compass = Compass(applicationContext)
         compassChannel = EventChannel(flutterEngine.dartExecutor.binaryMessenger, "adhkari/compass")
         compassChannel?.setStreamHandler(compass)
+        location = DeviceLocation(this)
+        locationChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "adhkari/location")
+        locationChannel?.setMethodCallHandler { call, result -> location?.onCall(call, result) }
     }
 
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
@@ -83,7 +88,17 @@ class MainActivity : FlutterActivity() {
         compassChannel = null
         compass?.stop()
         compass = null
+        location?.stop()
+        location = null
+        locationChannel?.setMethodCallHandler(null)
+        locationChannel = null
         super.cleanUpFlutterEngine(flutterEngine)
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        if (location?.onPermission(requestCode) == true) return
+        // The plugins ask for their own permissions.
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
     }
 
     private fun onCall(call: MethodCall, result: MethodChannel.Result) {

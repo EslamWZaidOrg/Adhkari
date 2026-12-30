@@ -293,6 +293,8 @@ abstract final class AppIcons {
 
   /// Phosphor `map-pin-simple-area`.
   static const IconData cityOff = IconData(0xee3c, fontFamily: _regular);
+  static const IconData myLocation = IconData(0xe1d6, fontFamily: _regular);
+  static const IconData warning = IconData(0xe4e0, fontFamily: _regular);
 
   /// Phosphor `compass`.
   static const IconData compass = IconData(0xe1c8, fontFamily: _regular);
