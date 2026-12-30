@@ -77,6 +77,8 @@ keytool -genkeypair -v -keystore upload.jks -alias upload -keyalg RSA -keysize 4
 
 المجلد `site/` صفحة ثابتة جاهزة: من غير سيرفر ولا طلبات خارجية ولا كوكيز. مفيش حاجة بتنشرها لوحدها.
 
+الموقع الكامل على <https://adhkariapp.pages.dev> في `site/web/`، وطريقة نشره في `site/web/README.md`. المجلد ده مش بيتنسخ على `gh-pages`.
+
 1. انشر **محتوى** `site/` زي ما هو على أي استضافة ملفات ثابتة بـ HTTPS. الصفحة الحالية على فرع `gh-pages`: انسخ كل اللي في `site/` فوق الفرع، وحط جنب `index.html` ملف النسخة باسم `Adhkari.apk`، وسيب `.nojekyll`. مفيش أي تعديل بإيدك بعد النسخ. (`preview.png` القديمة في الفرع مبقتش مستخدمة، وممكن تتمسح.)
 2. رقم الإصدار اللي جنب زرار التحميل بيتغيّر من مكان واحد: `version` في `pubspec.yaml`، و`node store/render_site.js` بينقله لـ `VERSION` في `site/app.js`. شغّله قبل كل نشر، وتأكد إن `Adhkari.apk` اللي هترفعه هو نفس الإصدار. الزرار بيطلب `Adhkari.apk?v=الإصدار` عشان المتصفح مينزّلش ملف قديم.
 3. في `lib/core/app_link.dart` العنوان الحالي هو صفحة `gh-pages` (`appPageUrl`، بـ `/` في الآخر). لو اتغيّر حط العنوان الجديد هناك، وفي `site/index.html` (`canonical` و`og:url` و`og:image` و`twitter:image`)، وابنِ نسخة جديدة. اختار عنوان هيفضل ثابت: بيتطبع جوه الصور اللي الناس بتشاركها.
