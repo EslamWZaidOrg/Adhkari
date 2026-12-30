@@ -1,7 +1,7 @@
 name: adhkari
 description: "Arabic-first, offline adhkar app for Android."
 publish_to: none
-version: 1.9.0+14
+version: 1.10.0+15
 
 environment:
   sdk: ^3.14.4
