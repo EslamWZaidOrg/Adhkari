@@ -229,6 +229,22 @@ test.describe.serial('the whole dashboard', () => {
     await expect(page.getByRole('button', { name: 'انشر' })).toBeVisible();
   });
 
+  test('statistics: empty, then with numbers', async ({ page }) => {
+    await signIn(page);
+    await nav(page, 'الإحصائيات');
+    await expect(page.getByText('لسه مفيش أرقام')).toBeVisible();
+    await look(page, '17a-stats-empty');
+    const shares = { app: 2, 'hadith-65928': 5, [`lib:${'0'.repeat(36)}`]: 3 };
+    const sent = await page.request.post('/v1/count', { data: { schema: 1, install: true, open: true, shares } });
+    expect(sent.status()).toBe(204);
+    await page.reload();
+    await expect(page.getByRole('heading', { name: 'التحميلات' })).toBeVisible();
+    await expect(page.locator('.chart i')).toHaveCount(30);
+    await look(page, '17b-stats');
+    await page.setViewportSize({ width: 360, height: 740 });
+    await look(page, '17c-stats-360');
+  });
+
   test('backup, history, admins, English and dark', async ({ page }) => {
     await signIn(page);
     await nav(page, 'المزيد');
@@ -268,7 +284,7 @@ test.describe.serial('the whole dashboard', () => {
     await look(page, '22-editor-en-dark');
     await page.setViewportSize({ width: 360, height: 740 });
     await look(page, '23-editor-360');
-    for (const [hash, name] of [['#/', '24-overview-360'], ['#/items', '25-list-360'], ['#/categories', '26-categories-360'], ['#/more', '27-more-360']]) {
+    for (const [hash, name] of [['#/', '24-overview-360'], ['#/items', '25-list-360'], ['#/categories', '26-categories-360'], ['#/stats', '26a-stats-en-360'], ['#/more', '27-more-360']]) {
       await page.goto(`/${hash}`);
       await expect(page.locator('main h1')).toBeVisible();
       await look(page, name);

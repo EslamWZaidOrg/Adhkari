@@ -1,5 +1,5 @@
 import { api, upload } from './api.js';
-import { number, size, t, when } from './i18n.js';
+import { lang, number, size, t, when } from './i18n.js';
 import { rename, render, state, toggles } from './main.js';
 import { ask, button, fail, field, h, icon, iconButton, notice, toast } from './ui.js';
 import { readZip, writeZip } from './zip.js';
@@ -35,6 +35,43 @@ export async function overviewView() {
 export async function historyView() {
   const data = await api('history');
   return [title(t('history')), h('section', { class: 'card' }, historyList(data.history))];
+}
+
+const day = (iso) =>
+  new Intl.DateTimeFormat(lang === 'ar' ? 'ar-EG' : 'en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(iso));
+
+export async function statsView() {
+  const data = await api('stats');
+  const head = [title(t('stats')), h('p', { class: 'muted' }, t('statsNote'))];
+  const max = Math.max(0, ...data.days.map((d) => d.active));
+  if (!max && !data.installs.total && !data.shares.total) {
+    return [...head, h('div', { class: 'card empty' }, icon('chart-bar'), h('p', {}, t('noStats')))];
+  }
+  const tiles = (heading, entries) =>
+    h('section', { class: 'stack' }, h('h2', {}, t(heading)),
+      h('div', { class: `stats ${entries.length === 3 ? 'three' : ''}` },
+        entries.map(([label, value]) => h('div', { class: 'card stat' }, h('b', {}, number(value)), h('span', {}, t(label))))));
+  const periods = (values) => [['today', values.today], ['last7', values.week], ['allTime', values.total]];
+  const bars = data.days.map((d) => {
+    const bar = h('i', { title: `${day(d.day)}: ${number(d.active)}` });
+    bar.style.height = d.active ? `${Math.max(2, (d.active / max) * 100)}%` : '0';
+    return bar;
+  });
+  const name = (row) => (row.id === 'app' ? t('sharedApp') : (row.title ?? row.id));
+  return [
+    ...head,
+    tiles('installs', periods(data.installs)),
+    tiles('activePhones', [['activeToday', data.active.today], ['average7', data.active.average7]]),
+    h('section', { class: 'card' }, h('h2', {}, t('last30')),
+      h('p', { class: 'muted' }, t('highest', { n: number(max) })),
+      h('div', { class: 'chart', role: 'img', 'aria-label': `${t('last30')} · ${t('highest', { n: number(max) })}` }, bars),
+      h('div', { class: 'row spread muted' }, h('span', {}, day(data.days[0].day)), h('span', {}, t('today')))),
+    tiles('shares', periods(data.shares)),
+    h('section', { class: 'card' }, h('h2', {}, t('topShared')),
+      data.top.length
+        ? h('ol', { class: 'top' }, data.top.map((row) => h('li', {}, h('bdi', {}, name(row)), h('b', {}, number(row.count)))))
+        : h('p', { class: 'muted' }, t('nothingYet'))),
+  ];
 }
 
 export function newView() {

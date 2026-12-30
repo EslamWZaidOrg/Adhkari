@@ -81,13 +81,13 @@ function matches(request: Request, etag: string) {
   return !!header && header.split(',').some((t) => t.trim() === '*' || t.trim().replace(/^W\//, '') === etag);
 }
 
-async function cached(request: Request, data: unknown): Promise<Response> {
+export async function cached(request: Request, data: unknown, maxAge = 60): Promise<Response> {
   const body = JSON.stringify(data);
   const etag = `"${(await sha256(body)).slice(0, 32)}"`;
   const headers = {
     ...securityHeaders,
     ...cors,
-    'Cache-Control': 'public, max-age=60',
+    'Cache-Control': `public, max-age=${maxAge}`,
     'Content-Type': 'application/json; charset=utf-8',
     ETag: etag,
   };

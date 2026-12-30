@@ -69,6 +69,15 @@ const S = {
   importFile: ['استرجاع من نسخة', 'Restore from a backup'], overwrite: ['استبدل العناصر الموجودة بنفس الرقم', 'Replace items that already exist'],
   importDone: ['الاستيراد خلص: {added} جديد، {updated} اتحدّث، {skipped} زي ما هو، {drafted} رجع مسودة، {errors} فيه مشكلة.', 'Import done: {added} added, {updated} updated, {skipped} skipped, {drafted} set to draft, {errors} failed.'],
   working: ['شغال…', 'Working…'],
+  // Statistics.
+  stats: ['الإحصائيات', 'Statistics'],
+  statsNote: ['«نشطين» يعني الموبايلات اللي فتحت التطبيق في اليوم ده، والأرقام تقريبية.', '“Active” counts phones that opened the app that day; numbers are approximate.'],
+  noStats: ['لسه مفيش أرقام. هتظهر أول ما الناس تستخدم التطبيق.', 'No numbers yet. They show up once people use the app.'],
+  installs: ['التحميلات', 'Installs'], activePhones: ['نشطين', 'Active'], shares: ['المشاركات', 'Shares'],
+  today: ['النهارده', 'Today'], last7: ['آخر ٧ أيام', 'Last 7 days'], allTime: ['من الأول', 'All time'],
+  activeToday: ['نشطين النهارده', 'Active today'], average7: ['متوسط آخر ٧ أيام', '7-day average'],
+  last30: ['النشطين في آخر ٣٠ يوم', 'Active over the last 30 days'], highest: ['أعلى يوم: {n}', 'Highest day: {n}'],
+  topShared: ['أكتر حاجات اتشاركت', 'Most shared'], sharedApp: ['مشاركة التطبيق نفسه', 'The app itself'],
   // History.
   a_create: ['أضاف', 'added'], a_update: ['عدّل', 'edited'], a_publish: ['نشر', 'published'], a_hide: ['أخفى', 'hid'], a_unpublish: ['رجّع مسودة', 'unpublished'],
   a_pin: ['ثبّت', 'pinned'], a_unpin: ['شال تثبيت', 'unpinned'], a_trash: ['حذف', 'deleted'], a_restore: ['استرجع', 'restored'], a_delete: ['مسح نهائي', 'removed for good'],

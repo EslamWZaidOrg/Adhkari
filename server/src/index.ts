@@ -4,6 +4,7 @@ import type { Admin, Env } from './env';
 import { listHistory } from './history';
 import { HttpError, json } from './http';
 import * as pub from './public';
+import * as counts from './stats';
 import { exportData, importData } from './transfer';
 
 export { Hasher } from './hasher';
@@ -28,6 +29,7 @@ const routes: [string, string, Handler][] = [
   ['DELETE', 'admins/:id', (c) => auth.removeAdmin(c.env, c.request, c.admin, Number(c.id))],
   ['GET', 'overview', (c) => admin.overview(c.env)],
   ['GET', 'history', (c) => listHistory(c.env)],
+  ['GET', 'stats', (c) => counts.stats(c.env)],
   ['GET', 'items', (c) => admin.listItems(c.env, c.url)],
   ['POST', 'items', (c) => admin.createItem(c.env, c.request, c.admin)],
   ['GET', 'items/:id', (c) => admin.getItem(c.env, c.request, c.id)],
@@ -68,10 +70,16 @@ async function route(env: Env, request: Request, ctx: ExecutionContext): Promise
   if (path.startsWith('/admin/api/')) return adminApi(env, request, url, path.slice('/admin/api/'.length));
   if (path.startsWith('/v1/') || path.startsWith('/media/')) {
     if (request.method === 'OPTIONS') return pub.preflight();
+    // The one public write. The app is not a web page, so it gets no CORS: other sites cannot send it.
+    if (path === '/v1/count') {
+      if (request.method !== 'POST') return json({ error: 'method_not_allowed' }, 405, { Allow: 'POST' });
+      return counts.count(env, request);
+    }
     if (request.method !== 'GET' && request.method !== 'HEAD') {
       return json({ error: 'method_not_allowed' }, 405, { Allow: 'GET' });
     }
     if (path === '/v1/library') return pub.library(env, request, url);
+    if (path === '/v1/popular') return counts.popular(env, request);
     const id = path.match(/^\/v1\/items\/([A-Za-z0-9-]{1,64})$/);
     if (id) return pub.item(env, request, url, id[1]);
     if (path.startsWith('/media/')) return pub.media(env, request, path.slice('/media/'.length), ctx);
