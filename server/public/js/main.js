@@ -1,0 +1,135 @@
+import { api, session } from './api.js';
+import { applyLang, errorText, lang, setLang, t } from './i18n.js';
+import { applyTheme, button, fail, field, h, icon, theme } from './ui.js';
+import { categoriesView, historyView, listView, moreView, newView, overviewView } from './views.js';
+import { editorView } from './editor.js';
+
+const root = document.getElementById('app');
+export const state = { username: null, needsSetup: false, leave: null, cleanup: null };
+
+applyTheme();
+applyLang();
+
+const brand = () => h('div', { class: 'brand' }, h('img', { src: 'assets/icon.svg', alt: '' }), h('span', {}, t('appName')));
+
+export const toggles = () =>
+  h(
+    'div',
+    { class: 'row tools' },
+    button(t('language'), () => { setLang(lang === 'ar' ? 'en' : 'ar'); render(); }, { kind: 'quiet', iconName: 'globe' }),
+    button(theme() === 'dark' ? t('light') : t('dark'), () => { applyTheme(theme() === 'dark' ? 'light' : 'dark'); render(); }, { kind: 'quiet', iconName: theme() === 'dark' ? 'sun' : 'moon' }),
+  );
+
+function gate() {
+  const setup = state.needsSetup;
+  const username = h('input', { type: 'text', name: 'username', required: true, autocomplete: 'username', autocapitalize: 'off', dir: 'ltr' });
+  const password = h('input', { type: 'password', name: 'password', required: true, autocomplete: setup ? 'new-password' : 'current-password', dir: 'ltr' });
+  const token = h('input', { type: 'password', name: 'token', required: setup, autocomplete: 'off', dir: 'ltr' });
+  const error = h('div', { role: 'alert' });
+  const submit = button(setup ? t('createAccount') : t('signIn'), null, { kind: 'primary wide', type: 'submit' });
+  const form = h(
+    'form',
+    {
+      onsubmit: async (e) => {
+        e.preventDefault();
+        submit.disabled = true;
+        error.replaceChildren();
+        try {
+          const json = { username: username.value, password: password.value, token: token.value };
+          const done = await api(setup ? 'setup' : 'login', { method: 'POST', json });
+          state.username = done.username;
+          state.needsSetup = false;
+          render();
+        } catch (err) {
+          error.replaceChildren(h('div', { class: 'notice danger' }, icon('warning'), h('span', {}, errorText(err))));
+          submit.disabled = false;
+        }
+      },
+    },
+    brand(),
+    setup && h('h1', {}, t('firstTitle')),
+    setup && field(t('setupToken'), token, t('setupTokenHint')),
+    field(t('username'), username, setup && t('usernameRule')),
+    field(t('password'), password, setup && t('passwordRule')),
+    error,
+    submit,
+    toggles(),
+  );
+  root.replaceChildren(h('div', { class: 'gate' }, form));
+}
+
+const tabs = [
+  ['', 'house', 'home'],
+  ['items', 'images', 'library'],
+  ['new', 'plus', 'add'],
+  ['categories', 'folders', 'sections'],
+  ['more', 'dots-three', 'more'],
+];
+
+let turn = 0;
+
+export async function render() {
+  state.cleanup?.();
+  state.cleanup = state.leave = null;
+  if (!state.username) return gate();
+  const mine = ++turn;
+  const [path, query] = location.hash.replace(/^#\/?/, '').split('?');
+  const [page, id] = path.split('/');
+  const params = new URLSearchParams(query);
+  const current = page === 'item' || page === 'edit' ? 'items' : page === 'history' ? 'more' : page;
+  const main = h('main', {}, h('p', { class: 'boot' }, '…'));
+  const nav = h(
+    'nav',
+    { class: 'dock', 'aria-label': t('appName') },
+    brand(),
+    ...tabs.map(([to, iconName, label]) => h('a', { href: `#/${to}`, 'aria-current': current === to ? 'page' : null }, icon(iconName), h('span', {}, t(label)))),
+  );
+  root.replaceChildren(h('div', { class: 'shell' }, nav, main));
+  const views = { '': overviewView, items: listView, new: newView, categories: categoriesView, more: moreView, history: historyView, item: editorView, edit: editorView };
+  try {
+    const view = await (views[page] ?? overviewView)({ id, params, page });
+    if (mine === turn) {
+      main.replaceChildren(...[view].flat().filter(Boolean));
+      window.scrollTo(0, 0);
+    }
+  } catch (e) {
+    if (mine === turn && state.username) {
+      main.replaceChildren();
+      fail(e);
+    }
+  }
+}
+
+session.onSignedOut = () => {
+  if (!state.username) return;
+  state.username = null;
+  state.leave = null;
+  render();
+};
+
+let currentHash = location.hash;
+window.addEventListener('hashchange', async () => {
+  if (location.hash === currentHash) return;
+  // The editor saves or asks before it is left; false keeps the user there.
+  if (state.leave && !(await state.leave())) {
+    history.replaceState(null, '', currentHash || '#/');
+    return;
+  }
+  currentHash = location.hash;
+  render();
+});
+/** Changes the address without drawing the page again. */
+export function rename(hash) {
+  history.replaceState(null, '', hash);
+  currentHash = location.hash;
+}
+
+try {
+  const status = await api('status');
+  state.username = status.username;
+  state.needsSetup = status.needsSetup;
+  render();
+} catch (e) {
+  root.replaceChildren(h('p', { class: 'boot' }, t('e_network')));
+  fail(e);
+}

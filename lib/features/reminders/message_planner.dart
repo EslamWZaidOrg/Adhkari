@@ -17,7 +17,7 @@ import 'package:adhkari/features/suggestions/suggestion_pool.dart';
 const messageDays = 7;
 
 /// How far the note keeps from every other notification of the app.
-const messageSpacing = Duration(hours: 1);
+const messageSpacing = Duration(minutes: 20);
 
 /// Ids from 1500 to 1599, apart from all other notifications.
 const _messageBase = 1500;
@@ -50,7 +50,7 @@ class PlannedMessage {
 }
 
 /// The note of every day from today on, the past ones too.
-Iterable<PlannedMessage> _all(
+Iterable<PlannedMessage> allMessages(
   DateTime now,
   AppSettings settings,
   ContentLibrary content,
@@ -186,18 +186,12 @@ List<PlannedMessage> planMessages({
   required Set<WirdKind> completedToday,
   required int seed,
 }) => [
-  for (final message in _all(now, settings, content, completedToday, seed))
+  for (final message in allMessages(
+    now,
+    settings,
+    content,
+    completedToday,
+    seed,
+  ))
     if (message.at.isAfter(now)) message,
 ];
-
-/// The ids that are due but may not have been delivered yet.
-Set<int> lateMessageIds({
-  required DateTime now,
-  required AppSettings settings,
-  required ContentLibrary content,
-  required int seed,
-}) => {
-  for (final message in _all(now, settings, content, const {}, seed))
-    if (!message.at.isAfter(now) && now.difference(message.at) < shareLateness)
-      message.id,
-};

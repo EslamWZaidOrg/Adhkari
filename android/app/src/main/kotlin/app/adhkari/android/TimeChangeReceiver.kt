@@ -12,7 +12,7 @@ import io.flutter.plugin.common.MethodChannel
 
 /**
  * Reminders are stored as absolute moments, so they are planned again when the clock or the time
- * zone changes. The planning itself is in Dart: syncInBackground in lib/main.dart.
+ * zone changes, and after an update of the app. The planning itself is in Dart: syncInBackground in lib/main.dart.
  */
 class TimeChangeReceiver : BroadcastReceiver() {
     private companion object {
@@ -20,7 +20,13 @@ class TimeChangeReceiver : BroadcastReceiver() {
     }
 
     override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action != Intent.ACTION_TIMEZONE_CHANGED && intent.action != Intent.ACTION_TIME_CHANGED) return
+        val wanted = listOf(
+            Intent.ACTION_TIMEZONE_CHANGED,
+            Intent.ACTION_TIME_CHANGED,
+            // An update can bring new kinds of reminders: planned without waiting to be opened.
+            Intent.ACTION_MY_PACKAGE_REPLACED,
+        )
+        if (intent.action !in wanted) return
         val pending = goAsync()
         val handler = Handler(Looper.getMainLooper())
         val loader = FlutterInjector.instance().flutterLoader()
@@ -41,6 +47,7 @@ class TimeChangeReceiver : BroadcastReceiver() {
             // Posted, because the engine must not be destroyed inside its own callback.
             handler.post(::finish)
         }
+        PlannedAlarms(context.applicationContext).attach(engine.dartExecutor.binaryMessenger)
         handler.postDelayed(::finish, TIMEOUT_MS)
         engine.dartExecutor.executeDartEntrypoint(
             DartExecutor.DartEntrypoint(loader.findAppBundlePath(), "syncInBackground"),

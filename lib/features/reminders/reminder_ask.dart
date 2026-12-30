@@ -9,9 +9,9 @@ import 'package:adhkari/features/home/layout.dart';
 import 'package:adhkari/features/reminders/link_opener.dart';
 import 'package:adhkari/features/reminders/reminder_choices.dart';
 import 'package:adhkari/features/reminders/reminder_editor.dart';
+import 'package:adhkari/features/reminders/reminder_kinds.dart';
 import 'package:adhkari/features/reminders/reminder_rules.dart';
 import 'package:adhkari/features/reminders/reminder_service.dart';
-import 'package:adhkari/features/share_today/share_pick.dart';
 import 'package:adhkari/features/suggestions/welcome_presenter.dart';
 import 'package:adhkari/l10n/generated/app_localizations.dart';
 import 'package:flutter/services.dart';
@@ -32,41 +32,40 @@ class ReminderAsk {
   Route<ReminderChoice>? _route;
   bool _busy = false;
 
-  /// Turns on [choice] and turns off the rest of what it covers. The system
-  /// dialog for the permission comes first. The choice is kept when the answer
-  /// is no, so that it works as soon as notifications are allowed.
+  /// Turns on [choice] and turns off the rest, keeping every chosen time. The
+  /// system dialog for the permission comes first. The choice is kept when the
+  /// answer is no, so that it works as soon as notifications are allowed.
   Future<void> turnOn(ReminderChoice choice) async {
     final settings = _ref.read(settingsProvider.notifier);
     final content = _ref.read(contentProvider);
-    final granted = await _ref
-        .read(reminderServiceProvider)
-        .requestPermission();
-    // The pictures are never turned on while notifications are blocked.
-    final pictures =
-        choice.pictures && granted && dailySharePool(content).isNotEmpty;
+    try {
+      await _ref.read(reminderServiceProvider).requestPermission();
+    } on PlatformException catch (e) {
+      // Another question is open. The choice is kept all the same.
+      debugPrint('Cannot ask for the permission: $e');
+    }
     _ref.invalidate(notificationsAllowedProvider);
     await settings.change(
-      (s) => s.copyWith(
-        reminders: {
-          for (final MapEntry(key: kind, value: reminder)
-              in s.reminders.entries)
-            kind: content.has(kind)
-                ? reminder.copyWith(enabled: choice.wirds.contains(kind))
-                : reminder,
-        },
-        nudges: s.nudges.copyWith(enabled: choice.dhikr),
-        pictures: s.pictures.withAll(on: pictures),
-        message: s.message.copyWith(enabled: choice.message),
-        nudgeOfferDone: true,
-        // Without a city they are turned on only once one is chosen.
-        prayerAlerts: s.prayerAlerts.copyWith(
-          enabled: choice.prayer && s.prayer != null,
-        ),
-        remindersAsked: true,
-      ),
+      (s) =>
+          withKinds(
+            s,
+            choice.kinds,
+            content,
+            dhikrPerDay: ReminderPreset.many.dhikrPerDay,
+          ).copyWith(
+            muted: false,
+            nudgeOfferDone: true,
+            offerSeen: AppSettings.offerVersion,
+          ),
     );
-    if (choice.prayer && _ref.read(settingsProvider).prayer == null) {
-      await turnOnPrayerAlerts();
+    final wantsPrayer = choice.has(const [
+      ReminderKind.prayerBefore,
+      ReminderKind.prayerAt,
+      ReminderKind.afterPrayer,
+    ]);
+    if (wantsPrayer && _ref.read(settingsProvider).prayer == null) {
+      // The alerts are on already and wait for the city.
+      await _ref.read(routerProvider).push<void>(AppRoutes.cities);
     }
   }
 
@@ -108,7 +107,9 @@ class ReminderAsk {
     final opener = _ref.read(linkOpenerProvider);
     if (_route != null || opener.openedJustNow) return false;
     final before = _ref.read(settingsProvider);
-    if (!before.onboarded || before.remindersAsked || before.muted) {
+    if (!before.onboarded ||
+        before.offerSeen >= AppSettings.offerVersion ||
+        before.muted) {
       return false;
     }
     final allowed = await _ref.read(reminderServiceProvider).isAllowed();
@@ -116,7 +117,7 @@ class ReminderAsk {
     final content = _ref.read(contentProvider);
     Future<void> asked() => _ref
         .read(settingsProvider.notifier)
-        .change((s) => s.copyWith(remindersAsked: true));
+        .change((s) => s.copyWith(offerSeen: AppSettings.offerVersion));
     if (!shouldOfferReminders(
       settings: settings,
       content: content,
@@ -133,8 +134,7 @@ class ReminderAsk {
     final context = navigator.context;
     if (!context.mounted) return false;
     final route = ModalBottomSheetRoute<ReminderChoice>(
-      builder: (context) =>
-          ReminderAskSheet(initial: ReminderChoice.of(settings, content)),
+      builder: (context) => const ReminderAskSheet(initial: ReminderChoice()),
       isScrollControlled: true,
       useSafeArea: true,
       showDragHandle: true,
@@ -146,11 +146,16 @@ class ReminderAsk {
     _route = route;
     unawaited(
       navigator.push(route).then((choice) async {
+        // Taken away by a link: not answered, so it is offered again.
+        if (_route != route) return;
         _route = null;
-        if (choice != null) await turnOn(choice);
+        if (choice != null) {
+          await turnOn(choice);
+        } else {
+          await asked();
+        }
       }),
     );
-    await asked();
     return true;
   }
 

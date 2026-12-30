@@ -29,13 +29,36 @@ class CityButton extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(AppIcons.city, size: AppIconSize.inline, color: colors.gold),
+            Icon(
+              city.located ? AppIcons.myLocation : AppIcons.city,
+              size: AppIconSize.inline,
+              color: colors.gold,
+            ),
             const SizedBox(width: 6),
             Flexible(
-              child: Text(
-                l10n.cityName(city),
-                style: Theme.of(context).textTheme.titleLarge,
-              ),
+              // Two lines where the phone was read: what it is, and the
+              // nearest city.
+              child: city.located
+                  ? Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          l10n.locHere,
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                        Text(
+                          l10n.locNear(
+                            l10n.localeName == 'ar' ? city.nameAr : city.name,
+                          ),
+                          style: Theme.of(context).textTheme.titleMedium,
+                        ),
+                      ],
+                    )
+                  : Text(
+                      l10n.cityName(city),
+                      style: Theme.of(context).textTheme.titleLarge,
+                    ),
             ),
             const SizedBox(width: 6),
             Icon(AppIcons.expand, size: 16, color: colors.textSecondary),

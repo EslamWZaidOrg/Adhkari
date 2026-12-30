@@ -11,6 +11,7 @@ import 'package:adhkari/features/reminders/link_opener.dart';
 import 'package:adhkari/features/reminders/notification_target.dart';
 import 'package:adhkari/features/reminders/on_time.dart';
 import 'package:adhkari/features/reminders/reminder_ask.dart';
+import 'package:adhkari/features/reminders/reminder_kinds.dart';
 import 'package:adhkari/features/suggestions/welcome_dialog.dart';
 import 'package:adhkari/l10n/generated/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -76,7 +77,7 @@ void main() {
       expect(_sheet, findsNothing);
     });
 
-    testWidgets('leaving the cities without a choice leaves them off', (
+    testWidgets('without a city the prayer alerts wait for one', (
       tester,
     ) async {
       final app = await _introduction(tester);
@@ -84,7 +85,9 @@ void main() {
       await _tap(tester, find.byType(BackButton));
       expect(find.text(_l10n.introReadyTitle), findsOneWidget);
       final stored = await AppSettings.load(app.db);
-      expect(stored.prayerAlerts.enabled, isFalse);
+      // Chosen, and waiting for a city: nothing is planned without one.
+      expect(stored.prayer, isNull);
+      expect(stored.prayerAlerts.enabled, isTrue);
       expect(stored.nudges.enabled, isTrue);
     });
 
@@ -99,6 +102,8 @@ void main() {
       await _tap(tester, find.text(_l10n.next));
       await _tap(tester, find.text(_l10n.askPrayer));
       await _tap(tester, _enable);
+      // The city for the after-prayer adhkar.
+      await _tap(tester, find.byType(BackButton));
       await _tap(tester, find.text(_l10n.start));
       expect(_sheet, findsNothing);
       expect(find.text(_l10n.blockedNotice), findsOneWidget);
@@ -116,7 +121,7 @@ void main() {
       expect(_sheet, findsNothing);
       expect(app.reminders.requests, 0);
       final stored = await AppSettings.load(app.db);
-      expect(stored.remindersAsked, isTrue);
+      expect(stored.offerSeen, AppSettings.offerVersion);
       expect(stored.nudges.enabled, isFalse);
       expect(find.text(_l10n.blockedNotice), findsNothing);
     });
@@ -159,7 +164,7 @@ void main() {
       expect(find.byType(WelcomeDialog), findsOneWidget);
     });
 
-    testWidgets('turns on the choices and shows the ones already made', (
+    testWidgets('starts with everything on and keeps the chosen times', (
       tester,
     ) async {
       _tall(tester);
@@ -178,16 +183,24 @@ void main() {
       bool value(String title) => tester
           .widget<SwitchListTile>(find.widgetWithText(SwitchListTile, title))
           .value;
-      expect(value(_l10n.wirdName(WirdKind.morning)), isFalse);
+      expect(value(_l10n.wirdName(WirdKind.morning)), isTrue);
       expect(value(_l10n.wirdName(WirdKind.sleep)), isTrue);
-      expect(value(_l10n.askPrayer), isFalse);
+      expect(value(_l10n.askPrayer), isTrue);
+      await _tap(
+        tester,
+        find.widgetWithText(SwitchListTile, _l10n.wirdName(WirdKind.morning)),
+      );
       await _tap(tester, _enable);
       expect(app.reminders.requests, 1);
+      // The cities open for the prayers.
+      await _tap(tester, find.byType(BackButton));
       final stored = await AppSettings.load(app.db);
       expect(stored.reminders[WirdKind.sleep]!.enabled, isTrue);
       expect(stored.reminders[WirdKind.sleep]!.minute, 1300);
       expect(stored.reminders[WirdKind.morning]!.enabled, isFalse);
-      expect(stored.nudges.enabled, isFalse);
+      expect(stored.reminders[WirdKind.morning]!.minute, 300);
+      expect(stored.nudges.perDay, NudgeSettings.defaultPerDay);
+      expect(stored.offerSeen, AppSettings.offerVersion);
     });
 
     testWidgets('stays away when muted or when all is well', (tester) async {
@@ -199,14 +212,18 @@ void main() {
 
       final fine = TestApp(
         ask: true,
-        settings: const AppSettings(
-          onboarded: true,
-          nudges: NudgeSettings(enabled: true),
+        settings: withPreset(
+          const AppSettings(onboarded: true),
+          ReminderPreset.many,
+          devContent,
         ),
       )..reminders.allowed = true;
       await fine.pump(tester);
       expect(_sheet, findsNothing);
-      expect((await AppSettings.load(fine.db)).remindersAsked, isTrue);
+      expect(
+        (await AppSettings.load(fine.db)).offerSeen,
+        AppSettings.offerVersion,
+      );
     });
 
     testWidgets('stays away after a notification, which also closes it', (
@@ -216,7 +233,7 @@ void main() {
       await app.pump(tester);
       expect(_sheet, findsNothing);
       expect(find.byType(PrayerTimesScreen), findsOneWidget);
-      expect((await AppSettings.load(app.db)).remindersAsked, isFalse);
+      expect((await AppSettings.load(app.db)).offerSeen, 0);
 
       final running = TestApp(ask: true);
       await running.pump(tester);
@@ -266,7 +283,7 @@ void main() {
         TestApp(
             settings: AppSettings(
               onboarded: true,
-              remindersAsked: true,
+              offerSeen: AppSettings.offerVersion,
               prayer: cairo,
               prayerAlerts: PrayerAlerts(enabled: alerts),
             ),

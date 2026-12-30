@@ -16,6 +16,7 @@ class CompassDial extends StatelessWidget {
     required this.aligned,
     required this.letters,
     this.showTurn = false,
+    this.sun,
     super.key,
   });
 
@@ -35,6 +36,10 @@ class CompassDial extends StatelessWidget {
   /// Whether the phone says where it points, so that there is a turn to show.
   final bool showTurn;
 
+  /// Where the sun is now, from true north, to check the compass against it.
+  /// Null when it is not to be shown.
+  final double? sun;
+
   @override
   Widget build(BuildContext context) => SizedBox.square(
     dimension: size,
@@ -48,6 +53,7 @@ class CompassDial extends StatelessWidget {
             aligned: aligned,
             letters: letters,
             showTurn: showTurn,
+            sun: sun,
             // Letters grow a little with the text of the phone.
             fontSize: size < compactUnder
                 ? 13
@@ -67,6 +73,7 @@ class _DialPainter extends CustomPainter {
     required this.aligned,
     required this.letters,
     required this.showTurn,
+    required this.sun,
     required this.fontSize,
   });
 
@@ -76,6 +83,7 @@ class _DialPainter extends CustomPainter {
   final bool aligned;
   final List<String> letters;
   final bool showTurn;
+  final double? sun;
   final double fontSize;
 
   @override
@@ -152,6 +160,25 @@ class _DialPainter extends CustomPainter {
       painter.dispose();
     }
 
+    // The sun, as a ring with rays, between the letters and the middle.
+    final sun = this.sun;
+    if (sun != null && !compact) {
+      final spot = at(sun - heading, radius * 0.56);
+      final r = radius * 0.055;
+      canvas
+        ..drawCircle(spot, r, fill(colors.goldBright))
+        ..drawCircle(spot, r, line(colors.gold, 1.5));
+      for (var i = 0; i < 8; i++) {
+        final angle = i * pi / 4;
+        final ray = Offset(cos(angle), sin(angle));
+        canvas.drawLine(
+          spot + ray * (r * 1.45),
+          spot + ray * (r * 2.1),
+          line(colors.gold, 2),
+        );
+      }
+    }
+
     // Where the top of the phone points: filled once it meets the qibla.
     final wide = compact ? 6.0 : 11.0;
     final mark = Path()
@@ -215,6 +242,7 @@ class _DialPainter extends CustomPainter {
       old.qibla != qibla ||
       old.aligned != aligned ||
       old.showTurn != showTurn ||
+      old.sun != sun ||
       old.fontSize != fontSize ||
       old.colors != colors ||
       old.letters.join() != letters.join();

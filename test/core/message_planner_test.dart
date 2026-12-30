@@ -1,6 +1,7 @@
 import 'package:adhkari/core/day_logic.dart';
 import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/features/reminders/message_planner.dart';
+import 'package:adhkari/features/reminders/notification_plan.dart';
 import 'package:adhkari/features/reminders/nudge_planner.dart';
 import 'package:adhkari/features/reminders/prayer_planner.dart';
 import 'package:adhkari/features/reminders/reminder_planner.dart';
@@ -173,34 +174,6 @@ void main() {
     }
   });
 
-  test('by default at most three a day beyond wirds and prayers', () {
-    // What the offer of reminders turns on.
-    const settings = AppSettings(
-      nudges: NudgeSettings(enabled: true),
-      pictures: SharePictures(daily: true, thursday: true, friday: true),
-    );
-    final now = DateTime(2026, 3, 10, 0, 1);
-    final days = [
-      for (final n in planNudges(
-        now: now,
-        settings: settings,
-        content: devContent,
-        seed: 5,
-      ))
-        dayKey(n.at),
-      for (final s in planShares(
-        now: now,
-        settings: settings,
-        content: devContent,
-      ))
-        dayKey(s.at),
-      for (final m in _plan(settings, now: now)) dayKey(m.at),
-    ];
-    for (final day in days.toSet()) {
-      expect(days.where((d) => d == day).length, lessThanOrEqualTo(3));
-    }
-  });
-
   test('all of the app together stays far under 500 alarms', () {
     final settings = _all();
     final now = DateTime(2026, 3, 10, 0, 1);
@@ -242,11 +215,14 @@ void main() {
 
   test('due notes that may still arrive are kept', () {
     final at = _plan(const AppSettings(message: AppMessage())).first;
-    Set<int> late(DateTime now) => lateMessageIds(
-      now: now,
-      settings: const AppSettings(message: AppMessage()),
-      content: devContent,
-      seed: 5,
+    Set<int> late(DateTime now) => lateIds(
+      planAll(
+        now: now,
+        settings: const AppSettings(message: AppMessage()),
+        content: devContent,
+        facts: const ReminderFacts(seed: 5),
+      ),
+      now,
     );
     expect(late(at.at.add(const Duration(minutes: 20))), {at.id});
     expect(late(at.at.add(const Duration(hours: 2))), isEmpty);

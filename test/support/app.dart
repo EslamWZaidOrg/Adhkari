@@ -7,6 +7,8 @@ import 'package:adhkari/core/clock.dart';
 import 'package:adhkari/core/compass.dart';
 import 'package:adhkari/core/content.dart';
 import 'package:adhkari/core/database.dart';
+import 'package:adhkari/core/library_api.dart';
+import 'package:adhkari/core/location.dart';
 import 'package:adhkari/core/platform.dart';
 import 'package:adhkari/core/prayer_times.dart';
 import 'package:adhkari/core/settings.dart';
@@ -157,6 +159,13 @@ class FakePlatform implements PlatformBridge {
 
   /// Every page that was opened in the browser.
   final links = <String>[];
+
+  /// What the phone says of its battery saving.
+  bool? batteryUnrestricted = true;
+
+  @override
+  Future<bool?> ignoresBatteryLimits() async => batteryUnrestricted;
+
   @override
   Future<bool> openBatterySettings() async => true;
   @override
@@ -198,6 +207,11 @@ class FakeReminders extends Fake implements ReminderService {
   Future<void> openSettings() async => settingsOpened++;
   @override
   Future<void> sendTest(AppLocalizations l10n) async => tests++;
+
+  int laterTests = 0;
+
+  @override
+  Future<void> scheduleTest(AppLocalizations l10n) async => laterTests++;
 }
 
 /// A compass that says only what a test tells it to.
@@ -216,10 +230,47 @@ class FakeCompass {
     return (_readings = StreamController<CompassReading>(sync: true)).stream;
   }
 
-  void add(double heading, {bool low = false}) =>
-      _readings!.add(CompassReading(heading, lowAccuracy: low));
+  void add(double heading, {bool low = false, bool disturbed = false}) =>
+      _readings!.add(
+        CompassReading(heading, lowAccuracy: low, disturbed: disturbed),
+      );
 
   void fail() => _readings!.addError(PlatformException(code: 'no_sensor'));
+}
+
+/// A phone that is wherever a test puts it.
+class FakeLocation implements LocationSource {
+  /// What the next reading is, or why there is none.
+  LocationFix? fix = const LocationFix(30.79, 31.0004);
+  LocationFailure failure = LocationFailure.notFound;
+  bool allowed = false;
+
+  /// Every reading asked for: whether it might ask for the permission.
+  final finds = <bool>[];
+  int cancels = 0;
+  int appSettings = 0;
+  int locationSettings = 0;
+
+  /// While set, a reading waits for it.
+  Completer<void>? hold;
+
+  @override
+  Future<LocationFix> find({required bool ask}) async {
+    finds.add(ask);
+    await hold?.future;
+    final fix = this.fix;
+    if (fix == null) throw LocationException(failure);
+    return fix;
+  }
+
+  @override
+  Future<void> cancel() async => cancels++;
+  @override
+  Future<bool> permitted() async => allowed;
+  @override
+  Future<void> openAppSettings() async => appSettings++;
+  @override
+  Future<void> openLocationSettings() async => locationSettings++;
 }
 
 /// Everything around the app that a test may want to look at or replace.
@@ -234,6 +285,7 @@ class TestApp {
     this.ask = false,
     this.launch,
     this.link,
+    this.extra = const [],
   }) : db = db ?? memoryDatabase(),
        content = content ?? devContent,
        now = now ?? DateTime(2026, 3, 10, 8);
@@ -256,9 +308,13 @@ class TestApp {
 
   /// The public link of the app, or null as long as there is none.
   final String? link;
+
+  /// Further overrides of one test.
+  final List<Override> extra;
   final platform = FakePlatform();
   final reminders = FakeReminders();
   final compass = FakeCompass();
+  final location = FakeLocation();
   DateTime now;
 
   List<Override> get overrides => [
@@ -269,12 +325,16 @@ class TestApp {
     clockProvider.overrideWithValue(() => now),
     platformProvider.overrideWithValue(platform),
     compassProvider.overrideWithValue(compass.call),
+    locationProvider.overrideWithValue(location),
     cityListProvider.overrideWith((ref) => testCities),
     reminderServiceProvider.overrideWithValue(reminders),
     welcomeEnabledProvider.overrideWithValue(welcome),
     launchTargetProvider.overrideWithValue(launch),
     reminderAskEnabledProvider.overrideWithValue(ask),
     appLinkProvider.overrideWithValue(link),
+    // No test reaches the real library: it is off, or brings its own.
+    if (extra.isEmpty) libraryUrlProvider.overrideWithValue(null),
+    ...extra,
   ];
 
   Future<void> pump(WidgetTester tester) async {

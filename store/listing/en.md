@@ -6,7 +6,7 @@ Adhkari: Offline Adhkar
 
 ## Short description (80 characters at most)
 
-Morning, evening, sleep and occasion adhkar. Offline, with no ads or tracking.
+Morning, evening, sleep and occasion adhkar. Read offline. No ads or tracking.
 
 ## Full description (4000 characters at most)
 
@@ -24,14 +24,16 @@ At your own pace
 • A simple monthly calendar of the days you read and the sets you finished.
 • A memorization mode that hides words step by step, with spaced reviews.
 • A tasbih counter with a target you set, presets from the adhkar and a log.
-• Prayer times for your city, worked out on your device, and reminders that can follow them.
+• Prayer times and the qibla for your city or your location, worked out on your device, and reminders that can follow them.
 • The Hijri date, which you can adjust by a day or two.
 • Search, favorites and a home screen widget.
 • A senior mode with larger text and buttons, and screen reader support.
 
 Your privacy
 • No ads, no account, no tracking.
-• It does not even ask for internet access. Your data stays on your device.
+• Adhkar, prayer times and the qibla work without the internet. Only the library uses it, to fetch its content, with no account and no tracking.
+• Your data stays on your device.
+• Location is optional, stays on your device and is not sent to anyone.
 • A backup file that you keep yourself.
 
 Quran text from the Tanzil Project (tanzil.net).

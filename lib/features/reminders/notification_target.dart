@@ -14,6 +14,8 @@ sealed class NotificationTarget {
   static NotificationTarget? parse(String? payload, {String? actionId}) {
     if (payload == null || payload.isEmpty) return null;
     if (payload == prayerPayload) return const PrayerTarget();
+    if (payload == myWirdPayload) return const MyWirdTarget();
+    if (payload == memorizePayload) return const MemorizeTarget();
     final kind = WirdKind.fromCategory(payload);
     if (kind != null) return WirdTarget(kind);
     final colon = payload.indexOf(':');
@@ -30,6 +32,8 @@ sealed class NotificationTarget {
   }
 
   static const prayerPayload = 'prayer';
+  static const myWirdPayload = 'mywird';
+  static const memorizePayload = 'memorize';
   static String dhikrPayload(String id) => 'dhikr:$id';
   static String sharePayload(String id) => 'share:$id';
   static String chapterPayload(Chapter chapter) => 'chapter:${chapter.name}';
@@ -70,6 +74,16 @@ class HomeTarget extends NotificationTarget {
 /// The prayer times screen.
 class PrayerTarget extends NotificationTarget {
   const PrayerTarget();
+}
+
+/// The wird of the user.
+class MyWirdTarget extends NotificationTarget {
+  const MyWirdTarget();
+}
+
+/// The reviews that are due.
+class MemorizeTarget extends NotificationTarget {
+  const MemorizeTarget();
 }
 
 /// Keeps a tap that arrives before the app can open anything.

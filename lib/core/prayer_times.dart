@@ -3,6 +3,7 @@ library;
 
 import 'package:adhan_dart/adhan_dart.dart' as adhan;
 import 'package:adhkari/core/arabic_text.dart';
+import 'package:adhkari/core/governorates.dart';
 
 /// The times shown in the app. The names are stored in the settings.
 enum PrayerTime { fajr, sunrise, dhuhr, asr, maghrib, isha }
@@ -92,6 +93,9 @@ class City {
     required this.latitude,
     required this.longitude,
     this.timeZone = '',
+    this.locatedAt,
+    this.nearKm = 0,
+    this.altitude,
   });
 
   static City? fromJson(Object? json) => switch (json) {
@@ -111,6 +115,15 @@ class City {
         latitude: latitude.toDouble(),
         longitude: longitude.toDouble(),
         timeZone: timeZone,
+        locatedAt: switch ((json as Map)['locatedAt']) {
+          final int ms => DateTime.fromMillisecondsSinceEpoch(ms),
+          _ => null,
+        },
+        nearKm: switch (json['nearKm']) {
+          final num km => km.toDouble(),
+          _ => 0,
+        },
+        altitude: (json['altitude'] as num?)?.toDouble(),
       ),
     _ => null,
   };
@@ -126,6 +139,30 @@ class City {
   /// IANA name, or empty when the source has none.
   final String timeZone;
 
+  /// When the phone itself said that it is here, or null for a city that was
+  /// chosen by hand. With it, [latitude] and [longitude] are where the phone
+  /// is and the names are those of the nearest city, [nearKm] away.
+  final DateTime? locatedAt;
+  final double nearKm;
+
+  /// Metres above the sea, when the phone knows it.
+  final double? altitude;
+
+  bool get located => locatedAt != null;
+
+  /// The same place, read again at [time].
+  City seenAt(DateTime time) => City(
+    name: name,
+    nameAr: nameAr,
+    country: country,
+    latitude: latitude,
+    longitude: longitude,
+    timeZone: timeZone,
+    locatedAt: time,
+    nearKm: nearKm,
+    altitude: altitude,
+  );
+
   Map<String, dynamic> toJson() => {
     'name': name,
     'nameAr': nameAr,
@@ -133,6 +170,9 @@ class City {
     'latitude': latitude,
     'longitude': longitude,
     'timeZone': timeZone,
+    'locatedAt': ?locatedAt?.millisecondsSinceEpoch,
+    if (located) 'nearKm': nearKm,
+    'altitude': ?altitude,
   };
 }
 
@@ -180,11 +220,12 @@ class PrayerSettings {
   final Map<PrayerTime, int> adjustments;
 
   PrayerSettings copyWith({
+    City? city,
     PrayerMethod? method,
     bool? hanafi,
     Map<PrayerTime, int>? adjustments,
   }) => PrayerSettings(
-    city: city,
+    city: city ?? this.city,
     method: method ?? this.method,
     hanafi: hanafi ?? this.hanafi,
     adjustments: adjustments ?? this.adjustments,
@@ -275,23 +316,60 @@ class CityList {
     return english ? names.$1 : names.$2;
   }
 
-  late final List<(String, City)> _index = [
+  /// The capitals of the governorates of Egypt, in the usual order.
+  late final List<(Governorate, City)> capitals = [
+    for (final governorate in governorates)
+      for (final city in cities)
+        if (city.country == egyptCode && city.name == governorate.capital)
+          (governorate, city),
+  ];
+
+  late final Map<City, Governorate> _governorateOf = {
+    for (final (governorate, city) in capitals) city: governorate,
+  };
+
+  /// The governorate that [city] of this list is the capital of, or null.
+  Governorate? governorateOf(City city) => _governorateOf[city];
+
+  /// The cities of Egypt that are not capitals of a governorate.
+  late final List<City> otherEgyptian = [
     for (final c in cities)
+      if (c.country == egyptCode && !_governorateOf.containsKey(c)) c,
+  ];
+
+  /// Every city that is not in Egypt, most populated first.
+  late final List<City> abroad = [
+    for (final c in cities)
+      if (c.country != egyptCode) c,
+  ];
+
+  // Egypt first: its governorates, its other cities, then the rest.
+  late final List<(String, City)> _index = [
+    for (final c in [
+      for (final (_, city) in capitals) city,
+      ...otherEgyptian,
+      ...abroad,
+    ])
       (
         [
           c.nameAr,
           c.name,
           countryName(c, english: false),
           countryName(c, english: true),
+          if (_governorateOf[c] case final governorate?) ...[
+            governorate.ar,
+            governorate.en,
+          ],
         ].map((name) => ' ${normalizeForSearch(name)}').join('\n'),
         c,
       ),
   ];
 
-  /// Cities whose name or country has a word starting with [query].
+  /// Cities whose name, governorate or country has a word starting with
+  /// [query], those of Egypt first.
   List<City> search(String query) {
     final wanted = normalizeForSearch(query);
-    if (wanted.isEmpty) return cities;
+    if (wanted.isEmpty) return [for (final (_, city) in _index) city];
     // Names often start with "al-", which people leave out.
     final starts = [' $wanted', ' ال$wanted'];
     return [

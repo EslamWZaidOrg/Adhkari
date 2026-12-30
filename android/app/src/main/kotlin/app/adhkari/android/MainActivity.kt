@@ -13,6 +13,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Environment
+import android.os.PowerManager
 import android.provider.MediaStore
 import android.provider.Settings
 import android.view.KeyEvent
@@ -43,6 +44,8 @@ class MainActivity : FlutterActivity() {
     private var channel: MethodChannel? = null
     private var compass: Compass? = null
     private var compassChannel: EventChannel? = null
+    private var location: DeviceLocation? = null
+    private var locationChannel: MethodChannel? = null
     private var capturesVolumeKeys = false
     private var fileResult: MethodChannel.Result? = null
     private var bytesToSave: ByteArray? = null
@@ -68,12 +71,16 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        PlannedAlarms(applicationContext).attach(flutterEngine.dartExecutor.binaryMessenger)
         channel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "adhkari/platform").apply {
             setMethodCallHandler(::onCall)
         }
         compass = Compass(applicationContext)
         compassChannel = EventChannel(flutterEngine.dartExecutor.binaryMessenger, "adhkari/compass")
         compassChannel?.setStreamHandler(compass)
+        location = DeviceLocation(this)
+        locationChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "adhkari/location")
+        locationChannel?.setMethodCallHandler { call, result -> location?.onCall(call, result) }
     }
 
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
@@ -83,7 +90,17 @@ class MainActivity : FlutterActivity() {
         compassChannel = null
         compass?.stop()
         compass = null
+        location?.stop()
+        location = null
+        locationChannel?.setMethodCallHandler(null)
+        locationChannel = null
         super.cleanUpFlutterEngine(flutterEngine)
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        if (location?.onPermission(requestCode) == true) return
+        // The plugins ask for their own permissions.
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
     }
 
     private fun onCall(call: MethodCall, result: MethodChannel.Result) {
@@ -123,6 +140,8 @@ class MainActivity : FlutterActivity() {
                 ),
             )
             "canShareApp" -> result.success(isOneFile())
+            // What the library keeps: never part of a backup.
+            "libraryDir" -> result.success(File(noBackupFilesDir, "library").absolutePath)
             "shareApp" -> shareApp(result)
             "shareImages" -> shareImages(
                 call.argument<List<ByteArray>>("images")!!,
@@ -150,6 +169,9 @@ class MainActivity : FlutterActivity() {
                             Uri.fromParts("package", packageName, null),
                         ),
                     ),
+            )
+            "ignoresBatteryLimits" -> result.success(
+                (getSystemService(POWER_SERVICE) as PowerManager).isIgnoringBatteryOptimizations(packageName),
             )
             "saveFile" -> {
                 pickFile(

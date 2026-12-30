@@ -5,11 +5,13 @@ import 'package:adhkari/app/router.dart';
 import 'package:adhkari/app/tokens.dart';
 import 'package:adhkari/app/widgets/widgets.dart';
 import 'package:adhkari/core/clock.dart';
+import 'package:adhkari/core/location.dart';
 import 'package:adhkari/core/prayer_times.dart';
 import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/features/home/layout.dart';
 import 'package:adhkari/features/prayer/city_button.dart';
 import 'package:adhkari/features/prayer/countdown.dart';
+import 'package:adhkari/features/prayer/locate.dart';
 import 'package:adhkari/features/prayer/qibla_card.dart';
 import 'package:adhkari/features/prayer/time_zones.dart';
 import 'package:adhkari/features/reminders/on_time.dart';
@@ -96,7 +98,9 @@ class _NoCity extends StatelessWidget {
               line(AppIcons.compass, l10n.prayerWelcomeQibla),
               line(AppIcons.bell, l10n.prayerWelcomeAlerts),
               const SizedBox(height: 12),
-              FilledButton(
+              const LocateButton(),
+              const SizedBox(height: 8),
+              OutlinedButton(
                 onPressed: () => context.push(AppRoutes.cities),
                 child: Text(l10n.chooseCity),
               ),
@@ -139,6 +143,8 @@ class _Times extends ConsumerWidget {
         AppEntrance(
           child: _Hero(prayer: prayer, next: upcoming.next, nextAt: nextAt),
         ),
+        if (prayer.city.located && prayer.city.nearKm > farFromCitiesKm)
+          _Note(l10n.locFar(settings.number(prayer.city.nearKm.round()))),
         if (isOtherTimeZone(prayer.city, now)) ...[
           const SizedBox(height: 16),
           AppCard(
@@ -323,17 +329,34 @@ class _Hero extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            // The button has room of its own, so its mark lines up.
-            child: Transform.translate(
-              offset: Offset(
-                Directionality.of(context) == TextDirection.rtl ? 8 : -8,
-                0,
+          // With large text the refresh takes a line of its own.
+          Flex(
+            direction: hasLargeText(context) ? Axis.vertical : Axis.horizontal,
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: hasLargeText(context)
+                ? CrossAxisAlignment.start
+                : CrossAxisAlignment.center,
+            children: [
+              Flexible(
+                fit: hasLargeText(context) ? FlexFit.loose : FlexFit.tight,
+                child: Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  heightFactor: 1,
+                  // The button has room of its own, so its mark lines up.
+                  child: Transform.translate(
+                    offset: Offset(
+                      Directionality.of(context) == TextDirection.rtl ? 8 : -8,
+                      0,
+                    ),
+                    child: CityButton(prayer.city),
+                  ),
+                ),
               ),
-              child: CityButton(prayer.city),
-            ),
+              if (prayer.city.located)
+                const LocateButton(compact: true, again: true),
+            ],
           ),
+          if (!prayer.city.located) const LocateButton(compact: true),
           Text(
             [
               l10n.date(now, settings, format: 'EEEE d MMMM'),

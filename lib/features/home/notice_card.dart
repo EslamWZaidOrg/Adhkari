@@ -6,6 +6,7 @@ import 'package:adhkari/core/clock.dart';
 import 'package:adhkari/core/content.dart';
 import 'package:adhkari/core/day_logic.dart';
 import 'package:adhkari/core/settings.dart';
+import 'package:adhkari/core/sync.dart';
 import 'package:adhkari/features/home/home_notice.dart';
 import 'package:adhkari/features/home/layout.dart';
 import 'package:adhkari/features/home/today_card.dart';
@@ -109,6 +110,7 @@ class HomeNoticeCard extends ConsumerWidget {
             await service.openSettings();
           }
           container.invalidate(notificationsAllowedProvider);
+          await container.read(syncProvider)();
         },
       ),
       HomeNotice.late => (

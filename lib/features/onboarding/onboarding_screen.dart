@@ -47,8 +47,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   );
   int _step = 0;
 
-  /// Null until the reminders step is first shown.
-  ReminderChoice? _choice;
+  ReminderChoice _choice = const ReminderChoice();
   bool _busy = false;
 
   void _finish() {
@@ -81,7 +80,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   void _notNow() {
     ref
         .read(settingsProvider.notifier)
-        .change((s) => s.copyWith(remindersAsked: true));
+        .change((s) => s.copyWith(offerSeen: AppSettings.offerVersion));
     setState(() => _step++);
   }
 
@@ -93,10 +92,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     final step = _steps[_step];
     final last = step == _Step.ready;
     final reminders = step == _Step.reminders;
-    final choice = _choice ??= ReminderChoice.of(
-      ref.read(settingsProvider),
-      ref.read(contentProvider),
-    );
+    final choice = _choice;
     final (title, body, child) = switch (step) {
       _Step.look => (
         l10n.introLookTitle,

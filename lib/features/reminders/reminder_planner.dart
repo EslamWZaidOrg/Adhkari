@@ -15,21 +15,31 @@ class PlannedReminder {
 }
 
 /// Reminders are planned this far ahead and renewed on every app start.
-const reminderDays = 30;
+const reminderDays = 14;
+
+/// More days than are planned, so that two planned days never share an id.
+const _idDays = 40;
 
 /// Every notification id that belongs to [kind], except the snoozed one.
 Iterable<int> reminderIds(WirdKind kind) =>
-    Iterable.generate(reminderDays, (i) => (kind.index + 1) * 100 + i);
+    Iterable.generate(100, (i) => (kind.index + 1) * 100 + i);
+
+/// The id of the reminder of [kind] on the calendar day of [date]. It stays
+/// the same however often the day is planned again.
+int reminderId(WirdKind kind, DateTime date) =>
+    (kind.index + 1) * 100 + daysBetween('2000-01-01', dayKey(date)) % _idDays;
 
 int snoozeId(WirdKind kind) => 900 + kind.index;
 
 /// One reminder a day for each enabled wird, leaving out a wird that was
-/// already completed on the current day.
+/// already completed on the current day. With [past] also the ones of
+/// yesterday and today that are due already.
 List<PlannedReminder> planReminders({
   required DateTime now,
   required AppSettings settings,
   required Set<WirdKind> completedToday,
   required ContentLibrary content,
+  bool past = false,
 }) {
   final today = settings.dayKeyAt(now);
   return [
@@ -37,17 +47,13 @@ List<PlannedReminder> planReminders({
       if (!settings.muted &&
           settings.reminders[kind]!.enabled &&
           content.has(kind))
-        for (final (i, id) in reminderIds(kind).indexed)
-          if (wirdReminderAt(
-                settings,
-                kind,
-                DateTime(now.year, now.month, now.day + i),
-              )
-              case final at
-              when at.isAfter(now) &&
-                  !(completedToday.contains(kind) &&
-                      settings.dayKeyAt(at) == today))
-            PlannedReminder(id, kind, at),
+        for (var i = past ? -1 : 0; i < reminderDays; i++)
+          if (DateTime(now.year, now.month, now.day + i) case final date)
+            if (wirdReminderAt(settings, kind, date) case final at
+                when (past || at.isAfter(now)) &&
+                    !(completedToday.contains(kind) &&
+                        settings.dayKeyAt(at) == today))
+              PlannedReminder(reminderId(kind, date), kind, at),
   ];
 }
 

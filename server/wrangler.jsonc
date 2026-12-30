@@ -1,0 +1,29 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "adhkari-library",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-08-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "send_metrics": false,
+  // The dashboard is plain files. Only the API and the media run the Worker.
+  "assets": {
+    "directory": "public",
+    "binding": "ASSETS",
+    "run_worker_first": ["/v1/*", "/media/*", "/admin/api/*"]
+  },
+  // database_id is filled in by scripts/deploy.mjs; local runs do not need it.
+  "d1_databases": [
+    { "binding": "DB", "database_name": "adhkari-library", "database_id": "00000000-0000-0000-0000-000000000000", "migrations_dir": "migrations" }
+  ],
+  // Picture files: Workers KV, free and without a payment card. The id is filled in like the one above.
+  "kv_namespaces": [{ "binding": "MEDIA_KV", "id": "00000000000000000000000000000000" }],
+  // Optional, for an account that has R2: uncomment, and raise MAX_STORAGE_BYTES.
+  // "r2_buckets": [{ "binding": "MEDIA_R2", "bucket_name": "adhkari-library-media" }],
+  // Password hashing runs in a Durable Object: it has 30 s of CPU on the free plan, a Worker 10 ms.
+  "durable_objects": { "bindings": [{ "name": "HASHER", "class_name": "Hasher" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Hasher"] }],
+  "triggers": { "crons": ["17 3 * * *"] },
+  "vars": { "MAX_STORAGE_BYTES": "950000000" },
+  "observability": { "enabled": false }
+}

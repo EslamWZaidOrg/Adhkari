@@ -1,20 +1,22 @@
 import 'package:adhkari/app/labels.dart';
+import 'package:adhkari/core/app_info.dart';
 import 'package:adhkari/core/content.dart';
 import 'package:adhkari/core/database.dart';
 import 'package:adhkari/core/day_logic.dart';
 import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/features/dhikr/share_text.dart';
 import 'package:adhkari/features/reminders/message_planner.dart';
+import 'package:adhkari/features/reminders/notification_plan.dart';
 import 'package:adhkari/features/reminders/notification_labels.dart';
 import 'package:adhkari/features/reminders/notification_target.dart';
 import 'package:adhkari/features/reminders/nudge_planner.dart';
+import 'package:adhkari/features/reminders/planned_alarms.dart';
 import 'package:adhkari/features/reminders/prayer_planner.dart';
 import 'package:adhkari/features/reminders/reminder_planner.dart';
 import 'package:adhkari/features/reminders/share_planner.dart';
-import 'package:adhkari/features/suggestions/rotation.dart';
-import 'package:adhkari/features/suggestions/suggestion_controller.dart';
 import 'package:adhkari/features/suggestions/suggestion_labels.dart';
 import 'package:adhkari/l10n/generated/app_localizations.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -23,6 +25,8 @@ import 'package:timezone/timezone.dart' as tz;
 const _snoozeAction = 'snooze';
 const _startAction = 'start';
 const _testId = 990;
+const _laterTestId = 991;
+const _testDelay = Duration(minutes: 1);
 const _snoozeTime = Duration(minutes: 30);
 
 final reminderServiceProvider = Provider<ReminderService>(
@@ -55,28 +59,20 @@ Future<void> onReminderAction(NotificationResponse response) async {
 class ReminderService {
   final _plugin = FlutterLocalNotificationsPlugin();
 
-  /// What this process has scheduled. Starts empty on purpose: a force stop
-  /// deletes the alarms but not the plugin's own list of them, so the first
-  /// sync after a start always schedules everything again.
-  final _scheduled = <int, DateTime>{};
+  final _alarms = const PlannedAlarms();
 
-  /// The same for the dhikr notifications, with what their words depend on.
-  final _nudges = <int, (DateTime, String?, bool)>{};
+  /// What is scheduled, with a mark of its time and words. Null until the marks
+  /// of the last start are read: those whose alarm is gone, as after a force
+  /// stop, are not among them and are scheduled again.
+  Map<int, String>? _scheduled;
 
-  /// The same for the prayer notifications.
-  final _prayers = <int, (DateTime, DateTime, String, bool)>{};
+  /// How many notifications are scheduled before the marks are stored, so that
+  /// a plan cut short is not all done again.
+  static const _saveEvery = 20;
 
-  /// The same for the weekly pictures.
-  final _shares = <int, (DateTime, String, bool)>{};
-
-  /// The same for the note of the app.
-  final _messages = <int, (DateTime, String?, WirdKind?, bool)>{};
-
-  /// The language of the scheduled texts.
-  AppLanguage? _language;
-
-  /// How the scheduled alarms were set.
-  AndroidScheduleMode? _mode;
+  /// The plugin works on the thread that draws the screen. A breath between two
+  /// lets it draw and answer touches.
+  static const _breath = Duration(milliseconds: 8);
 
   AndroidFlutterLocalNotificationsPlugin? get _android =>
       _plugin.resolvePlatformSpecificImplementation();
@@ -121,9 +117,22 @@ class ReminderService {
 
   /// Without the permission Android 12 and newer deliver within an hour. Older
   /// versions could hold an inexact alarm for many hours.
-  Future<AndroidScheduleMode> _scheduleMode() async => await isExactAllowed()
-      ? AndroidScheduleMode.exactAllowWhileIdle
-      : AndroidScheduleMode.inexactAllowWhileIdle;
+  Future<AndroidScheduleMode> _scheduleMode() async {
+    var exact = false;
+    await _attempt('exact alarms', () async => exact = await isExactAllowed());
+    return exact
+        ? AndroidScheduleMode.exactAllowWhileIdle
+        : AndroidScheduleMode.inexactAllowWhileIdle;
+  }
+
+  /// One step that fails must never cost the ones after it.
+  Future<void> _attempt(String what, Future<void> Function() step) async {
+    try {
+      await step();
+    } on Object catch (e) {
+      debugPrint('Notifications, $what: $e');
+    }
+  }
 
   Future<void> openSettings() async => _plugin.openAppNotificationSettings();
 
@@ -136,7 +145,8 @@ class ReminderService {
     notificationDetails: _details(l10n, withSnooze: false, withStart: false),
   );
 
-  /// Replaces all planned reminders with an up-to-date plan.
+  /// Replaces all planned notifications with an up-to-date plan, the soonest
+  /// first, so that a plan cut short still has the nearest ones.
   Future<void> sync({
     required AppDatabase db,
     required AppSettings settings,
@@ -145,125 +155,174 @@ class ReminderService {
   }) async {
     final l10n = lookupAppLocalizations(settings.language.locale);
     final mode = await _scheduleMode();
-    if (_language != settings.language || _mode != mode) {
-      _scheduled.clear();
-      _nudges.clear();
-      _prayers.clear();
-      _shares.clear();
-      _messages.clear();
-    }
-    _language = settings.language;
-    _mode = mode;
-    final completed = await db.completedOn(settings.dayKeyAt(now));
-    final plan = {
-      for (final r in planReminders(
-        now: now,
-        settings: settings,
-        completedToday: completed,
-        content: content,
-      ))
-        r.id: r,
-    };
-    final pending = {
-      for (final p in await _plugin.pendingNotificationRequests()) p.id,
-    };
-    for (final kind in WirdKind.timed) {
-      for (final id in reminderIds(kind)) {
-        if (!plan.containsKey(id) && pending.contains(id)) {
-          _scheduled.remove(id);
-          await _plugin.cancel(id: id);
-        }
-      }
-      if (settings.muted ||
-          completed.contains(kind) ||
-          !settings.reminders[kind]!.enabled) {
-        await _plugin.cancel(id: snoozeId(kind));
-      }
-      if (completed.contains(kind)) await _dismissShown(kind);
-    }
-    for (final reminder in plan.values) {
-      final at = reminder.at.toUtc();
-      if (_scheduled[reminder.id] == at) continue;
-      await _schedule(reminder.id, reminder.kind, at, l10n, withSnooze: true);
-      _scheduled[reminder.id] = at;
-    }
-    // Few, and one a week each.
-    await _syncShares(settings, content, now, l10n, pending);
-    // Before the dhikr, which can wait if the time runs out in the background.
-    await _syncPrayers(settings, now, l10n, pending);
-    await _syncNudges(db, settings, content, now, l10n, pending);
-    await _syncMessages(db, settings, content, now, l10n, pending, completed);
-  }
-
-  Future<void> _syncMessages(
-    AppDatabase db,
-    AppSettings settings,
-    ContentLibrary content,
-    DateTime now,
-    AppLocalizations l10n,
-    Set<int> pending,
-    Set<WirdKind> completed,
-  ) async {
-    final seed = Rotation.parse(await db.readValue(rotationKey))?.seed ?? 0;
-    final plan = {
-      for (final m in planMessages(
-        now: now,
-        settings: settings,
-        content: content,
-        completedToday: completed,
-        seed: seed,
-      ))
-        m.id: m,
-    };
-    // Nothing of today is on its way after "stop all" or with the note off.
-    final late = lateMessageIds(
+    final scheduled = _scheduled ??= await _alarms.load();
+    final facts = await loadReminderFacts(
+      db: db,
+      settings: settings,
+      content: content,
+      now: now,
+    );
+    final all = planAll(
       now: now,
       settings: settings,
       content: content,
-      seed: seed,
+      facts: facts,
     );
+    final plan = upcoming(all, now);
+    final late = lateIds(all, now);
+    final ids = {for (final p in plan) p.id};
+    var pending = <int>{};
+    await _attempt('the pending ones', () async {
+      pending = {
+        for (final p in await _plugin.pendingNotificationRequests()) p.id,
+      };
+    });
     for (final id in pending) {
-      if (isMessageId(id) && !plan.containsKey(id) && !late.contains(id)) {
-        _messages.remove(id);
-        await _plugin.cancel(id: id);
+      if (isPlannedId(id) && !ids.contains(id) && !late.contains(id)) {
+        scheduled.remove(id);
+        await _attempt('cancel $id', () => _plugin.cancel(id: id));
       }
     }
-    for (final message in plan.values) {
-      final at = message.at.toUtc();
-      final planned = (
-        at,
-        message.dhikr?.id,
-        message.wird,
-        settings.usesEasternDigits,
-      );
-      if (_messages[message.id] == planned) continue;
-      await _scheduleMessage(message, at, settings, l10n);
-      _messages[message.id] = planned;
+    for (final kind in WirdKind.timed) {
+      if (settings.muted ||
+          facts.completed.contains(kind) ||
+          !settings.reminders[kind]!.enabled) {
+        await _attempt(
+          'cancel a snoozed one',
+          () => _plugin.cancel(id: snoozeId(kind)),
+        );
+      }
+      if (facts.completed.contains(kind)) {
+        await _attempt('dismiss', () => _dismissShown(kind));
+      }
+    }
+    var added = 0;
+    for (final item in plan) {
+      await _attempt('${item.id}', () async {
+        final notice = _noticeOf(item, settings, l10n);
+        final mark = markOf(
+          [
+            appVersion,
+            mode.name,
+            item.at.toUtc().toIso8601String(),
+            notice.title,
+            notice.body,
+            notice.payload,
+          ].join('|'),
+        );
+        if (scheduled[item.id] == mark) return;
+        await _set(item.id, item.at.toUtc(), notice, mode);
+        scheduled[item.id] = mark;
+        if (++added % _saveEvery == 0) await _alarms.save(scheduled);
+        await Future<void>.delayed(_breath);
+      });
+    }
+    scheduled.removeWhere((id, _) => !ids.contains(id));
+    await _alarms.save(scheduled);
+  }
+
+  Future<void> _set(
+    int id,
+    DateTime at,
+    _Notice notice,
+    AndroidScheduleMode mode,
+  ) async {
+    Future<void> schedule(AndroidScheduleMode mode) => _plugin.zonedSchedule(
+      id: id,
+      title: notice.title,
+      body: notice.body,
+      payload: notice.payload,
+      // An absolute moment. A change of time zone triggers a new plan.
+      scheduledDate: _momentOf(at),
+      notificationDetails: notice.details,
+      androidScheduleMode: mode,
+    );
+    try {
+      await schedule(mode);
+    } on PlatformException {
+      // The permission for exact alarms can be taken back at any time.
+      if (mode == AndroidScheduleMode.inexactAllowWhileIdle) rethrow;
+      await schedule(AndroidScheduleMode.inexactAllowWhileIdle);
+    }
+  }
+
+  /// A real alarm in a minute, so that the whole way of a reminder is tried,
+  /// with the app closed too.
+  Future<void> scheduleTest(AppLocalizations l10n) async => _set(
+    _laterTestId,
+    DateTime.now().add(_testDelay),
+    _Notice(
+      title: l10n.testTitle,
+      body: l10n.testBody,
+      payload: 'test',
+      details: _details(l10n, withSnooze: false, withStart: false),
+    ),
+    await _scheduleMode(),
+  );
+
+  _Notice _noticeOf(Planned item, AppSettings settings, AppLocalizations l10n) {
+    final day = _dayNumber(item.at);
+    switch (item.source) {
+      case final PlannedReminder reminder:
+        return _Notice(
+          title: l10n.wirdCallTitle(reminder.kind, day),
+          body: l10n.wirdCallBody(reminder.kind, day),
+          payload: reminder.kind.category,
+          details: _details(l10n, withSnooze: true),
+        );
+      case AfterPrayerDue(:final prayer):
+        return _Notice(
+          title: l10n.wirdName(WirdKind.afterPrayer),
+          body: l10n.afterPrayerCall(l10n.prayerName(prayer), day),
+          payload: WirdKind.afterPrayer.category,
+          details: _details(l10n, withSnooze: false),
+        );
+      case MyWirdDue():
+        return _Notice(
+          title: l10n.myWirdCallTitle(day),
+          body: l10n.myWirdCallBody(day),
+          payload: NotificationTarget.myWirdPayload,
+          details: _details(l10n, withSnooze: false),
+        );
+      case ReviewsDue():
+        return _Notice(
+          title: l10n.reviewCallTitle(day),
+          body: l10n.reviewCallBody(day),
+          payload: NotificationTarget.memorizePayload,
+          details: _details(l10n, withSnooze: false),
+        );
+      case final PlannedPrayer prayer:
+        return _prayerNotice(prayer, settings, l10n);
+      case final PlannedShare share:
+        return _shareNotice(share, settings, l10n);
+      case final PlannedMessage message:
+        return _messageNotice(message, settings, l10n);
+      case final PlannedNudge nudge:
+        return _nudgeNotice(nudge, settings, l10n);
+      case final other:
+        throw StateError('Unknown notification $other');
     }
   }
 
   /// A whole dhikr, or a friendly word that leads to the waiting wird.
-  Future<void> _scheduleMessage(
+  _Notice _messageNotice(
     PlannedMessage message,
-    DateTime at,
     AppSettings settings,
     AppLocalizations l10n,
-  ) async {
+  ) {
     final day = _dayNumber(message.at);
     final dhikr = message.dhikr;
     final heading = l10n.messageTitle(day);
     final body = dhikr == null
         ? l10n.messageAbout(l10n.wirdName(message.wird!), day)
         : _wordsOf(dhikr, settings, l10n);
-    await _plugin.zonedSchedule(
-      id: message.id,
+    return _Notice(
       title: dhikr == null ? heading : '$heading · ${l10n.kindName(dhikr)}',
       body: body,
       payload: dhikr == null
           ? message.wird!.category
           : NotificationTarget.dhikrPayload(dhikr.id),
-      scheduledDate: _momentOf(at),
-      notificationDetails: NotificationDetails(
+      details: NotificationDetails(
         android: AndroidNotificationDetails(
           'app_message',
           l10n.msgSwitch,
@@ -281,60 +340,25 @@ class ReminderService {
           ],
         ),
       ),
-      androidScheduleMode: await _scheduleMode(),
     );
-  }
-
-  Future<void> _syncShares(
-    AppSettings settings,
-    ContentLibrary content,
-    DateTime now,
-    AppLocalizations l10n,
-    Set<int> pending,
-  ) async {
-    final plan = {
-      for (final s in planShares(
-        now: now,
-        settings: settings,
-        content: content,
-      ))
-        s.id: s,
-    };
-    final late = lateShareIds(now: now, settings: settings, content: content);
-    for (final id in pending) {
-      if (isShareId(id) && !plan.containsKey(id) && !late.contains(id)) {
-        _shares.remove(id);
-        await _plugin.cancel(id: id);
-      }
-    }
-    for (final share in plan.values) {
-      final at = share.at.toUtc();
-      final planned = (at, share.dhikr.id, settings.usesEasternDigits);
-      if (_shares[share.id] == planned) continue;
-      await _scheduleShare(share, at, settings, l10n);
-      _shares[share.id] = planned;
-    }
   }
 
   /// Says that the picture is ready and how its text begins. A tap opens the
   /// share sheet of that record.
-  Future<void> _scheduleShare(
+  _Notice _shareNotice(
     PlannedShare share,
-    DateTime at,
     AppSettings settings,
     AppLocalizations l10n,
-  ) async {
+  ) {
     final full = _wordsOf(share.dhikr, settings, l10n);
-    await _plugin.zonedSchedule(
-      id: share.id,
+    return _Notice(
       title: switch (share.slot) {
         final ShareSlot slot => l10n.weeklyTitle(slot, _dayNumber(share.at)),
         null => l10n.shareCall(share.dhikr, _dayNumber(share.at)),
       },
       body: full,
       payload: NotificationTarget.sharePayload(share.dhikr.id),
-      scheduledDate: _momentOf(at),
-      notificationDetails: NotificationDetails(
+      details: NotificationDetails(
         android: AndroidNotificationDetails(
           'share_pictures',
           l10n.dailyPictures,
@@ -342,7 +366,6 @@ class ReminderService {
           styleInformation: BigTextStyleInformation(full),
         ),
       ),
-      androidScheduleMode: await _scheduleMode(),
     );
   }
 
@@ -366,62 +389,31 @@ class ReminderService {
     ].join('\n');
   }
 
-  Future<void> _syncPrayers(
-    AppSettings settings,
-    DateTime now,
-    AppLocalizations l10n,
-    Set<int> pending,
-  ) async {
-    final plan = {
-      for (final p in planPrayers(now: now, settings: settings)) p.id: p,
-    };
-    final late = latePrayerIds(now: now, settings: settings);
-    for (final id in pending) {
-      if (isPrayerId(id) && !plan.containsKey(id) && !late.contains(id)) {
-        _prayers.remove(id);
-        await _plugin.cancel(id: id);
-      }
-    }
-    for (final prayer in plan.values) {
-      final at = prayer.at.toUtc();
-      final city = l10n.cityName(settings.prayer!.city);
-      final planned = (
-        at,
-        prayer.time.toUtc(),
-        city,
-        settings.usesEasternDigits,
-      );
-      if (_prayers[prayer.id] == planned) continue;
-      await _schedulePrayer(prayer, at, city, settings, l10n);
-      _prayers[prayer.id] = planned;
-    }
-  }
-
   /// Says the real time of the prayer, so that a late delivery stays true.
-  Future<void> _schedulePrayer(
+  _Notice _prayerNotice(
     PlannedPrayer prayer,
-    DateTime at,
-    String city,
     AppSettings settings,
     AppLocalizations l10n,
-  ) async {
+  ) {
     final before = prayer.time.difference(prayer.at);
     final name = l10n.prayerName(prayer.prayer);
-    final title = before == Duration.zero
-        ? l10n.prayerNowTitle(name)
-        : l10n.prayerSoonTitle(name);
-    final body = l10n.prayerAlertBody(l10n.timeOf(prayer.time, settings), city);
     // Long enough to be seen, and gone before it is old news.
-    final kept = before == Duration.zero
+    final kept = !prayer.early
         ? const Duration(minutes: 45)
+        // The one at the time of the prayer takes its place.
+        : settings.prayerAlerts.atTimeOn
+        ? before
         : before + const Duration(minutes: 15);
-    await _plugin.zonedSchedule(
-      id: prayer.id,
-      title: title,
-      body: body,
+    return _Notice(
+      title: prayer.early
+          ? l10n.prayerSoonTitle(name)
+          : l10n.prayerNowTitle(name),
+      body: l10n.prayerAlertBody(
+        l10n.timeOf(prayer.time, settings),
+        l10n.cityName(settings.prayer!.city),
+      ),
       payload: NotificationTarget.prayerPayload,
-      scheduledDate: _momentOf(at),
-      notificationDetails: NotificationDetails(
+      details: NotificationDetails(
         android: AndroidNotificationDetails(
           'prayer_times',
           l10n.prayerChannel,
@@ -431,51 +423,16 @@ class ReminderService {
           timeoutAfter: kept.inMilliseconds,
         ),
       ),
-      androidScheduleMode: await _scheduleMode(),
     );
-  }
-
-  Future<void> _syncNudges(
-    AppDatabase db,
-    AppSettings settings,
-    ContentLibrary content,
-    DateTime now,
-    AppLocalizations l10n,
-    Set<int> pending,
-  ) async {
-    final plan = {
-      for (final n in planNudges(
-        now: now,
-        settings: settings,
-        content: content,
-        seed: Rotation.parse(await db.readValue(rotationKey))?.seed ?? 0,
-      ))
-        n.id: n,
-    };
-    for (final id in pending) {
-      if (isNudgeId(id) && !plan.containsKey(id)) {
-        _nudges.remove(id);
-        await _plugin.cancel(id: id);
-      }
-    }
-    for (final nudge in plan.values) {
-      final at = nudge.at.toUtc();
-      // The digits are part of the reference under a verse.
-      final planned = (at, nudge.dhikr?.id, settings.usesEasternDigits);
-      if (_nudges[nudge.id] == planned) continue;
-      await _scheduleNudge(nudge, at, settings, l10n);
-      _nudges[nudge.id] = planned;
-    }
   }
 
   /// The whole text of the dhikr, opening its page. The Friday reminder only
   /// invites to read.
-  Future<void> _scheduleNudge(
+  _Notice _nudgeNotice(
     PlannedNudge nudge,
-    DateTime at,
     AppSettings settings,
     AppLocalizations l10n,
-  ) async {
+  ) {
     final dhikr = nudge.dhikr;
     final title = dhikr == null
         ? l10n.fridayNotificationTitle
@@ -483,15 +440,13 @@ class ReminderService {
     final full = dhikr == null
         ? l10n.fridayBody(_dayNumber(nudge.at))
         : _wordsOf(dhikr, settings, l10n);
-    await _plugin.zonedSchedule(
-      id: nudge.id,
+    return _Notice(
       title: title,
       body: full,
       payload: dhikr == null
           ? NotificationTarget.chapterPayload(Chapter.duas)
           : NotificationTarget.dhikrPayload(dhikr.id),
-      scheduledDate: _momentOf(at),
-      notificationDetails: NotificationDetails(
+      details: NotificationDetails(
         android: AndroidNotificationDetails(
           'dhikr_dua',
           l10n.nudgeChannel,
@@ -508,7 +463,6 @@ class ReminderService {
           ],
         ),
       ),
-      androidScheduleMode: await _scheduleMode(),
     );
   }
 
@@ -525,31 +479,25 @@ class ReminderService {
 
   /// A snoozed reminder has no snooze button, so a wird never gets more than
   /// two reminders a day.
-  Future<void> snooze(WirdKind kind, DateTime now, AppLocalizations l10n) =>
-      _schedule(
-        snoozeId(kind),
-        kind,
-        now.add(_snoozeTime),
-        l10n,
-        withSnooze: false,
-      );
-
-  Future<void> _schedule(
-    int id,
+  Future<void> snooze(
     WirdKind kind,
-    DateTime at,
-    AppLocalizations l10n, {
-    required bool withSnooze,
-  }) async => _plugin.zonedSchedule(
-    id: id,
-    title: l10n.wirdCallTitle(kind, _dayNumber(at.toLocal())),
-    body: l10n.wirdCallBody(kind, _dayNumber(at.toLocal())),
-    payload: kind.category,
-    // An absolute moment. A change of time zone triggers a new plan.
-    scheduledDate: _momentOf(at),
-    notificationDetails: _details(l10n, withSnooze: withSnooze),
-    androidScheduleMode: await _scheduleMode(),
-  );
+    DateTime now,
+    AppLocalizations l10n,
+  ) async {
+    final at = now.add(_snoozeTime);
+    final day = _dayNumber(at.toLocal());
+    await _set(
+      snoozeId(kind),
+      at,
+      _Notice(
+        title: l10n.wirdCallTitle(kind, day),
+        body: l10n.wirdCallBody(kind, day),
+        payload: kind.category,
+        details: _details(l10n, withSnooze: false),
+      ),
+      await _scheduleMode(),
+    );
+  }
 
   NotificationDetails _details(
     AppLocalizations l10n, {
@@ -571,6 +519,20 @@ class ReminderService {
       ],
     ),
   );
+}
+
+class _Notice {
+  const _Notice({
+    required this.title,
+    required this.body,
+    required this.payload,
+    required this.details,
+  });
+
+  final String title;
+  final String body;
+  final String payload;
+  final NotificationDetails details;
 }
 
 /// Which day [at] is, so that the words change from day to day and a new plan

@@ -34,7 +34,7 @@
 | drift_dev و build_runner (تطوير فقط) | توليد كود قاعدة البيانات | MIT و BSD-3-Clause |
 | desugar_jdk_libs (أندرويد) | مطلوبة لحزمة التذكيرات | GPL-2.0 with Classpath Exception |
 | androidx.core (أندرويد، `FileProvider`) | تسليم صورة المشاركة للتطبيقات. تأتي مع إضافات Flutter الموجودة | Apache-2.0 |
-| crypto (تطوير فقط) | بصمات المحتوى | BSD-3-Clause |
+| crypto | بصمات المحتوى، وفحص صور المكتبة وأسماء ملفاتها المحفوظة | BSD-3-Clause |
 | flutter_lints (تطوير فقط) | قواعد فحص الكود | BSD-3-Clause |
 
 ## المحتوى الديني
@@ -76,3 +76,18 @@
 ## كارت برنامج التلاوة
 
 `assets/images/tilawa.webp`: لقطة من أعلى الشاشة الرئيسية لموقع <https://quran-tilawa-xi.vercel.app/>، وهو موقع صاحب المشروع وبطلبه، متاخدة يوم 2026-12-29 بعد إخفاء زرار «علّمني». مفيش فيها آيات. التطبيق بيفتح الموقع في المتصفح بس، ومش بيحمّل منه حاجة.
+
+## سيرفر المكتبة (`server/`)
+
+مفيش أي حزمة بتتشحن للمستخدم: الـ Worker واللوحة مكتوبين من غير مكتبات. الحزم دي للتطوير والاختبار والرفع بس، ونسخها مثبتة في `server/package-lock.json` (فيه حزم غير مباشرة منها برخص MPL-2.0 وLGPL-3.0 لأدوات التشغيل المحلي، ومش بتتوزع).
+
+| الحزمة | الإصدار | الرخصة |
+|---|---|---|
+| wrangler | 4.177.0 | MIT أو Apache-2.0 |
+| @cloudflare/vitest-plugin | 1.13.2 | MIT |
+| @cloudflare/workers-types | 5.20261227.1 | MIT أو Apache-2.0 |
+| vitest و@vitest/runner و@vitest/snapshot | 4.1.12 | MIT |
+| typescript | 6.0.3 | Apache-2.0 |
+| @playwright/test | 1.63.0 | Apache-2.0 |
+
+ملفات `server/public/assets/`: نسخ كما هي من خطي IBM Plex Sans Arabic وAmiri (SIL OFL 1.1، ونص الرخصتين جنبهم)، و`icon.svg` من `site/assets/`، و`icons.svg` فيه أشكال من Phosphor 2.1.2 (MIT، ونص الرخصة جنبه).

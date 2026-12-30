@@ -1,7 +1,9 @@
 import 'package:adhkari/core/day_logic.dart';
 import 'package:adhkari/core/prayer_times.dart';
 import 'package:adhkari/core/settings.dart';
+import 'package:adhkari/features/reminders/notification_plan.dart';
 import 'package:adhkari/features/reminders/notification_target.dart';
+import 'package:adhkari/features/reminders/reminder_kinds.dart';
 import 'package:adhkari/features/reminders/nudge_planner.dart';
 import 'package:adhkari/features/reminders/prayer_planner.dart';
 import 'package:adhkari/features/reminders/reminder_planner.dart';
@@ -10,7 +12,8 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../support/app.dart';
 
-const _on = PrayerAlerts(enabled: true);
+/// Only the alerts at the time of each prayer.
+const _on = PrayerAlerts(enabled: true, early: false);
 
 AppSettings _with(PrayerAlerts alerts, {PrayerSettings? city}) =>
     AppSettings(onboarded: true, prayer: city ?? cairo, prayerAlerts: alerts);
@@ -63,6 +66,7 @@ void main() {
             enabled: true,
             prayers: {PrayerTime.fajr, PrayerTime.maghrib},
             before: 10,
+            atTime: false,
           ),
         ),
       );
@@ -133,9 +137,20 @@ void main() {
 
     test('an alert that is due is not cancelled for an hour', () {
       final fajr = cairo.timesOn(now)[PrayerTime.fajr]!;
-      final id = planPrayers(now: now, settings: _with(_on)).first.id;
-      Set<int> late(Duration after) =>
-          latePrayerIds(now: fajr.add(after), settings: _with(_on));
+      // The one at the time of the prayer.
+      final id = planPrayers(
+        now: now,
+        settings: _with(_on),
+      ).firstWhere((p) => !p.early).id;
+      Set<int> late(Duration after) => lateIds(
+        planAll(
+          now: fajr.add(after),
+          settings: _with(_on),
+          content: devContent,
+          facts: const ReminderFacts(),
+        ),
+        fajr.add(after),
+      );
       expect(late(const Duration(minutes: 20)), contains(id));
       expect(late(const Duration(hours: 2)), isNot(contains(id)));
     });
@@ -192,11 +207,14 @@ void main() {
           prayers: {PrayerTime.isha},
           before: 20,
         ),
-      ).copyWith(remindersAsked: true, blockedNoticeDone: true);
+      ).copyWith(offerSeen: AppSettings.offerVersion, blockedNoticeDone: true);
       final read = AppSettings.fromJson(settings.toJson());
       expect(read.toJson(), settings.toJson());
       expect(read.prayerAlerts.prayers, {PrayerTime.isha});
-      expect((read.remindersAsked, read.blockedNoticeDone), (true, true));
+      expect(
+        (read.offerSeen, read.blockedNoticeDone),
+        (AppSettings.offerVersion, true),
+      );
     });
 
     test('damaged values fall back and sunrise is never taken', () {
@@ -206,7 +224,7 @@ void main() {
         'prayers': ['sunrise', 'asr', 'noon'],
         'before': 7,
       });
-      expect((read.enabled, read.before), (false, 0));
+      expect((read.enabled, read.before), (false, PrayerAlerts.defaultBefore));
       expect(read.prayers, {PrayerTime.asr});
       expect(
         PrayerAlerts.fromJson({'prayers': 3}).prayers,
@@ -245,9 +263,16 @@ void main() {
       expect(offer(fresh), isTrue);
       expect(offer(fresh, allowed: true), isTrue);
       expect(offer(chosen), isTrue);
-      expect(offer(chosen, allowed: true), isFalse);
+      // One kind alone is not most of them.
+      expect(offer(chosen, allowed: true), isTrue);
+      final all = withPreset(fresh, ReminderPreset.many, devContent);
+      expect(offer(all, allowed: true), isFalse);
+      expect(offer(all), isTrue);
       expect(offer(fresh.copyWith(muted: true)), isFalse);
-      expect(offer(fresh.copyWith(remindersAsked: true)), isFalse);
+      expect(
+        offer(fresh.copyWith(offerSeen: AppSettings.offerVersion)),
+        isFalse,
+      );
       expect(offer(const AppSettings()), isFalse);
     });
 
@@ -265,13 +290,12 @@ void main() {
       expect(notice(chosen.copyWith(blockedNoticeDone: true)), isFalse);
     });
 
-    test('the offer shows the choices already made as they are', () {
-      final choice = ReminderChoice.of(chosen, devContent);
-      expect(choice.wirds, isEmpty);
-      expect((choice.dhikr, choice.prayer), (true, false));
-      final start = ReminderChoice.of(fresh, devContent);
-      expect(start.wirds, {WirdKind.morning, WirdKind.evening});
-      expect((start.dhikr, start.prayer), (true, true));
+    test('who had the first offer sees the new one once', () {
+      expect(offer(fresh.copyWith(offerSeen: 1)), isTrue);
+    });
+
+    test('the offer starts with everything on', () {
+      expect(const ReminderChoice().kinds, {...ReminderKind.values});
     });
   });
 

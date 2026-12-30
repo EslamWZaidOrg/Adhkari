@@ -2,6 +2,7 @@ import 'package:adhkari/app/app_shell.dart';
 import 'package:adhkari/app/tokens.dart';
 import 'package:adhkari/core/content.dart';
 import 'package:adhkari/core/day_logic.dart';
+import 'package:adhkari/core/library_api.dart';
 import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/features/dhikr/dhikr_screen.dart';
 import 'package:adhkari/features/home/home_screen.dart';
@@ -13,6 +14,8 @@ import 'package:adhkari/features/my_wird/incoming_wird.dart';
 import 'package:adhkari/features/my_wird/my_wird_screen.dart';
 import 'package:adhkari/features/my_wird/received_wird_screen.dart';
 import 'package:adhkari/features/onboarding/onboarding_screen.dart';
+import 'package:adhkari/features/online_library/library_item_screen.dart';
+import 'package:adhkari/features/online_library/online_library_screen.dart';
 import 'package:adhkari/features/prayer/city_screen.dart';
 import 'package:adhkari/features/prayer/month_screen.dart';
 import 'package:adhkari/features/prayer/prayer_times_screen.dart';
@@ -60,6 +63,10 @@ abstract final class AppRoutes {
   static const onboarding = '/welcome';
   static const myWird = '/my-wird';
   static const myWirdAdd = '/my-wird/add';
+
+  /// The library of the server; [library] is the adhkar of the app.
+  static const onlineLibrary = '/online-library';
+  static String onlineItem(String id) => '$onlineLibrary/$id';
   static const wirdReceived = '/wird-received';
 
   /// With [at], the reading of the user's wird opens at that dhikr.
@@ -107,6 +114,12 @@ final routerProvider = Provider<GoRouter>((ref) {
   String? needsDhikr(BuildContext _, GoRouterState state) =>
       content.byId(state.pathParameters['id']!) == null ? AppRoutes.home : null;
 
+  // With no server there is no library, whatever link asks for it.
+  String? needsLibrary(BuildContext context, GoRouterState _) =>
+      ProviderScope.containerOf(context).read(libraryBaseProvider) == null
+      ? AppRoutes.home
+      : null;
+
   WirdKind kindOf(GoRouterState state) =>
       WirdKind.fromCategory(state.pathParameters['kind'])!;
   Dhikr dhikrOf(GoRouterState state) =>
@@ -144,6 +157,22 @@ final routerProvider = Provider<GoRouter>((ref) {
                 null
             ? AppRoutes.home
             : null,
+      ),
+      _page(
+        AppRoutes.onlineLibrary,
+        (_) => const OnlineLibraryScreen(),
+        redirect: needsLibrary,
+      ),
+      _page(
+        '${AppRoutes.onlineLibrary}/:id',
+        (state) => LibraryItemScreen(
+          state.pathParameters['id']!,
+          known: switch (state.extra) {
+            final LibraryItem item => item,
+            _ => null,
+          },
+        ),
+        redirect: needsLibrary,
       ),
       _page(AppRoutes.onboarding, (_) => const OnboardingScreen()),
       _page(AppRoutes.settings, (_) => const SettingsScreen()),

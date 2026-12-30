@@ -1,0 +1,4 @@
+# Local development only: `npm run dev` writes .dev.vars itself.
+# In production SETUP_TOKEN is a Worker secret, never in a file (see docs/SERVER.md).
+# Commented out on purpose, so that the deploy page of Cloudflare asks for nothing.
+# SETUP_TOKEN=

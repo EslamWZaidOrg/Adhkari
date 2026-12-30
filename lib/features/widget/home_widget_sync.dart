@@ -5,12 +5,14 @@ import 'package:adhkari/core/content.dart';
 import 'package:adhkari/core/database.dart';
 import 'package:adhkari/core/day_logic.dart';
 import 'package:adhkari/core/settings.dart';
-import 'package:adhkari/features/reminders/reminder_planner.dart';
 import 'package:adhkari/features/session/session_controller.dart';
 import 'package:adhkari/l10n/generated/app_localizations.dart';
 import 'package:home_widget/home_widget.dart';
 
 const _provider = 'app.adhkari.android.WirdWidgetProvider';
+
+/// How far ahead the widget is told the times of the prayers.
+const widgetDays = 30;
 
 /// What the widget needs to choose and draw the current wird by itself, since
 /// the time of day changes while the app is closed.
@@ -31,7 +33,7 @@ Future<Map<String, dynamic>> widgetData({
     // The morning and evening of each coming day, when they follow the prayers.
     'days': {
       if (settings.prayer != null)
-        for (var i = 0; i < reminderDays; i++)
+        for (var i = 0; i < widgetDays; i++)
           if (DateTime(now.year, now.month, now.day + i, 12) case final date)
             if (settings.boundsAt(date) case final bounds)
               dayKey(date): [bounds.morning, bounds.evening],

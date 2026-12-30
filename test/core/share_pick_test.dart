@@ -5,6 +5,7 @@ import 'package:adhkari/core/content.dart';
 import 'package:adhkari/core/day_logic.dart';
 import 'package:adhkari/core/prayer_times.dart';
 import 'package:adhkari/core/settings.dart';
+import 'package:adhkari/features/reminders/notification_plan.dart';
 import 'package:adhkari/features/reminders/notification_target.dart';
 import 'package:adhkari/features/reminders/nudge_planner.dart';
 import 'package:adhkari/features/reminders/prayer_planner.dart';
@@ -257,14 +258,14 @@ void main() {
 
     test('a due one is not cancelled while it may still arrive', () {
       final due = _plan(DateTime(2026, 3, 12, 8)).first;
-      expect(
-        lateShareIds(
-          now: DateTime(2026, 3, 12, 17, 30),
-          settings: _both,
-          content: devContent,
-        ),
-        {due.id},
+      final now = DateTime(2026, 3, 12, 17, 30);
+      final all = planAll(
+        now: now,
+        settings: _both,
+        content: devContent,
+        facts: const ReminderFacts(),
       );
+      expect(lateIds(all, now).where(isShareId), {due.id});
     });
 
     test('dhikr notifications keep away', () {

@@ -11,6 +11,7 @@ import 'package:adhkari/core/qibla.dart';
 import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/features/home/layout.dart';
 import 'package:adhkari/features/prayer/city_button.dart';
+import 'package:adhkari/features/prayer/locate.dart';
 import 'package:adhkari/features/qibla/compass_dial.dart';
 import 'package:adhkari/features/qibla/compass_listening.dart';
 import 'package:adhkari/l10n/generated/app_localizations.dart';
@@ -85,7 +86,9 @@ class _NoCity extends StatelessWidget {
               style: Theme.of(context).textTheme.bodyLarge,
             ),
             const SizedBox(height: 24),
-            FilledButton(
+            const LocateButton(),
+            const SizedBox(height: 8),
+            OutlinedButton(
               onPressed: () => context.push(AppRoutes.cities),
               child: Text(l10n.chooseCity),
             ),
@@ -129,6 +132,8 @@ class _QiblaState extends ConsumerState<_Qibla> with CompassListening {
     // Rounded, so that a small tremble is not news.
     final spoken = aligned
         ? l10n.qiblaAligned
+        : near
+        ? l10n.locUnsure
         : turnInstruction(
             l10n,
             settings,
@@ -146,7 +151,6 @@ class _QiblaState extends ConsumerState<_Qibla> with CompassListening {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context).textTheme;
-    final colors = context.colors;
     final settings = ref.watch(settingsProvider);
     final heading = this.heading;
     final bearing = degreesLabel(qibla.bearing, settings);
@@ -161,6 +165,8 @@ class _QiblaState extends ConsumerState<_Qibla> with CompassListening {
       status = _Message(l10n.qiblaWaiting);
     } else {
       final turn = turnBetween(heading, qibla.bearing);
+      // Close to it, but with a compass that cannot be trusted right now.
+      final unsure = near && !aligned;
       status = Semantics(
         container: true,
         liveRegion: true,
@@ -169,6 +175,8 @@ class _QiblaState extends ConsumerState<_Qibla> with CompassListening {
           child: _Instruction(
             aligned
                 ? l10n.qiblaAligned
+                : unsure
+                ? l10n.locUnsure
                 : turnInstruction(
                     l10n,
                     settings,
@@ -177,11 +185,15 @@ class _QiblaState extends ConsumerState<_Qibla> with CompassListening {
                   ),
             icon: aligned
                 ? AppIcons.check
+                : unsure
+                ? AppIcons.warning
                 : turn > 0
                 ? AppIcons.turnRight
                 : AppIcons.turnLeft,
             guidance: aligned
                 ? l10n.qiblaGuideAligned
+                : unsure
+                ? l10n.locUnsureGuide
                 : turn.abs() <= _closeWithin
                 ? l10n.qiblaGuideClose
                 : l10n.qiblaGuideTurn,
@@ -190,6 +202,13 @@ class _QiblaState extends ConsumerState<_Qibla> with CompassListening {
         ),
       );
     }
+
+    // The sun is a second witness that no metal can move.
+    final now = ref.watch(nowProvider);
+    final sun = sunAt(widget.city.latitude, widget.city.longitude, now);
+    final sunny = known && sunHelps(sun.altitude);
+
+    final note = widget.city.located ? l10n.locQiblaNote : l10n.qiblaNote;
 
     final facts = [
       if (known) _Fact(l10n.qiblaDirectionLabel, bearing),
@@ -207,26 +226,23 @@ class _QiblaState extends ConsumerState<_Qibla> with CompassListening {
         AppSpacing.unit * 3 + MediaQuery.paddingOf(context).bottom,
       ),
       children: [
-        if (lowAccuracy && heading != null) ...[
-          AppCard(
-            variant: AppCardVariant.outlined,
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Icon(AppIcons.info, color: colors.gold),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Semantics(
-                    liveRegion: true,
-                    child: Text(l10n.qiblaLowAccuracy),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 16),
+        if (heading != null && (disturbed || lowAccuracy)) ...[
+          if (disturbed) _Warning(l10n.locDisturbed),
+          if (lowAccuracy) _Warning(l10n.qiblaLowAccuracy),
         ],
-        Center(child: CityButton(widget.city)),
+        // With large text the refresh takes a line of its own.
+        Flex(
+          direction: large ? Axis.vertical : Axis.horizontal,
+          mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Flexible(child: CityButton(widget.city)),
+            if (widget.city.located)
+              const LocateButton(compact: true, again: true),
+          ],
+        ),
+        if (!widget.city.located)
+          const Center(child: LocateButton(compact: true)),
         const SizedBox(height: 8),
         AppEntrance(
           child: AppCard(
@@ -250,6 +266,7 @@ class _QiblaState extends ConsumerState<_Qibla> with CompassListening {
                         qibla: known ? qibla.bearing : null,
                         aligned: aligned,
                         showTurn: heading != null,
+                        sun: sunny && heading != null ? sun.azimuth : null,
                         letters: compassLetters(l10n),
                       ),
                     ),
@@ -259,6 +276,25 @@ class _QiblaState extends ConsumerState<_Qibla> with CompassListening {
             ),
           ),
         ),
+        if (sunny && heading != null)
+          _SunNote([l10n.sunMatch, l10n.sunShadow])
+        else if (sunny && noCompass)
+          _SunNote([
+            turnBetween(sun.azimuth, qibla.bearing) >= 0
+                ? l10n.sunQiblaRight(
+                    degreesLabel(
+                      turnBetween(sun.azimuth, qibla.bearing),
+                      settings,
+                    ),
+                  )
+                : l10n.sunQiblaLeft(
+                    degreesLabel(
+                      -turnBetween(sun.azimuth, qibla.bearing),
+                      settings,
+                    ),
+                  ),
+            l10n.sunShadow,
+          ]),
         const SizedBox(height: 12),
         // Side by side, or under one another when the words need the room.
         if (large || facts.length == 1)
@@ -281,14 +317,76 @@ class _QiblaState extends ConsumerState<_Qibla> with CompassListening {
         Padding(
           padding: const EdgeInsetsDirectional.fromSTEB(16, 12, 16, 0),
           child: Text(
-            known && qibla.km < qiblaRoughWithinKm
-                ? '${l10n.qiblaNearMakkah}\n${l10n.qiblaNote}'
-                : l10n.qiblaNote,
+            // Where the phone was read, the place in the city is known.
+            known && !widget.city.located && qibla.km < qiblaRoughWithinKm
+                ? '${l10n.qiblaNearMakkah}\n$note'
+                : note,
             textAlign: TextAlign.center,
             style: theme.bodySmall,
           ),
         ),
       ],
+    );
+  }
+}
+
+/// Something that makes the reading doubtful, and what to do about it.
+class _Warning extends StatelessWidget {
+  const _Warning(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsetsDirectional.only(bottom: 16),
+    child: AppCard(
+      variant: AppCardVariant.outlined,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(AppIcons.warning, color: context.colors.gold),
+          const SizedBox(width: 12),
+          Expanded(child: Semantics(liveRegion: true, child: Text(text))),
+        ],
+      ),
+    ),
+  );
+}
+
+/// How to check the compass with the sun.
+class _SunNote extends StatelessWidget {
+  const _SunNote(this.lines);
+
+  final List<String> lines;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context).textTheme;
+    return Padding(
+      padding: const EdgeInsetsDirectional.only(top: 12),
+      child: MergeSemantics(
+        child: AppCard(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (!hasLargeText(context)) ...[
+                Icon(AppIcons.sun, color: context.colors.gold),
+                const SizedBox(width: 12),
+              ],
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(lines.first, style: theme.bodyMedium),
+                    for (final line in lines.skip(1))
+                      Text(line, style: theme.bodySmall),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

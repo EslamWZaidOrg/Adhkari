@@ -111,23 +111,24 @@ Future<void> _syncAll(
 ) async {
   final now = DateTime.now();
   final settings = await AppSettings.load(db);
-  try {
-    // First, because it is quick and the user may be looking at it.
-    await syncHomeWidget(
-      db: db,
-      settings: settings,
-      content: content,
-      now: now,
-    );
-    await reminders.sync(
-      db: db,
-      settings: settings,
-      content: content,
-      now: now,
-    );
-  } on PlatformException catch (e) {
-    debugPrint('Sync failed: $e');
+  // Each on its own: a widget that fails must not cost the reminders.
+  Future<void> attempt(Future<void> Function() step) async {
+    try {
+      await step();
+    } on Object catch (e) {
+      debugPrint('Sync failed: $e');
+    }
   }
+
+  // First, because it is quick and the user may be looking at it.
+  await attempt(
+    () =>
+        syncHomeWidget(db: db, settings: settings, content: content, now: now),
+  );
+  await attempt(
+    () =>
+        reminders.sync(db: db, settings: settings, content: content, now: now),
+  );
 }
 
 /// Started without a window by TimeChangeReceiver.kt after the clock or the
