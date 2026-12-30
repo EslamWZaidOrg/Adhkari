@@ -5,8 +5,8 @@ import 'package:adhkari/core/content.dart';
 import 'package:adhkari/core/day_logic.dart';
 import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/features/reminders/reminder_editor.dart';
+import 'package:adhkari/features/reminders/reminder_kinds.dart';
 import 'package:adhkari/features/reminders/reminder_rules.dart';
-import 'package:adhkari/features/share_today/share_pick.dart';
 import 'package:adhkari/l10n/generated/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -31,23 +31,27 @@ class ReminderChoices extends ConsumerWidget {
     final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
     final showIcon = MediaQuery.sizeOf(context).width >= 360 || scale <= 1.3;
 
+    final available = availableKinds(content);
+
     Widget row(
       IconData icon,
       String title,
       String subtitle,
-      bool value,
-      ValueChanged<bool> onChanged,
-    ) => SwitchListTile(
-      contentPadding: const EdgeInsetsDirectional.symmetric(
-        horizontal: 16,
-        vertical: 2,
-      ),
-      secondary: showIcon ? IconTile(icon, selected: value, size: 40) : null,
-      title: Text(title, style: Theme.of(context).textTheme.titleMedium),
-      subtitle: Text(subtitle),
-      value: value,
-      onChanged: onChanged,
-    );
+      List<ReminderKind> group,
+    ) {
+      final value = choice.has(group);
+      return SwitchListTile(
+        contentPadding: const EdgeInsetsDirectional.symmetric(
+          horizontal: 16,
+          vertical: 2,
+        ),
+        secondary: showIcon ? IconTile(icon, selected: value, size: 40) : null,
+        title: Text(title, style: Theme.of(context).textTheme.titleMedium),
+        subtitle: Text(subtitle),
+        value: value,
+        onChanged: (on) => onChanged(choice.withGroup(group, on)),
+      );
+    }
 
     return ListGroup(
       children: [
@@ -57,44 +61,45 @@ class ReminderChoices extends ConsumerWidget {
               AppIcons.wird(kind),
               l10n.wirdName(kind),
               describeReminder(l10n, settings, kind),
-              choice.wirds.contains(kind),
-              (on) => onChanged(
-                choice.copyWith(
-                  wirds: on
-                      ? {...choice.wirds, kind}
-                      : choice.wirds.difference({kind}),
-                ),
-              ),
+              [ReminderKind.of(kind)],
             ),
-        row(
-          AppIcons.sparkle,
-          l10n.askDhikr,
-          l10n.askDhikrNote(settings.number(settings.nudges.perDay)),
-          choice.dhikr,
-          (on) => onChanged(choice.copyWith(dhikr: on)),
-        ),
-        if (dailySharePool(content).isNotEmpty)
-          row(
-            AppIcons.share,
-            l10n.dailyPictures,
-            l10n.dailyPicturesAsk,
-            choice.pictures,
-            (on) => onChanged(choice.copyWith(pictures: on)),
-          ),
-        row(
-          AppIcons.note,
-          l10n.msgSwitch,
-          l10n.msgAskNote(l10n.clockTime(settings.message.minute, settings)),
-          choice.message,
-          (on) => onChanged(choice.copyWith(message: on)),
-        ),
         row(
           AppIcons.mosque,
           l10n.askPrayer,
           settings.prayer == null ? l10n.askPrayerCity : l10n.askPrayerNote,
-          choice.prayer,
-          (on) => onChanged(choice.copyWith(prayer: on)),
+          const [ReminderKind.prayerBefore, ReminderKind.prayerAt],
         ),
+        if (available.contains(ReminderKind.afterPrayer))
+          row(
+            AppIcons.wird(WirdKind.afterPrayer),
+            l10n.wirdName(WirdKind.afterPrayer),
+            l10n.notifAfterAsk(settings.number(settings.afterPrayer.value)),
+            const [ReminderKind.afterPrayer],
+          ),
+        row(AppIcons.myWird, l10n.notifMineAsk, l10n.notifMineAskNote, const [
+          ReminderKind.myWird,
+          ReminderKind.memorize,
+        ]),
+        row(
+          AppIcons.sparkle,
+          l10n.askDhikr,
+          l10n.askDhikrNote(settings.number(ReminderPreset.many.dhikrPerDay)),
+          const [ReminderKind.dhikr],
+        ),
+        if (available.contains(ReminderKind.dailyPicture))
+          row(AppIcons.share, l10n.dailyPictures, l10n.dailyPicturesAsk, const [
+            ReminderKind.dailyPicture,
+            ReminderKind.weeklyPictures,
+          ]),
+        row(
+          AppIcons.note,
+          l10n.msgSwitch,
+          l10n.msgAskNote(l10n.clockTime(settings.message.minute, settings)),
+          const [ReminderKind.note],
+        ),
+        row(AppIcons.calendar, l10n.fridayTitle, l10n.fridayNote, const [
+          ReminderKind.friday,
+        ]),
       ],
     );
   }

@@ -81,7 +81,7 @@ enum WelcomeMode { always, daily, off }
 class NudgeSettings {
   const NudgeSettings({
     this.enabled = false,
-    this.perDay = 1,
+    this.perDay = defaultPerDay,
     this.from = 10 * 60,
     this.to = 21 * 60,
     this.types = const {...SuggestionType.values},
@@ -123,7 +123,8 @@ class NudgeSettings {
     );
   }
 
-  static const perDayChoices = [1, 2, 3, 5];
+  static const perDayChoices = [1, 2, 3, 4, 5, 6, 7, 8];
+  static const defaultPerDay = 3;
 
   final bool enabled;
   final int perDay;
@@ -199,13 +200,16 @@ class AppMessage {
   Map<String, dynamic> toJson() => {'enabled': enabled, 'minute': minute};
 }
 
-/// The notifications of the five prayers. They need a chosen city.
+/// The notifications of the five prayers: one some minutes before each, and
+/// one at its time. They need a chosen city; the choice is kept until then.
 @immutable
 class PrayerAlerts {
   const PrayerAlerts({
     this.enabled = false,
     this.prayers = allPrayers,
-    this.before = 0,
+    this.before = defaultBefore,
+    this.early = true,
+    this.atTime = true,
   });
 
   /// Damaged values fall back to the defaults.
@@ -213,6 +217,13 @@ class PrayerAlerts {
     const defaults = PrayerAlerts();
     if (json is! Map<String, dynamic>) return defaults;
     final names = json['prayers'];
+    bool flag(String key) => switch (json[key]) {
+      final bool value => value,
+      _ => true,
+    };
+    // Until 1.8 there was one alert, and `before` 0 meant at the time of the
+    // prayer. Those settings have neither switch: both alerts are now on, with
+    // the number of minutes that was chosen, or else the default.
     return PrayerAlerts(
       enabled: switch (json['enabled']) {
         final bool value => value,
@@ -228,6 +239,8 @@ class PrayerAlerts {
         final int n when beforeChoices.contains(n) => n,
         _ => defaults.before,
       },
+      early: flag('early'),
+      atTime: flag('atTime'),
     );
   }
 
@@ -239,26 +252,51 @@ class PrayerAlerts {
     PrayerTime.maghrib,
     PrayerTime.isha,
   };
-  static const beforeChoices = [0, 5, 10, 15, 20, 30];
+  static const beforeChoices = [5, 10, 15, 20, 30, 45, 60];
+  static const defaultBefore = 15;
 
   final bool enabled;
   final Set<PrayerTime> prayers;
 
-  /// Minutes before the prayer. 0 is at its time.
+  /// How many minutes before the prayer the early alert comes.
   final int before;
 
+  /// The alert [before] the prayer.
+  final bool early;
+
+  /// The alert at the time of the prayer.
+  final bool atTime;
+
+  bool get earlyOn => enabled && early;
+  bool get atTimeOn => enabled && atTime;
+
   /// Whether [prayer] is announced.
-  bool rings(PrayerTime prayer) => enabled && prayers.contains(prayer);
+  bool rings(PrayerTime prayer) =>
+      enabled && (early || atTime) && prayers.contains(prayer);
 
   PrayerAlerts copyWith({
     bool? enabled,
     Set<PrayerTime>? prayers,
     int? before,
+    bool? early,
+    bool? atTime,
   }) => PrayerAlerts(
     enabled: enabled ?? this.enabled,
     prayers: prayers ?? this.prayers,
     before: before ?? this.before,
+    early: early ?? this.early,
+    atTime: atTime ?? this.atTime,
   );
+
+  /// One of the two alerts switched, the other as it is shown. With both off
+  /// everything is off, and both are remembered as on for the next time.
+  PrayerAlerts withAlerts({bool? early, bool? atTime}) {
+    final first = early ?? earlyOn;
+    final second = atTime ?? atTimeOn;
+    return first || second
+        ? copyWith(enabled: true, early: first, atTime: second)
+        : copyWith(enabled: false, early: true, atTime: true);
+  }
 
   /// One prayer turned on or off. Turning on a bell while everything is off
   /// gives that prayer alone, and the last bell to go turns everything off and
@@ -280,7 +318,35 @@ class PrayerAlerts {
     'enabled': enabled,
     'prayers': [for (final prayer in prayers) prayer.name],
     'before': before,
+    'early': early,
+    'atTime': atTime,
   };
+}
+
+/// A reminder with a switch and one number: the minute of the day of a daily
+/// one, or how many minutes after each prayer.
+@immutable
+class ExtraReminder {
+  const ExtraReminder(this.value, {this.enabled = false});
+
+  /// Damaged values fall back to [defaults].
+  factory ExtraReminder.fromJson(Object? json, ExtraReminder defaults) =>
+      json is! Map<String, dynamic>
+      ? defaults
+      : ExtraReminder(switch (json['value']) {
+          final int n when n >= 0 && n < 24 * 60 => n,
+          _ => defaults.value,
+        }, enabled: json['enabled'] == true);
+
+  static const afterPrayerChoices = [5, 10, 15, 20, 30, 45, 60];
+
+  final bool enabled;
+  final int value;
+
+  ExtraReminder copyWith({bool? enabled, int? value}) =>
+      ExtraReminder(value ?? this.value, enabled: enabled ?? this.enabled);
+
+  Map<String, dynamic> toJson() => {'enabled': enabled, 'value': value};
 }
 
 /// The two sizes of a shared picture. A story that cannot hold its text is
@@ -672,7 +738,7 @@ class AppSettings {
     this.muted = false,
     this.nudgeOfferDone = false,
     this.prayerAlerts = const PrayerAlerts(),
-    this.remindersAsked = false,
+    this.offerSeen = 0,
     this.blockedNoticeDone = false,
     this.onTimeNoticeDone = false,
     this.share = const SharePrefs(),
@@ -682,6 +748,9 @@ class AppSettings {
     this.shareStats = const ShareStats(),
     this.noticeDay,
     this.message = const AppMessage(enabled: false),
+    this.afterPrayer = defaultAfterPrayer,
+    this.myWirdReminder = defaultMyWirdReminder,
+    this.memorizeReminder = defaultMemorizeReminder,
   });
 
   /// Unknown or damaged values fall back to the defaults.
@@ -769,7 +838,12 @@ class AppSettings {
       muted: read('muted', defaults.muted),
       nudgeOfferDone: read('nudgeOfferDone', defaults.nudgeOfferDone),
       prayerAlerts: prayerAlerts,
-      remindersAsked: read('remindersAsked', defaults.remindersAsked),
+      // Until 1.8 this was a bool: true is the first offer.
+      offerSeen: switch (json['remindersAsked']) {
+        true => 1,
+        final int version when version > 0 => version,
+        _ => 0,
+      },
       blockedNoticeDone: read('blockedNoticeDone', defaults.blockedNoticeDone),
       onTimeNoticeDone: read('onTimeNoticeDone', defaults.onTimeNoticeDone),
       share: SharePrefs.fromJson(json['share']),
@@ -785,6 +859,18 @@ class AppSettings {
           ? AppMessage.fromJson(json['message'])
           // Whoever already asked for reminders hears it; nobody else does.
           : AppMessage(enabled: reminded),
+      afterPrayer: ExtraReminder.fromJson(
+        json['afterPrayer'],
+        defaultAfterPrayer,
+      ),
+      myWirdReminder: ExtraReminder.fromJson(
+        json['myWirdReminder'],
+        defaultMyWirdReminder,
+      ),
+      memorizeReminder: ExtraReminder.fromJson(
+        json['memorizeReminder'],
+        defaultMemorizeReminder,
+      ),
     );
   }
 
@@ -793,6 +879,13 @@ class AppSettings {
   static const seniorFontSize = 34.0;
   static const defaultSecondsPerWord = 0.6;
   static const maxHijriAdjustment = 2;
+
+  /// The version of the offer of reminders. Raised when there is something new
+  /// to offer to who has not turned most of them on.
+  static const offerVersion = 2;
+  static const defaultAfterPrayer = ExtraReminder(20);
+  static const defaultMyWirdReminder = ExtraReminder(19 * 60);
+  static const defaultMemorizeReminder = ExtraReminder(21 * 60);
   static const defaultReminders = {
     WirdKind.morning: ReminderSetting(minute: 6 * 60),
     WirdKind.evening: ReminderSetting(minute: 17 * 60),
@@ -837,9 +930,9 @@ class AppSettings {
 
   final PrayerAlerts prayerAlerts;
 
-  /// The one offer to turn reminders on was shown, in the introduction or
-  /// after it.
-  final bool remindersAsked;
+  /// The version of the offer of reminders that was answered, in the
+  /// introduction or after it. 0 for none.
+  final int offerSeen;
 
   /// The notice that notifications are blocked was dismissed.
   final bool blockedNoticeDone;
@@ -857,6 +950,13 @@ class AppSettings {
   /// The day key on which the notice of the home screen was dismissed.
   final String? noticeDay;
   final AppMessage message;
+
+  /// The after-prayer adhkar, [ExtraReminder.value] minutes after each prayer.
+  final ExtraReminder afterPrayer;
+
+  /// The daily reminders of the user's own wird and of the reviews.
+  final ExtraReminder myWirdReminder;
+  final ExtraReminder memorizeReminder;
 
   /// With a city, the morning starts at Fajr and the evening at Asr of that
   /// day. The start of the sleep time is always the user's.
@@ -924,7 +1024,7 @@ class AppSettings {
     bool? muted,
     bool? nudgeOfferDone,
     PrayerAlerts? prayerAlerts,
-    bool? remindersAsked,
+    int? offerSeen,
     bool? blockedNoticeDone,
     bool? onTimeNoticeDone,
     SharePrefs? share,
@@ -934,6 +1034,9 @@ class AppSettings {
     ShareStats? shareStats,
     String? noticeDay,
     AppMessage? message,
+    ExtraReminder? afterPrayer,
+    ExtraReminder? myWirdReminder,
+    ExtraReminder? memorizeReminder,
   }) => AppSettings(
     fontSize: fontSize ?? this.fontSize,
     themeMode: themeMode ?? this.themeMode,
@@ -956,7 +1059,7 @@ class AppSettings {
     muted: muted ?? this.muted,
     nudgeOfferDone: nudgeOfferDone ?? this.nudgeOfferDone,
     prayerAlerts: prayerAlerts ?? this.prayerAlerts,
-    remindersAsked: remindersAsked ?? this.remindersAsked,
+    offerSeen: offerSeen ?? this.offerSeen,
     blockedNoticeDone: blockedNoticeDone ?? this.blockedNoticeDone,
     onTimeNoticeDone: onTimeNoticeDone ?? this.onTimeNoticeDone,
     share: share ?? this.share,
@@ -966,6 +1069,9 @@ class AppSettings {
     shareStats: shareStats ?? this.shareStats,
     noticeDay: noticeDay ?? this.noticeDay,
     message: message ?? this.message,
+    afterPrayer: afterPrayer ?? this.afterPrayer,
+    myWirdReminder: myWirdReminder ?? this.myWirdReminder,
+    memorizeReminder: memorizeReminder ?? this.memorizeReminder,
   );
 
   /// English readers get the translation without having to look for it.
@@ -1006,7 +1112,7 @@ class AppSettings {
     'muted': muted,
     'nudgeOfferDone': nudgeOfferDone,
     'prayerAlerts': prayerAlerts.toJson(),
-    'remindersAsked': remindersAsked,
+    'remindersAsked': offerSeen,
     'blockedNoticeDone': blockedNoticeDone,
     'onTimeNoticeDone': onTimeNoticeDone,
     'share': share.toJson(),
@@ -1016,6 +1122,9 @@ class AppSettings {
     'shareStats': shareStats.toJson(),
     'noticeDay': noticeDay,
     'message': message.toJson(),
+    'afterPrayer': afterPrayer.toJson(),
+    'myWirdReminder': myWirdReminder.toJson(),
+    'memorizeReminder': memorizeReminder.toJson(),
   };
 
   static const storageKey = 'settings';
@@ -1070,6 +1179,9 @@ class SettingsController extends Notifier<AppSettings> {
         !identical(before.prayerAlerts, after.prayerAlerts) ||
         !identical(before.pictures, after.pictures) ||
         !identical(before.message, after.message) ||
+        !identical(before.afterPrayer, after.afterPrayer) ||
+        !identical(before.myWirdReminder, after.myWirdReminder) ||
+        !identical(before.memorizeReminder, after.memorizeReminder) ||
         before.muted != after.muted ||
         before.language != after.language ||
         before.easternDigits != after.easternDigits) {

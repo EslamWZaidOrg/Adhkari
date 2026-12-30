@@ -49,6 +49,8 @@ class LinkOpener {
       ChapterTarget(:final chapter) =>
         content.inChapter(chapter).isEmpty ? null : AppRoutes.chapter(chapter),
       PrayerTarget() => AppRoutes.prayerTimes,
+      MyWirdTarget() => AppRoutes.myWird,
+      MemorizeTarget() => AppRoutes.memorize,
       HomeTarget() || SharePictureTarget() => null,
     };
     router.go(AppRoutes.home);

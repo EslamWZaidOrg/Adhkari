@@ -38,7 +38,8 @@ Future<void> togglePrayerAlert(
   await ask.turnOnPrayerAlerts(only: prayer);
 }
 
-/// The notifications of the prayer times: which prayers, and how long before.
+/// The notifications of the prayer times: before each prayer and at its time,
+/// and for which prayers.
 class PrayerEditor extends ConsumerWidget {
   const PrayerEditor({required this.open, required this.onOpen, super.key});
 
@@ -54,9 +55,18 @@ class PrayerEditor extends ConsumerWidget {
     final city = settings.prayer;
     final on = alerts.enabled && city != null;
     final times = city?.timesOn(ref.watch(nowProvider));
-    String lead(int minutes) => minutes == 0
-        ? l10n.prayerAlertAtTime
-        : l10n.prayerAlertBefore(minutes, settings.number(minutes));
+    String lead(int minutes) =>
+        l10n.prayerAlertBefore(minutes, settings.number(minutes));
+    Future<void> alert({bool? early, bool? atTime}) => ref
+        .read(settingsProvider.notifier)
+        .change(
+          (s) => s.copyWith(
+            prayerAlerts: s.prayerAlerts.withAlerts(
+              early: early,
+              atTime: atTime,
+            ),
+          ),
+        );
 
     Future<void> pickLead() async {
       final picked = await showDialog<int>(
@@ -97,7 +107,11 @@ class PrayerEditor extends ConsumerWidget {
           ? l10n.prayerAlertsNeedCity
           : [
               l10n.cityName(city.city),
-              if (on) ...[chosen, lead(alerts.before)],
+              if (on) ...[
+                chosen,
+                if (alerts.early) lead(alerts.before),
+                if (alerts.atTime) l10n.prayerAlertAtTime,
+              ],
             ].join(' · '),
       value: on,
       onChanged: (value) => togglePrayerAlert(context, ref, on: value),
@@ -105,11 +119,28 @@ class PrayerEditor extends ConsumerWidget {
       onOpen: onOpen,
       details: [
         if (on) ...[
-          NavRow(
-            icon: AppIcons.moreTime,
-            title: l10n.prayerAlertWhen,
-            subtitle: lead(alerts.before),
-            onTap: pickLead,
+          SwitchListTile(
+            contentPadding: const EdgeInsetsDirectional.symmetric(
+              horizontal: 16,
+            ),
+            title: Text(l10n.notifBeforeSwitch),
+            value: alerts.early,
+            onChanged: (value) => alert(early: value),
+          ),
+          if (alerts.early)
+            NavRow(
+              icon: AppIcons.moreTime,
+              title: l10n.prayerAlertWhen,
+              subtitle: lead(alerts.before),
+              onTap: pickLead,
+            ),
+          SwitchListTile(
+            contentPadding: const EdgeInsetsDirectional.symmetric(
+              horizontal: 16,
+            ),
+            title: Text(l10n.notifAtSwitch),
+            value: alerts.atTime,
+            onChanged: (value) => alert(atTime: value),
           ),
           for (final prayer in PrayerAlerts.allPrayers)
             CheckboxListTile(

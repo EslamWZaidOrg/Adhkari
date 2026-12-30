@@ -5,6 +5,7 @@ import 'package:adhkari/features/home/home_screen.dart';
 import 'package:adhkari/features/reminders/link_opener.dart';
 import 'package:adhkari/features/reminders/notification_target.dart';
 import 'package:adhkari/features/reminders/reminder_ask.dart';
+import 'package:adhkari/features/reminders/reminder_kinds.dart';
 import 'package:adhkari/features/reminders/reminder_rules.dart';
 import 'package:adhkari/features/share/share_card.dart';
 import 'package:adhkari/features/share/share_sheet.dart';
@@ -221,7 +222,7 @@ void main() {
       await app.pump(tester);
       await _container(tester)
           .read(reminderAskProvider)
-          .turnOn(const ReminderChoice(prayer: false));
+          .turnOn(const ReminderChoice({ReminderKind.weeklyPictures}));
       await tester.pumpAndSettle();
       return (await AppSettings.load(app.db)).pictures;
     }
@@ -231,8 +232,11 @@ void main() {
       expect((pictures.thursday, pictures.friday), (true, true));
     });
 
-    testWidgets('stay off while notifications are blocked', (tester) async {
-      expect((await turnOn(tester, grants: false)).any, isFalse);
+    testWidgets('are kept for later when notifications are refused', (
+      tester,
+    ) async {
+      final pictures = await turnOn(tester, grants: false);
+      expect((pictures.thursday, pictures.friday), (true, true));
     });
 
     testWidgets('have a row each in the notification center', (tester) async {

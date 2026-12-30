@@ -263,7 +263,7 @@ void main() {
     await tester.tap(find.text('التالي'));
     await tester.pumpAndSettle();
     expect(app.reminders.requests, 0);
-    // Morning, evening, dhikr and prayer times are preselected.
+    // Everything is preselected.
     await tester.tap(find.text('مواقيت الصلاة'));
     await tester.pumpAndSettle();
     // No dialog of the app comes before the one of Android.
@@ -271,6 +271,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(AlertDialog), findsNothing);
     expect(app.reminders.requests, 1);
+    // The after-prayer adhkar ask for a city, and leaving is fine.
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('ابدأ'));
     await tester.pumpAndSettle();
     expect(find.byType(HomeScreen), findsOneWidget);
@@ -278,12 +281,12 @@ void main() {
     expect(stored.onboarded, isTrue);
     expect(stored.themeMode, ThemeMode.dark);
     expect(stored.pictures.daily, isTrue);
-    expect(stored.remindersAsked, isTrue);
+    expect(stored.offerSeen, AppSettings.offerVersion);
     expect(stored.reminders[WirdKind.morning]!.enabled, isTrue);
     expect(stored.reminders[WirdKind.evening]!.enabled, isTrue);
-    expect(stored.reminders[WirdKind.sleep]!.enabled, isFalse);
+    expect(stored.reminders[WirdKind.sleep]!.enabled, isTrue);
     expect(stored.nudges.enabled, isTrue);
-    expect(stored.nudges.perDay, 1);
+    expect(stored.nudges.perDay, 3);
     expect(stored.message.enabled, isTrue);
     expect(stored.prayerAlerts.enabled, isFalse);
   });
