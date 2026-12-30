@@ -179,7 +179,7 @@ void main() {
       'afterPrayer': 'x',
       'myWirdReminder': {'enabled': 1, 'value': -3},
     });
-    expect(damaged.afterPrayer.value, 20);
+    expect(damaged.afterPrayer.value, 10);
     expect(damaged.myWirdReminder.enabled, isFalse);
     expect(damaged.myWirdReminder.value, 19 * 60);
   });

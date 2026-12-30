@@ -12,6 +12,7 @@ import 'package:adhkari/features/reminders/status_card.dart';
 import 'package:adhkari/features/reminders/prayer_editor.dart';
 import 'package:adhkari/features/reminders/reminder_editor.dart';
 import 'package:adhkari/features/reminders/share_pictures_editor.dart';
+import 'package:adhkari/features/reminders/shown_editor.dart';
 import 'package:adhkari/features/share_today/share_pick.dart';
 import 'package:adhkari/l10n/generated/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -101,35 +102,9 @@ class _RemindersScreenState extends ConsumerState<RemindersScreen> {
           gap,
           const PersonalEditor(),
           gap,
-          SectionHeader(l10n.notifGroupShare),
-          ListGroup(
-            children: [
-              SwitchListTile(
-                contentPadding: const EdgeInsetsDirectional.symmetric(
-                  horizontal: 16,
-                  vertical: 6,
-                ),
-                title: Text(l10n.libraryNewsSwitch),
-                subtitle: Text(l10n.libraryNewsNote),
-                value: ref.watch(settingsProvider.select((s) => s.libraryNews)),
-                onChanged: (on) async {
-                  final why = l10n.permissionWhyNudges;
-                  if (on &&
-                      !await ensureNotificationsAllowed(
-                        context,
-                        ref,
-                        why: why,
-                      )) {
-                    return;
-                  }
-                  await ref
-                      .read(settingsProvider.notifier)
-                      .change((s) => s.copyWith(libraryNews: on));
-                },
-              ),
-            ],
-          ),
+          const ShownEditor(),
           gap,
+          SectionHeader(l10n.notifGroupShare),
           const AppEntrance(index: 2, child: MessageEditor()),
           gap,
           if (hasPictures) ...[

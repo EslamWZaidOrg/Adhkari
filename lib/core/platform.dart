@@ -29,6 +29,11 @@ class PlatformBridge {
   Future<String?> takeIncomingText() =>
       _channel.invokeMethod<String>('takeIncoming');
 
+  /// A tick for a count, a longer one when a dhikr is complete. Its own
+  /// vibration: the touch feedback of the system is off on many phones.
+  Future<void> vibrate({required bool strong}) =>
+      _channel.invokeMethod('vibrate', strong);
+
   Future<void> keepScreenOn(bool on) =>
       _channel.invokeMethod('keepScreenOn', on);
 

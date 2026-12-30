@@ -4,7 +4,7 @@
 
 | السؤال | الإجابة | الدليل |
 |---|---|---|
-| هل التطبيق يجمع أو يشارك أي بيانات من الأنواع المطلوبة؟ | **لا** | إذن `INTERNET` للمكتبة بس (`lib/core/library_api.dart`): طلبات GET من غير حساب ولا رقم مستخدم ولا بيانات جهاز. مفيش مكتبات تحليلات، والـ CI بيتأكد (`tool/check_network.sh`). |
+| هل التطبيق يجمع أو يشارك أي بيانات من الأنواع المطلوبة؟ | **نعم: «التفاعلات مع التطبيق»** | عدّ مجهول (`lib/features/stats/usage_counts.dart`): تثبيت، وفتح في اليوم، وإيه اللي اتشارك. من غير معرّف ولا حساب، للتحليلات بس، ومش بيتشارك مع حد. راجع صياغة الإجابة في نموذج Play وقت الرفع. |
 | هل البيانات مشفّرة أثناء النقل؟ | نعم | HTTPS بس، و`usesCleartextTraffic="false"`. |
 | هل فيه طريقة لطلب حذف البيانات؟ | لا ينطبق | كل حاجة على الجهاز، وبتتمسح مع حذف التطبيق. |
 
@@ -26,5 +26,5 @@
 | شراء داخل التطبيق | لا |
 | تسجيل دخول | لا |
 | الفئة | الكتب والمراجع، أو نمط الحياة |
-| الأذونات | `POST_NOTIFICATIONS` و`RECEIVE_BOOT_COMPLETED` و`VIBRATE` و`SCHEDULE_EXACT_ALARM` و`ACCESS_COARSE_LOCATION` و`ACCESS_FINE_LOCATION` و`INTERNET` (للمكتبة) فقط |
+| الأذونات | `POST_NOTIFICATIONS` و`RECEIVE_BOOT_COMPLETED` و`VIBRATE` و`SCHEDULE_EXACT_ALARM` و`ACCESS_COARSE_LOCATION` و`ACCESS_FINE_LOCATION` و`INTERNET` (للمكتبة والعدّ) و`SYSTEM_ALERT_WINDOW` (الذكر على الشاشة، اختياري) فقط |
 | تنبيهات دقيقة (exact alarms) | نعم، اختيارية: `SCHEDULE_EXACT_ALARM` عشان تنبيه الصلاة يوصل في ميعاده. المستخدم بيسمح بيها من إعدادات الموبايل. مش بنستخدم `USE_EXACT_ALARM` |

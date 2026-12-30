@@ -23,7 +23,6 @@ import 'package:adhkari/features/session/session_state.dart';
 import 'package:adhkari/features/share/send_offer.dart';
 import 'package:adhkari/l10n/generated/app_localizations.dart';
 import 'package:flutter/semantics.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -170,8 +169,7 @@ class _ReadingScreenState extends ConsumerState<ReadingScreen> {
       ).ignore();
     }
     if (ref.read(settingsProvider).haptics) {
-      (completes ? HapticFeedback.heavyImpact() : HapticFeedback.lightImpact())
-          .ignore();
+      _platform.vibrate(strong: completes).ignore();
     }
     await _controller.count();
   }

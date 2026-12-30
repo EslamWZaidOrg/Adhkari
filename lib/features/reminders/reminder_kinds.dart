@@ -127,6 +127,7 @@ enum ReminderPreset {
     ReminderKind.sleep,
     ReminderKind.prayerBefore,
     ReminderKind.prayerAt,
+    ReminderKind.afterPrayer,
     ReminderKind.myWird,
     ReminderKind.memorize,
     ReminderKind.note,

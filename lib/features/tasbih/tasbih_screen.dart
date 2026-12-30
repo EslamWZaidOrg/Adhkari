@@ -4,6 +4,7 @@ import 'package:adhkari/app/icons.dart';
 import 'package:adhkari/app/labels.dart';
 import 'package:adhkari/app/tokens.dart';
 import 'package:adhkari/app/widgets/widgets.dart';
+import 'package:adhkari/core/platform.dart';
 import 'package:adhkari/core/arabic_text.dart';
 import 'package:adhkari/core/clock.dart';
 import 'package:adhkari/core/content.dart';
@@ -14,7 +15,6 @@ import 'package:adhkari/features/dhikr/dhikr_text.dart';
 import 'package:adhkari/features/library/library_screen.dart';
 import 'package:adhkari/features/tasbih/tasbih_controller.dart';
 import 'package:adhkari/l10n/generated/app_localizations.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -35,9 +35,9 @@ class TasbihScreen extends ConsumerWidget {
 
     void onCount() {
       if (settings.haptics) {
-        (tasbih.count + 1 == target
-                ? HapticFeedback.heavyImpact()
-                : HapticFeedback.lightImpact())
+        ref
+            .read(platformProvider)
+            .vibrate(strong: tasbih.count + 1 == target)
             .ignore();
       }
       controller.count();

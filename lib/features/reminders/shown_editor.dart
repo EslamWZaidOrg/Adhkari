@@ -1,0 +1,98 @@
+import 'package:adhkari/app/widgets/widgets.dart';
+import 'package:adhkari/core/settings.dart';
+import 'package:adhkari/features/reminders/popup_plan.dart';
+import 'package:adhkari/features/reminders/reminder_editor.dart';
+import 'package:adhkari/l10n/generated/app_localizations.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+final popupAllowedProvider = FutureProvider<bool>(
+  (ref) => const PopupChannel().isAllowed(),
+);
+
+/// What stays or appears on the screen: the news of the library, the pinned
+/// dhikr and the short one over other apps.
+class ShownEditor extends ConsumerStatefulWidget {
+  const ShownEditor({super.key});
+
+  @override
+  ConsumerState<ShownEditor> createState() => _ShownEditorState();
+}
+
+class _ShownEditorState extends ConsumerState<ShownEditor> {
+  late final AppLifecycleListener _lifecycle;
+
+  @override
+  void initState() {
+    super.initState();
+    // Back from the page of the permission.
+    _lifecycle = AppLifecycleListener(
+      onResume: () => ref.invalidate(popupAllowedProvider),
+    );
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final settings = ref.watch(settingsProvider);
+    final allowed = ref.watch(popupAllowedProvider).value ?? true;
+
+    Widget row(
+      String title,
+      String note,
+      bool value,
+      AppSettings Function(AppSettings, bool) edit, {
+      Future<void> Function()? then,
+    }) => SwitchListTile(
+      contentPadding: const EdgeInsetsDirectional.symmetric(
+        horizontal: 16,
+        vertical: 6,
+      ),
+      title: Text(title),
+      subtitle: Text(note),
+      value: value,
+      onChanged: (on) async {
+        final controller = ref.read(settingsProvider.notifier);
+        final why = l10n.permissionWhyNudges;
+        if (on && !await ensureNotificationsAllowed(context, ref, why: why)) {
+          return;
+        }
+        await controller.change((s) => edit(s, on));
+        if (on) await then?.call();
+      },
+    );
+
+    return ListGroup(
+      children: [
+        row(
+          l10n.libraryNewsSwitch,
+          l10n.libraryNewsNote,
+          settings.libraryNews,
+          (s, on) => s.copyWith(libraryNews: on),
+        ),
+        row(
+          l10n.pinnedSwitch,
+          l10n.pinnedNote,
+          settings.pinned,
+          (s, on) => s.copyWith(pinned: on),
+        ),
+        row(
+          l10n.popupSwitch,
+          settings.popup && !allowed ? l10n.popupNeeds : l10n.popupNote,
+          settings.popup,
+          (s, on) => s.copyWith(popup: on),
+          then: () async {
+            const channel = PopupChannel();
+            if (!await channel.isAllowed()) await channel.openSettings();
+          },
+        ),
+      ],
+    );
+  }
+}

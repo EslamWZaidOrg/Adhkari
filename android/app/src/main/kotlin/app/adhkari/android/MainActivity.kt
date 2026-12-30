@@ -14,6 +14,8 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Environment
 import android.os.PowerManager
+import android.os.VibrationEffect
+import android.os.Vibrator
 import android.provider.MediaStore
 import android.provider.Settings
 import android.view.KeyEvent
@@ -87,6 +89,7 @@ class MainActivity : FlutterActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         PlannedAlarms(applicationContext).attach(flutterEngine.dartExecutor.binaryMessenger)
+        Popups.attach(applicationContext, flutterEngine.dartExecutor.binaryMessenger)
         channel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "adhkari/platform").apply {
             setMethodCallHandler(::onCall)
         }
@@ -123,6 +126,10 @@ class MainActivity : FlutterActivity() {
             "takeIncoming" -> {
                 result.success(incoming)
                 incoming = null
+            }
+            "vibrate" -> {
+                vibrate(call.arguments as Boolean)
+                result.success(null)
             }
             "keepScreenOn" -> {
                 val flag = WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
@@ -201,6 +208,19 @@ class MainActivity : FlutterActivity() {
             // Some file apps do not recognise JSON files, so all types are offered.
             "openFile" -> pickFile(Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*"), OPEN_FILE, result)
             else -> result.notImplemented()
+        }
+    }
+
+    /** A tick for a count, a longer one for the last of a dhikr. Not tied to the touch setting. */
+    private fun vibrate(strong: Boolean) {
+        @Suppress("DEPRECATION")
+        val vibrator = getSystemService(VIBRATOR_SERVICE) as? Vibrator ?: return
+        val ms = if (strong) 120L else 35L
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            vibrator.vibrate(VibrationEffect.createOneShot(ms, VibrationEffect.DEFAULT_AMPLITUDE))
+        } else {
+            @Suppress("DEPRECATION")
+            vibrator.vibrate(ms)
         }
     }
 

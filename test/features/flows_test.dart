@@ -336,9 +336,9 @@ void main() {
     await tap(find.text('تنبيهات الصلاة'));
     await tap(find.text('أذكار المساء'));
     await tap(find.byTooltip('غيّر الوقت: أذكار المساء'));
-    await tap(find.text('بعد العصر'));
+    await tap(find.widgetWithText(ChoiceChip, 'بعد العصر'));
     await tap(find.text('بعدها بكام دقيقة'));
-    await tap(find.text('٣٠ دقيقة'));
+    await tap(find.text('٣٠ دقيقة').last);
     stored = await AppSettings.load(app.db);
     final evening = stored.reminders[WirdKind.evening]!;
     expect(evening.enabled, isTrue);

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:adhkari/app/icons.dart';
 import 'package:adhkari/app/router.dart';
 import 'package:adhkari/app/tokens.dart';
+import 'package:adhkari/core/platform.dart';
 import 'package:adhkari/core/content.dart';
 import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/features/dhikr/counter_button.dart';
@@ -16,7 +17,6 @@ import 'package:adhkari/features/dhikr/quiet_action.dart';
 import 'package:adhkari/features/share/share_sheet.dart';
 import 'package:adhkari/l10n/generated/app_localizations.dart';
 import 'package:flutter/semantics.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -109,8 +109,7 @@ class _DhikrScreenState extends ConsumerState<DhikrScreen> {
     setState(() => _counts[dhikr.id] = count + 1);
     final settings = ref.read(settingsProvider);
     if (settings.haptics) {
-      (completes ? HapticFeedback.heavyImpact() : HapticFeedback.lightImpact())
-          .ignore();
+      ref.read(platformProvider).vibrate(strong: completes).ignore();
     }
     if (!completes) return;
     _settling = Timer(_settleTime, () {});

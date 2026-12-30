@@ -29,16 +29,16 @@
       "url": "https://hadeethenc.com/ar/browse/download/ar/csv",
       "version": "v1.9.0 (2026-12-23)",
       "license": "Free to copy unmodified, with the source and version named",
-      "retrieved": "2026-12-29",
-      "sha256": "1f0db4a21b498ffcc09778bcccaaee5814ec1cf7c1483bd30f3118e8e7246f6f"
+      "retrieved": "2026-12-30",
+      "sha256": "e8e61da73ba459b862dacd080aad1ea7ff228c82bcb8257532e5fe9cdca9eba9"
     },
     {
       "file": "content/raw/hadeethenc/adhkar-en.csv",
       "url": "https://hadeethenc.com/en/browse/download/en/csv",
       "version": "v1.25.0 (2026-05-10)",
       "license": "Free to copy unmodified, with the source and version named",
-      "retrieved": "2026-12-29",
-      "sha256": "99981a0bd9e74962ee3d4c0adc9744355d3d7ae2a149f87c5881aaf6f67fd36b"
+      "retrieved": "2026-12-30",
+      "sha256": "2bce99261d4400a29ee701f6a09e00a0faa4cf45388d85b20ee539865369fff5"
     }
   ]
 }

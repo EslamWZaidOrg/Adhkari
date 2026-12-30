@@ -12,6 +12,7 @@ import 'package:adhkari/features/reminders/notification_labels.dart';
 import 'package:adhkari/features/reminders/notification_target.dart';
 import 'package:adhkari/features/reminders/nudge_planner.dart';
 import 'package:adhkari/features/reminders/planned_alarms.dart';
+import 'package:adhkari/features/reminders/popup_plan.dart';
 import 'package:adhkari/features/reminders/prayer_planner.dart';
 import 'package:adhkari/features/reminders/reminder_planner.dart';
 import 'package:adhkari/features/reminders/share_planner.dart';
@@ -28,6 +29,21 @@ const _startAction = 'start';
 const _testId = 990;
 const _laterTestId = 991;
 const _libraryNewsId = 980;
+const _pinnedId = 970;
+
+/// Sounds of the app's own, in res/raw: one for the adhkar and another for the
+/// prayers, so that each is known without looking. A channel keeps the sound
+/// it was made with, so these have new names.
+const _adhkarSound = RawResourceAndroidNotificationSound('adhkar_tone');
+const _prayerSound = RawResourceAndroidNotificationSound('prayer_tone');
+const _oldChannels = [
+  'reminders',
+  'app_message',
+  'share_pictures',
+  'prayer_times',
+  'dhikr_dua',
+  'library_news',
+];
 const _testDelay = Duration(minutes: 1);
 const _snoozeTime = Duration(minutes: 30);
 
@@ -63,6 +79,8 @@ class ReminderService {
 
   final _alarms = const PlannedAlarms();
 
+  final _popups = const PopupChannel();
+
   /// What is scheduled, with a mark of its time and words. Null until the marks
   /// of the last start are read: those whose alarm is gone, as after a force
   /// stop, are not among them and are scheduled again.
@@ -94,6 +112,17 @@ class ReminderService {
 
   static NotificationTarget? _targetOf(NotificationResponse? response) =>
       NotificationTarget.parse(response?.payload, actionId: response?.actionId);
+
+  /// The channels of the versions before the sounds, which would stay in the
+  /// system settings for nothing.
+  Future<void> dropOldChannels() async {
+    for (final id in _oldChannels) {
+      await _attempt(
+        'old channel',
+        () async => _android?.deleteNotificationChannel(channelId: id),
+      );
+    }
+  }
 
   /// Where the notification that started the app leads, if any.
   Future<NotificationTarget?> launchTarget() async {
@@ -221,6 +250,48 @@ class ReminderService {
     }
     scheduled.removeWhere((id, _) => !ids.contains(id));
     await _alarms.save(scheduled);
+    await dropOldChannels();
+    await _attempt('the pinned one', () => _pin(settings, content, now, l10n));
+    await _popups.plan([
+      for (final p in popupPlan(now, settings, content))
+        (at: p.at, text: _wordsOf(p.dhikr, settings, l10n)),
+    ]);
+  }
+
+  /// A dhikr that stays in the shade, changing a few times a day.
+  Future<void> _pin(
+    AppSettings settings,
+    ContentLibrary content,
+    DateTime now,
+    AppLocalizations l10n,
+  ) async {
+    final dhikr = settings.pinned && !settings.muted
+        ? dhikrOfSlot(shortDhikrPool(content), now)
+        : null;
+    if (dhikr == null) return _plugin.cancel(id: _pinnedId);
+    final words = _wordsOf(dhikr, settings, l10n);
+    await _plugin.show(
+      id: _pinnedId,
+      title: l10n.kindName(dhikr),
+      body: words,
+      payload: NotificationTarget.dhikrPayload(dhikr.id),
+      notificationDetails: NotificationDetails(
+        android: AndroidNotificationDetails(
+          'pinned_dhikr',
+          l10n.pinnedSwitch,
+          importance: Importance.low,
+          priority: Priority.low,
+          ongoing: true,
+          autoCancel: false,
+          playSound: false,
+          enableVibration: false,
+          onlyAlertOnce: true,
+          showWhen: false,
+          visibility: NotificationVisibility.public,
+          styleInformation: BigTextStyleInformation(words),
+        ),
+      ),
+    );
   }
 
   Future<void> _set(
@@ -285,8 +356,9 @@ class ReminderService {
       payload: NotificationTarget.libraryPayload(one ? news.first.id : ''),
       notificationDetails: NotificationDetails(
         android: AndroidNotificationDetails(
-          'library_news',
+          'library_news_v2',
           l10n.libraryNewsSwitch,
+          sound: _adhkarSound,
           category: AndroidNotificationCategory.recommendation,
           largeIcon: bitmap,
           styleInformation: one && bitmap != null
@@ -361,8 +433,9 @@ class ReminderService {
           : NotificationTarget.dhikrPayload(dhikr.id),
       details: NotificationDetails(
         android: AndroidNotificationDetails(
-          'app_message',
+          'app_message_v2',
           l10n.msgSwitch,
+          sound: _adhkarSound,
           category: AndroidNotificationCategory.reminder,
           visibility: NotificationVisibility.private,
           largeIcon: const DrawableResourceAndroidBitmap('ic_message_large'),
@@ -397,8 +470,9 @@ class ReminderService {
       payload: NotificationTarget.sharePayload(share.dhikr.id),
       details: NotificationDetails(
         android: AndroidNotificationDetails(
-          'share_pictures',
+          'share_pictures_v2',
           l10n.dailyPictures,
+          sound: _adhkarSound,
           category: AndroidNotificationCategory.reminder,
           styleInformation: BigTextStyleInformation(full),
         ),
@@ -452,8 +526,9 @@ class ReminderService {
       payload: NotificationTarget.prayerPayload,
       details: NotificationDetails(
         android: AndroidNotificationDetails(
-          'prayer_times',
+          'prayer_times_v2',
           l10n.prayerChannel,
+          sound: _prayerSound,
           importance: Importance.high,
           priority: Priority.high,
           category: AndroidNotificationCategory.reminder,
@@ -485,8 +560,9 @@ class ReminderService {
           : NotificationTarget.dhikrPayload(dhikr.id),
       details: NotificationDetails(
         android: AndroidNotificationDetails(
-          'dhikr_dua',
+          'dhikr_dua_v2',
           l10n.nudgeChannel,
+          sound: _adhkarSound,
           category: AndroidNotificationCategory.reminder,
           visibility: NotificationVisibility.private,
           styleInformation: BigTextStyleInformation(full),
@@ -542,8 +618,9 @@ class ReminderService {
     bool withStart = true,
   }) => NotificationDetails(
     android: AndroidNotificationDetails(
-      'reminders',
+      'reminders_v2',
       l10n.reminderChannel,
+      sound: _adhkarSound,
       category: AndroidNotificationCategory.reminder,
       actions: [
         if (withStart)

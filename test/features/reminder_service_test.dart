@@ -87,7 +87,7 @@ void main() {
     expect(all.every((a) => isNudgeId(a['id']! as int)), isTrue);
     for (final arguments in all) {
       final android = arguments['platformSpecifics']! as Map;
-      expect(android['channelId'], 'dhikr_dua');
+      expect(android['channelId'], 'dhikr_dua_v2');
       expect(android['scheduleMode'], 'inexactAllowWhileIdle');
       final target = NotificationTarget.parse(arguments['payload'] as String?);
       if (target case DhikrTarget(:final id)) {
@@ -153,7 +153,7 @@ void main() {
       expect(all.length, 5 * prayerDays);
       final first = all.first;
       final android = first['platformSpecifics']! as Map;
-      expect(android['channelId'], 'prayer_times');
+      expect(android['channelId'], 'prayer_times_v2');
       expect(android['importance'], Importance.high.value);
       expect(android['scheduleMode'], 'inexactAllowWhileIdle');
       expect(
@@ -263,7 +263,7 @@ void main() {
       for (final arguments in all) {
         expect(isShareId(arguments['id']! as int), isTrue);
         final android = arguments['platformSpecifics']! as Map;
-        expect(android['channelId'], 'share_pictures');
+        expect(android['channelId'], 'share_pictures_v2');
         final target =
             NotificationTarget.parse(arguments['payload'] as String?)!
                 as SharePictureTarget;
@@ -303,7 +303,7 @@ void main() {
     for (final arguments in all) {
       expect(isMessageId(arguments['id']! as int), isTrue);
       final android = arguments['platformSpecifics']! as Map;
-      expect(android['channelId'], 'app_message');
+      expect(android['channelId'], 'app_message_v2');
       expect(android['largeIcon'], 'ic_message_large');
       final target = NotificationTarget.parse(arguments['payload'] as String?);
       switch (target) {

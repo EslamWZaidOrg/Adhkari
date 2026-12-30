@@ -67,6 +67,12 @@ class FakePlatform implements PlatformBridge {
   }
 
   bool screenOn = false;
+
+  /// Every vibration, true for the strong ones.
+  final buzzes = <bool>[];
+
+  @override
+  Future<void> vibrate({required bool strong}) async => buzzes.add(strong);
   bool capturing = false;
   String? savedFile;
   String? fileToOpen;

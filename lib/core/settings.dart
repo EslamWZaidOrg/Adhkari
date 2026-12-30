@@ -749,6 +749,8 @@ class AppSettings {
     this.noticeDay,
     this.message = const AppMessage(enabled: false),
     this.libraryNews = true,
+    this.pinned = false,
+    this.popup = false,
     this.afterPrayer = defaultAfterPrayer,
     this.myWirdReminder = defaultMyWirdReminder,
     this.memorizeReminder = defaultMemorizeReminder,
@@ -857,6 +859,8 @@ class AppSettings {
         _ => null,
       },
       libraryNews: read('libraryNews', defaults.libraryNews),
+      pinned: read('pinned', defaults.pinned),
+      popup: read('popup', defaults.popup),
       message: json.containsKey('message')
           ? AppMessage.fromJson(json['message'])
           // Whoever already asked for reminders hears it; nobody else does.
@@ -885,13 +889,29 @@ class AppSettings {
   /// The version of the offer of reminders. Raised when there is something new
   /// to offer to who has not turned most of them on.
   static const offerVersion = 2;
-  static const defaultAfterPrayer = ExtraReminder(20);
+
+  /// Ten minutes after the call to prayer.
+  static const defaultAfterPrayer = ExtraReminder(10);
   static const defaultMyWirdReminder = ExtraReminder(19 * 60);
   static const defaultMemorizeReminder = ExtraReminder(21 * 60);
   static const defaultReminders = {
-    WirdKind.morning: ReminderSetting(minute: 6 * 60),
-    WirdKind.evening: ReminderSetting(minute: 17 * 60),
-    WirdKind.sleep: ReminderSetting(minute: 22 * 60),
+    // With a city they follow the prayers: after Fajr, when the day begins,
+    // after Asr, and after Isha. The minutes are for who has no city.
+    WirdKind.morning: ReminderSetting(
+      minute: 6 * 60,
+      prayer: PrayerTime.fajr,
+      offset: 30,
+    ),
+    WirdKind.evening: ReminderSetting(
+      minute: 17 * 60,
+      prayer: PrayerTime.asr,
+      offset: 30,
+    ),
+    WirdKind.sleep: ReminderSetting(
+      minute: 22 * 60,
+      prayer: PrayerTime.isha,
+      offset: 45,
+    ),
   };
 
   final double fontSize;
@@ -955,6 +975,12 @@ class AppSettings {
 
   /// Tell when something new is in the online library.
   final bool libraryNews;
+
+  /// A dhikr that stays in the notification shade.
+  final bool pinned;
+
+  /// A short dhikr over the screen now and then.
+  final bool popup;
 
   /// The after-prayer adhkar, [ExtraReminder.value] minutes after each prayer.
   final ExtraReminder afterPrayer;
@@ -1040,6 +1066,8 @@ class AppSettings {
     String? noticeDay,
     AppMessage? message,
     bool? libraryNews,
+    bool? pinned,
+    bool? popup,
     ExtraReminder? afterPrayer,
     ExtraReminder? myWirdReminder,
     ExtraReminder? memorizeReminder,
@@ -1076,6 +1104,8 @@ class AppSettings {
     noticeDay: noticeDay ?? this.noticeDay,
     message: message ?? this.message,
     libraryNews: libraryNews ?? this.libraryNews,
+    pinned: pinned ?? this.pinned,
+    popup: popup ?? this.popup,
     afterPrayer: afterPrayer ?? this.afterPrayer,
     myWirdReminder: myWirdReminder ?? this.myWirdReminder,
     memorizeReminder: memorizeReminder ?? this.memorizeReminder,
@@ -1130,6 +1160,8 @@ class AppSettings {
     'noticeDay': noticeDay,
     'message': message.toJson(),
     'libraryNews': libraryNews,
+    'pinned': pinned,
+    'popup': popup,
     'afterPrayer': afterPrayer.toJson(),
     'myWirdReminder': myWirdReminder.toJson(),
     'memorizeReminder': memorizeReminder.toJson(),
@@ -1191,6 +1223,8 @@ class SettingsController extends Notifier<AppSettings> {
         !identical(before.myWirdReminder, after.myWirdReminder) ||
         !identical(before.memorizeReminder, after.memorizeReminder) ||
         before.muted != after.muted ||
+        before.pinned != after.pinned ||
+        before.popup != after.popup ||
         before.language != after.language ||
         before.easternDigits != after.easternDigits) {
       await sync();

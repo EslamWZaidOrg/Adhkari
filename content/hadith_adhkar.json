@@ -174,6 +174,7 @@
     {"hadith": 3055, "categories": ["hadiths"], "from": "الحَيَاءُ لاَ يَأْتِي", "to": "إِلاَّ بِخَيرٍ", "en_from": "Modesty brings nothing", "en_to": "but good"},
     {"hadith": 3083, "categories": ["hadiths"], "from": "ليس منا من", "to": "شَرَفَ كبيرنا", "en_from": "He does not", "en_to": "our old"},
     {"hadith": 3141, "categories": ["hadiths"], "from": "لَيسَ المِسْكِين الَّذِي", "to": "الَّذِي يَتَعَفَّف", "en_from": "The needy is", "en_to": "from begging", "en_nth": 1},
+    {"hadith": 3373, "categories": ["hadiths"], "from": "مَنْ دَعَا إِلَى هُدًى", "to": "مِنْ أُجُورِهِمْ شَيْئًا", "en_from": "Whoever calls to guidance", "en_to": "from their rewards."},
     {"hadith": 3173, "categories": ["hadiths"], "from": "إِذَا انْتَهَى أَحَدُكُمْ", "to": "مِنَ الْآخِرَةِ", "en_from": "When one of", "en_to": "the last"},
     {"hadith": 3231, "categories": ["hadiths"], "from": "لا تدعوا على", "to": "فيستجيب لكم", "en_from": "Do not supplicate", "en_to": "asked for", "en_nth": 1},
     {"hadith": 3232, "categories": ["hadiths"], "from": "لا يزال يُستجاب", "to": "لم يَسْتَعْجِلْ", "en_from": "The supplication of", "en_to": "not hasty", "en_nth": 2, "flags": ["أُخذت رواية مسلم من الحديث لأنها أتم."]},

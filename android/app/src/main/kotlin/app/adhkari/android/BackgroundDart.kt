@@ -34,6 +34,7 @@ class BackgroundDart(
             handler.post(::finish)
         }
         PlannedAlarms(app).attach(engine.dartExecutor.binaryMessenger)
+        Popups.attach(app, engine.dartExecutor.binaryMessenger)
         handler.postDelayed(::finish, timeoutMs)
         engine.dartExecutor.executeDartEntrypoint(
             DartExecutor.DartEntrypoint(loader.findAppBundlePath(), entrypoint),

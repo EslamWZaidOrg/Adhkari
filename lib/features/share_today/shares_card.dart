@@ -3,6 +3,9 @@ import 'package:adhkari/app/tokens.dart';
 import 'package:adhkari/app/widgets/widgets.dart';
 import 'package:adhkari/core/clock.dart';
 import 'package:adhkari/core/content.dart';
+import 'package:adhkari/features/dhikr/share_text.dart';
+import 'package:go_router/go_router.dart';
+import 'package:adhkari/app/router.dart';
 import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/features/home/layout.dart';
 import 'package:adhkari/features/share/app_share_sheet.dart';
@@ -11,6 +14,9 @@ import 'package:adhkari/features/share_today/share_pick.dart';
 import 'package:adhkari/l10n/generated/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+
+/// The hadith about calling others to what is good.
+const sharingHadithId = 'hadith-3373';
 
 /// How often the user shared, with a warm word, another dhikr to send and the
 /// app itself. It invites where there is nothing to count yet: no zero, no
@@ -77,6 +83,12 @@ class SharesCard extends ConsumerWidget {
                       : l10n.homeSharesAgain,
                   style: theme.bodyMedium,
                 ),
+                // Why it is worth it, in the words of the content only.
+                if (ref.watch(contentProvider).byId(sharingHadithId)
+                    case final hadith?) ...[
+                  const SizedBox(height: 12),
+                  _Why(hadith),
+                ],
                 if (other != null) ...[
                   const SizedBox(height: 12),
                   OutlinedButton.icon(
@@ -98,6 +110,55 @@ class SharesCard extends ConsumerWidget {
           else
             const ShareAppRow(grouped: false),
         ],
+      ),
+    );
+  }
+}
+
+/// A saying of the content with who recorded it, leading to its page.
+class _Why extends StatelessWidget {
+  const _Why(this.dhikr);
+
+  final Dhikr dhikr;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context).textTheme;
+    final source = attributionOf(dhikr, source: dhikr.source);
+    return Semantics(
+      container: true,
+      button: true,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(AppRadius.medium),
+        onTap: () => context.push(AppRoutes.dhikr(dhikr.id)),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            border: Border.all(color: context.colors.border),
+            borderRadius: BorderRadius.circular(AppRadius.medium),
+          ),
+          child: Padding(
+            padding: const EdgeInsetsDirectional.all(12),
+            child: Directionality(
+              textDirection: TextDirection.rtl,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    dhikr.text,
+                    style: theme.bodyLarge?.copyWith(
+                      fontFamily: AppFonts.dhikr,
+                      height: 1.9,
+                    ),
+                  ),
+                  if (source.isNotEmpty) ...[
+                    const SizedBox(height: 4),
+                    Text(source, style: theme.bodySmall),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }

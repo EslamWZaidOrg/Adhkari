@@ -9,7 +9,7 @@ Talk to the user in simple Egyptian Arabic. Code, comments, file names and commi
 1. Never write religious text from memory: no verse, hadith, dhikr, virtue, repeat count or hadith grade. All of it comes from a source file in `content/raw/` through an import script. If something is missing, leave the field empty and log it in `docs/CONTENT_TODO.md`.
 2. Never correct religious text yourself. Log doubts for human review.
 3. Production builds contain only human-reviewed content (`review_status = approved`). Never set `approved` yourself.
-4. No ads, login, tracking or analytics.
+4. No ads, login or tracking. The only counting is the anonymous daily totals the owner asked for (`lib/features/stats/usage_counts.dart`): no identifier of any kind, and the privacy texts say so.
 5. No code, data, audio or fonts without a clear license. Record each one in `docs/SOURCES.md`.
 6. Never commit signing keys or passwords.
 7. Never say something works unless you ran it. State what you could not test.

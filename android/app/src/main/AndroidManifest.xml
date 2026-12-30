@@ -11,6 +11,11 @@
          and the qibla. Never in the background, and it stays on the phone. -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
+    <!-- For the short dhikr over the screen, off until the user switches it on
+         and allows it in the system settings. -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW"/>
+    <!-- The counter. -->
+    <uses-permission android:name="android.permission.VIBRATE"/>
     <!-- The app works without any of these, so no phone is filtered out. -->
     <uses-feature android:name="android.hardware.location" android:required="false"/>
     <uses-feature android:name="android.hardware.location.gps" android:required="false"/>
@@ -96,6 +101,15 @@
             android:name=".LibraryNewsJob"
             android:exported="false"
             android:permission="android.permission.BIND_JOB_SERVICE"/>
+        <!-- The short dhikr over the screen. -->
+        <receiver
+            android:name=".PopupReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED"/>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>
+            </intent-filter>
+        </receiver>
         <!-- Lends the picture of a shared dhikr to the app that receives it. -->
         <provider
             android:name="androidx.core.content.FileProvider"
