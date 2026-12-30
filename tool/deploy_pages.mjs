@@ -43,6 +43,8 @@ const files = {};
 for (const entry of readdirSync('site', { recursive: true, withFileTypes: true })) {
   if (!entry.isFile() || entry.name.startsWith('.')) continue;
   const path = join(entry.parentPath, entry.name);
+  // site/web is the other web site, with a deploy of its own.
+  if (relative('site', path).startsWith('web')) continue;
   const type = types[extname(path)];
   if (!type) throw new Error(`No content type for ${path}`);
   let bytes = readFileSync(path);
