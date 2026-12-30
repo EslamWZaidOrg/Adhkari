@@ -47,6 +47,7 @@ class TimeChangeReceiver : BroadcastReceiver() {
             // Posted, because the engine must not be destroyed inside its own callback.
             handler.post(::finish)
         }
+        PlannedAlarms(context.applicationContext).attach(engine.dartExecutor.binaryMessenger)
         handler.postDelayed(::finish, TIMEOUT_MS)
         engine.dartExecutor.executeDartEntrypoint(
             DartExecutor.DartEntrypoint(loader.findAppBundlePath(), "syncInBackground"),

@@ -1,4 +1,5 @@
 import 'package:adhkari/app/labels.dart';
+import 'package:adhkari/core/app_info.dart';
 import 'package:adhkari/core/content.dart';
 import 'package:adhkari/core/database.dart';
 import 'package:adhkari/core/day_logic.dart';
@@ -9,6 +10,7 @@ import 'package:adhkari/features/reminders/notification_plan.dart';
 import 'package:adhkari/features/reminders/notification_labels.dart';
 import 'package:adhkari/features/reminders/notification_target.dart';
 import 'package:adhkari/features/reminders/nudge_planner.dart';
+import 'package:adhkari/features/reminders/planned_alarms.dart';
 import 'package:adhkari/features/reminders/prayer_planner.dart';
 import 'package:adhkari/features/reminders/reminder_planner.dart';
 import 'package:adhkari/features/reminders/share_planner.dart';
@@ -57,14 +59,20 @@ Future<void> onReminderAction(NotificationResponse response) async {
 class ReminderService {
   final _plugin = FlutterLocalNotificationsPlugin();
 
-  /// What this process has scheduled, with what its words depend on. Starts
-  /// empty on purpose: a force stop deletes the alarms but not the plugin's
-  /// own list of them, so the first sync after a start always schedules
-  /// everything again.
-  final _scheduled = <int, String>{};
+  final _alarms = const PlannedAlarms();
 
-  /// How the scheduled alarms were set.
-  AndroidScheduleMode? _mode;
+  /// What is scheduled, with a mark of its time and words. Null until the marks
+  /// of the last start are read: those whose alarm is gone, as after a force
+  /// stop, are not among them and are scheduled again.
+  Map<int, String>? _scheduled;
+
+  /// How many notifications are scheduled before the marks are stored, so that
+  /// a plan cut short is not all done again.
+  static const _saveEvery = 20;
+
+  /// The plugin works on the thread that draws the screen. A breath between two
+  /// lets it draw and answer touches.
+  static const _breath = Duration(milliseconds: 8);
 
   AndroidFlutterLocalNotificationsPlugin? get _android =>
       _plugin.resolvePlatformSpecificImplementation();
@@ -147,8 +155,7 @@ class ReminderService {
   }) async {
     final l10n = lookupAppLocalizations(settings.language.locale);
     final mode = await _scheduleMode();
-    if (_mode != mode) _scheduled.clear();
-    _mode = mode;
+    final scheduled = _scheduled ??= await _alarms.load();
     final facts = await loadReminderFacts(
       db: db,
       settings: settings,
@@ -172,7 +179,7 @@ class ReminderService {
     });
     for (final id in pending) {
       if (isPlannedId(id) && !ids.contains(id) && !late.contains(id)) {
-        _scheduled.remove(id);
+        scheduled.remove(id);
         await _attempt('cancel $id', () => _plugin.cancel(id: id));
       }
     }
@@ -189,20 +196,29 @@ class ReminderService {
         await _attempt('dismiss', () => _dismissShown(kind));
       }
     }
+    var added = 0;
     for (final item in plan) {
       await _attempt('${item.id}', () async {
         final notice = _noticeOf(item, settings, l10n);
-        final signature = [
-          item.at.toUtc().toIso8601String(),
-          notice.title,
-          notice.body,
-          notice.payload,
-        ].join('|');
-        if (_scheduled[item.id] == signature) return;
+        final mark = markOf(
+          [
+            appVersion,
+            mode.name,
+            item.at.toUtc().toIso8601String(),
+            notice.title,
+            notice.body,
+            notice.payload,
+          ].join('|'),
+        );
+        if (scheduled[item.id] == mark) return;
         await _set(item.id, item.at.toUtc(), notice, mode);
-        _scheduled[item.id] = signature;
+        scheduled[item.id] = mark;
+        if (++added % _saveEvery == 0) await _alarms.save(scheduled);
+        await Future<void>.delayed(_breath);
       });
     }
+    scheduled.removeWhere((id, _) => !ids.contains(id));
+    await _alarms.save(scheduled);
   }
 
   Future<void> _set(
@@ -384,6 +400,9 @@ class ReminderService {
     // Long enough to be seen, and gone before it is old news.
     final kept = !prayer.early
         ? const Duration(minutes: 45)
+        // The one at the time of the prayer takes its place.
+        : settings.prayerAlerts.atTimeOn
+        ? before
         : before + const Duration(minutes: 15);
     return _Notice(
       title: prayer.early
