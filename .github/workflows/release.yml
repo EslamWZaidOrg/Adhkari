@@ -65,8 +65,8 @@ jobs:
         run: |
           flutter build appbundle --release --flavor prod --dart-define=SUPPORT_EMAIL="$SUPPORT_EMAIL"
           flutter build apk --release --flavor prod --dart-define=SUPPORT_EMAIL="$SUPPORT_EMAIL"
-      - name: Check that the app does not ask for internet access
-        run: tool/check_no_internet.sh build/app/outputs/flutter-apk/app-prod-release.apk
+      - name: Check what the app may do on the network
+        run: tool/check_network.sh build/app/outputs/flutter-apk/app-prod-release.apk
       - name: Check the signature
         run: |
           owner="$(keytool -printcert -jarfile build/app/outputs/bundle/prodRelease/app-prod-release.aab)"

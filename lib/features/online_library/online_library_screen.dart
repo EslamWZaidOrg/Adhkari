@@ -1,0 +1,398 @@
+import 'dart:async';
+
+import 'package:adhkari/app/back_fallback.dart';
+import 'package:adhkari/app/icons.dart';
+import 'package:adhkari/app/router.dart';
+import 'package:adhkari/app/tokens.dart';
+import 'package:adhkari/app/widgets/widgets.dart';
+import 'package:adhkari/core/app_link.dart';
+import 'package:adhkari/core/library_api.dart';
+import 'package:adhkari/core/platform.dart';
+import 'package:adhkari/features/home/layout.dart';
+import 'package:adhkari/features/online_library/library_state.dart';
+import 'package:adhkari/features/online_library/library_widgets.dart';
+import 'package:adhkari/features/settings/choice_bar.dart';
+import 'package:adhkari/l10n/generated/app_localizations.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+/// The whole library: pictures or articles, by category.
+class OnlineLibraryScreen extends ConsumerStatefulWidget {
+  const OnlineLibraryScreen({super.key});
+
+  @override
+  ConsumerState<OnlineLibraryScreen> createState() =>
+      _OnlineLibraryScreenState();
+}
+
+class _OnlineLibraryScreenState extends ConsumerState<OnlineLibraryScreen> {
+  LibraryKind _kind = LibraryKind.image;
+  String? _category;
+
+  /// Kept while another list loads, so that the chips do not jump.
+  List<LibraryCategory> _categories = const [];
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final query = (kind: _kind, category: _category);
+    final feed = ref.watch(libraryFeedProvider(query));
+    final notifier = ref.read(libraryFeedProvider(query).notifier);
+    if (feed.categories.isNotEmpty) _categories = feed.categories;
+    final number = MediaQuery.sizeOf(context).width;
+    final columns = number >= 600 ? 3 : (hasLargeText(context) ? 1 : 2);
+
+    return BackFallback(
+      location: AppRoutes.home,
+      title: l10n.olibTitle,
+      body: RefreshIndicator(
+        onRefresh: notifier.refresh,
+        child: NotificationListener<ScrollNotification>(
+          onNotification: (scroll) {
+            // Not again by itself after it failed: a button asks for that.
+            if (scroll.metrics.extentAfter < 600 &&
+                feed.next != null &&
+                feed.problem == null) {
+              unawaited(notifier.loadMore());
+            }
+            return false;
+          },
+          child: CustomScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            slivers: [
+              SliverPadding(
+                padding: const EdgeInsetsDirectional.symmetric(
+                  horizontal: AppSpacing.screenMargin,
+                  vertical: AppSpacing.unit,
+                ),
+                sliver: SliverList.list(
+                  children: [
+                    ChoiceBar<LibraryKind>(
+                      choices: [
+                        (
+                          value: LibraryKind.image,
+                          label: l10n.olibImages,
+                          icon: null,
+                        ),
+                        (
+                          value: LibraryKind.article,
+                          label: l10n.olibArticles,
+                          icon: null,
+                        ),
+                      ],
+                      selected: _kind,
+                      onSelected: (kind) => setState(() => _kind = kind),
+                    ),
+                    if (_categories.isNotEmpty) ...[
+                      const SizedBox(height: AppSpacing.unit),
+                      _Categories(
+                        _categories,
+                        selected: _category,
+                        onSelected: (id) => setState(() => _category = id),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              ..._list(context, l10n, feed, notifier, columns),
+              SliverToBoxAdapter(
+                child: SizedBox(
+                  height: 24 + MediaQuery.paddingOf(context).bottom,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  List<Widget> _list(
+    BuildContext context,
+    AppLocalizations l10n,
+    LibraryFeed feed,
+    LibraryFeedNotifier notifier,
+    int columns,
+  ) {
+    const margin = EdgeInsetsDirectional.symmetric(
+      horizontal: AppSpacing.screenMargin,
+    );
+    Widget box(Widget child) => SliverPadding(
+      padding: margin,
+      sliver: SliverToBoxAdapter(child: child),
+    );
+    final retry = OutlinedButton.icon(
+      onPressed: notifier.refresh,
+      icon: const Icon(AppIcons.refresh),
+      label: Text(l10n.olibRetry),
+    );
+    final link = ref.watch(appLinkProvider);
+    final update = link == null
+        ? null
+        : FilledButton(
+            onPressed: () => ref.read(platformProvider).openLink(link).ignore(),
+            child: Text(l10n.olibGetUpdate),
+          );
+
+    if (feed.problem == LibraryProblem.tooOld) {
+      return [
+        box(
+          LibraryNotice(l10n.olibTooOld, icon: AppIcons.info, action: update),
+        ),
+      ];
+    }
+    if (feed.items.isEmpty) {
+      return [
+        box(
+          feed.loading
+              ? LibraryNotice(l10n.olibLoading, icon: AppIcons.busy)
+              : switch (feed.problem) {
+                  null => LibraryNotice(
+                    _category == null ? l10n.olibEmpty : l10n.olibEmptyHere,
+                    icon: AppIcons.quranDuas,
+                  ),
+                  LibraryProblem.offline => LibraryNotice(
+                    l10n.olibOffline,
+                    icon: AppIcons.blocked,
+                    action: retry,
+                  ),
+                  _ => LibraryNotice(
+                    l10n.olibError,
+                    icon: AppIcons.info,
+                    action: retry,
+                  ),
+                },
+        ),
+      ];
+    }
+    return [
+      if (feed.problem != null)
+        box(
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: AppCard(
+              variant: AppCardVariant.outlined,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Semantics(
+                    liveRegion: true,
+                    child: Text(
+                      feed.problem == LibraryProblem.offline
+                          ? l10n.olibOfflineCached
+                          : l10n.olibError,
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Center(
+                    child: TextButton(
+                      onPressed: notifier.refresh,
+                      child: Text(l10n.olibRetry),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      SliverPadding(
+        // The columns of pictures bring half of their gap with them.
+        padding: _kind == LibraryKind.article
+            ? margin
+            : const EdgeInsetsDirectional.symmetric(
+                horizontal: AppSpacing.screenMargin - 6,
+              ),
+        sliver: _kind == LibraryKind.article
+            ? SliverList.separated(
+                itemCount: feed.items.length,
+                separatorBuilder: (_, _) => const SizedBox(height: 12),
+                itemBuilder: (context, i) => ArticleRow(feed.items[i]),
+              )
+            : _Staggered(feed.items, columns),
+      ),
+      if (feed.loadingMore)
+        box(LibraryNotice(l10n.olibLoading, icon: AppIcons.busy))
+      else if (feed.next != null && feed.problem != null)
+        box(
+          Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: OutlinedButton(
+              onPressed: notifier.loadMore,
+              child: Text(l10n.olibMore),
+            ),
+          ),
+        ),
+    ];
+  }
+}
+
+/// "All" and the categories that have something in them.
+class _Categories extends StatelessWidget {
+  const _Categories(
+    this.categories, {
+    required this.selected,
+    required this.onSelected,
+  });
+
+  final List<LibraryCategory> categories;
+  final String? selected;
+  final ValueChanged<String?> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    Widget chip(String label, String? id) => Padding(
+      padding: const EdgeInsetsDirectional.only(end: AppSpacing.unit),
+      child: ChoiceChip(
+        label: Text(label, textDirection: libraryDirection(label)),
+        selected: selected == id,
+        materialTapTargetSize: MaterialTapTargetSize.padded,
+        onSelected: (_) => onSelected(id),
+      ),
+    );
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        children: [
+          chip(l10n.olibAll, null),
+          for (final category in categories)
+            chip(category.name(l10n.localeName), category.id),
+        ],
+      ),
+    );
+  }
+}
+
+/// Every picture in its own shape, each new one under the shortest column.
+class _Staggered extends StatelessWidget {
+  const _Staggered(this.items, this.columns);
+
+  final List<LibraryItem> items;
+  final int columns;
+
+  /// Very tall and very wide pictures are framed, so that none takes over.
+  static double aspectOf(LibraryItem item) =>
+      (item.preview?.aspect ?? 1).clamp(0.56, 1.8);
+
+  @override
+  Widget build(BuildContext context) {
+    final lists = [for (var i = 0; i < columns; i++) <LibraryItem>[]];
+    final heights = List.filled(columns, 0.0);
+    for (final item in items) {
+      var shortest = 0;
+      for (var i = 1; i < columns; i++) {
+        if (heights[i] < heights[shortest]) shortest = i;
+      }
+      lists[shortest].add(item);
+      // The picture by its width, and some room for the title.
+      heights[shortest] += 1 / aspectOf(item) + 0.3;
+    }
+    // The group lays its columns from the left in both directions.
+    final ordered = Directionality.of(context) == TextDirection.rtl
+        ? lists.reversed
+        : lists;
+    return SliverCrossAxisGroup(
+      slivers: [
+        for (final column in ordered)
+          SliverCrossAxisExpanded(
+            flex: 1,
+            sliver: SliverPadding(
+              padding: const EdgeInsets.symmetric(horizontal: 6),
+              sliver: SliverList.builder(
+                itemCount: column.length,
+                itemBuilder: (context, row) => Padding(
+                  key: ValueKey(column[row].id),
+                  padding: const EdgeInsets.only(bottom: 16),
+                  child: _Tile(column[row]),
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _Tile extends StatelessWidget {
+  const _Tile(this.item);
+
+  final LibraryItem item;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final radius = BorderRadius.circular(AppRadius.medium);
+    final image = item.preview;
+    return Semantics(
+      container: true,
+      button: true,
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          borderRadius: radius,
+          onTap: () => openLibraryItem(context, item),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              AspectRatio(
+                aspectRatio: _Staggered.aspectOf(item),
+                child: Container(
+                  clipBehavior: Clip.antiAlias,
+                  decoration: BoxDecoration(
+                    color: colors.backgroundAlt,
+                    borderRadius: radius,
+                  ),
+                  foregroundDecoration: BoxDecoration(
+                    border: Border.all(color: colors.border),
+                    borderRadius: radius,
+                  ),
+                  // The whole picture, never cut.
+                  child: image == null
+                      ? null
+                      : LibraryPicture(image, fit: BoxFit.contain),
+                ),
+              ),
+              const SizedBox(height: 6),
+              ServerText(
+                item.title,
+                style: Theme.of(context).textTheme.labelLarge,
+                maxLines: 2,
+                textAlign: TextAlign.center,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A calm sign, a sentence and at most one button.
+class LibraryNotice extends StatelessWidget {
+  const LibraryNotice(this.text, {required this.icon, this.action, super.key});
+
+  final String text;
+  final IconData icon;
+  final Widget? action;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 32),
+    child: Column(
+      children: [
+        IconTile(icon, size: 64),
+        const SizedBox(height: 16),
+        Semantics(
+          liveRegion: true,
+          child: Text(
+            text,
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.bodyLarge,
+          ),
+        ),
+        if (action != null) ...[const SizedBox(height: 16), action!],
+      ],
+    ),
+  );
+}

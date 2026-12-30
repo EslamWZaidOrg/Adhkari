@@ -44,6 +44,8 @@ keytool -genkeypair -v -keystore upload.jks -alias upload -keyalg RSA -keysize 4
 
 ## 4. ابنِ النسخة
 
+لو المكتبة على النت جاهزة، حط عنوانها (https، من غير `/` في الآخر) في `libraryUrl` جوه `lib/core/library_api.dart` قبل البناء. طول ما هو `null` التطبيق مفيهوش مكتبة ولا بيعمل أي طلب. للتجربة بس: `--dart-define=LIBRARY_URL=https://...`.
+
 1. ارفع رقم الإصدار في `pubspec.yaml`. الرقم بعد `+` لازم يزيد مع كل رفع للمتجر. لو غيّرت الجزء اللي قبله، غيّر `appVersion` في `lib/core/app_info.dart` كمان.
 2. **Actions ← Release ← Run workflow**. الزر بيظهر بعد دمج الملف في `main`.
 3. نزّل `adhkari-release`. جواه ملف AAB للمتجر، وملف APK تجرّبه على موبايلك الأول.

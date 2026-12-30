@@ -1,5 +1,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
+    <!-- For the online library only (lib/core/library_api.dart). -->
+    <uses-permission android:name="android.permission.INTERNET"/>
     <!-- Reminders are planned again after a restart. -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
     <!-- Lets the user choose, in the system settings, that prayer alerts come
@@ -21,6 +23,7 @@
 
     <application
         android:allowBackup="false"
+        android:usesCleartextTraffic="false"
         android:label="@string/app_name"
         android:supportsRtl="true"
         android:name="${applicationName}"

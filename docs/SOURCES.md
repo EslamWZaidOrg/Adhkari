@@ -34,7 +34,7 @@
 | drift_dev و build_runner (تطوير فقط) | توليد كود قاعدة البيانات | MIT و BSD-3-Clause |
 | desugar_jdk_libs (أندرويد) | مطلوبة لحزمة التذكيرات | GPL-2.0 with Classpath Exception |
 | androidx.core (أندرويد، `FileProvider`) | تسليم صورة المشاركة للتطبيقات. تأتي مع إضافات Flutter الموجودة | Apache-2.0 |
-| crypto (تطوير فقط) | بصمات المحتوى | BSD-3-Clause |
+| crypto | بصمات المحتوى، وفحص صور المكتبة وأسماء ملفاتها المحفوظة | BSD-3-Clause |
 | flutter_lints (تطوير فقط) | قواعد فحص الكود | BSD-3-Clause |
 
 ## المحتوى الديني

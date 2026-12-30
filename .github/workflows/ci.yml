@@ -56,8 +56,8 @@ jobs:
       - run: flutter pub get --enforce-lockfile
       # Signed with a throwaway debug key: for trying the app, not for the store.
       - run: flutter build apk --release --flavor dev
-      - name: Check that the app does not ask for internet access
-        run: tool/check_no_internet.sh build/app/outputs/flutter-apk/app-dev-release.apk
+      - name: Check what the app may do on the network
+        run: tool/check_network.sh build/app/outputs/flutter-apk/app-dev-release.apk
       - uses: actions/upload-artifact@v7
         with:
           name: adhkari-trial-apk

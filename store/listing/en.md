@@ -6,7 +6,7 @@ Adhkari: Offline Adhkar
 
 ## Short description (80 characters at most)
 
-Morning, evening, sleep and occasion adhkar. Offline, with no ads or tracking.
+Morning, evening, sleep and occasion adhkar. Read offline. No ads or tracking.
 
 ## Full description (4000 characters at most)
 
@@ -31,7 +31,8 @@ At your own pace
 
 Your privacy
 • No ads, no account, no tracking.
-• It does not even ask for internet access. Your data stays on your device.
+• Adhkar, prayer times and the qibla work without the internet. Only the library uses it, to fetch its content, with no account and no tracking.
+• Your data stays on your device.
 • Location is optional, stays on your device and is not sent to anyone.
 • A backup file that you keep yourself.
 

@@ -284,6 +284,7 @@ class TestApp {
     this.ask = false,
     this.launch,
     this.link,
+    this.extra = const [],
   }) : db = db ?? memoryDatabase(),
        content = content ?? devContent,
        now = now ?? DateTime(2026, 3, 10, 8);
@@ -306,6 +307,9 @@ class TestApp {
 
   /// The public link of the app, or null as long as there is none.
   final String? link;
+
+  /// Further overrides of one test.
+  final List<Override> extra;
   final platform = FakePlatform();
   final reminders = FakeReminders();
   final compass = FakeCompass();
@@ -327,6 +331,7 @@ class TestApp {
     launchTargetProvider.overrideWithValue(launch),
     reminderAskEnabledProvider.overrideWithValue(ask),
     appLinkProvider.overrideWithValue(link),
+    ...extra,
   ];
 
   Future<void> pump(WidgetTester tester) async {
