@@ -8,4 +8,5 @@
 - [مراجعة المحتوى](docs/REVIEW.md)
 - [المصادر والتراخيص](docs/SOURCES.md)
 - [النشر](docs/RELEASE.md)
+- [دليل رفع Google Play](docs/PLAY_STORE.md)
 - [سياسة الخصوصية](assets/legal/privacy_ar.txt)

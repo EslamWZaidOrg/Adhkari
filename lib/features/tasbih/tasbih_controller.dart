@@ -123,9 +123,11 @@ class TasbihController extends AsyncNotifier<TasbihState> {
   Future<void> finish() async {
     final now = state.value;
     if (now == null || now.count == 0) return;
-    await ref
-        .read(databaseProvider)
-        .addTasbih(ref.read(clockProvider)(), now.count, now.target);
-    await _save(TasbihState(target: now.target, dhikr: now.dhikr));
+    final db = ref.read(databaseProvider);
+    final time = ref.read(clockProvider)();
+    // Zero first: a second tap during the writes must not log the count again.
+    final saved = _save(TasbihState(target: now.target, dhikr: now.dhikr));
+    await db.addTasbih(time, now.count, now.target);
+    await saved;
   }
 }

@@ -1,6 +1,6 @@
 Adhkari privacy policy
 
-Last updated: 30 December 2026
+Last updated: 31 December 2026
 
 There are no accounts, ads or tracking, and we collect nothing that says who you are or which phone you use.
 
@@ -20,16 +20,18 @@ Location: it is read only after you tap "Find my location automatically". From t
 This data is not copied to your Google account. All of it is deleted when you uninstall the app or clear its data in the device settings.
 
 Permissions:
-- Internet: for the library and the anonymous counts.
+- Internet: for the library and the anonymous counts. Every few hours, also while closed, the app asks the server for news of the library.
 - Notifications: to show the reminders, adhkar and prayer time alerts you choose. Asked for when you turn them on.
 - Run after restart: to schedule the reminders again.
 - Vibration: while counting and for notifications.
+- Alarms and reminders (exact alarms): optional, so that a prayer alert arrives on time. You allow it in the settings of the phone.
+- Display over other apps: optional and off until you turn it on, for the short dhikr on the screen. The app reads nothing of what is on your screen.
 - Location (precise or approximate): optional, to work out prayer times and the qibla from where you are. Approximate is enough.
 
 Contacting us: "Report a problem" opens WhatsApp with a prepared message. Nothing is sent unless you send it yourself; we then receive your number and your message.
 
 Reporting mistakes: the "Report a mistake" button opens your email app with a prepared message. Nothing is sent unless you send it yourself. We then receive only your email address and your message.
 
-Children: the app suits all ages and collects no data from anyone.
+Children: the app suits all ages and collects no personal data from anyone.
 
 If this policy changes, the text inside the app and its date are updated.

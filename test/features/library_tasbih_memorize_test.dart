@@ -39,6 +39,21 @@ void main() {
     }
   });
 
+  testWidgets('two quick resets log the count once', (tester) async {
+    final app = TestApp();
+    await _open(tester, app, AppRoutes.tasbih);
+    await tester.tap(_counter);
+    await tester.tap(_counter);
+    await tester.pumpAndSettle();
+
+    final tasbih = ProviderScope.containerOf(
+      tester.element(find.byType(NavigationBar)),
+    ).read(tasbihProvider.notifier);
+    await Future.wait([tasbih.finish(), tasbih.finish()]);
+    await tester.pumpAndSettle();
+    expect((await app.db.select(app.db.tasbihEntries).getSingle()).count, 2);
+  });
+
   testWidgets('a preset sets the target after saving the count', (
     tester,
   ) async {

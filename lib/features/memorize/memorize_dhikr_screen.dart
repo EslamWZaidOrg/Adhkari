@@ -33,7 +33,12 @@ class _MemorizeDhikrScreenState extends ConsumerState<MemorizeDhikrScreen> {
   HidingLevel _level = HidingLevel.none;
   final _revealed = <int>{};
 
+  /// A second tap would pop the screen behind this one too.
+  bool _rated = false;
+
   Future<void> _rate({required bool easy}) async {
+    if (_rated) return;
+    _rated = true;
     final l10n = AppLocalizations.of(context);
     final messenger = ScaffoldMessenger.of(context);
     final navigator = Navigator.of(context);
