@@ -54,3 +54,11 @@ app.*.map.json
 /assets/content/
 /content/review/
 test/golden/failures/
+
+# Apple signing files and builds
+*.p8
+*.p12
+*.cer
+*.mobileprovision
+*.ipa
+*.xcarchive
