@@ -2,7 +2,7 @@
 
 ## Title (30 characters at most)
 
-Adhkari: Offline Adhkar
+Adhkari
 
 ## Short description (80 characters at most)
 

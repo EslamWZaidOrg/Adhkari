@@ -49,6 +49,7 @@ const routes: [string, string, Handler][] = [
   ['GET', 'review', (c) => review.list(c.env, c.url)],
   ['POST', 'review', (c) => review.upload(c.env, c.request, c.admin)],
   ['GET', 'review-export', (c) => review.download(c.env, c.url)],
+  ['POST', 'review-approve-all', (c) => review.approveAll(c.env, c.request, c.admin)],
   ['GET', 'review/:id', (c) => review.get(c.env, c.url, c.id)],
   ['PUT', 'review/:id', (c) => review.decide(c.env, c.request, c.admin, c.id)],
   ['GET', 'export', (c) => exportData(c.env, c.url)],

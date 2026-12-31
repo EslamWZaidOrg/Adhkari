@@ -42,15 +42,17 @@ Json? _translation(Json record, {required bool production}) {
 
 /// Selects what ships in the app. Production gets approved records only and
 /// refuses to build without any; development gets all but rejected ones
-/// and withheld ones that nobody approved yet.
+/// and withheld ones that nobody approved yet. [includeUnreviewed] gives
+/// production the same adhkar as development; translations stay gated.
 Json buildBundle(
   List<Json> records, {
   required bool production,
   required QuranText quran,
+  bool includeUnreviewed = false,
 }) {
   final kept = records
       .where(
-        (r) => production
+        (r) => production && !includeUnreviewed
             ? r['review_status'] == ReviewStatus.approved
             : r['review_status'] != ReviewStatus.rejected &&
                   (r['withheld'] != true ||

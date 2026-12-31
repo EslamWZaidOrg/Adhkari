@@ -362,6 +362,16 @@ void main() {
       expect((bundle['adhkar'] as List).single['id'], 'morning-evening-001');
     });
 
+    test('production can take pending records when told to', () {
+      final bundle = buildBundle(
+        records,
+        production: true,
+        quran: quran,
+        includeUnreviewed: true,
+      );
+      expect(bundle['adhkar'], hasLength(records.length));
+    });
+
     test('development keeps pending and drops rejected records', () {
       const reject = {Col.decision: 'مرفوض', Col.reviewer: 'مراجع'};
       review(records, fill(sheet(records), 1, reject));

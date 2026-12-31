@@ -21,6 +21,10 @@ const columns = Object.keys(row('x'));
 const upload = (c: Awaited<ReturnType<typeof signIn>>, ...rows: ReturnType<typeof row>[]) =>
   c.api('POST', 'review', { sheet: 'adhkar', columns, rows: rows.map((data, ord) => ({ ord, data, level: 'A', note: 'ملاحظة' })) });
 
+/** As uploaded without triage notes, except the ids named. */
+const uploadFlagged = (c: Awaited<ReturnType<typeof signIn>>, flagged: string[], ...rows: ReturnType<typeof row>[]) =>
+  c.api('POST', 'review', { sheet: 'adhkar', columns, rows: rows.map((data, ord) => ({ ord, data, level: flagged.includes(data['المعرّف']) ? 'A' : '' })) });
+
 const graded = { 'الحكم': 'تجريبي', 'من حكم به': 'تجريبي' };
 const decide = (decision: string, version: number, input: Record<string, string> = graded) => ({
   sheet: 'adhkar',
@@ -63,6 +67,16 @@ describe('content review', () => {
     expect((await put('a-2', decide('', 0, { 'تصحيح النص': 'x' }), 422)).error).toBe('review_quran');
     // Verses need no grade.
     await put('a-2', decide('معتمد', 0, {}), 200);
+  });
+
+  it('approves all that can be approved, and leaves the rest', async () => {
+    const c = await signIn();
+    await uploadFlagged(c, ['a-5'], row('a-1', graded), row('a-2'), row('a-3', { 'الآيات': 'سورة 1' }), row('a-4', graded), row('a-5', graded));
+    await c.api('PUT', 'review/a-4?sheet=adhkar', decide('مرفوض', 0));
+    expect(await c.api('POST', 'review-approve-all', { sheet: 'adhkar' })).toMatchObject({ approved: 2, flagged: 1, skipped: 1 });
+    const { rows } = await c.api('GET', 'review?sheet=adhkar');
+    expect(rows.map((r: any) => r.decision)).toEqual(['معتمد', '', 'معتمد', 'مرفوض', '']);
+    expect((await call('/admin/api/review-approve-all', { method: 'POST', body: {} })).status).toBe(401);
   });
 
   it('does not let one reviewer write over another', async () => {

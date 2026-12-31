@@ -108,6 +108,12 @@ const S = {
   r_translation: ['الترجمة', 'Translation'],
   r_upload: ['ارفع ورقة', 'Upload sheet'],
   r_download: ['نزّل الملف المتعبي', 'Download filled sheet'],
+  r_approveAll: ['اعتماد الكل', 'Approve all'],
+  r_allConfirm: [
+    'هتعتمد اللي لسه من غير قرار ({n}) باسمك، من غير ما تفتحهم. المعتمد بيدخل التطبيق على إنه نص ديني متراجع. و{a} متعلّم عليهم «محتاج مراجعة ضروري» مش هيتعتمدوا. تكمّل؟',
+    'This approves the undecided records ({n}) under your name without opening them. Approved text goes into the app as reviewed religious text. The {a} flagged as needing a close look are left out. Continue?',
+  ],
+  r_allDone: ['اتعتمد {n}. فاضل {a} محتاجين مراجعة ضروري، و{skipped} ناقصهم الحكم أو المصدر.', '{n} approved. {a} left as needing a close look, {skipped} without a grade or source.'],
   r_uploading: ['بيرفع…', 'Uploading…'],
   r_uploaded: ['اترفع {n} سطر.', 'Uploaded {n} rows.'],
   r_empty: ['لسه مفيش ورقة. ارفع adhkar_review.csv ومعاها triage.tsv لو موجود (تختار الاتنين مع بعض).', 'No sheet yet. Upload adhkar_review.csv, with triage.tsv if you have it (choose both together).'],
