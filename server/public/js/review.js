@@ -133,14 +133,15 @@ async function listView() {
       h('button', { type: 'button', 'aria-pressed': String(filters.sheet === s), onclick: () => { Object.assign(filters, { sheet: s, page: 0, category: '', level: 'all' }); render(); } }, t(`r_${s}`)),
     ),
   );
+  const admin = state.role === 'admin';
   const head = h('div', { class: 'row spread' }, h('h1', {}, t('review')),
     h('div', { class: 'row' },
-      button(t('r_upload'), () => file.click(), { iconName: 'upload-simple' }),
-      rows.length > 0 && button(t('r_download'), () => download(filters.sheet).catch(fail), { kind: 'primary', iconName: 'download-simple' }),
+      admin && button(t('r_upload'), () => file.click(), { iconName: 'upload-simple' }),
+      admin && rows.length > 0 && button(t('r_download'), () => download(filters.sheet).catch(fail), { kind: 'primary', iconName: 'download-simple' }),
       file));
 
   if (!rows.length) {
-    return [head, sheets, h('div', { class: 'card empty' }, icon('upload-simple'), h('p', {}, t('r_empty')))];
+    return [head, sheets, h('div', { class: 'card empty' }, icon('upload-simple'), h('p', {}, t(admin ? 'r_empty' : 'r_emptyReviewer')))];
   }
 
   const count = (decision) => rows.filter((r) => r.decision === decision).length;
@@ -187,7 +188,7 @@ async function listView() {
     filters.sheet === 'adhkar' && select('level', t('r_level'), [['all', t('r_allLevels')], ['A', t('r_levelA')], ['B', t('r_levelB')], ['none', t('r_levelNone')]]),
     filters.sheet === 'adhkar' && select('category', t('section'), [['', t('allSections')], ...categories.map((c) => [c, c])]));
   draw();
-  return [head, sheets, summary, notice(t('r_how')), bars, list, pager];
+  return [head, sheets, summary, notice(t(admin ? 'r_how' : 'r_howReviewer')), bars, list, pager];
 }
 
 // --- One record ---
@@ -246,7 +247,6 @@ async function oneView(id) {
     field('من حكم به', control('من حكم به')),
     field('الأولوية', control('الأولوية'), t('r_priorityHint')));
 
-  const reviewer = h('input', { type: 'text', value: row.reviewer || localStorage.getItem('reviewer') || '', autocomplete: 'name', dir: 'auto' });
   const note = control('ملاحظات المراجع', { area: true });
   const error = h('div', { role: 'alert' });
 
@@ -262,8 +262,7 @@ async function oneView(id) {
     const buttons = [...document.querySelectorAll('.decide button')];
     buttons.forEach((b) => (b.disabled = true));
     try {
-      await api(`review/${id}?sheet=${sheet}`, { method: 'PUT', json: { sheet, version: row.version, decision, reviewer: reviewer.value, input } });
-      localStorage.setItem('reviewer', reviewer.value.trim());
+      await api(`review/${id}?sheet=${sheet}`, { method: 'PUT', json: { sheet, version: row.version, decision, input } });
       dirty = false;
       toast(t('r_saved'));
       if (decision) go(after);
@@ -289,7 +288,6 @@ async function oneView(id) {
     h('details', { class: 'card', open: FIXES[sheet].some(([fix]) => row.input[fix]) }, h('summary', {}, t('r_fixes')),
       h('div', { class: 'stack' }, notice(t('r_fixHint')), ...fixes)),
     h('section', { class: 'card stack' },
-      field(t('r_reviewer'), reviewer, t('r_reviewerHint')),
       field(t('r_note'), note),
       error,
       h('div', { class: 'row decide' },

@@ -14,4 +14,8 @@ export interface Env {
 export interface Admin {
   id: number;
   username: string;
+  /** A reviewer only works on content and reviews it. */
+  role: Role;
 }
+
+export type Role = 'admin' | 'reviewer';

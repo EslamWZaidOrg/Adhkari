@@ -1,4 +1,4 @@
-import type { Admin, Env } from './env';
+import type { Admin, Env, Role } from './env';
 import { ITERATIONS, ROUNDS } from './hasher';
 import { HttpError, hex, json, now, randomHex, readJson, sha256 } from './http';
 import { history } from './history';
@@ -105,14 +105,14 @@ async function startSession(env: Env, admin: Admin): Promise<Response> {
       new Date(Date.now() + age * 1000).toISOString(),
     ),
   ]);
-  return json({ username: admin.username }, 200, { 'Set-Cookie': cookie(value, age) });
+  return json({ username: admin.username, role: admin.role }, 200, { 'Set-Cookie': cookie(value, age) });
 }
 
 export async function currentAdmin(env: Env, request: Request): Promise<Admin | null> {
   const value = token(request);
   if (!value) return null;
   return env.DB.prepare(
-    'SELECT a.id, a.username FROM sessions s JOIN admins a ON a.id = s.admin_id WHERE s.token_hash = ? AND s.expires_at > ?',
+    'SELECT a.id, a.username, a.role FROM sessions s JOIN admins a ON a.id = s.admin_id WHERE s.token_hash = ? AND s.expires_at > ?',
   )
     .bind(await sha256(value), now())
     .first<Admin>();
@@ -131,7 +131,7 @@ async function hasAdmin(env: Env) {
 
 export async function status(env: Env, request: Request) {
   const admin = await currentAdmin(env, request);
-  return json({ needsSetup: !(await hasAdmin(env)), username: admin?.username ?? null });
+  return json({ needsSetup: !(await hasAdmin(env)), username: admin?.username ?? null, ...(admin && { role: admin.role }) });
 }
 
 export async function setup(env: Env, request: Request) {
@@ -154,7 +154,7 @@ export async function setup(env: Env, request: Request) {
   if (!inserted) throw new HttpError(403, 'setup_done');
   await env.DB.prepare("INSERT OR REPLACE INTO meta (k, v) VALUES ('used_setup', ?)").bind(await sha256(secret)).run();
   await history(env, name, 'admin_add', null, name);
-  return startSession(env, { id: inserted.id, username: name });
+  return startSession(env, { id: inserted.id, username: name, role: 'admin' });
 }
 
 export async function login(env: Env, request: Request) {
@@ -162,7 +162,7 @@ export async function login(env: Env, request: Request) {
   const name = typeof body.username === 'string' ? body.username.trim().toLowerCase().slice(0, 64) : '';
   const password = typeof body.password === 'string' ? body.password.slice(0, 200) : '';
   const forgive = await limit(env, request, name);
-  const row = await env.DB.prepare('SELECT id, username, pass_hash FROM admins WHERE username = ?')
+  const row = await env.DB.prepare('SELECT id, username, role, pass_hash FROM admins WHERE username = ?')
     .bind(name)
     .first<Admin & { pass_hash: string }>();
   // An unknown name costs the same time as a wrong password.
@@ -204,22 +204,40 @@ export async function changePassword(env: Env, request: Request, admin: Admin) {
 }
 
 export async function listAdmins(env: Env) {
-  const { results } = await env.DB.prepare('SELECT id, username, created_at AS createdAt FROM admins ORDER BY id').all();
+  const { results } = await env.DB.prepare('SELECT id, username, role, created_at AS createdAt FROM admins ORDER BY id').all();
   return json({ admins: results });
+}
+
+function roleOf(value: unknown): Role {
+  if (value !== 'admin' && value !== 'reviewer') throw new HttpError(422, 'bad_role');
+  return value;
 }
 
 export async function addAdmin(env: Env, request: Request, admin: Admin) {
   const body = await readJson(request);
   const name = username(body.username);
   const password = newPassword(body.password);
+  const role = roleOf(body.role ?? 'admin');
   await confirmPassword(env, request, admin, body.current);
   const exists = await env.DB.prepare('SELECT 1 AS x FROM admins WHERE username = ?').bind(name).first();
   if (exists) throw new HttpError(409, 'username_taken');
-  await env.DB.prepare('INSERT INTO admins (username, pass_hash, created_at) VALUES (?, ?, ?)')
-    .bind(name, await hashPassword(env, password), now())
+  await env.DB.prepare('INSERT INTO admins (username, pass_hash, created_at, role) VALUES (?, ?, ?, ?)')
+    .bind(name, await hashPassword(env, password), now(), role)
     .run();
   await history(env, admin.username, 'admin_add', null, name);
   return json({ ok: true }, 201);
+}
+
+/** Nobody changes their own role, so an admin always remains. */
+export async function setRole(env: Env, request: Request, admin: Admin, id: number) {
+  const body = await readJson(request);
+  if (id === admin.id) throw new HttpError(409, 'cannot_change_self');
+  const role = roleOf(body.role);
+  await confirmPassword(env, request, admin, body.current);
+  const row = await env.DB.prepare('UPDATE admins SET role = ? WHERE id = ? RETURNING username').bind(role, id).first<Admin>();
+  if (!row) throw new HttpError(404, 'not_found');
+  await history(env, admin.username, 'admin_role', null, row.username);
+  return json({ ok: true });
 }
 
 export async function removeAdmin(env: Env, request: Request, admin: Admin, id: number) {

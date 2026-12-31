@@ -26,7 +26,6 @@ const decide = (decision: string, version: number, input: Record<string, string>
   sheet: 'adhkar',
   version,
   decision,
-  reviewer: 'مراجع تجريبي',
   input,
 });
 
@@ -48,7 +47,7 @@ describe('content review', () => {
     const out = await c.api('GET', 'review-export?sheet=adhkar&after=-1');
     expect(out.columns).toEqual(columns);
     expect(out.next).toBeNull();
-    expect(out.rows[0]).toMatchObject({ decision: 'معتمد', reviewer: 'مراجع تجريبي', input: graded });
+    expect(out.rows[0]).toMatchObject({ decision: 'معتمد', reviewer: 'owner', input: graded });
     expect(out.rows[1]).toMatchObject({ decision: '', input: {} });
   });
 
@@ -57,7 +56,6 @@ describe('content review', () => {
     await upload(c, row('a-1'), row('a-2', { 'الآيات': 'سورة 1' }));
     const put = (id: string, body: unknown, status: number) => c.api('PUT', `review/${id}?sheet=adhkar`, body, status);
     expect((await put('a-1', decide('معتمد', 0, {}), 422)).error).toBe('review_no_grade');
-    expect((await put('a-1', { ...decide('مرفوض', 0), reviewer: ' ' }, 422)).error).toBe('review_no_reviewer');
     expect((await put('a-1', decide('موافق', 0), 422)).error).toBe('bad_decision');
     expect((await put('a-1', decide('', 0, { 'النص': 'x' }), 422)).error).toBe('bad_row');
     expect((await put('a-1', decide('', 0, { 'تصحيح العدد': '0' }), 422)).error).toBe('review_bad_number');

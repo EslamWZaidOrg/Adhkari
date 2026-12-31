@@ -28,7 +28,7 @@ export async function overviewView() {
     h('div', { class: 'columns stack' },
       h('section', { class: 'card' }, h('h2', {}, t('storage')), h('div', { class: 'meter', role: 'img', 'aria-label': `${number(Math.round(share))}%` }, bar),
         h('p', { class: 'muted' }, `${size(data.media.bytes)} ${t('of')} ${size(data.maxBytes)} · ${t('files', { n: number(data.media.files) })}`)),
-      h('section', { class: 'card' }, h('h2', {}, t('recent')), historyList(data.recent), h('a', { class: 'button quiet', href: '#/history' }, t('allHistory')))),
+      data.recent && h('section', { class: 'card' }, h('h2', {}, t('recent')), historyList(data.recent), h('a', { class: 'button quiet', href: '#/history' }, t('allHistory')))),
   ];
 }
 
@@ -258,6 +258,22 @@ async function importBackup(file, overwrite, status) {
 }
 
 export async function moreView() {
+  if (state.role === 'reviewer') {
+    const signOut = async () => {
+      try {
+        await api('logout', { method: 'POST', json: {} });
+        state.username = null;
+        render();
+      } catch (e) {
+        fail(e);
+      }
+    };
+    return [
+      title(t('more')),
+      h('section', { class: 'card stack' }, h('h2', {}, state.username), h('p', { class: 'muted' }, t('role_reviewer')),
+        button(t('signOut'), signOut, { iconName: 'sign-out' })),
+    ];
+  }
   const { admins } = await api('admins');
   const password = (name, label, autocomplete) => field(t(label), h('input', { type: 'password', name, required: true, autocomplete, dir: 'ltr' }));
   const act = (fn) => async () => {
@@ -308,6 +324,14 @@ export async function moreView() {
         button(t('importFile'), () => file.click(), { iconName: 'upload-simple' }), file, progress),
       h('section', { class: 'card stack' }, h('h2', {}, t('admins')),
         h('ul', {}, admins.map((a) => h('li', { class: 'row spread' }, h('span', {}, a.username, a.username === state.username ? ` ${t('you')}` : ''),
+          h('span', { class: 'tag' }, t(`role_${a.role}`)),
+          a.username !== state.username && button(t(a.role === 'reviewer' ? 'makeAdmin' : 'makeReviewer'), act(async () => {
+            const role = a.role === 'reviewer' ? 'admin' : 'reviewer';
+            const values = await ask(`${a.username}: ${t(`role_${role}`)}`, { ok: t('save'), fields: [password('current', 'currentPassword', 'current-password')] });
+            if (!values) return;
+            await api(`admins/${a.id}`, { method: 'PUT', json: { ...values, role } });
+            render();
+          }), { kind: 'quiet' }),
           a.username !== state.username && iconButton('trash', `${t('removeAdmin')} ${a.username}`, act(async () => {
             const values = await ask(`${t('removeAdmin')} ${a.username}`, { danger: true, fields: [password('current', 'currentPassword', 'current-password')] });
             if (!values) return;
@@ -317,7 +341,9 @@ export async function moreView() {
         button(t('addAdmin'), act(async () => {
           const values = await ask(t('addAdmin'), { ok: t('save'), fields: [
             field(t('username'), h('input', { type: 'text', name: 'username', required: true, autocomplete: 'off', autocapitalize: 'off', dir: 'ltr' }), t('usernameRule')),
-            password('password', 'newPassword', 'new-password'), password('current', 'currentPassword', 'current-password')] });
+            password('password', 'newPassword', 'new-password'),
+            field(t('role'), h('select', { name: 'role' }, h('option', { value: 'reviewer' }, t('role_reviewer')), h('option', { value: 'admin' }, t('role_admin')))),
+            password('current', 'currentPassword', 'current-password')] });
           if (!values) return;
           await api('admins', { method: 'POST', json: values });
           render();
