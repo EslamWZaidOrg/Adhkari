@@ -12,6 +12,8 @@ import 'package:adhkari/features/home/layout.dart';
 import 'package:adhkari/features/online_library/library_state.dart';
 import 'package:adhkari/features/online_library/library_widgets.dart';
 import 'package:adhkari/features/settings/choice_bar.dart';
+import 'package:adhkari/features/settings/settings_screen.dart'
+    show supportNumber;
 import 'package:adhkari/l10n/generated/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -95,6 +97,15 @@ class _OnlineLibraryScreenState extends ConsumerState<OnlineLibraryScreen> {
                 ),
               ),
               ..._list(context, l10n, feed, notifier, columns),
+              const SliverPadding(
+                padding: EdgeInsetsDirectional.fromSTEB(
+                  AppSpacing.screenMargin,
+                  16,
+                  AppSpacing.screenMargin,
+                  0,
+                ),
+                sliver: SliverToBoxAdapter(child: _Join()),
+              ),
               SliverToBoxAdapter(
                 child: SizedBox(
                   height: 24 + MediaQuery.paddingOf(context).bottom,
@@ -195,6 +206,49 @@ class _OnlineLibraryScreenState extends ConsumerState<OnlineLibraryScreen> {
           ),
         ),
     ];
+  }
+}
+
+/// Asks who wants to take part to write to the owner on WhatsApp.
+class _Join extends ConsumerWidget {
+  const _Join();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context).textTheme;
+    // As it is dialled inside Egypt, and kept left to right in Arabic.
+    final number = '\u{2066}0${supportNumber.substring(2)}\u{2069}';
+    Future<void> write() async {
+      final messenger = ScaffoldMessenger.of(context);
+      final opened = await ref
+          .read(platformProvider)
+          .openLink(
+            Uri.https('wa.me', '/$supportNumber', {
+              'text': l10n.olibJoinMessage,
+            }).toString(),
+          );
+      if (!opened) {
+        messenger.showSnackBar(
+          SnackBar(content: Text(l10n.supportFailed('+$supportNumber'))),
+        );
+      }
+    }
+
+    return ListGroup(
+      children: [
+        ListTile(
+          contentPadding: const EdgeInsetsDirectional.symmetric(
+            horizontal: 16,
+            vertical: 4,
+          ),
+          leading: const Icon(AppIcons.share),
+          title: Text(l10n.olibJoinTitle, style: theme.bodyLarge),
+          subtitle: Text(l10n.olibJoinNote(number), style: theme.bodySmall),
+          onTap: write,
+        ),
+      ],
+    );
   }
 }
 
