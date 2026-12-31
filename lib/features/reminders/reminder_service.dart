@@ -102,6 +102,12 @@ class ReminderService {
   }) => _plugin.initialize(
     settings: const InitializationSettings(
       android: AndroidInitializationSettings('ic_notification'),
+      // Permission is asked for later, from the reminders screen.
+      iOS: DarwinInitializationSettings(
+        requestAlertPermission: false,
+        requestBadgePermission: false,
+        requestSoundPermission: false,
+      ),
     ),
     onDidReceiveNotificationResponse: (response) {
       final target = _targetOf(response);
