@@ -3,6 +3,7 @@ import { applyLang, errorText, lang, setLang, t } from './i18n.js';
 import { applyTheme, button, fail, field, h, icon, theme } from './ui.js';
 import { categoriesView, historyView, listView, moreView, newView, overviewView, statsView } from './views.js';
 import { editorView } from './editor.js';
+import { reviewView } from './review.js';
 
 const root = document.getElementById('app');
 export const state = { username: null, needsSetup: false, leave: null, cleanup: null };
@@ -63,6 +64,7 @@ const tabs = [
   ['items', 'images', 'library'],
   ['new', 'plus', 'add'],
   ['categories', 'folders', 'sections'],
+  ['review', 'check-circle', 'review'],
   ['stats', 'chart-bar', 'stats'],
   ['more', 'dots-three', 'more'],
 ];
@@ -86,7 +88,7 @@ export async function render() {
     ...tabs.map(([to, iconName, label]) => h('a', { href: `#/${to}`, 'aria-current': current === to ? 'page' : null }, icon(iconName), h('span', {}, t(label)))),
   );
   root.replaceChildren(h('div', { class: 'shell' }, nav, main));
-  const views = { '': overviewView, items: listView, new: newView, categories: categoriesView, more: moreView, history: historyView, stats: statsView, item: editorView, edit: editorView };
+  const views = { '': overviewView, items: listView, new: newView, categories: categoriesView, more: moreView, history: historyView, stats: statsView, review: reviewView, item: editorView, edit: editorView };
   try {
     const view = await (views[page] ?? overviewView)({ id, params, page });
     if (mine === turn) {

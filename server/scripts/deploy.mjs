@@ -3,13 +3,20 @@
 import { execFileSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { embed } from './embed.mjs';
 
-process.chdir(new URL('..', import.meta.url).pathname);
+process.chdir(fileURLToPath(new URL('..', import.meta.url)));
+// Started through node itself: "npx" cannot be spawned this way on Windows.
+const require = createRequire(import.meta.url);
+const bin = (pack, file) => join(dirname(require.resolve(`${pack}/package.json`)), file);
+const wranglerJs = bin('wrangler', 'bin/wrangler.js');
 const env = { ...process.env, CI: '1' };
-const run = (...args) => execFileSync('npx', ['wrangler', ...args], { stdio: 'inherit', env });
+const run = (...args) => execFileSync(process.execPath, [wranglerJs, ...args], { stdio: 'inherit', env });
 const read = (args, input) =>
-  execFileSync('npx', ['wrangler', ...args], { encoding: 'utf8', env, input, stdio: ['pipe', 'pipe', 'inherit'] });
+  execFileSync(process.execPath, [wranglerJs, ...args], { encoding: 'utf8', env, input, stdio: ['pipe', 'pipe', 'inherit'] });
 /** wrangler may print a banner before the JSON. */
 const readJson = (...args) => JSON.parse(read(args).replace(/^[^[{]*(?=[[{])/, ''));
 
@@ -51,7 +58,7 @@ if (source.includes(noNamespace)) {
 const bucket = active.match(/"bucket_name": "([^"]+)"/)?.[1];
 if (bucket) {
   try {
-    execFileSync('npx', ['wrangler', 'r2', 'bucket', 'create', bucket], { env, stdio: 'pipe' });
+    execFileSync(process.execPath, [wranglerJs, 'r2', 'bucket', 'create', bucket], { env, stdio: 'pipe' });
   } catch (e) {
     if (!/already (exists|own)|10004/i.test(`${e.stdout}${e.stderr}`)) throw e;
   }
@@ -61,7 +68,7 @@ if (bucket) {
 // lost. There the dashboard goes inside the Worker instead.
 if (process.env.EMBED_DASHBOARD) {
   embed();
-  execFileSync('npx', ['tsc', '--noEmit', '-p', 'tsconfig.embed.json'], { stdio: 'inherit' });
+  execFileSync(process.execPath, [bin('typescript', 'bin/tsc'), '--noEmit', '-p', 'tsconfig.embed.json'], { stdio: 'inherit' });
   const without = source.replace(/^\s*"assets": \{[\s\S]*?^ {2}\},\n/m, '').replace('"main": "src/index.ts"', '"main": ".embed/entry.ts"');
   if (without.includes('"assets"') || !without.includes('.embed/entry.ts')) throw new Error('wrangler.jsonc has an unexpected shape.');
   source = without;
