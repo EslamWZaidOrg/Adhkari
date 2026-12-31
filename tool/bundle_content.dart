@@ -7,6 +7,10 @@ import 'src/validator.dart';
 
 /// Writes assets/content/{dev,prod}/adhkar.json. Gradle runs this before every
 /// build, so an invalid or unapproved production build fails.
+/// The owner's decision for the first release: ship the adhkar still waiting
+/// for review too (docs/DECISIONS.md). Set to false to gate production again.
+const _includeUnreviewed = true;
+
 void main(List<String> args) {
   if (args.length != 1 || !{'dev', 'prod'}.contains(args.single)) {
     stderr.writeln('Usage: dart run tool/bundle_content.dart <dev|prod>');
@@ -28,6 +32,7 @@ void main(List<String> args) {
       records,
       production: flavor == 'prod',
       quran: quran,
+      includeUnreviewed: _includeUnreviewed,
     );
     writeJson(output.path, bundle);
     stdout.writeln('${(bundle['adhkar'] as List).length} records in $output');

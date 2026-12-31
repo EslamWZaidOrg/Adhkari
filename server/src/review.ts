@@ -207,6 +207,29 @@ export async function decide(env: Env, request: Request, admin: Admin, id: strin
   return json({ row: view(done) });
 }
 
+/**
+ * Approves every undecided row of a sheet for the signed-in admin. Rows already decided stay as they
+ * are. A row triage marked as needing a close look (level A) is left to be opened one by one, and so
+ * is a row the importer would refuse (no source, or no grade). Both are counted.
+ */
+export async function approveAll(env: Env, request: Request, admin: Admin) {
+  const sheet = sheetOf((await readJson(request)).sheet);
+  const { results } = await env.DB.prepare("SELECT * FROM review_rows WHERE sheet = ? AND decision = ''").bind(sheet).all<Row>();
+  const open = results.filter((r) => r.level !== 'A');
+  const ready = open.filter((r) => !missing(sheet, JSON.parse(r.data) as Cells, JSON.parse(r.input) as Cells));
+  const statement = env.DB.prepare(
+    `UPDATE review_rows SET decision = 'معتمد', reviewer = ?1, version = version + 1, updated_at = ?2, updated_by = ?1
+     WHERE sheet = ?3 AND id = ?4 AND version = ?5`,
+  );
+  const time = now();
+  let approved = 0;
+  for (let i = 0; i < ready.length; i += 100) {
+    const done = await env.DB.batch(ready.slice(i, i + 100).map((r) => statement.bind(admin.username, time, sheet, r.id, r.version)));
+    approved += done.reduce((n, d) => n + d.meta.changes, 0);
+  }
+  return json({ approved, flagged: results.length - open.length, skipped: open.length - ready.length });
+}
+
 /** The sheet in parts, for the browser to write as the CSV that goes back to the project. */
 export async function download(env: Env, url: URL) {
   const sheet = sheetOf(url.searchParams.get('sheet'));

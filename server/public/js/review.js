@@ -1,5 +1,5 @@
 // The content review section: the sheets of the project's own adhkar, read and decided one by one.
-// Nothing is decided in bulk, and no religious text is written or changed by the dashboard itself.
+// Only an admin can approve in bulk. No religious text is written or changed by the dashboard itself.
 import { api } from './api.js';
 import { parseCsv, writeCsv } from './csv.js';
 import { number, t } from './i18n.js';
@@ -108,6 +108,15 @@ async function download(sheet) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+async function approveAll(sheet, rows) {
+  const pending = rows.filter((r) => !r.decision);
+  const flagged = pending.filter((r) => r.level === 'A').length;
+  if (!confirm(t('r_allConfirm', { n: number(pending.length - flagged), a: number(flagged) }))) return;
+  const done = await api('review-approve-all', { method: 'POST', json: { sheet } });
+  await render();
+  toast(t('r_allDone', { n: number(done.approved), a: number(done.flagged), skipped: number(done.skipped) }));
+}
+
 // --- The list ---
 
 async function listView() {
@@ -137,6 +146,7 @@ async function listView() {
   const head = h('div', { class: 'row spread' }, h('h1', {}, t('review')),
     h('div', { class: 'row' },
       admin && button(t('r_upload'), () => file.click(), { iconName: 'upload-simple' }),
+      admin && rows.some((r) => !r.decision) && button(t('r_approveAll'), () => approveAll(filters.sheet, rows).catch(fail), { iconName: 'warning' }),
       admin && rows.length > 0 && button(t('r_download'), () => download(filters.sheet).catch(fail), { kind: 'primary', iconName: 'download-simple' }),
       file));
 

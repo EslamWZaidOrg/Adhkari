@@ -28,7 +28,7 @@ Permissions:
 - Display over other apps: optional and off until you turn it on, for the short dhikr on the screen. The app reads nothing of what is on your screen.
 - Location (precise or approximate): optional, to work out prayer times and the qibla from where you are. Approximate is enough.
 
-Contacting us: "Report a problem" opens WhatsApp with a prepared message. Nothing is sent unless you send it yourself; we then receive your number and your message.
+Contacting us: "Report a problem" opens WhatsApp with a prepared message. Nothing is sent unless you send it yourself; we then receive your number and your message. You can also email us at ahmedsaeed2515@gmail.com
 
 Reporting mistakes: the "Report a mistake" button opens your email app with a prepared message. Nothing is sent unless you send it yourself. We then receive only your email address and your message.
 
