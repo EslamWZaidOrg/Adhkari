@@ -40,6 +40,8 @@ export async function historyView() {
 const day = (iso) =>
   new Intl.DateTimeFormat(lang === 'ar' ? 'ar-EG' : 'en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(iso));
 
+const WAYS = new Set(['whatsapp', 'telegram', 'facebook', 'instagram', 'messenger', 'text', 'copy', 'save', 'file']);
+
 export async function statsView() {
   const data = await api('stats');
   const head = [title(t('stats')), h('p', { class: 'muted' }, t('statsNote'))];
@@ -57,6 +59,12 @@ export async function statsView() {
     bar.style.height = d.active ? `${Math.max(2, (d.active / max) * 100)}%` : '0';
     return bar;
   });
+  // Copies of the app before this counted no way of sharing.
+  const ways = (row) => {
+    const known = row.how.map((w) => [WAYS.has(w.how) ? `way_${w.how}` : 'way_other', w.count]);
+    const rest = row.count - row.how.reduce((sum, w) => sum + w.count, 0);
+    return rest > 0 ? [...known, ['way_unknown', rest]] : known;
+  };
   const name = (row) => (row.id === 'app' ? t('sharedApp') : (row.title ?? row.id));
   return [
     ...head,
@@ -69,7 +77,13 @@ export async function statsView() {
     tiles('shares', periods(data.shares)),
     h('section', { class: 'card' }, h('h2', {}, t('topShared')),
       data.top.length
-        ? h('ol', { class: 'top' }, data.top.map((row) => h('li', {}, h('bdi', {}, name(row)), h('b', {}, number(row.count)))))
+        ? h('ol', { class: 'top' }, data.top.map((row) => h('li', {},
+          h('div', {},
+            row.text
+              ? [h('p', { class: 'dhikr', lang: 'ar', dir: 'rtl' }, row.text), h('p', { class: 'muted source', lang: 'ar', dir: 'rtl' }, row.source)]
+              : h('bdi', {}, name(row)),
+            h('div', { class: 'ways' }, ways(row).map(([how, n]) => h('span', { class: 'tag' }, `${t(how)} ${number(n)}`)))),
+          h('b', {}, number(row.count)))))
         : h('p', { class: 'muted' }, t('nothingYet'))),
   ];
 }

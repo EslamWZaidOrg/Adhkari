@@ -72,17 +72,20 @@ Future<void> _inTurn(Future<void> Function() step) =>
 Future<UsageCounts> _read(AppDatabase db) async =>
     UsageCounts.parse(await db.readValue(usageCountsKey));
 
-Future<void> noteShare(AppDatabase db, String id) => _inTurn(() async {
-  final counts = await _read(db);
-  await db.writeValue(
-    usageCountsKey,
-    UsageCounts(
-      installed: counts.installed,
-      openDay: counts.openDay,
-      shares: {...counts.shares, id: (counts.shares[id] ?? 0) + 1},
-    ).encode(),
-  );
-});
+/// [how] it left the app: 'whatsapp', 'copy', 'save' and so on.
+Future<void> noteShare(AppDatabase db, String id, String how) =>
+    _inTurn(() async {
+      final counts = await _read(db);
+      final key = '$id@$how';
+      await db.writeValue(
+        usageCountsKey,
+        UsageCounts(
+          installed: counts.installed,
+          openDay: counts.openDay,
+          shares: {...counts.shares, key: (counts.shares[key] ?? 0) + 1},
+        ).encode(),
+      );
+    });
 
 /// Sends what was not sent yet. [opened] is the day the app is in front of the
 /// user, or null from the background. Fails quietly: tried again later.

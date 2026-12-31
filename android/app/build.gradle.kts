@@ -89,10 +89,12 @@ val flutterSdk = Properties().run {
     rootProject.file("local.properties").inputStream().use { load(it) }
     getProperty("flutter.sdk")
 }
+// On Windows the command is a batch file.
+val dart = if (System.getProperty("os.name").startsWith("Windows")) "dart.bat" else "dart"
 listOf("dev", "prod").forEach { flavor ->
     val bundleContent = tasks.register<Exec>("bundleContent${flavor.replaceFirstChar(Char::uppercase)}") {
         workingDir = rootProject.projectDir.parentFile
-        commandLine("$flutterSdk/bin/dart", "run", "tool/bundle_content.dart", flavor)
+        commandLine("$flutterSdk/bin/$dart", "run", "tool/bundle_content.dart", flavor)
     }
     tasks.matching { it.name.startsWith("compileFlutterBuild${flavor.replaceFirstChar(Char::uppercase)}") }
         .configureEach { dependsOn(bundleContent) }

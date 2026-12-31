@@ -1,8 +1,11 @@
 // Anonymous usage counts. Privacy rules: no user or device identifier, no address or user agent
 // read, stored or logged, no free text from clients, only daily totals.
+import adhkar from './adhkar_texts.json';
 import type { Env } from './env';
 import { HttpError, json, readJson, securityHeaders } from './http';
 import { cached } from './public';
+
+const texts: Record<string, { text: string; source: string }> = adhkar;
 
 export const COUNT_BYTES = 4 * 1024;
 export const MAX_IDS = 50;
@@ -11,7 +14,10 @@ export const POPULAR_DAYS = 14;
 export const POPULAR_MIN = 3;
 export const POPULAR_SIZE = 20;
 const POPULAR_AGE = 3600;
-const SHARE_ID = /^[A-Za-z0-9:_-]{1,80}$/;
+// What was shared, and after "@" how: "hadith-1@copy". Older copies of the app send no "@".
+const SHARE_ID = /^[A-Za-z0-9:_-]{1,80}(@[a-z]{1,16})?$/;
+/** The shared thing without how it was shared, in SQL. */
+const THING = "CASE WHEN instr(item, '@') > 0 THEN substr(item, 1, instr(item, '@') - 1) ELSE item END";
 
 const cairo = new Intl.DateTimeFormat('en-US', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit' });
 
@@ -81,12 +87,12 @@ async function ranking(env: Env, at: number): Promise<[string, number][]> {
   }
   // More than are shown, so that hidden library items leave no gap.
   const { results } = await env.DB.prepare(
-    `SELECT item, SUM(count) AS n FROM counts WHERE day >= ? AND day <= ? AND kind = 'share' AND item <> 'app'
-     GROUP BY item HAVING n >= ? ORDER BY n DESC, item LIMIT ?`,
+    `SELECT ${THING} AS thing, SUM(count) AS n FROM counts WHERE day >= ? AND day <= ? AND kind = 'share'
+     GROUP BY thing HAVING thing <> 'app' AND n >= ? ORDER BY n DESC, thing LIMIT ?`,
   )
     .bind(daysBefore(day, POPULAR_DAYS - 1), day, POPULAR_MIN, POPULAR_SIZE * 3)
-    .all<{ item: string; n: number }>();
-  const ranked = results.map((r): [string, number] => [r.item, r.n]);
+    .all<{ thing: string; n: number }>();
+  const ranked = results.map((r): [string, number] => [r.thing, r.n]);
   await env.DB.prepare("INSERT OR REPLACE INTO meta (k, v) VALUES ('popular', ?)")
     .bind(JSON.stringify({ day, at, ranked }))
     .run();
@@ -129,11 +135,19 @@ export async function stats(env: Env, at = Date.now()) {
     ).bind(today, week),
     env.DB.prepare("SELECT day, count FROM counts WHERE day >= ? AND kind = 'open'").bind(month),
     env.DB.prepare(
-      `SELECT s.item AS id, s.n AS count, i.title FROM
-         (SELECT item, SUM(count) AS n FROM counts WHERE kind = 'share' GROUP BY item ORDER BY n DESC, item LIMIT 20) s
-       LEFT JOIN items i ON s.item = 'lib:' || i.id ORDER BY s.n DESC, s.item`,
+      `SELECT s.thing AS id, s.n AS count, i.title FROM
+         (SELECT ${THING} AS thing, SUM(count) AS n FROM counts WHERE kind = 'share' GROUP BY thing ORDER BY n DESC, thing LIMIT 20) s
+       LEFT JOIN items i ON s.thing = 'lib:' || i.id ORDER BY s.n DESC, s.thing`,
     ),
   ]);
+  const shown = (top.results as { id: string; count: number; title: string | null }[]);
+  const ways = await env.DB.prepare(
+    `SELECT ${THING} AS thing, substr(item, instr(item, '@') + 1) AS how, SUM(count) AS n FROM counts
+     WHERE kind = 'share' AND instr(item, '@') > 0 AND ${THING} IN (SELECT value FROM json_each(?))
+     GROUP BY thing, how ORDER BY n DESC, how`,
+  )
+    .bind(JSON.stringify(shown.map((r) => r.id)))
+    .all<{ thing: string; how: string; n: number }>();
   const of = (kind: string) => {
     const row = (totals.results as { kind: string; total: number; today: number; week: number }[]).find((r) => r.kind === kind);
     return { today: row?.today ?? 0, week: row?.week ?? 0, total: row?.total ?? 0 };
@@ -149,10 +163,13 @@ export async function stats(env: Env, at = Date.now()) {
     active: { today: of('open').today, average7: Math.round((of('open').week / 7) * 10) / 10 },
     days,
     shares: of('share'),
-    top: (top.results as { id: string; count: number; title: string | null }[]).map((r) => ({
+    top: shown.map((r) => ({
       id: r.id,
       count: r.count,
       title: r.title || null,
+      text: texts[r.id]?.text ?? null,
+      source: texts[r.id]?.source ?? null,
+      how: ways.results.filter((w) => w.thing === r.id).map((w) => ({ how: w.how, count: w.n })),
     })),
   });
 }

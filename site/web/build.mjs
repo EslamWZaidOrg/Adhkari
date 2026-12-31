@@ -1,5 +1,5 @@
 // node build.mjs : bundles the web site into dist/ as one worker and the files it carries.
-import { build } from "esbuild"; import { createHash } from "node:crypto"; import { mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
+import { build } from "esbuild"; import { createHash } from "node:crypto"; import { fileURLToPath } from "node:url"; import { mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 const here = new URL("./", import.meta.url), site = new URL("../", here), read = (u, base = here) => readFile(new URL(u, base), "utf8");
 const config = JSON.parse(await read("config.json")), ORIGIN = config.origin;
 const swap = (text, from, to) => { if (text.split(from).length !== 2) throw new Error(`site/ changed, look at: ${String(from).slice(0, 60)}`); return text.replace(from, () => to); };
@@ -25,7 +25,9 @@ app = swap(app, "TRIAL_URL.replace('.apk',", "'Adhkari.apk'.replace('.apk',");
 app = swap(app, "button.href = `${TRIAL_URL}?v=${VERSION}`;", "button.href = `${TRIAL_URL}?v=${VERSION}`;\n    button.rel = 'nofollow';");
 app = swap(app, /\$\('#language'\)\.addEventListener\([\s\S]*?\n\}\);/, "// A wird in the address goes along to the page in the other language.\n$('#language').addEventListener('click', (event) => { event.currentTarget.hash = location.hash; });");
 
-const privacy = (await read("../assets/legal/privacy_ar.txt", site)).trim().split(/\n\n+/).slice(1).map((b) => { const lines = b.split("\n"), li = lines.filter((l) => l.startsWith("- ")); return li.length ? `<h2>${esc(lines[0].replace(/:$/, ""))}</h2><ul>${li.map((l) => `<li>${esc(l.slice(2))}</li>`).join("")}</ul>` : `<p>${esc(b)}</p>`; }).join("");
+const privacy = (await read("../assets/legal/privacy_ar.txt", site)).replace(/\r\n/g, "\n").trim().split(/\n\n+/).slice(1).map((b) => { const lines = b.split("\n"), li = lines.filter((l) => l.startsWith("- ")); return li.length ? `<h2>${esc(lines[0].replace(/:$/, ""))}</h2><ul>${li.map((l) => `<li>${esc(l.slice(2))}</li>`).join("")}</ul>` : `<p>${esc(b)}</p>`; }).join("");
+// An empty page would be built without a word, and the store asks for this one.
+if (!privacy.includes("<ul>")) throw new Error("the privacy text was not read");
 // Light is the look of the site for everyone; dark is only for who asks for it with the button.
 const css = (await read("style.css", site)).replace(/@media \(prefers-color-scheme: dark\) \{\s*:root \{([\s\S]*?)\}\s*\}/, (_, tokens) => `:root { color-scheme: light; }\n:root[data-theme="dark"] {\n    color-scheme: dark;${tokens}}`).replaceAll(/assets\/(IBMPlexSansArabic-\w+)\.ttf"\) format\("truetype"\)/g, '/assets/$1.woff2") format("woff2")') + await read("extra.css");
 if (css.includes("prefers-color-scheme") || !css.includes('[data-theme="dark"]')) throw new Error("the dark colors moved in site/style.css");
@@ -41,7 +43,7 @@ const info = { origin: ORIGIN, date: new Date().toISOString().slice(0, 10), hash
 
 const dist = new URL("dist/", here); await rm(dist, { recursive: true, force: true }); await mkdir(dist);
 const names = Object.keys(out); for (const [i, n] of names.entries()) await writeFile(new URL(`f${i}.bin`, dist), out[n]);
-await build({ entryPoints: [new URL("worker.mjs", here).pathname], outfile: new URL("worker.js", dist).pathname, bundle: true, format: "esm", target: "es2022", minify: true, legalComments: "eof", external: ["./*.bin"], charset: "utf8",
+await build({ entryPoints: [fileURLToPath(new URL("worker.mjs", here))], outfile: fileURLToPath(new URL("worker.js", dist)), bundle: true, format: "esm", target: "es2022", minify: true, legalComments: "eof", external: ["./*.bin"], charset: "utf8",
   plugins: [{ name: "virtual", setup(b) {
     b.onResolve({ filter: /^virtual:/ }, (a) => ({ path: a.path, namespace: "v" })); b.onResolve({ filter: /\.bin$/ }, (a) => ({ path: a.path, external: true }));
     b.onLoad({ filter: /files/, namespace: "v" }, () => ({ contents: `${names.map((_, i) => `import f${i} from "./f${i}.bin";`).join("\n")}\nexport default { ${names.map((n, i) => `${JSON.stringify(n)}: f${i}`).join(", ")} };` }));

@@ -44,7 +44,9 @@ keytool -genkeypair -v -keystore upload.jks -alias upload -keyalg RSA -keysize 4
 
 ## 4. ابنِ النسخة
 
-لو المكتبة على النت جاهزة، حط عنوانها (https، من غير `/` في الآخر) في `libraryUrl` جوه `lib/core/library_api.dart` قبل البناء. طول ما هو `null` التطبيق مفيهوش مكتبة ولا بيعمل أي طلب. للتجربة بس: `--dart-define=LIBRARY_URL=https://...`.
+عنوان المكتبة متحط في `libraryUrl` جوه `lib/core/library_api.dart`. للتجربة بس: `--dart-define=LIBRARY_URL=https://...`.
+
+لو هتبني على جهازك لازم `--flavor prod`: من غيرها بيطلع نسخة التجربة (`app.adhkari.android.dev`) بنصوص مش متراجعة، ودي ما تترفعش على المتجر أبدا.
 
 1. ارفع رقم الإصدار في `pubspec.yaml`. الرقم بعد `+` لازم يزيد مع كل رفع للمتجر. لو غيّرت الجزء اللي قبله، غيّر `appVersion` في `lib/core/app_info.dart` كمان.
 2. **Actions ← Release ← Run workflow**. الزر بيظهر بعد دمج الملف في `main`.
@@ -57,8 +59,8 @@ keytool -genkeypair -v -keystore upload.jks -alias upload -keyalg RSA -keysize 4
 3. الصور والنصوص من `store/`:
    - `icon-512.png` و`feature-graphic.png`
    - `listing/ar.md` و`listing/en.md`
-   - `screenshots/`. اللقطات الحالية من نسخة التجربة وعليها "لم يُراجع"، فلازم تتاخد من جديد بعد اعتماد المحتوى.
-4. سياسة الخصوصية: حط رابط `assets/legal/privacy_ar.txt` على GitHub بعد الدمج في `main`.
+   - `screenshots/`. اللقطات الحالية من محتوى نسخة التجربة، فتتاخد من جديد بعد اعتماد المحتوى، وبعدها `node store/flatten_png.mjs store/screenshots` (المتجر بيرفض الشفافية). التفاصيل في [PLAY_STORE.md](PLAY_STORE.md).
+4. سياسة الخصوصية: رابطها `https://adhkariapp.pages.dev/privacy/`. الصفحة بتتبني من `assets/legal/privacy_ar.txt`، فبعد أي تعديل في النص لازم `npm run build` و`npm run deploy` من `site/web/`.
 5. **Data safety:** الإجابات في [DATA_SAFETY.md](DATA_SAFETY.md).
 6. ارفع الـ AAB على **Internal testing** الأول. حسابات المطورين الشخصية الجديدة ممكن Google تطلب منها فترة اختبار مغلق قبل النشر العام، والشروط الحالية بتظهرلك في Play Console.
 
@@ -71,7 +73,8 @@ keytool -genkeypair -v -keystore upload.jks -alias upload -keyalg RSA -keysize 4
 - [ ] الويدجت على الشاشة الرئيسية، فاتح وداكن.
 - [ ] TalkBack في جلسة كاملة.
 - [ ] العد بأزرار الصوت، والاهتزاز.
-- [ ] حفظ نسخة احتياطية وإرجاعها.
+- [ ] «ذكر على الشاشة»: يظهر بعد السماح، ويختفي لوحده.
+- [ ] تنبيه صلاة بعد السماح بـ«المنبهات والتذكيرات» يوصل في ميعاده.
 
 ## صفحة التطبيق على النت (اختياري، وقبل ما حد يشارك لينك)
 

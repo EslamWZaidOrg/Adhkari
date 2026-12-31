@@ -4,6 +4,7 @@ import type { Admin, Env } from './env';
 import { listHistory } from './history';
 import { HttpError, json } from './http';
 import * as pub from './public';
+import * as review from './review';
 import * as counts from './stats';
 import { exportData, importData } from './transfer';
 
@@ -44,6 +45,11 @@ const routes: [string, string, Handler][] = [
   ['PUT', 'categories/:id', (c) => admin.renameCategory(c.env, c.request, c.admin, c.id)],
   ['DELETE', 'categories/:id', (c) => admin.deleteCategory(c.env, c.admin, c.id)],
   ['POST', 'media', (c) => admin.uploadMedia(c.env, c.request)],
+  ['GET', 'review', (c) => review.list(c.env, c.url)],
+  ['POST', 'review', (c) => review.upload(c.env, c.request, c.admin)],
+  ['GET', 'review-export', (c) => review.download(c.env, c.url)],
+  ['GET', 'review/:id', (c) => review.get(c.env, c.url, c.id)],
+  ['PUT', 'review/:id', (c) => review.decide(c.env, c.request, c.admin, c.id)],
   ['GET', 'export', (c) => exportData(c.env, c.url)],
   ['POST', 'import', (c) => importData(c.env, c.request, c.admin)],
 ];

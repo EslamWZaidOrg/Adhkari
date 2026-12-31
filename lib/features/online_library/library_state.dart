@@ -123,7 +123,12 @@ class LibraryFeedNotifier extends Notifier<LibraryFeed> {
     if (repository == null || !ref.mounted || round != _round) return;
     final kept = repository.cachedPage(query);
     if (state.items.isEmpty && kept != null) state = _of(kept, loading: true);
-    state = state.copyWith(loading: true, problem: state.problem);
+    // A page asked for before this reload is dropped, so it is not waited for.
+    state = state.copyWith(
+      loading: true,
+      loadingMore: false,
+      problem: state.problem,
+    );
     try {
       final page = await repository.page(query);
       if (!ref.mounted || round != _round) return;
