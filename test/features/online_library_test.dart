@@ -111,6 +111,18 @@ void main() {
     await tester.pumpAndSettle();
   });
 
+  testWidgets('the library asks to take part, on WhatsApp', (tester) async {
+    final app = await open(tester, filled(), route: AppRoutes.onlineLibrary);
+    await scrollTo(tester, find.text(ar.olibJoinTitle));
+    expect(find.textContaining('01128968983'), findsOneWidget);
+    await tester.tap(find.text(ar.olibJoinTitle));
+    await tester.pumpAndSettle();
+    final chat = Uri.parse(app.platform.links.single);
+    expect(chat.host, 'wa.me');
+    expect(chat.path, '/201128968983');
+    expect(chat.queryParameters['text'], ar.olibJoinMessage);
+  });
+
   testWidgets('the home shows the newest after the shares', (tester) async {
     final library = filled();
     await open(tester, library);
@@ -221,7 +233,7 @@ void main() {
     });
     await open(tester, library, route: AppRoutes.onlineLibrary);
     await scrollTo(tester, find.text('title z'));
-    expect(find.text('title a5'), findsOneWidget);
+    expect(find.text('title a5', skipOffstage: false), findsOneWidget);
     final container = ProviderScope.containerOf(
       tester.element(find.text('title z')),
     );

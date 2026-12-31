@@ -28,7 +28,8 @@ const routes: [string, string, Handler][] = [
   ['GET', 'admins', (c) => auth.listAdmins(c.env)],
   ['POST', 'admins', (c) => auth.addAdmin(c.env, c.request, c.admin)],
   ['DELETE', 'admins/:id', (c) => auth.removeAdmin(c.env, c.request, c.admin, Number(c.id))],
-  ['GET', 'overview', (c) => admin.overview(c.env)],
+  ['PUT', 'admins/:id', (c) => auth.setRole(c.env, c.request, c.admin, Number(c.id))],
+  ['GET', 'overview', (c) => admin.overview(c.env, c.admin)],
   ['GET', 'history', (c) => listHistory(c.env)],
   ['GET', 'stats', (c) => counts.stats(c.env)],
   ['GET', 'items', (c) => admin.listItems(c.env, c.url)],
@@ -54,6 +55,15 @@ const routes: [string, string, Handler][] = [
   ['POST', 'import', (c) => importData(c.env, c.request, c.admin)],
 ];
 
+/** All a reviewer may ask for. Anything not listed, also anything added later, is for admins. */
+function reviewerMay(method: string, pattern: string): boolean {
+  if (pattern === 'logout' || pattern === 'overview' || pattern === 'media') return true;
+  if (/^(items|categories)(\/|$)/.test(pattern)) return true;
+  // Reading and deciding; the sheets themselves are loaded and taken out by an admin.
+  if (pattern === 'review') return method === 'GET';
+  return pattern === 'review/:id';
+}
+
 async function adminApi(env: Env, request: Request, url: URL, path: string): Promise<Response> {
   auth.checkCsrf(request);
   const method = request.method;
@@ -65,7 +75,9 @@ async function adminApi(env: Env, request: Request, url: URL, path: string): Pro
   for (const [m, pattern, handler] of routes) {
     if (m !== method) continue;
     const match = path.match(new RegExp(`^${pattern.replace(':id', '([A-Za-z0-9-]{1,64})')}$`));
-    if (match) return handler({ env, request, url, admin: current, id: match[1] ?? '' });
+    if (!match) continue;
+    if (current.role !== 'admin' && !reviewerMay(method, pattern)) throw new HttpError(403, 'not_allowed');
+    return handler({ env, request, url, admin: current, id: match[1] ?? '' });
   }
   throw new HttpError(404, 'not_found');
 }

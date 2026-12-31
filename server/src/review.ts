@@ -177,8 +177,8 @@ export async function decide(env: Env, request: Request, admin: Admin, id: strin
   if (body.version !== row.version) throw new HttpError(409, 'review_changed');
   const decision = body.decision;
   if (decision !== '' && !DECISIONS.includes(decision as string)) throw new HttpError(422, 'bad_decision');
-  const reviewer = typeof body.reviewer === 'string' ? body.reviewer.trim().slice(0, 100) : '';
-  if (decision && !reviewer) throw new HttpError(422, 'review_no_reviewer');
+  // Who is signed in is who reviewed.
+  const reviewer = admin.username;
   const data = JSON.parse(row.data) as Cells;
   const input = cells(body.input ?? {});
   if (Object.keys(input).some((k) => !EDITABLE[sheet].includes(k))) throw new HttpError(422, 'bad_row');

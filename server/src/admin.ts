@@ -244,7 +244,7 @@ export async function listItems(env: Env, url: URL) {
   });
 }
 
-export async function overview(env: Env) {
+export async function overview(env: Env, admin: Admin) {
   const [states, media, recent] = await env.DB.batch([
     env.DB.prepare(
       "SELECT CASE WHEN deleted_at IS NOT NULL THEN 'trash' ELSE state END AS s, COUNT(*) AS n FROM items GROUP BY s",
@@ -258,7 +258,8 @@ export async function overview(env: Env) {
     counts,
     media: media.results[0],
     maxBytes: maxStorage(env),
-    recent: recent.results,
+    // What others did is for admins.
+    recent: admin.role === 'admin' ? recent.results : null,
   });
 }
 

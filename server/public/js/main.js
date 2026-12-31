@@ -6,7 +6,7 @@ import { editorView } from './editor.js';
 import { reviewView } from './review.js';
 
 const root = document.getElementById('app');
-export const state = { username: null, needsSetup: false, leave: null, cleanup: null };
+export const state = { username: null, role: null, needsSetup: false, leave: null, cleanup: null };
 
 applyTheme();
 applyLang();
@@ -39,6 +39,7 @@ function gate() {
           const json = { username: username.value, password: password.value, token: token.value };
           const done = await api(setup ? 'setup' : 'login', { method: 'POST', json });
           state.username = done.username;
+          state.role = done.role;
           state.needsSetup = false;
           render();
         } catch (err) {
@@ -77,7 +78,9 @@ export async function render() {
   if (!state.username) return gate();
   const mine = ++turn;
   const [path, query] = location.hash.replace(/^#\/?/, '').split('?');
-  const [page, id] = path.split('/');
+  let [page, id] = path.split('/');
+  const reviewer = state.role === 'reviewer';
+  if (reviewer && (page === 'stats' || page === 'history')) page = '';
   const params = new URLSearchParams(query);
   const current = page === 'item' || page === 'edit' ? 'items' : page === 'history' ? 'more' : page;
   const main = h('main', {}, h('p', { class: 'boot' }, '…'));
@@ -85,7 +88,7 @@ export async function render() {
     'nav',
     { class: 'dock', 'aria-label': t('appName') },
     brand(),
-    ...tabs.map(([to, iconName, label]) => h('a', { href: `#/${to}`, 'aria-current': current === to ? 'page' : null }, icon(iconName), h('span', {}, t(label)))),
+    ...tabs.filter(([to]) => !(reviewer && to === 'stats')).map(([to, iconName, label]) => h('a', { href: `#/${to}`, 'aria-current': current === to ? 'page' : null }, icon(iconName), h('span', {}, t(label)))),
   );
   root.replaceChildren(h('div', { class: 'shell' }, nav, main));
   const views = { '': overviewView, items: listView, new: newView, categories: categoriesView, more: moreView, history: historyView, stats: statsView, review: reviewView, item: editorView, edit: editorView };
@@ -130,6 +133,7 @@ export function rename(hash) {
 try {
   const status = await api('status');
   state.username = status.username;
+  state.role = status.role;
   state.needsSetup = status.needsSetup;
   render();
 } catch (e) {
