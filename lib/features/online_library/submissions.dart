@@ -139,10 +139,22 @@ String parseSubmitAnswer(int status, String body) {
     (429, _) => SubmitProblem.tooMany,
     (_, 'queue_full' || 'storage_full') => SubmitProblem.full,
     (503, 'off') => SubmitProblem.off,
-    (413, _) => SubmitProblem.picture,
+    (413, _) ||
+    (
+      422,
+      'bad_image' || 'has_metadata' || 'unsupported_image' || 'image_too_big',
+    ) => SubmitProblem.picture,
     _ => SubmitProblem.server,
   });
 }
+
+/// As the server takes words: it refuses tabs and other control characters,
+/// which come along with pasted text. Nothing else is changed.
+String tidySubmitted(String words) => words
+    .replaceAll(RegExp(r'\r\n?'), '\n')
+    .replaceAll('\t', ' ')
+    .replaceAll(RegExp(r'[\x00-\x09\x0b-\x1f\x7f]'), '')
+    .trim();
 
 /// Takes the EXIF and XMP segments, with the place and the camera, out of a
 /// JPEG. Anything else is returned as it is.
@@ -287,7 +299,8 @@ class SentSubmissionsNotifier extends AsyncNotifier<List<SentSubmission>> {
             if (item is Map) item['id']: item,
       };
       await _keep([
-        for (final s in list)
+        // Read again: something may have been sent while this was asked.
+        for (final s in await future)
           if (answers[s.id] case final answer?) s.answered(answer) else s,
       ]);
     } on LibraryException {

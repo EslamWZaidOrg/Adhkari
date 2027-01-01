@@ -85,7 +85,7 @@ export async function render() {
   let [page, id] = path.split('/');
   const reviewer = state.role === 'reviewer';
   // The pages of the manager. The server refuses a reviewer whatever this does.
-  if (reviewer && ['stats', 'history', 'messages', 'compose', 'switches', 'hijri', 'popular', 'reciters'].includes(page)) page = '';
+  if (reviewer && ['stats', 'history', 'messages', 'compose', 'switches', 'hijri', 'popular', 'reciters', 'inbox'].includes(page)) page = '';
   const params = new URLSearchParams(query);
   const sections = { item: 'items', edit: 'items', history: 'more', stats: '', compose: 'messages', switches: 'messages', hijri: 'messages', popular: 'messages', reciters: 'messages', new: 'items', shelf: 'items' };
   const current = sections[page] ?? page;
@@ -94,7 +94,7 @@ export async function render() {
     'nav',
     { class: 'dock', 'aria-label': t('appName') },
     brand(),
-    ...tabs.filter(([to]) => !(reviewer && to === 'messages')).map(([to, iconName, label]) => h('a', { href: `#/${to}`, 'aria-current': current === to ? 'page' : null }, icon(iconName), h('span', {}, t(label)))),
+    ...tabs.filter(([to]) => !(reviewer && (to === 'messages' || to === 'inbox'))).map(([to, iconName, label]) => h('a', { href: `#/${to}`, 'aria-current': current === to ? 'page' : null }, icon(iconName), h('span', {}, t(label)))),
   );
   root.replaceChildren(h('div', { class: 'shell' }, nav, main));
   // How many wait for a decision, on its tab.

@@ -87,6 +87,26 @@ class _SubmitScreenState extends ConsumerState<SubmitScreen> {
     }
   }
 
+  /// The first field with more than the server takes. The fields count what is
+  /// seen as one letter; the server counts also each vowel mark.
+  String? _tooLong(AppLocalizations l10n) {
+    for (final (controller, label, max) in [
+      (_title, l10n.olibAddName, submitMaxTitle),
+      (
+        _text,
+        _picture ? l10n.olibAddCaption : l10n.olibAddText,
+        _picture ? submitMaxCaption : submitMaxText,
+      ),
+      (_source, l10n.olibAddSource, submitMaxSource),
+      (_name, l10n.olibAddYourName, submitMaxName),
+    ]) {
+      if (tidySubmitted(controller.text).length > max) {
+        return l10n.olibAddTooLong(label);
+      }
+    }
+    return null;
+  }
+
   /// What is still missing, in words, or null.
   String? _missing(AppLocalizations l10n) {
     if (_picture && _bytes == null) return l10n.olibAddNeedPicture;
@@ -100,7 +120,7 @@ class _SubmitScreenState extends ConsumerState<SubmitScreen> {
   Future<void> _send() async {
     final l10n = AppLocalizations.of(context);
     final sender = ref.read(submissionSenderProvider);
-    final missing = _missing(l10n);
+    final missing = _missing(l10n) ?? _tooLong(l10n);
     if (missing != null || sender == null) {
       setState(() => _problem = missing ?? l10n.olibAddFailed);
       return;
@@ -109,7 +129,7 @@ class _SubmitScreenState extends ConsumerState<SubmitScreen> {
       _busy = true;
       _problem = null;
     });
-    final title = _title.text.trim();
+    final title = tidySubmitted(_title.text);
     // Held while the sending runs, even if the screen is left.
     final sent = ref.read(sentSubmissionsProvider.notifier);
     try {
@@ -118,9 +138,9 @@ class _SubmitScreenState extends ConsumerState<SubmitScreen> {
         'kind': _picture ? 'image' : 'text',
         if (!_picture) 'type': _kind.name,
         'title': title,
-        'text': _text.text.trim(),
-        'source': _source.text.trim(),
-        'name': _name.text.trim(),
+        'text': tidySubmitted(_text.text),
+        'source': tidySubmitted(_source.text),
+        'name': tidySubmitted(_name.text),
         'agree': true,
       }, picture: _picture ? _bytes : null);
       await sent.add(id, title);

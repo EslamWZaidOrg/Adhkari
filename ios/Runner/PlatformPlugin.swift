@@ -128,8 +128,11 @@ final class PlatformPlugin: NSObject, FlutterPlugin, FlutterSceneLifeCycleDelega
     picker.dismiss(animated: true)
     guard let result = pictureResult else { return }
     pictureResult = nil
-    guard let provider = results.first?.itemProvider, provider.canLoadObject(ofClass: UIImage.self)
-    else { return result(nil) }
+    // Nothing chosen is nil; something chosen that is no picture is said.
+    guard let provider = results.first?.itemProvider else { return result(nil) }
+    guard provider.canLoadObject(ofClass: UIImage.self) else {
+      return result(FlutterError(code: "picture", message: "Not a usable picture", details: nil))
+    }
     provider.loadObject(ofClass: UIImage.self) { object, _ in
       let data = (object as? UIImage).flatMap(PlatformPlugin.shrink)
       DispatchQueue.main.async {
