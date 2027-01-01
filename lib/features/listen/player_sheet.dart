@@ -1,0 +1,369 @@
+/// The full player and the choices of "memorize with me".
+library;
+
+import 'dart:async';
+
+import 'package:adhkari/app/icons.dart';
+import 'package:adhkari/app/router.dart';
+import 'package:adhkari/app/tokens.dart';
+import 'package:adhkari/app/widgets/widgets.dart';
+import 'package:adhkari/core/database.dart';
+import 'package:adhkari/core/quran.dart';
+import 'package:adhkari/core/recitation.dart';
+import 'package:adhkari/core/settings.dart';
+import 'package:adhkari/features/listen/listen_data.dart';
+import 'package:adhkari/features/listen/listen_parts.dart';
+import 'package:adhkari/features/listen/recitation_controller.dart';
+import 'package:adhkari/features/quran/quran_labels.dart';
+import 'package:adhkari/features/settings/choice_bar.dart';
+import 'package:adhkari/l10n/generated/app_localizations.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+/// Leaves the sheet and opens the list of reciters.
+void _openReciters(BuildContext context) {
+  final router = GoRouter.of(context);
+  Navigator.pop(context);
+  unawaited(router.push<void>(AppRoutes.listenReciters));
+}
+
+class PlayerPanel extends ConsumerWidget {
+  const PlayerPanel({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final now = ref.watch(recitationProvider);
+    if (now == null) return const SizedBox.shrink();
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context).textTheme;
+    final settings = ref.watch(settingsProvider);
+    final controller = ref.read(recitationProvider.notifier);
+    final language = settings.language.code;
+    final step = now.step;
+    final plan = now.plan;
+
+    void run(Future<void> Function() action) => unawaited(action());
+
+    final status = switch (now.phase) {
+      RecitationPhase.failed => listenProblemText(l10n, now.problem),
+      RecitationPhase.loading => l10n.listenLoading,
+      _ when plan != null && step != null => [
+        l10n.quranVerse(settings.number(step.verse)),
+        l10n.listenRepeating(
+          settings.number(step.time),
+          settings.number(plan.verseTimes),
+        ),
+        if (step.silent) l10n.listenYourTurn,
+      ].join(' · '),
+      _ when now.verse != null => l10n.quranVerse(settings.number(now.verse!)),
+      _ => null,
+    };
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Semantics(
+          header: true,
+          child: Text(
+            l10n.quranSurahName(
+              surahTitle(settings, now.surah.name, now.surah.latinName),
+            ),
+            style: theme.headlineSmall,
+            textAlign: TextAlign.center,
+          ),
+        ),
+        if (status != null)
+          Semantics(
+            liveRegion: now.phase == RecitationPhase.failed,
+            child: Text(
+              status,
+              style: theme.bodyMedium,
+              textAlign: TextAlign.center,
+            ),
+          ),
+        if (!now.followed && now.phase == RecitationPhase.playing)
+          Text(
+            now.planRefused ? l10n.listenRepeatUntimed : l10n.listenNoFollow,
+            style: theme.bodySmall,
+            textAlign: TextAlign.center,
+          ),
+        const SizedBox(height: AppSpacing.unit),
+        Wrap(
+          alignment: WrapAlignment.center,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            IconButton(
+              tooltip: l10n.listenPreviousSurah,
+              icon: const Icon(AppIcons.previousTrack),
+              onPressed: now.reading.before(now.surah.number) == null
+                  ? null
+                  : () => run(controller.previousSurah),
+            ),
+            IconButton(
+              tooltip: l10n.listenPreviousVerse,
+              icon: const Icon(AppIcons.previous),
+              onPressed: now.followed
+                  ? () => run(controller.previousVerse)
+                  : null,
+            ),
+            IconButton.filled(
+              iconSize: AppIconSize.feature,
+              tooltip: now.playing ? l10n.listenPause : l10n.listenPlay,
+              icon: Icon(now.playing ? AppIcons.pause : AppIcons.play),
+              onPressed: now.phase == RecitationPhase.loading
+                  ? null
+                  : () => run(controller.toggle),
+            ),
+            IconButton(
+              tooltip: l10n.listenNextVerse,
+              icon: const Icon(AppIcons.next),
+              onPressed: now.followed ? () => run(controller.nextVerse) : null,
+            ),
+            IconButton(
+              tooltip: l10n.listenNextSurah,
+              icon: const Icon(AppIcons.nextTrack),
+              onPressed: now.reading.after(now.surah.number) == null
+                  ? null
+                  : () => run(controller.nextSurah),
+            ),
+          ],
+        ),
+        const SizedBox(height: AppSpacing.unit),
+        ListGroup(
+          children: [
+            NavRow(
+              icon: AppIcons.listen,
+              title: now.reading.name(language),
+              subtitle: now.reading.style(language),
+              onTap: () => _openReciters(context),
+            ),
+            NavRow(
+              icon: AppIcons.repeat,
+              title: l10n.listenRepeat,
+              onTap: () => run(
+                () => showListenSheet<void>(
+                  context,
+                  RepeatPanel(now.surah, from: now.verse ?? 1),
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: AppSpacing.unit * 2),
+        SectionHeader(l10n.listenSpeed),
+        ChoiceBar<double>(
+          choices: [
+            for (final speed in recitationSpeeds)
+              (value: speed, label: '$speed×', icon: null),
+          ],
+          selected: now.speed,
+          onSelected: (speed) => run(() => controller.setSpeed(speed)),
+        ),
+        const SizedBox(height: AppSpacing.unit * 2),
+        SectionHeader(l10n.listenSleep),
+        Wrap(
+          spacing: AppSpacing.unit,
+          runSpacing: AppSpacing.unit / 2,
+          children: [
+            for (final choice in [null, ...sleepMinutes, sleepAtSurahEnd])
+              ChoiceChip(
+                label: Text(switch (choice) {
+                  null => l10n.listenSleepOff,
+                  sleepAtSurahEnd => l10n.listenSleepSurah,
+                  _ => l10n.listenSleepMinutes(settings.number(choice)),
+                }),
+                selected: now.sleep == choice,
+                onSelected: (_) => controller.setSleep(choice),
+              ),
+          ],
+        ),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: Text(l10n.listenContinue),
+          value: now.continueNext,
+          onChanged: (on) => run(() => controller.setContinue(on)),
+        ),
+        Text(
+          l10n.listenCredit,
+          style: theme.bodySmall,
+          textAlign: TextAlign.center,
+        ),
+      ],
+    );
+  }
+}
+
+/// The reading that a new start would use.
+final _chosenReadingProvider = FutureProvider.autoDispose<Reading>((ref) async {
+  final catalog = await ref.watch(recitationCatalogProvider.future);
+  final now = ref.watch(recitationProvider.select((s) => s?.reading));
+  if (now != null) return now;
+  final prefs = await readRecitationPrefs(ref.watch(databaseProvider));
+  return catalog.byId(prefs.reading) ?? catalog.fallback;
+});
+
+/// From verse to verse, how often each and how often all of it.
+class RepeatPanel extends ConsumerStatefulWidget {
+  const RepeatPanel(this.surah, {this.from = 1, super.key});
+
+  final Surah surah;
+  final int from;
+
+  @override
+  ConsumerState<RepeatPanel> createState() => _RepeatPanelState();
+}
+
+class _RepeatPanelState extends ConsumerState<RepeatPanel> {
+  late int _from = widget.from.clamp(1, widget.surah.length);
+  late int _to = (_from + 4).clamp(1, widget.surah.length);
+  int _verseTimes = 3;
+  int _rangeTimes = 1;
+  bool _pause = true;
+
+  void _start() {
+    unawaited(
+      ref
+          .read(recitationProvider.notifier)
+          .start(
+            surah: widget.surah.number,
+            plan: RepeatPlan(
+              from: _from,
+              to: _to,
+              verseTimes: _verseTimes,
+              rangeTimes: _rangeTimes,
+              pause: _pause,
+            ),
+          ),
+    );
+    Navigator.pop(context);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context).textTheme;
+    final settings = ref.watch(settingsProvider);
+    final reading = ref.watch(_chosenReadingProvider).value;
+    final untimed = reading != null && !reading.timed;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Semantics(
+          header: true,
+          child: Text(
+            '${l10n.listenRepeat} · ${l10n.quranSurahName(surahTitle(settings, widget.surah.name, widget.surah.latinName))}',
+            style: theme.titleMedium,
+          ),
+        ),
+        const SizedBox(height: AppSpacing.unit),
+        _Stepper(
+          label: l10n.listenRepeatFrom,
+          value: _from,
+          max: widget.surah.length,
+          onChanged: (v) => setState(() {
+            _from = v;
+            if (_to < v) _to = v;
+          }),
+        ),
+        _Stepper(
+          label: l10n.listenRepeatTo,
+          value: _to,
+          max: widget.surah.length,
+          onChanged: (v) => setState(() {
+            _to = v;
+            if (_from > v) _from = v;
+          }),
+        ),
+        _Stepper(
+          label: l10n.listenRepeatVerse,
+          value: _verseTimes,
+          max: RepeatPlan.maxTimes,
+          onChanged: (v) => setState(() => _verseTimes = v),
+        ),
+        _Stepper(
+          label: l10n.listenRepeatRange,
+          value: _rangeTimes,
+          max: RepeatPlan.maxTimes,
+          onChanged: (v) => setState(() => _rangeTimes = v),
+        ),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: Text(l10n.listenRepeatPause),
+          value: _pause,
+          onChanged: (on) => setState(() => _pause = on),
+        ),
+        if (untimed) ...[
+          ListenNote(
+            l10n.listenRepeatUntimed,
+            actions: [
+              TextButton(
+                onPressed: () => _openReciters(context),
+                child: Text(l10n.listenReciters),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.unit),
+        ],
+        FilledButton(
+          onPressed: untimed ? null : _start,
+          child: Text(l10n.listenRepeatStart),
+        ),
+      ],
+    );
+  }
+}
+
+class _Stepper extends ConsumerWidget {
+  const _Stepper({
+    required this.label,
+    required this.value,
+    required this.max,
+    required this.onChanged,
+  });
+
+  final String label;
+  final int value;
+  final int max;
+  final ValueChanged<int> onChanged;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final settings = ref.watch(settingsProvider);
+    final number = settings.number(value);
+    return Wrap(
+      alignment: WrapAlignment.spaceBetween,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        Text(label),
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            IconButton(
+              tooltip: '${l10n.listenLess}: $label',
+              icon: const Icon(AppIcons.remove),
+              onPressed: value > 1 ? () => onChanged(value - 1) : null,
+            ),
+            Semantics(
+              label: '$label: $number',
+              liveRegion: true,
+              excludeSemantics: true,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minWidth: 40),
+                child: Text(number, textAlign: TextAlign.center),
+              ),
+            ),
+            IconButton(
+              tooltip: '${l10n.listenMore}: $label',
+              icon: const Icon(AppIcons.add),
+              onPressed: value < max ? () => onChanged(value + 1) : null,
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}

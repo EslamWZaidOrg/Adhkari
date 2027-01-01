@@ -9,6 +9,7 @@ import 'package:adhkari/core/platform.dart';
 import 'package:adhkari/core/quran.dart';
 import 'package:adhkari/core/quran_providers.dart';
 import 'package:adhkari/core/settings.dart';
+import 'package:adhkari/features/listen/listen_actions.dart';
 import 'package:adhkari/features/quran/quran_labels.dart';
 import 'package:adhkari/l10n/generated/app_localizations.dart';
 import 'package:flutter/services.dart';
@@ -33,7 +34,12 @@ typedef VerseActionBuilder = Widget Function(QuranVerse verse);
 /// The actions of a verse, in their order. Tafsir, listening and memorizing
 /// add theirs here.
 final verseActionsProvider = Provider<List<VerseActionBuilder>>(
-  (ref) => const [_BookmarkAction.new, _CopyAction.new, _ShareAction.new],
+  (ref) => const [
+    _BookmarkAction.new,
+    ListenVerseAction.new,
+    _CopyAction.new,
+    _ShareAction.new,
+  ],
 );
 
 /// The sheet of a verse: its place and every action.

@@ -10,6 +10,11 @@ import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/features/dhikr/dhikr_screen.dart';
 import 'package:adhkari/features/home/home_screen.dart';
 import 'package:adhkari/features/library/library_screen.dart';
+import 'package:adhkari/features/listen/downloads_screen.dart';
+import 'package:adhkari/features/listen/listen_data.dart';
+import 'package:adhkari/features/listen/listen_screen.dart';
+import 'package:adhkari/features/listen/mini_player.dart';
+import 'package:adhkari/features/listen/reciters_screen.dart';
 import 'package:adhkari/features/library/saved_screen.dart';
 import 'package:adhkari/features/memorize/memorize_dhikr_screen.dart';
 import 'package:adhkari/features/my_wird/add_adhkar_screen.dart';
@@ -48,6 +53,10 @@ abstract final class AppRoutes {
   static const quran = '/quran';
   static String quranRead(VerseRef ref) =>
       '$quran/read/${ref.surah}?ayah=${ref.ayah}';
+
+  static const listen = '/listen';
+  static const listenReciters = '/listen/reciters';
+  static const listenDownloads = '/listen/downloads';
 
   /// The prayer tab. [prayerTimes] is the same screen pushed over another one.
   static const prayerTab = '/prayer';
@@ -129,6 +138,11 @@ final routerProvider = Provider<GoRouter>((ref) {
       ? AppRoutes.home
       : null;
 
+  String? needsListening(BuildContext context, GoRouterState _) =>
+      ProviderScope.containerOf(context).read(recitationsEnabledProvider)
+      ? null
+      : AppRoutes.quran;
+
   WirdKind kindOf(GoRouterState state) =>
       WirdKind.fromCategory(state.pathParameters['kind'])!;
   Dhikr dhikrOf(GoRouterState state) =>
@@ -145,7 +159,10 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state, shell) => AppShell(shell: shell),
         branches: [
           _branch(AppRoutes.home, const HomeScreen(), key: keys.home),
-          _branch(AppRoutes.quran, const QuranHomeScreen()),
+          _branch(
+            AppRoutes.quran,
+            const WithMiniPlayer(child: QuranHomeScreen()),
+          ),
           _branch(AppRoutes.library, const LibraryScreen()),
           _branch(AppRoutes.prayerTab, const PrayerTimesScreen(tab: true)),
           _branch(AppRoutes.tasbih, const TasbihScreen()),
@@ -154,17 +171,34 @@ final routerProvider = Provider<GoRouter>((ref) {
       _page(AppRoutes.saved, (_) => const SavedScreen()),
       _page(
         '${AppRoutes.quran}/read/:surah',
-        (state) => QuranReaderScreen(
-          // Another place is another reader.
-          key: ValueKey(state.uri.toString()),
-          surah: int.parse(state.pathParameters['surah']!),
-          ayah: int.tryParse(state.uri.queryParameters['ayah'] ?? '') ?? 1,
+        (state) => WithMiniPlayer(
+          child: QuranReaderScreen(
+            // Another place is another reader.
+            key: ValueKey(state.uri.toString()),
+            surah: int.parse(state.pathParameters['surah']!),
+            ayah: int.tryParse(state.uri.queryParameters['ayah'] ?? '') ?? 1,
+          ),
         ),
         redirect: (_, state) =>
             switch (int.tryParse(state.pathParameters['surah']!)) {
               final n? when n >= 1 && n <= surahCount => null,
               _ => AppRoutes.quran,
             },
+      ),
+      _page(
+        AppRoutes.listen,
+        (_) => const ListenScreen(),
+        redirect: needsListening,
+      ),
+      _page(
+        AppRoutes.listenReciters,
+        (_) => const RecitersScreen(),
+        redirect: needsListening,
+      ),
+      _page(
+        AppRoutes.listenDownloads,
+        (_) => const DownloadsScreen(),
+        redirect: needsListening,
       ),
       _page(AppRoutes.memorize, (_) => const SavedScreen(memorize: true)),
       _page(AppRoutes.myWird, (_) => const MyWirdScreen()),
