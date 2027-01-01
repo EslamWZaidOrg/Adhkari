@@ -26,7 +26,7 @@ object LockCard {
     private const val STORE = "lock_card"
     private const val KEY = "planned"
     private const val NOTIFICATION = 971
-    private const val CHANNEL = "lock_card"
+    private const val CHANNEL = "lock_card_v2"
 
     fun attach(context: Context, messenger: BinaryMessenger) {
         MethodChannel(messenger, "adhkari/lockcard").setMethodCallHandler { call, result ->
@@ -65,13 +65,15 @@ object LockCard {
             return
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            // Low and not min: Android keeps min notifications off the lock screen.
+            // Default importance without a sound: since Android 14 the lock screen hides
+            // notifications of low importance unless the user asks for them.
             val channel = NotificationChannel(
                 CHANNEL,
                 store(context).getString("channel", null) ?: context.getString(R.string.receive_wird_label),
-                NotificationManager.IMPORTANCE_LOW,
+                NotificationManager.IMPORTANCE_DEFAULT,
             )
             channel.setSound(null, null)
+            channel.enableVibration(false)
             channel.setShowBadge(false)
             channel.lockscreenVisibility = NotificationCompat.VISIBILITY_PUBLIC
             context.getSystemService(NotificationManager::class.java)?.createNotificationChannel(channel)
@@ -83,11 +85,11 @@ object LockCard {
                 .setSmallIcon(R.drawable.ic_notification)
                 .setContentTitle(current.getString("title"))
                 .setContentText(text.ifEmpty { null })
-                .setPriority(NotificationCompat.PRIORITY_LOW)
+                // Its own group: Android then bundles it less readily with other notifications.
+                .setGroup(CHANNEL)
                 .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
                 .setOngoing(true)
                 .setOnlyAlertOnce(true)
-                .setSilent(true)
                 .setShowWhen(false)
                 .setContentIntent(
                     HomeWidgetLaunchIntent.getActivity(
