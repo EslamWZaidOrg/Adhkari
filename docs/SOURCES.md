@@ -105,3 +105,12 @@
 | @playwright/test | 1.63.0 | Apache-2.0 |
 
 ملفات `server/public/assets/`: نسخ كما هي من خطي IBM Plex Sans Arabic وAmiri (SIL OFL 1.1، ونص الرخصتين جنبهم)، و`icon.svg` من `site/assets/`، و`icons.svg` فيه أشكال من Phosphor 2.1.2 (MIT، ونص الرخصة جنبه).
+
+## شارات المتجرين في الموقع
+
+| الملف | المصدر | شروط الاستخدام |
+|---|---|---|
+| `site/assets/google-play-ar.png` | https://play.google.com/intl/en_us/badges/ | علامة تجارية لـ Google، تُستخدم كما هي حسب قواعد شارة Google Play |
+| `site/assets/app-store-ar.svg` | https://tools.applemediaservices.com | علامة تجارية لـ Apple، تُستخدم كما هي حسب إرشادات App Store Marketing |
+
+نُزّلا في 2027-01-01 من غير أي تعديل.

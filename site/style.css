@@ -122,7 +122,13 @@ button { font: inherit; cursor: pointer; }
 .button.big { min-height: 4.25rem; font-size: 1.4375rem; border-radius: 1.25rem; box-shadow: 0 10px 28px var(--shadow); }
 .button.big .i { width: 1.75rem; height: 1.75rem; }
 
-.download { width: 100%; display: flex; flex-direction: column; gap: .75rem; }
+.download { width: 100%; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: .75rem; }
+.download .button { width: 100%; }
+/* Google's badge file has its own clear space around it, Apple's has none. */
+.store { display: block; line-height: 0; }
+.store img { display: block; }
+.store.play img { width: 215px; height: auto; }
+.store.apple img { width: 168px; height: auto; }
 .meta { display: flex; flex-wrap: wrap; justify-content: center; column-gap: 1.25rem; margin-top: .875rem; font-size: .9375rem; }
 .meta span { white-space: nowrap; }
 .meta span:nth-child(2) { color: var(--gold); font-weight: 600; }

@@ -5,8 +5,9 @@ export const icon = (n) => `<svg class="i" aria-hidden="true" focusable="false">
 const NAV = [["/prayer-times/", "مواقيت الصلاة"], ["/qibla/", "القبلة"], ["/hijri/", "التاريخ الهجري"], ["/tasbih/", "السبحة"], ["/features/", "المميزات"], ["/faq/", "أسئلة"]];
 const FOOT = [["/adhkar/", "الأذكار"], ["/wird/", "وردك الخاص"], ["/memorize/", "حفظ الأذكار"], ["/reminders/", "التذكيرات"], ["/seniors/", "كبار السن"], ["/install/", "طريقة التثبيت"], ["/privacy/", "الخصوصية"], ["/about/", "عن التطبيق"]];
 export const PLAY_URL = "https://play.google.com/store/apps/details?id=app.adhkari.android", APPSTORE_URL = "https://apps.apple.com/app/id6854863574";
-export const download = (ctx, en = false) => `<div class="download"><a class="button big" href="${PLAY_URL}"><span>${en ? "Get it on Google Play" : "حمّله من Google Play"}</span></a>
-<a class="button big" href="${APPSTORE_URL}"><span>${en ? "Download on the App Store" : "حمّله من App Store"}</span></a></div>`;
+export const download = (ctx, en = false) => `<div class="download">${en ? `<a class="button big" href="${PLAY_URL}"><span>Get it on Google Play</span></a>
+<a class="button big" href="${APPSTORE_URL}"><span>Download on the App Store</span></a>` : `<a class="store play" href="${PLAY_URL}"><img src="/assets/google-play-ar.png" alt="حمّله من Google Play" width="215" height="83"></a>
+<a class="store apple" href="${APPSTORE_URL}"><img src="/assets/app-store-ar.svg" alt="حمّله من App Store" width="168" height="56"></a>`}</div>`;
 export const faq = (items, title = "أسئلة شائعة") => `<section class="faq" aria-labelledby="faq-title"><h2 id="faq-title">${title}</h2>${items.map(([q, a]) => `<details><summary><h3>${q}</h3></summary><p>${a}</p></details>`).join("")}</section>`;
 export const faqData = (items) => ({ "@type": "FAQPage", mainEntity: items.map(([q, a]) => ({ "@type": "Question", name: strip(q), acceptedAnswer: { "@type": "Answer", text: strip(a) } })) });
 export const shot = (name, alt, caption = "") => `<figure class="shot"><img src="/assets/${name}.webp" width="540" height="960" loading="lazy" decoding="async" alt="${esc(alt)}">${caption ? `<figcaption>${caption}</figcaption>` : ""}</figure>`;

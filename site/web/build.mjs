@@ -15,7 +15,7 @@ main = main.replaceAll(/<h3 data-t="(s\d|f\d)t"/g, '<h3 data-t="$1t"');
 main = swap(main, '<section class="send"', '<!--more-->\n\n  <section class="send"').replace('alt="" width="540" height="960"', 'alt="" width="540" height="960" fetchpriority="low"');
 const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
 const en = main.replace(/(<(\w+)[^>]*\sdata-t="(\w+)"[^>]*>)[^<]*(<\/\2>)/g, (all, open, _, key, close) => { if (!english[key]) throw new Error(`no English for ${key}`); return open + esc(english[key]) + close; })
-  .replace(/alt="[^"]*" data-t-alt="(\w+)"/g, (_, k) => `alt="${english[k]}" data-t-alt="${k}"`).replace(/aria-label="[^"]*" data-t-label="(\w+)"/g, (_, k) => `aria-label="${english[k]}" data-t-label="${k}"`).replaceAll("حمّله من Google Play", english.play).replaceAll("حمّله من App Store", english.apple);
+  .replace(/alt="[^"]*" data-t-alt="(\w+)"/g, (_, k) => `alt="${english[k]}" data-t-alt="${k}"`).replace(/aria-label="[^"]*" data-t-label="(\w+)"/g, (_, k) => `aria-label="${english[k]}" data-t-label="${k}"`).replaceAll(/<a class="store (play|apple)" href="([^"]+)"><img[^>]*><\/a>/g, (_, key, url) => `<a class="button big" href="${url}"><span>${english[key]}</span></a>`).replaceAll("حمّله من Google Play", english.play).replaceAll("حمّله من App Store", english.apple);
 if (/[\u0600-\u06ff]/.test(en)) throw new Error(`Arabic left in the English page: ${/.{20}[\u0600-\u06ff]+.{20}/.exec(en)}`);
 
 app = swap(app, "let language = 'ar';", "const language = document.documentElement.lang;");

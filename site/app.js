@@ -116,6 +116,33 @@ function icon(name) {
   return svg;
 }
 
+// The official badges of the two stores, drawn in Arabic.
+const BADGES = {
+  play: ['google-play-ar.png', 215, 83],
+  apple: ['app-store-ar.svg', 168, 56],
+};
+// Beside this script, wherever the page is served from.
+const ASSETS = new URL('assets/', document.currentScript.src);
+
+function storeLink(address, key) {
+  if (language !== 'ar') {
+    const button = make('a', 'button big');
+    button.href = address;
+    button.append(make('span', '', t(key)));
+    return button;
+  }
+  const [file, width, height] = BADGES[key];
+  const link = make('a', `store ${key}`);
+  link.href = address;
+  const badge = document.createElement('img');
+  badge.src = new URL(file, ASSETS).href;
+  badge.alt = t(key);
+  badge.width = width;
+  badge.height = height;
+  link.append(badge);
+  return link;
+}
+
 // The store of the phone that is reading comes first.
 function showDownload() {
   const apple = /iPhone|iPad|iPod/i.test(navigator.userAgent);
@@ -125,14 +152,7 @@ function showDownload() {
   ];
   if (apple) stores.reverse();
   for (const box of all('.download')) {
-    box.replaceChildren(
-      ...stores.map(([address, key]) => {
-        const button = make('a', 'button big');
-        button.href = address;
-        button.append(make('span', '', t(key)));
-        return button;
-      }),
-    );
+    box.replaceChildren(...stores.map(([address, key]) => storeLink(address, key)));
   }
 }
 
