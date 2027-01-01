@@ -108,9 +108,9 @@ void main() {
 
   group('the QR code', () {
     test('is small and sharp, for short and long links', () {
-      // Version 3 with the lowest correction, four free modules on every
+      // Version 2 with the lowest correction, four free modules on every
       // side and four pixels to a module.
-      expect(QrPlate(appPageUrl, border: Colors.black).side, (29 + 8) * 4);
+      expect(QrPlate(appPageUrl, border: Colors.black).side, (25 + 8) * 4);
       for (final link in [_link, '$_link/${'a' * 120}']) {
         final plate = QrPlate(link, border: Colors.black);
         expect(plate.module, 4);
@@ -152,7 +152,7 @@ void main() {
           final name = tester.getRect(
             find.text(_ar.shareAppName, findRichText: true),
           );
-          expect(code.size, const Size.square(148));
+          expect(code.size, const Size.square(132));
           expect(icon.size, code.size);
           expect(code.right, lessThan(name.left));
           expect(icon.left, greaterThan(name.right));
