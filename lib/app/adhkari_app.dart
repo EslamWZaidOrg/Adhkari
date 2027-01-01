@@ -15,6 +15,7 @@ import 'package:adhkari/features/my_wird/incoming_wird.dart';
 import 'package:adhkari/features/online_library/library_repository.dart';
 import 'package:adhkari/features/prayer/locate.dart';
 import 'package:adhkari/features/push/push_providers.dart';
+import 'package:adhkari/features/push/push_sync.dart';
 import 'package:adhkari/features/reminders/link_opener.dart';
 import 'package:adhkari/features/reminders/notification_target.dart';
 import 'package:adhkari/features/reminders/on_time.dart';
@@ -43,6 +44,12 @@ class _AdhkariAppState extends ConsumerState<AdhkariApp> {
   /// When the app left the screen.
   DateTime? _hiddenAt;
 
+  /// Tries the push service again while the app is open.
+  Timer? _pushAgain;
+  var _pushTries = 0;
+  var _pushing = false;
+  var _pushMore = false;
+
   @override
   void initState() {
     super.initState();
@@ -58,7 +65,7 @@ class _AdhkariAppState extends ConsumerState<AdhkariApp> {
         _count();
         _news();
         // Also what is still owed to the push service.
-        _push();
+        unawaited(_push());
         final hiddenAt = _hiddenAt;
         _hiddenAt = null;
         if (hiddenAt != null &&
@@ -68,6 +75,7 @@ class _AdhkariAppState extends ConsumerState<AdhkariApp> {
       },
       // Leaves fresh progress on the home screen widget.
       onHide: () {
+        _pushAgain?.cancel();
         _hiddenAt ??= ref.read(clockProvider)();
         _sync();
       },
@@ -87,7 +95,7 @@ class _AdhkariAppState extends ConsumerState<AdhkariApp> {
       _relocate();
       _count();
       _news();
-      _push();
+      unawaited(_push());
       unawaited(_start());
     });
   }
@@ -104,9 +112,40 @@ class _AdhkariAppState extends ConsumerState<AdhkariApp> {
   /// What the owner has to say. Never waited for.
   void _news() => unawaited(ref.read(remoteAppProvider.notifier).refresh());
 
-  /// Push follows the user's yes: with it, its topics; without, no number at all.
-  void _push() => unawaited(
-    syncPushNow(
+  /// Push follows the news switch and the permission: with both, its topics;
+  /// without, no number at all.
+  Future<void> _push() async {
+    // One at a time: what is asked for meanwhile is done right after.
+    if (_pushing) {
+      _pushMore = true;
+      return;
+    }
+    _pushing = true;
+    var done = false;
+    try {
+      do {
+        _pushMore = false;
+        done = await _pushOnce();
+      } while (_pushMore && mounted);
+    } finally {
+      _pushing = false;
+    }
+    if (!mounted) return;
+    ref.invalidate(newsStateProvider);
+    _pushAgain?.cancel();
+    if (done) {
+      _pushTries = 0;
+    } else {
+      _pushAgain = Timer(
+        pushRetryAfter(_pushTries++),
+        () => unawaited(_push()),
+      );
+    }
+  }
+
+  Future<bool> _pushOnce() {
+    _pushAgain?.cancel();
+    return syncPushNow(
       ref,
       onOpen: (action) {
         if (!mounted) return;
@@ -114,12 +153,13 @@ class _AdhkariAppState extends ConsumerState<AdhkariApp> {
             .read(linkOpenerProvider)
             .open(NotificationTarget.parse('message:$action')!);
       },
-      onForeground: () {
+      onForeground: (message) {
         if (!mounted) return;
         unawaited(ref.read(remoteAppProvider.notifier).refresh(force: true));
+        unawaited(showPushed(ref, message));
       },
-    ),
-  );
+    );
+  }
 
   /// The offer of reminders, when it is due, goes first and holds the welcome
   /// card back for this time.
@@ -134,6 +174,7 @@ class _AdhkariAppState extends ConsumerState<AdhkariApp> {
 
   @override
   void dispose() {
+    _pushAgain?.cancel();
     _lifecycle.dispose();
     super.dispose();
   }
@@ -164,14 +205,15 @@ class _AdhkariAppState extends ConsumerState<AdhkariApp> {
     ref
       ..listen(
         settingsProvider.select((s) => (s.instantNews, s.muted, s.language)),
-        (_, _) => _push(),
+        (_, _) => unawaited(_push()),
       )
+      ..listen(pushRetryProvider, (_, _) => unawaited(_push()))
       ..listen(
         remoteAppProvider.select((s) => scheduleMark(s.app)),
         (_, _) => _sync(),
       )
       ..listen(notificationsAllowedProvider.select((a) => a.value), (_, _) {
-        _push();
+        unawaited(_push());
       });
     return MaterialApp.router(
       debugShowCheckedModeBanner: false,

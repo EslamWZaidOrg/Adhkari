@@ -21,6 +21,9 @@ export default { async fetch(req) {
   if (path === "/llms.txt") return send(llms(build.origin, build.version), "text/plain; charset=utf-8", "public, max-age=3600");
   if (build.indexNow && path === `/${build.indexNow}.txt`) return send(build.indexNow, "text/plain; charset=utf-8", "public, max-age=3600");
   if (build.googleFile && path === `/${build.googleFile}`) return send(`google-site-verification: ${build.googleFile}`, "text/html; charset=utf-8", "public, max-age=3600");
+  // The one link the app is shared with (site/get).
+  if (path === "/get" || path === "/get/index.html") return go(`/get/${url.search}`);
+  if (path === "/get/") return send(files["/get/index.html"], "text/html; charset=utf-8", "public, max-age=300");
   if (Object.hasOwn(files, path)) { const ext = path.split(".").pop(); return send(files[path], TYPES[ext] ?? "application/octet-stream", url.searchParams.get("h") === build.hash || ext === "woff2" ? "public, max-age=31536000, immutable" : "public, max-age=86400"); }
 
   const clean = path.replace(/\/index\.html$/, "/").replace(/\/+/g, "/");

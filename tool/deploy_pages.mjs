@@ -79,7 +79,8 @@ export default {
     }
     const path = new URL(request.url).pathname;
     if (path === '/Adhkari.apk') return Response.redirect(store, 302);
-    const name = path === '/' ? '/index.html' : path;
+    if (path === '/get') return Response.redirect(new URL('/get/', request.url), 301);
+    const name = path.endsWith('/') ? path + 'index.html' : path;
     if (!Object.hasOwn(files, name)) return new Response('Not found', { status: 404, headers });
     const { type, etag } = files[name];
     const all = {

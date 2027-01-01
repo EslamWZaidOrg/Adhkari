@@ -8,33 +8,21 @@ import 'package:adhkari/l10n/generated/app_localizations.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// A way from the home screen to something that is not a wird: the wirds have
-/// their rings under "today".
+/// A way from the home screen to something that is not a wird and not a tab:
+/// the wirds have their rings under "today", the tabs are in the dock.
 class HomeShortcut {
-  const HomeShortcut(
-    this.icon,
-    this.label,
-    this.open, {
-    this.glyph,
-    this.shown,
-  });
+  const HomeShortcut(this.icon, this.label, this.open, {this.shown});
 
   final IconData icon;
   final String Function(AppLocalizations) label;
   final void Function(BuildContext) open;
 
-  /// Drawn in place of [icon]. See [IconTile.glyph].
-  final Widget? glyph;
-
   /// Whether there is something to open. Null means always.
   final bool Function(ContentLibrary)? shown;
 }
 
-void openQuran(BuildContext context) => context.go(AppRoutes.quran);
-
 /// The shortcuts in their order: one entry for each.
 final homeShortcuts = <HomeShortcut>[
-  HomeShortcut(AppIcons.quran, (l10n) => l10n.tabQuran, openQuran),
   HomeShortcut(
     AppIcons.myWird,
     (l10n) => l10n.myWird,
@@ -44,12 +32,6 @@ final homeShortcuts = <HomeShortcut>[
     AppIcons.saved,
     (l10n) => l10n.savedTitle,
     (context) => context.push(AppRoutes.saved),
-  ),
-  HomeShortcut(
-    AppIcons.radioOff,
-    (l10n) => l10n.tabTasbih,
-    (context) => context.go(AppRoutes.tasbih),
-    glyph: const TasbihGlyph(),
   ),
   _chapter(Chapter.best),
   _chapter(Chapter.quranDuas),
@@ -133,11 +115,7 @@ class _Card extends StatelessWidget {
         ),
         child: Row(
           children: [
-            IconTile(
-              shortcut.icon,
-              glyph: shortcut.glyph,
-              size: large ? 52 : 40,
-            ),
+            IconTile(shortcut.icon, size: large ? 52 : 40),
             const SizedBox(width: 12),
             Expanded(
               child: Text(

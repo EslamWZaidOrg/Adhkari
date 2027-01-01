@@ -1,6 +1,7 @@
 import 'package:adhkari/app/widgets/widgets.dart';
 import 'package:adhkari/core/host.dart';
 import 'package:adhkari/core/settings.dart';
+import 'package:adhkari/features/push/news_status_row.dart';
 import 'package:adhkari/features/push/push_providers.dart';
 import 'package:adhkari/features/reminders/popup_plan.dart';
 import 'package:adhkari/features/reminders/reminder_editor.dart';
@@ -29,7 +30,9 @@ class _ShownEditorState extends ConsumerState<ShownEditor> {
     super.initState();
     // Back from the page of the permission.
     _lifecycle = AppLifecycleListener(
-      onResume: () => ref.invalidate(popupAllowedProvider),
+      onResume: () => ref
+        ..invalidate(popupAllowedProvider)
+        ..invalidate(newsStateProvider),
     );
   }
 
@@ -72,13 +75,15 @@ class _ShownEditorState extends ConsumerState<ShownEditor> {
 
     return ListGroup(
       children: [
-        if (ref.watch(pushGatewayProvider) != null)
+        if (ref.watch(pushGatewayProvider) != null) ...[
           row(
             l10n.remotePushTitle,
             l10n.remotePushNote,
             settings.instantNews,
             (s, on) => s.copyWith(instantNews: on),
           ),
+          const NewsStatusRow(),
+        ],
         // An iPhone does nothing in the background: its news come by push.
         if (!isIOS) ...[
           row(

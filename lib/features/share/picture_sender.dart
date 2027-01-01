@@ -67,6 +67,7 @@ enum _Message {
   saved,
   saveFailed,
   copied,
+  wordsCopied,
 }
 
 /// The sending half of a share sheet. The sheet says what the pictures and the
@@ -221,6 +222,13 @@ mixin PictureSender<T extends ConsumerStatefulWidget> on ConsumerState<T> {
       final text = sendsTextWithPictures ? textToSend() : null;
       final pngs = await pngsToSend();
       if (!mounted) return null;
+      // Only WhatsApp and Telegram are counted on to keep the words beside
+      // one picture. Anywhere else they may be dropped, so they also wait in
+      // the clipboard to be pasted, and the sheet says so.
+      final copy =
+          text != null &&
+          (isIOS || pngs.length > 1 || !_takesCaption.contains(package));
+      if (copy) await Clipboard.setData(ClipboardData(text: text));
       var result = await platform.shareImages(
         pngs,
         package: package,
@@ -230,12 +238,18 @@ mixin PictureSender<T extends ConsumerStatefulWidget> on ConsumerState<T> {
       if (missing) result = await platform.shareImages(pngs, text: text);
       if (result != ImageShare.opened) return _Message.imageFailed;
       noteShared(missing ? 'other' : _appName(package));
-      if (!missing) return null;
+      if (!missing) return copy ? _Message.wordsCopied : null;
       return package == whatsAppPackage
           ? _Message.noWhatsApp
           : _Message.appMissing;
     }, _Message.imageFailed),
   );
+
+  static const _takesCaption = [
+    ...whatsAppPackages,
+    'org.telegram.messenger',
+    'org.telegram.messenger.web',
+  ];
 
   /// How a picture sent to [package] is counted.
   static String _appName(String? package) {
@@ -327,6 +341,7 @@ mixin PictureSender<T extends ConsumerStatefulWidget> on ConsumerState<T> {
       _Message.saved => l10n.shareSaved,
       _Message.saveFailed => l10n.shareSaveFailed,
       _Message.copied => l10n.copied,
+      _Message.wordsCopied => l10n.shareWordsCopied,
       null => null,
     };
     if (message == null) return null;

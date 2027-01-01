@@ -644,7 +644,7 @@ class SharePrefs {
     this.grade = true,
     this.verses = true,
     this.translation = true,
-    this.withText = false,
+    this.withText = true,
     this.qr = true,
     this.senderName = '',
   });
@@ -675,7 +675,9 @@ class SharePrefs {
       grade: flag('grade', defaults.grade),
       verses: flag('verses', defaults.verses),
       translation: flag('translation', defaults.translation),
-      withText: flag('withText', defaults.withText),
+      // A new name: the words now go with the picture until switched off, and
+      // the "no" that every phone stored before was never chosen.
+      withText: flag('sendWords', defaults.withText),
       qr: flag('qr', defaults.qr),
       senderName: switch (json['senderName']) {
         final String name => cleanWirdName(name),
@@ -752,7 +754,7 @@ class SharePrefs {
     'grade': grade,
     'verses': verses,
     'translation': translation,
-    'withText': withText,
+    'sendWords': withText,
     'qr': qr,
     'senderName': senderName,
   };
@@ -1026,7 +1028,7 @@ class AppSettings {
     this.hijriAdjustment = 0,
     this.seasons = const SeasonSettings(),
     this.hijriChosen = false,
-    this.instantNews = false,
+    this.instantNews = true,
     this.instantNewsAsked = false,
     this.welcome = WelcomeMode.always,
     this.nudges = const NudgeSettings(),
@@ -1149,7 +1151,11 @@ class AppSettings {
       seasons: SeasonSettings.fromJson(json['seasons']),
       // From before it was kept: who moved the date had chosen to.
       hijriChosen: read('hijriChosen', (json['hijriAdjustment'] ?? 0) != 0),
-      instantNews: read('instantNews', defaults.instantNews),
+      // On unless the user said no. Who never answered the old question has
+      // false stored, which was not a choice.
+      instantNews:
+          !read('instantNewsAsked', false) ||
+          read('instantNews', defaults.instantNews),
       instantNewsAsked: read('instantNewsAsked', defaults.instantNewsAsked),
       welcome:
           WelcomeMode.values.asNameMap()[json['welcome']] ?? defaults.welcome,
@@ -1284,9 +1290,11 @@ class AppSettings {
 
   final SeasonSettings seasons;
 
-  /// The user said yes to instant news, which starts push: until then the phone
-  /// gets no number for notifications. Asked once.
+  /// Instant news, by push: on unless switched off (the owner's choice). The
+  /// phone gets a number for notifications only while they are allowed too.
   final bool instantNews;
+
+  /// The user chose [instantNews] themselves.
   final bool instantNewsAsked;
 
   /// The user set [hijriAdjustment] themselves, so no other correction counts.

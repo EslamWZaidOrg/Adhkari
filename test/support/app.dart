@@ -24,6 +24,7 @@ import 'package:adhkari/features/reminders/link_opener.dart';
 import 'package:adhkari/features/reminders/notification_target.dart';
 import 'package:adhkari/features/reminders/reminder_ask.dart';
 import 'package:adhkari/features/reminders/reminder_service.dart';
+import 'package:adhkari/features/remote/remote_app.dart';
 import 'package:adhkari/features/suggestions/welcome_presenter.dart';
 import 'package:adhkari/l10n/generated/app_localizations.dart';
 import 'package:drift/drift.dart';
@@ -276,6 +277,21 @@ class FakeReminders extends Fake implements ReminderService {
   Future<void> openSettings() async => settingsOpened++;
   @override
   Future<void> createNewsChannel(AppLocalizations l10n) async {}
+
+  bool newsBlocked = false;
+
+  /// The titles of the news the app showed itself.
+  final news = <String>[];
+  @override
+  Future<bool> isNewsBlocked() async => newsBlocked;
+  @override
+  Future<void> showNews({
+    required String id,
+    required String title,
+    required String body,
+    required RemoteAction? action,
+    required AppLocalizations l10n,
+  }) async => news.add(title);
   @override
   Future<void> sendTest(AppLocalizations l10n) async => tests++;
 

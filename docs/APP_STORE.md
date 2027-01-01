@@ -82,8 +82,8 @@ Quran text from Tanzil (tanzil.net). Hadith from HadeethEnc.com.
 - Data collected: **Usage Data → Product Interaction**, for Analytics, **not linked** to the user,
   **not used for tracking** (`lib/features/stats/usage_counts.dart`).
 - **Identifiers → Device ID**, for App Functionality, **not linked**, **not used for tracking**: the
-  number Apple and Google give the phone for notifications, only after the user says yes to
-  "Instant news", a question of its own, and has notifications allowed. Our server never receives it (`lib/features/push/`).
+  number Apple and Google give the phone for notifications, only while notifications are allowed.
+  "Instant news" is on by default and can be switched off in the app. Our server never receives it (`lib/features/push/`).
 - Location is used on the device only and is not sent: not "collected".
 - No account, so no account deletion requirement.
 

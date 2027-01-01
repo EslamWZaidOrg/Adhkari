@@ -98,14 +98,64 @@ const dailyShareIds = [
 /// marks. A test checks every record of the pool with the sizes of a Status.
 const maxPictureLetters = 220;
 
+/// Why a record is not offered to be posted. What is posted is read by people
+/// who never asked for it: it must be checked, short, whole, sourced and
+/// understood with nothing around it.
+enum PostingProblem {
+  /// A reviewer has not approved it yet.
+  unreviewed,
+
+  /// Nobody is named as having recorded it.
+  noSource,
+
+  /// Too long for a picture that is read at a glance.
+  tooLong,
+
+  /// The words of a narrator sit in the middle of the text.
+  aside,
+
+  /// It speaks of doing something a number of times.
+  count,
+
+  /// It is easily misread without its explanation.
+  needsExplanation,
+}
+
+/// Chosen by hand, to be gone over by the reviewer: one forbids making a grave
+/// a festival, the other speaks of touching the pebbles during the sermon.
+const _needsExplanation = {'hadith-3350', 'hadith-5433'};
+
+final _vowels = RegExp('[\u064B-\u065F\u0670]');
+final _aside = RegExp('[-\u2013\u2014]|أو قال');
+final _times = RegExp(
+  '(?<![\u0621-\u064A])(مرة|مرات|مرتين)(?![\u0621-\u064A])',
+);
+
+/// What keeps [d] from being offered to be posted, or null when nothing does.
+PostingProblem? postingProblem(Dhikr d) {
+  if (!d.reviewed) return PostingProblem.unreviewed;
+  if (!d.isQuran && (d.source ?? '').trim().isEmpty) {
+    return PostingProblem.noSource;
+  }
+  if (!_fitsPicture(d)) return PostingProblem.tooLong;
+  final plain = d.text.replaceAll(_vowels, '');
+  if (_aside.hasMatch(plain)) return PostingProblem.aside;
+  if (_times.hasMatch(plain)) return PostingProblem.count;
+  if (_needsExplanation.contains(d.id)) return PostingProblem.needsExplanation;
+  return null;
+}
+
+/// The records of [ids] that the build has and that may be posted.
+List<Dhikr> _postable(ContentLibrary content, List<String> ids) => [
+  for (final id in ids)
+    if (content.byId(id) case final d? when postingProblem(d) == null) d,
+];
+
 /// What the daily picture is chosen from: [dailyShareIds] as far as the build
-/// has them. A build with too few of them approved falls back to the short
-/// records of the general sections.
+/// has them and they may be posted. A build with too few of them falls back to
+/// the records of the general sections that may be posted.
 List<Dhikr> dailySharePool(ContentLibrary content) {
-  final chosen = [
-    for (final id in dailyShareIds)
-      if (content.byId(id) case final d? when _fitsPicture(d)) d,
-  ];
+  final chosen = _postable(content, dailyShareIds);
   final pool = chosen.length >= _enough ? chosen : _generalPool(content);
   int rank(Dhikr d) => stableHash('share:${d.id}');
   return [...pool]..sort((a, b) => rank(a).compareTo(rank(b)));
@@ -118,8 +168,13 @@ bool _fitsPicture(Dhikr d) =>
 /// weekly ones, so that no two days in a row are alike.
 List<Dhikr> _generalPool(ContentLibrary content) {
   final all = suggestionPool(content);
-  var short = all.where(_fitsPicture).toList();
-  // Better a long one than none.
+  var short = [
+    for (final d in all)
+      if (postingProblem(d) == null) d,
+  ];
+  // With nothing at all that may be posted, which no real build is, the card
+  // and the welcome still show something: better a long one than none.
+  if (short.isEmpty) short = all.where(_fitsPicture).toList();
   if (short.isEmpty) short = all;
   final graded = [
     for (final d in short)
@@ -144,22 +199,6 @@ Dhikr? dailyShare(List<Dhikr> pool, String key, {int step = 0}) {
   return pool[(day + step * _stride(pool.length)) % pool.length];
 }
 
-/// A record of the day [key] to send besides [shown], the one of the card: it
-/// walks the other way from "another one", and moves on after each of the
-/// [sent] shares of the day.
-Dhikr? otherShare(
-  List<Dhikr> pool,
-  String key, {
-  required String shown,
-  int sent = 0,
-}) {
-  for (var i = 0; i < pool.length; i++) {
-    final dhikr = dailyShare(pool, key, step: -(1 + sent + i));
-    if (dhikr != null && dhikr.id != shown) return dhikr;
-  }
-  return null;
-}
-
 /// Far from tomorrow's record, and visits every record before the first again.
 int _stride(int length) {
   var stride = length * 2 ~/ 5 + 1;
@@ -178,7 +217,7 @@ Dhikr? weeklyShare(
   DateTime date, {
   int step = 0,
 }) {
-  var pool = [for (final id in weeklyShareIds) ?content.byId(id)];
+  var pool = _postable(content, weeklyShareIds);
   if (pool.length < ShareSlot.values.length) pool = dailySharePool(content);
   if (pool.isEmpty) return null;
   // 6 January 2000 was a Thursday, so both days of a week count as one week.

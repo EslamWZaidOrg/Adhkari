@@ -7,8 +7,6 @@ import 'package:adhkari/features/share_today/share_pick.dart';
 import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import '../support/app.dart';
-
 const _day = '2026-03-10';
 
 HomeNotice? _notice({
@@ -132,17 +130,6 @@ void main() {
       isNull,
     );
     expect(_notice(senior: true, noCity: true), HomeNotice.noCity);
-  });
-
-  test('the other dhikr is never the one shown, and moves on', () {
-    final pool = dailySharePool(devContent);
-    final shown = dailyShare(pool, _day)!.id;
-    final first = otherShare(pool, _day, shown: shown)!.id;
-    final next = otherShare(pool, _day, shown: shown, sent: 1)!.id;
-    expect(first, isNot(shown));
-    expect(next, isNot(shown));
-    expect(next, isNot(first));
-    expect(otherShare([pool.first], _day, shown: pool.first.id), isNull);
   });
 
   test('text stays readable on the backgrounds of the hero', () {

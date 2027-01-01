@@ -241,7 +241,7 @@ class _OnlineLibraryScreenState extends ConsumerState<OnlineLibraryScreen> {
       icon: const Icon(AppIcons.refresh),
       label: Text(l10n.olibRetry),
     );
-    final link = ref.watch(appLinkProvider);
+    final link = ref.watch(storeLinkProvider);
     final update = link == null
         ? null
         : FilledButton(

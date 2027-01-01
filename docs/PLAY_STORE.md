@@ -98,7 +98,7 @@
 خصوصيتك
 • لا إعلانات ولا حساب ولا تتبّع، وبياناتك تبقى على جهازك.
 • الأذكار ونص القرآن والتفسير والصلاة والقبلة تعمل بلا إنترنت. يُستخدم الإنترنت للتلاوات، والمكتبة، وأخبار التطبيق، ولعدّ مجهول (التثبيت، وفتح التطبيق، والمشاركات) بلا اسم ولا معرّف لجهازك.
-• إشعارات الأخبار الفورية لا تصل إلا إذا وافقت عليها، عن طريق خدمة الرسائل من Google، ويمكنك إيقافها.
+• إشعارات الأخبار الفورية تصل إذا سمحت للتطبيق بالإشعارات، عن طريق خدمة الرسائل من Google، ويمكنك إيقافها من التطبيق.
 • تحديد المكان اختياري، ويبقى على جهازك، ولا يُرسل لأحد.
 
 نص القرآن من مشروع تنزيل (tanzil.net)، والتفسير الميسر من QuranEnc.com.
@@ -168,7 +168,7 @@ At your own pace
 Your privacy
 • No ads, no account, no tracking. Your data stays on your device.
 • Adhkar, the Quran text and tafsir, prayer times and the qibla work without the internet. It is used for recitations, the library, the news of the app, and anonymous counts (installs, opens and shares) with no name and no device identifier.
-• Instant notifications of news come only if you say yes to them, through Google's messaging service, and you can switch them off.
+• Instant notifications of news arrive if you allow the app's notifications, through Google's messaging service, and you can switch them off in the app.
 • Location is optional, stays on your device and is not sent to anyone.
 
 Quran text from the Tanzil Project (tanzil.net), Muyassar tafsir from QuranEnc.com.

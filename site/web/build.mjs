@@ -31,6 +31,7 @@ if (css.includes("prefers-color-scheme") || !css.includes('[data-theme="dark"]')
 const manifest = JSON.stringify({ name: "تطبيق أذكاري", short_name: "أذكاري", lang: "ar", dir: "rtl", start_url: "/", display: "browser", background_color: "#F7F3EB", theme_color: "#F7F3EB", icons: [{ src: "/assets/icon-192.png", sizes: "192x192", type: "image/png" }, { src: "/assets/icon-512.png", sizes: "512x512", type: "image/png" }] });
 
 const out = { "/style.css": css, "/app.js": app, "/site.webmanifest": manifest };
+for (const f of ["index.html", "get.js"]) out[`/get/${f}`] = await readFile(new URL(`get/${f}`, site));
 for (const f of ["theme.js", "times.js", "tasbih.js", "hijri.js"]) out[`/${f}`] = await read(f);
 for (const f of ["preview.png", "preview-book.png"]) out[`/${f}`] = await readFile(new URL(f, site)).catch(() => readFile(new URL(`assets/${f}`, site)));
 for (const f of await readdir(new URL("assets/", site))) if (!f.endsWith(".ttf")) out[`/assets/${f}`] = await readFile(new URL(`assets/${f}`, site));

@@ -169,9 +169,10 @@
                 <action android:name="android.intent.action.QUICKBOOT_POWERON"/>
             </intent-filter>
         </receiver>
-        <!-- Push (Firebase Cloud Messaging). It does nothing until the user wants
-             news: no number of the phone is made before, and nothing is
-             collected for anything else. -->
+        <!-- Push (Firebase Cloud Messaging). Off here and started by the app
+             while instant news are on and notifications allowed: no number of
+             the phone is made otherwise, and nothing is collected for anything
+             else. -->
         <meta-data
             android:name="firebase_messaging_auto_init_enabled"
             android:value="false" />
@@ -231,6 +232,8 @@
              list is also in lib/features/share/share_targets.dart. -->
         <package android:name="com.whatsapp"/>
         <package android:name="com.whatsapp.w4b"/>
+        <!-- Without Google's services no push arrives: the settings say so. -->
+        <package android:name="com.google.android.gms"/>
         <package android:name="org.telegram.messenger"/>
         <package android:name="org.telegram.messenger.web"/>
         <package android:name="com.facebook.katana"/>

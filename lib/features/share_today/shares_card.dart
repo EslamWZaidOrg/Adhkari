@@ -1,4 +1,3 @@
-import 'package:adhkari/app/icons.dart';
 import 'package:adhkari/app/tokens.dart';
 import 'package:adhkari/app/widgets/widgets.dart';
 import 'package:adhkari/core/clock.dart';
@@ -9,8 +8,6 @@ import 'package:adhkari/app/router.dart';
 import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/features/home/layout.dart';
 import 'package:adhkari/features/share/app_share_sheet.dart';
-import 'package:adhkari/features/share/share_sheet.dart';
-import 'package:adhkari/features/share_today/share_pick.dart';
 import 'package:adhkari/l10n/generated/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -18,15 +15,11 @@ import 'package:material_ui/material_ui.dart';
 /// The hadith about calling others to what is good.
 const sharingHadithId = 'hadith-3373';
 
-/// How often the user shared, with a warm word, another dhikr to send and the
-/// app itself. It invites where there is nothing to count yet: no zero, no
+/// How often the user shared, and the app itself. The picture card above does
+/// the sending. It invites where there is nothing to count yet: no zero, no
 /// target and no ranking.
 class SharesCard extends ConsumerWidget {
-  const SharesCard(this.shown, {super.key});
-
-  /// The dhikr of the picture card, so that this one offers another. Null when
-  /// the content has nothing to send.
-  final Dhikr? shown;
+  const SharesCard({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -37,15 +30,6 @@ class SharesCard extends ConsumerWidget {
     final stats = settings.shareStats;
     final today = stats.on(day);
     final offersApp = !settings.seniorMode && settings.appOffer.showsOn(day);
-    final shown = this.shown;
-    final other = shown == null
-        ? null
-        : otherShare(
-            dailySharePool(ref.watch(contentProvider)),
-            day,
-            shown: shown.id,
-            sent: today,
-          );
 
     return AppCard(
       padding: EdgeInsetsDirectional.zero,
@@ -74,31 +58,15 @@ class SharesCard extends ConsumerWidget {
                     (l10n.homeSharesTotal, settings.number(stats.total)),
                   ]),
                 ],
-                const SizedBox(height: 8),
-                Text(
-                  stats.total == 0
-                      ? l10n.homeSharesInvite
-                      : today > 0
-                      ? l10n.homeSharesThanks
-                      : l10n.homeSharesAgain,
-                  style: theme.bodyMedium,
-                ),
+                if (stats.total == 0) ...[
+                  const SizedBox(height: 8),
+                  Text(l10n.homeSharesInvite, style: theme.bodyMedium),
+                ],
                 // Why it is worth it, in the words of the content only.
                 if (ref.watch(contentProvider).byId(sharingHadithId)
                     case final hadith?) ...[
                   const SizedBox(height: 12),
                   _Why(hadith),
-                ],
-                if (other != null) ...[
-                  const SizedBox(height: 12),
-                  OutlinedButton.icon(
-                    onPressed: () => showShareSheet(context, other),
-                    icon: const Icon(AppIcons.share, size: AppIconSize.inline),
-                    label: Text(
-                      l10n.homeShareAnother,
-                      textAlign: TextAlign.center,
-                    ),
-                  ),
                 ],
               ],
             ),

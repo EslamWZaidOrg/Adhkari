@@ -54,7 +54,7 @@
 	<string>لحساب مواقيت الصلاة واتجاه القبلة من مكانك. المكان يبقى على جهازك.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>لحفظ صورة الذكر في الصور عندما تضغط «احفظ».</string>
-	<!-- Push starts only when the user wants news, and collects nothing else. -->
+	<!-- The app starts push while instant news are on and notifications allowed; nothing else is collected. -->
 	<key>FirebaseMessagingAutoInitEnabled</key>
 	<false/>
 	<key>FirebaseDataCollectionDefaultEnabled</key>

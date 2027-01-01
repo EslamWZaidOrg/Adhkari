@@ -28,7 +28,8 @@ class _Gateway implements PushGateway {
   @override
   void listen({
     required void Function(String action) onOpen,
-    required void Function() onForeground,
+    required void Function(PushedMessage message) onForeground,
+    required void Function() onNewNumber,
   }) {}
 }
 
@@ -120,32 +121,45 @@ void main() {
     });
   }
 
-  for (final yes in [true, false]) {
-    testWidgets('instant news are asked about once: ${yes ? 'yes' : 'no'}', (
+  for (final on in [true, false]) {
+    testWidgets('instant news are not asked about: ${on ? 'on' : 'off'}', (
       tester,
     ) async {
-      useSmallScreen(tester, textScale: 2);
       final gateway = _Gateway();
       final app = TestApp(
+        settings: AppSettings(
+          onboarded: true,
+          instantNews: on,
+          instantNewsAsked: !on,
+        ),
         extra: [pushGatewayProvider.overrideWithValue(gateway)],
       )..reminders.allowed = true;
       await app.pump(tester);
-      // Nothing of the service is touched before the answer.
-      expect(gateway.calls, isEmpty);
-      final answer = find.widgetWithText(TextButton, yes ? 'أيوه' : 'لأ');
-      await show(tester, answer);
-      expect(tester.takeException(), isNull);
-      await tester.tap(answer);
-      await tester.pumpAndSettle();
-      expect(gateway.calls.contains('enable'), yes);
-      expect(find.widgetWithText(TextButton, 'أيوه'), findsNothing);
+      expect(gateway.calls.contains('enable'), on);
+      expect(find.textContaining('أخبار التطبيق توصلك'), findsNothing);
     });
   }
+
+  testWidgets('without the permission of the phone there is no push', (
+    tester,
+  ) async {
+    final gateway = _Gateway();
+    final app = TestApp(
+      settings: const AppSettings(onboarded: true),
+      extra: [pushGatewayProvider.overrideWithValue(gateway)],
+    )..reminders.allowed = false;
+    await app.pump(tester);
+    expect(gateway.calls, isEmpty);
+  });
 
   testWidgets('a number still owed is thrown away on resume', (tester) async {
     final gateway = _Gateway();
     final app = TestApp(
-      settings: const AppSettings(onboarded: true, instantNews: false),
+      settings: const AppSettings(
+        onboarded: true,
+        instantNews: false,
+        instantNewsAsked: true,
+      ),
       extra: [pushGatewayProvider.overrideWithValue(gateway)],
     )..reminders.allowed = true;
     await app.pump(tester);
