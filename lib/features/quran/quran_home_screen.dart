@@ -6,6 +6,7 @@ import 'package:adhkari/core/database.dart';
 import 'package:adhkari/core/quran.dart';
 import 'package:adhkari/core/quran_providers.dart';
 import 'package:adhkari/core/settings.dart';
+import 'package:adhkari/features/khatma/khatma_card.dart';
 import 'package:adhkari/features/library/library_screen.dart' show EmptyNote;
 import 'package:adhkari/features/quran/quran_labels.dart';
 import 'package:adhkari/features/quran/quran_reader_screen.dart';
@@ -68,7 +69,10 @@ class _QuranHomeScreenState extends ConsumerState<QuranHomeScreen> {
               sliver: SliverToBoxAdapter(
                 child: searching
                     ? const SizedBox.shrink()
-                    : const _ContinueCard(),
+                    : const Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [_ContinueCard(), KhatmaSection()],
+                      ),
               ),
             ),
             SliverPadding(
