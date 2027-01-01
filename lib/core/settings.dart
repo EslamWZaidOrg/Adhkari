@@ -200,6 +200,46 @@ class AppMessage {
   Map<String, dynamic> toJson() => {'enabled': enabled, 'minute': minute};
 }
 
+/// What is heard at the time of one prayer: nothing, the short tone of the app,
+/// or one of the [recordings].
+@immutable
+class PrayerSound {
+  const PrayerSound._(this.name, {this.arabic = '', this.english = ''});
+
+  /// No notification at the time of that prayer.
+  static const none = PrayerSound._('none');
+
+  /// The short tone of the app.
+  static const tone = PrayerSound._('tone');
+
+  /// The adhans of the app, and the only list of them. One more is a line here
+  /// and its sound files: docs/SOURCES.md says which, and where its license
+  /// is written down. No recording of today is a call of fajr.
+  static const recordings = [
+    PrayerSound._(
+      'aaqib',
+      arabic: 'أذان بصوت عاقب عزيز',
+      english: 'Adhan by Aaqib Azeez',
+    ),
+  ];
+
+  static const values = [none, tone, ...recordings];
+
+  static PrayerSound? byName(Object? name) =>
+      values.where((sound) => sound.name == name).firstOrNull;
+
+  final String name;
+
+  /// Who is heard, for a recording.
+  final String arabic;
+  final String english;
+
+  bool get isAdhan => recordings.contains(this);
+
+  /// The name of the recording among the files of the phone app.
+  String get file => 'adhan_$name';
+}
+
 /// The notifications of the five prayers: one some minutes before each, and
 /// one at its time. They need a chosen city; the choice is kept until then.
 @immutable
@@ -210,6 +250,8 @@ class PrayerAlerts {
     this.before = defaultBefore,
     this.early = true,
     this.atTime = true,
+    this.sounds = const {},
+    this.volume = maxVolume,
   });
 
   /// Damaged values fall back to the defaults.
@@ -241,6 +283,19 @@ class PrayerAlerts {
       },
       early: flag('early'),
       atTime: flag('atTime'),
+      // Settings from before the adhan have no sounds: every prayer keeps the
+      // short tone.
+      sounds: switch (json['sounds']) {
+        final Map<String, dynamic> stored => {
+          for (final prayer in allPrayers)
+            prayer: ?PrayerSound.byName(stored[prayer.name]),
+        },
+        _ => defaults.sounds,
+      },
+      volume: switch (json['volume']) {
+        final int v when v >= minVolume && v <= maxVolume => v,
+        _ => defaults.volume,
+      },
     );
   }
 
@@ -254,6 +309,8 @@ class PrayerAlerts {
   };
   static const beforeChoices = [5, 10, 15, 20, 30, 45, 60];
   static const defaultBefore = 15;
+  static const minVolume = 20;
+  static const maxVolume = 100;
 
   final bool enabled;
   final Set<PrayerTime> prayers;
@@ -267,12 +324,27 @@ class PrayerAlerts {
   /// The alert at the time of the prayer.
   final bool atTime;
 
+  /// What the user chose per prayer; one that is not here has the short tone.
+  final Map<PrayerTime, PrayerSound> sounds;
+
+  /// How loud the adhan is played, in percent of the volume of the phone. Only
+  /// Android lets an app choose it.
+  final int volume;
+
+  PrayerSound soundOf(PrayerTime prayer) => sounds[prayer] ?? PrayerSound.tone;
+
+  /// What is heard at the time of [prayer] as things stand.
+  PrayerSound heardAt(PrayerTime prayer) =>
+      atTimeOn && prayers.contains(prayer) ? soundOf(prayer) : PrayerSound.none;
+
   bool get earlyOn => enabled && early;
   bool get atTimeOn => enabled && atTime;
 
   /// Whether [prayer] is announced.
   bool rings(PrayerTime prayer) =>
-      enabled && (early || atTime) && prayers.contains(prayer);
+      enabled &&
+      prayers.contains(prayer) &&
+      (early || (atTime && soundOf(prayer) != PrayerSound.none));
 
   PrayerAlerts copyWith({
     bool? enabled,
@@ -280,13 +352,46 @@ class PrayerAlerts {
     int? before,
     bool? early,
     bool? atTime,
+    Map<PrayerTime, PrayerSound>? sounds,
+    int? volume,
   }) => PrayerAlerts(
     enabled: enabled ?? this.enabled,
     prayers: prayers ?? this.prayers,
     before: before ?? this.before,
     early: early ?? this.early,
     atTime: atTime ?? this.atTime,
+    sounds: sounds ?? this.sounds,
+    volume: volume ?? this.volume,
   );
+
+  /// [sounds] without the silent ones: a prayer or the alerts at the time that
+  /// are switched on again must be heard.
+  Map<PrayerTime, PrayerSound> _heard([PrayerTime? only]) => {
+    for (final MapEntry(:key, :value) in sounds.entries)
+      if (value != PrayerSound.none || (only != null && key != only))
+        key: value,
+  };
+
+  /// [sound] chosen for [prayer] at its time. Nothing else starts to ring
+  /// because of it: when the alerts at the time were off, the other prayers
+  /// stay silent then.
+  PrayerAlerts withSound(PrayerTime prayer, PrayerSound sound) {
+    if (sound == PrayerSound.none) {
+      return copyWith(sounds: {...sounds, prayer: sound});
+    }
+    return copyWith(
+      enabled: true,
+      early: enabled && early,
+      atTime: true,
+      prayers: {if (enabled) ...prayers, prayer},
+      sounds: {
+        ...sounds,
+        if (!atTimeOn)
+          for (final other in allPrayers) other: PrayerSound.none,
+        prayer: sound,
+      },
+    );
+  }
 
   /// One of the two alerts switched, the other as it is shown. With both off
   /// everything is off, and both are remembered as on for the next time.
@@ -294,8 +399,13 @@ class PrayerAlerts {
     final first = early ?? earlyOn;
     final second = atTime ?? atTimeOn;
     return first || second
-        ? copyWith(enabled: true, early: first, atTime: second)
-        : copyWith(enabled: false, early: true, atTime: true);
+        ? copyWith(
+            enabled: true,
+            early: first,
+            atTime: second,
+            sounds: second && !atTimeOn ? _heard() : null,
+          )
+        : copyWith(enabled: false, early: true, atTime: true, sounds: _heard());
   }
 
   /// One prayer turned on or off. Turning on a bell while everything is off
@@ -306,6 +416,7 @@ class PrayerAlerts {
       return copyWith(
         enabled: true,
         prayers: {if (enabled) ...prayers, prayer},
+        sounds: _heard(prayer),
       );
     }
     final rest = prayers.difference({prayer});
@@ -320,6 +431,10 @@ class PrayerAlerts {
     'before': before,
     'early': early,
     'atTime': atTime,
+    'sounds': {
+      for (final MapEntry(:key, :value) in sounds.entries) key.name: value.name,
+    },
+    'volume': volume,
   };
 }
 
@@ -751,6 +866,7 @@ class AppSettings {
     this.libraryNews = true,
     this.pinned = false,
     this.popup = false,
+    this.lockCard = false,
     this.afterPrayer = defaultAfterPrayer,
     this.myWirdReminder = defaultMyWirdReminder,
     this.memorizeReminder = defaultMemorizeReminder,
@@ -867,6 +983,7 @@ class AppSettings {
       libraryNews: read('libraryNews', defaults.libraryNews),
       pinned: read('pinned', defaults.pinned),
       popup: read('popup', defaults.popup),
+      lockCard: read('lockCard', defaults.lockCard),
       message: json.containsKey('message')
           ? AppMessage.fromJson(json['message'])
           // Whoever already asked for reminders hears it; nobody else does.
@@ -993,6 +1110,10 @@ class AppSettings {
   /// A short dhikr over the screen now and then.
   final bool popup;
 
+  /// A quiet notification on the lock screen of Android with the next prayer
+  /// and the progress of the current wird.
+  final bool lockCard;
+
   /// The after-prayer adhkar, [ExtraReminder.value] minutes after each prayer.
   final ExtraReminder afterPrayer;
 
@@ -1079,6 +1200,7 @@ class AppSettings {
     bool? libraryNews,
     bool? pinned,
     bool? popup,
+    bool? lockCard,
     ExtraReminder? afterPrayer,
     ExtraReminder? myWirdReminder,
     ExtraReminder? memorizeReminder,
@@ -1117,6 +1239,7 @@ class AppSettings {
     libraryNews: libraryNews ?? this.libraryNews,
     pinned: pinned ?? this.pinned,
     popup: popup ?? this.popup,
+    lockCard: lockCard ?? this.lockCard,
     afterPrayer: afterPrayer ?? this.afterPrayer,
     myWirdReminder: myWirdReminder ?? this.myWirdReminder,
     memorizeReminder: memorizeReminder ?? this.memorizeReminder,
@@ -1173,6 +1296,7 @@ class AppSettings {
     'libraryNews': libraryNews,
     'pinned': pinned,
     'popup': popup,
+    'lockCard': lockCard,
     'afterPrayer': afterPrayer.toJson(),
     'myWirdReminder': myWirdReminder.toJson(),
     'memorizeReminder': memorizeReminder.toJson(),
@@ -1236,6 +1360,7 @@ class SettingsController extends Notifier<AppSettings> {
         before.muted != after.muted ||
         before.pinned != after.pinned ||
         before.popup != after.popup ||
+        before.lockCard != after.lockCard ||
         before.language != after.language ||
         before.easternDigits != after.easternDigits) {
       await sync();

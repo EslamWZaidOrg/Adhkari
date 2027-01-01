@@ -52,6 +52,12 @@ abstract final class AppIcons {
     matchTextDirection: true,
   );
 
+  /// Phosphor `play`.
+  static const IconData play = IconData(0xe3d0, fontFamily: _regular);
+
+  /// Phosphor `stop`.
+  static const IconData stop = IconData(0xe46c, fontFamily: _regular);
+
   /// Phosphor `caret-down`.
   static const IconData expand = IconData(0xe136, fontFamily: _regular);
 

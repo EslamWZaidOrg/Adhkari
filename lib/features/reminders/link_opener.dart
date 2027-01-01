@@ -4,6 +4,8 @@ import 'package:adhkari/app/router.dart';
 import 'package:adhkari/core/clock.dart';
 import 'package:adhkari/core/content.dart';
 import 'package:adhkari/core/library_api.dart';
+import 'package:adhkari/core/settings.dart';
+import 'package:adhkari/features/reminders/adhan_screen.dart';
 import 'package:adhkari/features/reminders/notification_target.dart';
 import 'package:adhkari/features/reminders/reminder_ask.dart';
 import 'package:adhkari/features/share/share_sheet.dart';
@@ -64,9 +66,26 @@ class LinkOpener {
     if (target case SharePictureTarget(:final id)) _share(content.byId(id));
     if (location == null) return;
     router.push(location).ignore();
+    if (target case PrayerTarget(:final adhan?)) _playAdhan(adhan);
     if (target case DhikrTarget(:final id, share: true)) {
       _share(content.byId(id));
     }
+  }
+
+  /// The whole adhan, after an iPhone notification that held its beginning.
+  void _playAdhan(PrayerSound sound) {
+    WidgetsBinding.instance
+      ..addPostFrameCallback((_) {
+        final navigator = _ref.read(navigatorKeysProvider).root.currentState;
+        if (navigator == null || !navigator.context.mounted) return;
+        unawaited(
+          showDialog<void>(
+            context: navigator.context,
+            builder: (_) => AdhanPlayingDialog(sound),
+          ),
+        );
+      })
+      ..scheduleFrame();
   }
 
   /// A record that is no longer there leaves the user on the home screen.

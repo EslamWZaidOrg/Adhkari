@@ -26,6 +26,9 @@
 		B3F48DC2C138AFDD14824511 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = FFC074E2BE82FF5A406C93D7 /* Foundation.framework */; };
 		CE7882576AE688C729E83E55 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = FD841811868E2377E5E3E154 /* PrivacyInfo.xcprivacy */; };
 		FDF9C112579EF3020EE170C3 /* PlatformPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 43816B02EA8DC3A47414B244 /* PlatformPlugin.swift */; };
+		DA62666DD2118BB30465CA03 /* AudioPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0201CAED6750D875DE9DF2F5 /* AudioPlugin.swift */; };
+		A65E3DF3E1965A51F5C0BE4F /* adhan_aaqib.m4a in Resources */ = {isa = PBXBuildFile; fileRef = ED0DB0954CB11152FEE19118 /* adhan_aaqib.m4a */; };
+		B716A93AD28A4AA7C0DD5123 /* adhan_aaqib.caf in Resources */ = {isa = PBXBuildFile; fileRef = 03E00F6ED4F4754F955FA183 /* adhan_aaqib.caf */; };
 		FE2CE38A0AC61768D8FF9775 /* adhkar_tone.wav in Resources */ = {isa = PBXBuildFile; fileRef = 8D00015F66E2130021B01088 /* adhkar_tone.wav */; };
 /* End PBXBuildFile section */
 
@@ -81,6 +84,9 @@
 		3A91597D79C06E3A77E0A50A /* WirdWidget.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = WirdWidget.entitlements; sourceTree = "<group>"; };
 		3B3967151E833CAA004F5970 /* AppFrameworkInfo.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; name = AppFrameworkInfo.plist; path = Flutter/AppFrameworkInfo.plist; sourceTree = "<group>"; };
 		43816B02EA8DC3A47414B244 /* PlatformPlugin.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PlatformPlugin.swift; sourceTree = "<group>"; };
+		0201CAED6750D875DE9DF2F5 /* AudioPlugin.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AudioPlugin.swift; sourceTree = "<group>"; };
+		ED0DB0954CB11152FEE19118 /* adhan_aaqib.m4a */ = {isa = PBXFileReference; includeInIndex = 1; name = adhan_aaqib.m4a; path = Sounds/adhan_aaqib.m4a; sourceTree = "<group>"; };
+		03E00F6ED4F4754F955FA183 /* adhan_aaqib.caf */ = {isa = PBXFileReference; includeInIndex = 1; name = adhan_aaqib.caf; path = Sounds/adhan_aaqib.caf; sourceTree = "<group>"; };
 		530566574252E7417CC12D98 /* WirdWidget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WirdWidget.swift; sourceTree = "<group>"; };
 		5BA0BD79D69861F60392A612 /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		62F68173E3FABCD6E62E090E /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; includeInIndex = 1; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
@@ -192,6 +198,9 @@
 				7884E8672EC3CC0400C636F2 /* SceneDelegate.swift */,
 				74858FAD1ED2DC5600515810 /* Runner-Bridging-Header.h */,
 				43816B02EA8DC3A47414B244 /* PlatformPlugin.swift */,
+				0201CAED6750D875DE9DF2F5 /* AudioPlugin.swift */,
+				ED0DB0954CB11152FEE19118 /* adhan_aaqib.m4a */,
+				03E00F6ED4F4754F955FA183 /* adhan_aaqib.caf */,
 				F12E40927B02A2C7FAED1C0D /* LocationPlugin.swift */,
 				83985402D5F8A74893C2A436 /* CompassPlugin.swift */,
 				D9E650007570830F2CFB5142 /* Runner.entitlements */,
@@ -345,6 +354,8 @@
 				677697F7AFB2E25B9348FE68 /* PrivacyInfo.xcprivacy in Resources */,
 				FE2CE38A0AC61768D8FF9775 /* adhkar_tone.wav in Resources */,
 				89B4B1D9156823909EEB1DD3 /* prayer_tone.wav in Resources */,
+				A65E3DF3E1965A51F5C0BE4F /* adhan_aaqib.m4a in Resources */,
+				B716A93AD28A4AA7C0DD5123 /* adhan_aaqib.caf in Resources */,
 				66BB13A1EA84359D15B8C95F /* InfoPlist.strings in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -437,6 +448,7 @@
 				1498D2341E8E89220040F4C2 /* GeneratedPluginRegistrant.m in Sources */,
 				7884E8682EC3CC0700C636F2 /* SceneDelegate.swift in Sources */,
 				FDF9C112579EF3020EE170C3 /* PlatformPlugin.swift in Sources */,
+				DA62666DD2118BB30465CA03 /* AudioPlugin.swift in Sources */,
 				35FAF1C5E2FDC79C0AAE93DA /* LocationPlugin.swift in Sources */,
 				A70858D9C46A685EF56AE750 /* CompassPlugin.swift in Sources */,
 			);

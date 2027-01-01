@@ -90,6 +90,9 @@ class MainActivity : FlutterActivity() {
         super.configureFlutterEngine(flutterEngine)
         PlannedAlarms(applicationContext).attach(flutterEngine.dartExecutor.binaryMessenger)
         Popups.attach(applicationContext, flutterEngine.dartExecutor.binaryMessenger)
+        Adhan.attach(applicationContext, flutterEngine.dartExecutor.binaryMessenger)
+        LockCard.attach(applicationContext, flutterEngine.dartExecutor.binaryMessenger)
+        Audio.attach(applicationContext, flutterEngine.dartExecutor.binaryMessenger)
         channel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "adhkari/platform").apply {
             setMethodCallHandler(::onCall)
         }
@@ -102,6 +105,7 @@ class MainActivity : FlutterActivity() {
     }
 
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
+        Audio.detach()
         channel?.setMethodCallHandler(null)
         channel = null
         compassChannel?.setStreamHandler(null)

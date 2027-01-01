@@ -26,6 +26,9 @@ import flutter_local_notifications
     if let registrar = registry.registrar(forPlugin: "AdhkariLocation") {
       LocationPlugin.register(with: registrar)
     }
+    if let registrar = registry.registrar(forPlugin: "AdhkariAudio") {
+      AudioPlugin.register(with: registrar)
+    }
     if let registrar = registry.registrar(forPlugin: "AdhkariCompass") {
       CompassPlugin.register(with: registrar)
     }

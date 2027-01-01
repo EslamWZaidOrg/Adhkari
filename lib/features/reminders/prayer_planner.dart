@@ -25,7 +25,13 @@ bool isPrayerId(int id) =>
     (id >= _earlyBase && id < _earlyBase + 100);
 
 class PlannedPrayer {
-  const PlannedPrayer(this.id, this.prayer, this.at, this.time);
+  const PlannedPrayer(
+    this.id,
+    this.prayer,
+    this.at,
+    this.time, {
+    this.sound = PrayerSound.tone,
+  });
 
   final int id;
   final PrayerTime prayer;
@@ -35,6 +41,9 @@ class PlannedPrayer {
 
   /// The time of the prayer itself.
   final DateTime time;
+
+  /// What is heard with it: the short tone, or at the time an adhan.
+  final PrayerSound sound;
 
   /// Whether it comes ahead of the prayer.
   bool get early => at.isBefore(time);
@@ -64,8 +73,15 @@ Iterable<PlannedPrayer> allPrayerAlerts(
           time,
         );
       }
-      if (alerts.atTime) {
-        yield PlannedPrayer(_prayerBase + offset + slot, prayer, time, time);
+      final sound = alerts.heardAt(prayer);
+      if (sound != PrayerSound.none) {
+        yield PlannedPrayer(
+          _prayerBase + offset + slot,
+          prayer,
+          time,
+          time,
+          sound: sound,
+        );
       }
     }
   }
@@ -93,7 +109,7 @@ List<DateTime> prayerAlertTimes(AppSettings settings, DateTime date) {
               .entries)
         if (alerts.rings(prayer)) ...[
           if (alerts.early) time.subtract(Duration(minutes: alerts.before)),
-          if (alerts.atTime) time,
+          if (alerts.heardAt(prayer) != PrayerSound.none) time,
         ],
   ];
 }
