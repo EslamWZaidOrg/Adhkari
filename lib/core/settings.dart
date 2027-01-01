@@ -718,6 +718,8 @@ class SharePictures {
 class AppSettings {
   const AppSettings({
     this.fontSize = 26,
+    this.quranFontSize = defaultQuranFontSize,
+    this.quranByVerse = false,
     this.themeMode = ThemeMode.light,
     this.haptics = true,
     this.volumeCount = false,
@@ -790,6 +792,11 @@ class AppSettings {
         'fontSize',
         defaults.fontSize,
       ).toDouble().clamp(minFontSize, maxFontSize),
+      quranFontSize: read<num>(
+        'quranFontSize',
+        defaultQuranFontSize,
+      ).toDouble().clamp(minFontSize, maxFontSize),
+      quranByVerse: read('quranByVerse', defaults.quranByVerse),
       themeMode: _themeMode(json, defaults.themeMode),
       haptics: read('haptics', defaults.haptics),
       volumeCount: read('volumeCount', defaults.volumeCount),
@@ -894,6 +901,7 @@ class AppSettings {
   static const minFontSize = 20.0;
   static const maxFontSize = 44.0;
   static const seniorFontSize = 34.0;
+  static const defaultQuranFontSize = 28.0;
   static const defaultSecondsPerWord = 0.6;
   static const maxHijriAdjustment = 2;
 
@@ -926,6 +934,11 @@ class AppSettings {
   };
 
   final double fontSize;
+
+  /// The text size of the Quran reader, and whether each verse there starts
+  /// its own line.
+  final double quranFontSize;
+  final bool quranByVerse;
   final ThemeMode themeMode;
   final bool haptics;
   final bool volumeCount;
@@ -1042,10 +1055,17 @@ class AppSettings {
 
   bool get usesEasternDigits => easternDigits && language == AppLanguage.arabic;
 
+  double get quranReadingFontSize =>
+      seniorMode && quranFontSize < seniorFontSize
+      ? seniorFontSize
+      : quranFontSize;
+
   String number(int value) => formatNumber(value, eastern: usesEasternDigits);
 
   AppSettings copyWith({
     double? fontSize,
+    double? quranFontSize,
+    bool? quranByVerse,
     ThemeMode? themeMode,
     bool? haptics,
     bool? volumeCount,
@@ -1084,6 +1104,8 @@ class AppSettings {
     ExtraReminder? memorizeReminder,
   }) => AppSettings(
     fontSize: fontSize ?? this.fontSize,
+    quranFontSize: quranFontSize ?? this.quranFontSize,
+    quranByVerse: quranByVerse ?? this.quranByVerse,
     themeMode: themeMode ?? this.themeMode,
     haptics: haptics ?? this.haptics,
     volumeCount: volumeCount ?? this.volumeCount,
@@ -1135,6 +1157,8 @@ class AppSettings {
 
   Map<String, dynamic> toJson() => {
     'fontSize': fontSize,
+    'quranFontSize': quranFontSize,
+    'quranByVerse': quranByVerse,
     'theme': themeMode.name,
     'haptics': haptics,
     'volumeCount': volumeCount,
