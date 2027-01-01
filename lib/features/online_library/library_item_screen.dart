@@ -1,7 +1,6 @@
 import 'dart:math';
 import 'dart:typed_data';
 
-import 'package:adhkari/core/app_link.dart';
 import 'package:adhkari/core/host.dart';
 import 'package:adhkari/features/stats/usage_counts.dart';
 import 'package:adhkari/app/back_fallback.dart';
@@ -160,11 +159,8 @@ class _PictureViewState extends ConsumerState<_PictureView> with PictureSender {
   bool get sendsTextWithPictures => true;
 
   @override
-  String textToSend() => libraryImageText(
-    widget.item,
-    AppLocalizations.of(context),
-    ref.read(appLinkProvider),
-  );
+  String textToSend() =>
+      libraryImageText(widget.item, AppLocalizations.of(context));
 
   @override
   Widget build(BuildContext context) {
@@ -333,11 +329,8 @@ class _ArticleViewState extends ConsumerState<_ArticleView> with PictureSender {
   bool get sendsTextWithPictures => true;
 
   @override
-  String textToSend() => libraryArticleText(
-    widget.item,
-    AppLocalizations.of(context),
-    ref.read(appLinkProvider),
-  );
+  String textToSend() =>
+      libraryArticleText(widget.item, AppLocalizations.of(context));
 
   @override
   Widget build(BuildContext context) {
