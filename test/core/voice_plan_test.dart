@@ -194,7 +194,10 @@ void main() {
       expect(config['enabled'], isTrue);
       expect(config['phrases'], hasLength(voicePhraseIds.length));
       expect(config['quiet'], isNotEmpty);
-      expect((config['prayers']! as List).length, all.where(isSpoken).length);
+      final due = all.where(
+        (i) => isSpoken(i) && now.difference(i.at) < voiceLateness,
+      );
+      expect(config['prayers'], hasLength(due.length));
       expect(
         voiceConfig(
           all: const [],
