@@ -1,6 +1,7 @@
 export 'app_card.dart';
 export 'app_entrance.dart';
 export 'app_search_field.dart';
+export 'app_sheet.dart';
 export 'geometric_pattern.dart';
 export 'glyphs.dart';
 export 'gold_divider.dart';

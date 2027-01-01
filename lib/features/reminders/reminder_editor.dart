@@ -82,14 +82,10 @@ class ReminderEditor extends ConsumerWidget {
     );
   }
 
-  Future<void> _edit(BuildContext context, WirdKind kind) =>
-      showModalBottomSheet<void>(
-        context: context,
-        isScrollControlled: true,
-        useSafeArea: true,
-        showDragHandle: true,
-        builder: (context) => _ReminderSheet(kind),
-      );
+  Future<void> _edit(BuildContext context, WirdKind kind) => showAppSheet<void>(
+    context: context,
+    builder: (context) => _ReminderSheet(kind),
+  );
 
   Future<void> _toggle(
     BuildContext context,

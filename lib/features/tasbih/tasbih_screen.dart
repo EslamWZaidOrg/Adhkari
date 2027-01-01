@@ -43,13 +43,10 @@ class TasbihScreen extends ConsumerWidget {
       controller.count();
     }
 
-    void openSheet(Widget sheet) => showModalBottomSheet<void>(
+    void openSheet(Widget sheet) => showAppSheet<void>(
       context: context,
       // Above the bottom dock.
       useRootNavigator: true,
-      isScrollControlled: true,
-      useSafeArea: true,
-      showDragHandle: true,
       builder: (_) => sheet,
     );
 

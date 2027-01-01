@@ -30,23 +30,17 @@ extension PassageLabels on AppLocalizations {
 
 /// Until which verse of [surah], from [from].
 Future<void> showRangeSheet(BuildContext context, Surah surah, int from) =>
-    showModalBottomSheet<void>(
+    showAppSheet<void>(
       context: context,
       useRootNavigator: true,
-      isScrollControlled: true,
-      useSafeArea: true,
-      showDragHandle: true,
       builder: (_) => _RangeSheet(surah, from),
     );
 
 /// A surah to memorize from its start, then until which verse.
 Future<void> chooseQuranPassage(BuildContext context) async {
-  final surah = await showModalBottomSheet<Surah>(
+  final surah = await showAppSheet<Surah>(
     context: context,
     useRootNavigator: true,
-    isScrollControlled: true,
-    useSafeArea: true,
-    showDragHandle: true,
     builder: (_) => const _SurahSheet(),
   );
   if (surah != null && context.mounted) {

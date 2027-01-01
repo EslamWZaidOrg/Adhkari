@@ -145,6 +145,51 @@ void main() {
     });
   }
 
+  testWidgets('a surah from the middle of a page opens at its start', (
+    tester,
+  ) async {
+    final app = TestApp();
+    await app.pump(tester);
+    final meta = testQuran.meta!;
+    // The first surah that shares its page with the end of the one before it.
+    final surah = [for (var n = 2; n <= 114; n++) n].firstWhere(
+      (n) => testQuran.runsOfPage(meta.pageOf(VerseRef(n, 1))).first.surah != n,
+    );
+    final opened = VerseRef(surah, 1);
+    await _go(tester, AppRoutes.quranRead(opened));
+
+    final heading = find.byWidgetPredicate(
+      (w) => w is SurahHeading && w.surah.number == surah,
+    );
+    final link = find.textContaining('اللي قبلها');
+    final view = tester.getRect(find.byType(QuranPages));
+    // Nothing but the quiet link stands above the name of the surah.
+    expect(tester.getRect(link).top, lessThan(view.top + 120));
+    expect(tester.getRect(heading).top, lessThan(view.top + 200));
+    expect(_page(meta.pageOf(opened)), findsOneWidget);
+    expect(await _place(app), opened);
+
+    final before = testQuran.runsOfPage(meta.pageOf(opened)).first.surah;
+    await tester.tap(link);
+    await tester.pumpAndSettle();
+    final text = find.byWidgetPredicate(
+      (w) => w is VerseParagraph && w.run.surah == before,
+    );
+    expect(text.hitTestable(), findsWidgets);
+    expect(await _place(app), opened);
+  });
+
+  testWidgets('says once how a verse is reached', (tester) async {
+    final app = TestApp();
+    await app.pump(tester);
+    await _go(tester, AppRoutes.quranRead(const VerseRef(1, 1)));
+    expect(find.textContaining('تسمعها أو تفسّرها'), findsOneWidget);
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    await _go(tester, AppRoutes.quranRead(const VerseRef(1, 1)));
+    expect(find.textContaining('تسمعها أو تفسّرها'), findsNothing);
+  });
+
   testWidgets('another layout keeps the verse', (tester) async {
     final app = TestApp();
     await app.pump(tester);
@@ -286,7 +331,7 @@ void main() {
     const home = VerseRef(112, 1);
     await _go(tester, AppRoutes.quranRead(home));
     await _tapVerse(tester, const VerseRef(112, 4));
-    await tester.tap(find.text('التفسير'));
+    await tester.tap(find.text('تفسير'));
     await tester.pumpAndSettle();
     expect(find.byType(VerseSheet), findsNothing);
     expect(find.text('الإخلاص، آية ٤'), findsOneWidget);
@@ -398,16 +443,25 @@ void main() {
     await _go(tester, AppRoutes.quranRead(const VerseRef(112, 1)));
     await _tapVerse(tester, ref);
     expect(find.byType(VerseSheet), findsOneWidget);
+    // What is done most is on one line.
+    final line = [
+      for (final label in ['استمع', 'تفسير', 'مشاركة', 'نسخ', 'علامة'])
+        tester.getCenter(find.text(label)).dy,
+    ];
+    expect(line.toSet(), hasLength(1));
+    expect(find.text('أخضر'), findsNothing);
+    await tester.tap(find.text('علامة'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('أخضر'));
     await tester.pumpAndSettle();
     var marks = await app.db.select(app.db.quranBookmarks).get();
     expect((marks.single.ayah, marks.single.color), (2, 1));
 
-    await tester.tap(find.text('انسخ الآية'));
+    await tester.tap(find.text('نسخ'));
     await tester.pumpAndSettle();
     expect(copied, startsWith(testQuran.verse(ref)));
     expect(copied, contains('سورة الإخلاص - آية ٢'));
-    await tester.tap(find.text('ابعت الآية'));
+    await tester.tap(find.text('مشاركة'));
     await tester.pumpAndSettle();
     expect(app.platform.shared, copied);
 

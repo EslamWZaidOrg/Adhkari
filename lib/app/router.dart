@@ -19,6 +19,7 @@ import 'package:adhkari/features/listen/downloads_screen.dart';
 import 'package:adhkari/features/listen/listen_data.dart';
 import 'package:adhkari/features/listen/listen_screen.dart';
 import 'package:adhkari/features/listen/mini_player.dart';
+import 'package:adhkari/features/listen/reciter_credits_screen.dart';
 import 'package:adhkari/features/listen/reciters_screen.dart';
 import 'package:adhkari/features/memorize/memorize_dhikr_screen.dart';
 import 'package:adhkari/features/memorize/memorize_test_screen.dart';
@@ -106,6 +107,7 @@ abstract final class AppRoutes {
   static const prayerMonth = '/prayer-month';
   static const progress = '/progress';
   static const sources = '/sources';
+  static const reciterPictures = '/reciter-pictures';
   static const privacy = '/privacy';
   static const onboarding = '/welcome';
   static const myWird = '/my-wird';
@@ -352,6 +354,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       _page(AppRoutes.prayerMonth, (_) => const PrayerMonthScreen()),
       _page(AppRoutes.progress, (_) => const ProgressScreen()),
       _page(AppRoutes.sources, (_) => const SourcesScreen()),
+      _page(AppRoutes.reciterPictures, (_) => const ReciterCreditsScreen()),
       _page(AppRoutes.privacy, (_) => const PrivacyScreen()),
       _page('/session/:kind', (state) {
         final kind = kindOf(state);

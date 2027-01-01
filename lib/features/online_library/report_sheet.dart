@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:adhkari/app/widgets/app_sheet.dart';
 import 'package:adhkari/app/tokens.dart';
 import 'package:adhkari/features/online_library/submissions.dart';
 import 'package:adhkari/features/online_library/submit_screen.dart';
@@ -11,12 +12,9 @@ import 'package:material_ui/material_ui.dart';
 Future<void> showReportSheet(BuildContext context, String id) async {
   final messenger = ScaffoldMessenger.of(context);
   final l10n = AppLocalizations.of(context);
-  final sent = await showModalBottomSheet<bool>(
+  final sent = await showAppSheet<bool>(
     context: context,
     useRootNavigator: true,
-    isScrollControlled: true,
-    useSafeArea: true,
-    showDragHandle: true,
     builder: (_) => _ReportSheet(id),
   );
   if (sent ?? false) {

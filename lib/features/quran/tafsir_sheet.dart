@@ -35,12 +35,9 @@ Future<void> showTafsir(
   required String verseText,
   TafsirNeighbor? neighbor,
   void Function(int surah, int ayah)? onVerse,
-}) => showModalBottomSheet<void>(
+}) => showAppSheet<void>(
   context: context,
   useRootNavigator: true,
-  isScrollControlled: true,
-  useSafeArea: true,
-  showDragHandle: true,
   builder: (context) => _TafsirSheet(
     (surah: surah, ayah: ayah, surahName: surahName, verseText: verseText),
     neighbor: neighbor,

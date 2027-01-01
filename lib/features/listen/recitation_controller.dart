@@ -17,7 +17,8 @@ import 'package:adhkari/features/listen/listen_data.dart';
 import 'package:adhkari/features/quran/quran_labels.dart';
 import 'package:adhkari/features/reminders/prayer_planner.dart';
 import 'package:adhkari/l10n/generated/app_localizations.dart';
-import 'package:flutter/foundation.dart' show immutable;
+import 'package:flutter/foundation.dart'
+    show ValueListenable, ValueNotifier, immutable;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 enum RecitationPhase { loading, playing, paused, failed }
@@ -113,7 +114,16 @@ class Recitation {
   );
 }
 
+/// How far the sound is. Null for what is not known yet.
+typedef RecitationProgress = ({Duration? at, Duration? length});
+
+const _noProgress = (at: null, length: null);
+
 class RecitationController extends Notifier<Recitation?> {
+  /// Apart from the state: it changes several times a second.
+  final _progress = ValueNotifier<RecitationProgress>(_noProgress);
+  ValueListenable<RecitationProgress> get progress => _progress;
+
   static const _tick = Duration(milliseconds: 200);
 
   late AudioPlayerBridge _audio;
@@ -132,6 +142,7 @@ class RecitationController extends Notifier<Recitation?> {
   Duration? _jumpedTo;
   int _waited = 0;
   bool _lengthChecked = false;
+  Duration? _length;
   bool _reading = false;
   NowPlaying? _shown;
 
@@ -140,12 +151,14 @@ class RecitationController extends Notifier<Recitation?> {
     _audio = ref.watch(audioProvider);
     _audio.status.addListener(_onStatus);
     _audio.onCommand = _onCommand;
+    _audio.onSeek = (to) => unawaited(seek(to));
     ref.listen(recitationsEnabledProvider, (_, on) {
       if (!on) stop();
     });
     ref.onDispose(() {
       _audio.status.removeListener(_onStatus);
       _audio.onCommand = null;
+      _audio.onSeek = null;
       _cancelTimers();
     });
     return null;
@@ -276,15 +289,18 @@ class RecitationController extends Notifier<Recitation?> {
   Future<void> _follow() async {
     var now = state;
     final timings = now?.timings;
-    if (now == null || !now.playing || timings == null || _reading) return;
+    if (now == null || !now.playing || _reading) return;
     final run = _run;
     _reading = true;
     try {
       if (!_lengthChecked) {
         final length = await _audio.duration();
-        if (run != _run || length == null) return;
-        _lengthChecked = true;
-        if (!timings.fits(length)) {
+        if (run != _run) return;
+        // A stream may not say its length: followed all the same.
+        final known = length != null && length > Duration.zero;
+        _lengthChecked = known;
+        _length = known ? length : null;
+        if (timings != null && known && !timings.fits(length)) {
           // Times of another recording: play on, follow nothing.
           final repeating = state?.plan != null;
           state = state?.copyWith(
@@ -296,6 +312,8 @@ class RecitationController extends Notifier<Recitation?> {
           );
           await _audio.setVolume(1);
           await _audio.seek(Duration.zero);
+          _progress.value = (at: null, length: length);
+          _publish();
           return;
         }
       }
@@ -310,6 +328,8 @@ class RecitationController extends Notifier<Recitation?> {
         if (!there && ++_waited < 15) return;
         _jumpedTo = null;
       }
+      _showProgress(at);
+      if (timings == null) return;
       final step = now.step;
       if (step != null) {
         if (at >=
@@ -323,6 +343,38 @@ class RecitationController extends Notifier<Recitation?> {
     } finally {
       _reading = false;
     }
+  }
+
+  void _showProgress(Duration? at) => _progress.value = (
+    at: at,
+    length: recitationLength(_length, state?.timings),
+  );
+
+  /// To where the bar was dragged, in the app or outside it.
+  Future<void> seek(Duration to) async {
+    final now = state;
+    if (now == null ||
+        _source == null ||
+        now.phase == RecitationPhase.loading) {
+      return;
+    }
+    final (:at, :verse) = seekTarget(
+      to,
+      length: recitationLength(_length, now.timings),
+      timings: now.timings,
+      plan: now.plan,
+    );
+    state = now.copyWith(
+      verse: () => verse,
+      step: () => now.plan == null || verse == null
+          ? null
+          : RepeatStep(verse, round: now.step!.round),
+    );
+    _jumpedTo = at;
+    _waited = 0;
+    _showProgress(at);
+    await _audio.setVolume(1);
+    await _audio.seek(at);
   }
 
   /// The next step of the repeating. [at] is null when the file has ended.
@@ -345,6 +397,7 @@ class RecitationController extends Notifier<Recitation?> {
         at > target + const Duration(milliseconds: 400)) {
       _jumpedTo = target;
       _waited = 0;
+      _showProgress(target);
       await _audio.seek(target);
     }
   }
@@ -393,6 +446,8 @@ class RecitationController extends Notifier<Recitation?> {
     _adhan?.cancel();
     final had = _source != null;
     _source = null;
+    _length = null;
+    _progress.value = _noProgress;
     if (had) unawaited(_audio.stop());
   }
 
@@ -434,6 +489,7 @@ class RecitationController extends Notifier<Recitation?> {
     );
     _jumpedTo = target;
     _waited = 0;
+    _showProgress(target);
     await _audio.setVolume(1);
     await _audio.seek(target);
   }
@@ -510,6 +566,8 @@ class RecitationController extends Notifier<Recitation?> {
       // Something else took the player over, or stopped it.
       _run++;
       _source = null;
+      _length = null;
+      _progress.value = _noProgress;
       _cancelTimers();
       state = null;
       _publish();
@@ -573,6 +631,7 @@ class RecitationController extends Notifier<Recitation?> {
         subtitle: now.reading.name(settings.language.code),
         playing: now.phase != RecitationPhase.paused,
         close: l10n.listenClose,
+        duration: recitationLength(null, now.timings),
       );
     }
     if (shown == _shown) return;

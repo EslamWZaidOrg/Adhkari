@@ -56,6 +56,7 @@ class NowPlaying {
     required this.subtitle,
     required this.playing,
     this.close = '',
+    this.duration,
   });
 
   final String title;
@@ -65,16 +66,21 @@ class NowPlaying {
   /// The name of the button that ends it all.
   final String close;
 
+  /// The length to show when the player of the phone cannot tell it. Where it
+  /// stands the phone knows by itself.
+  final Duration? duration;
+
   @override
   bool operator ==(Object other) =>
       other is NowPlaying &&
       other.title == title &&
       other.subtitle == subtitle &&
       other.playing == playing &&
-      other.close == close;
+      other.close == close &&
+      other.duration == duration;
 
   @override
-  int get hashCode => Object.hash(title, subtitle, playing, close);
+  int get hashCode => Object.hash(title, subtitle, playing, close, duration);
 }
 
 /// What the player is doing, and with which source.
@@ -99,6 +105,9 @@ class AudioPlayerBridge {
   AudioPlayerBridge() {
     _channel.setMethodCallHandler((call) async {
       if (call.method == 'command') onCommand?.call(call.arguments as String);
+      if (call.method == 'seekTo') {
+        onSeek?.call(Duration(milliseconds: call.arguments as int));
+      }
       if (call.method != 'state') return;
       final values = call.arguments as Map;
       // A word about a source that was replaced meanwhile is old news.
@@ -115,6 +124,9 @@ class AudioPlayerBridge {
 
   /// A button outside the app: play, pause, next, previous or stop.
   void Function(String command)? onCommand;
+
+  /// The bar of the controls outside the app was dragged.
+  void Function(Duration to)? onSeek;
 
   /// Changes when playing starts, pauses, stops, ends or fails.
   ValueListenable<AudioStatus> get status => _status;
@@ -170,6 +182,7 @@ class AudioPlayerBridge {
             'subtitle': now.subtitle,
             'playing': now.playing,
             'close': now.close,
+            'duration': now.duration?.inMilliseconds,
           },
   );
 

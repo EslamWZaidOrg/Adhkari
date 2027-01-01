@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:ui' as ui;
 
+import 'package:adhkari/app/widgets/app_sheet.dart';
 import 'package:adhkari/core/host.dart';
 import 'package:adhkari/app/icons.dart';
 import 'package:adhkari/app/tokens.dart';
@@ -23,12 +24,9 @@ import 'package:material_ui/material_ui.dart';
 /// pictures and sending them.
 
 Future<void> showShareModal(BuildContext context, Widget sheet) =>
-    showModalBottomSheet<void>(
+    showAppSheet<void>(
       context: context,
       useRootNavigator: true,
-      isScrollControlled: true,
-      useSafeArea: true,
-      showDragHandle: true,
       builder: (context) => sheet,
     );
 

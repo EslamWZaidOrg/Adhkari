@@ -81,12 +81,42 @@ void main() {
         '2 x1/2', '2 x2/2', '3 x1/2', '3 x2/2',
       ],
     );
+    // A silence to repeat in only when it is asked for.
     expect(run(const RepeatPlan(from: 1, to: 1, verseTimes: 2)), [
+      '1 x1/1',
+      '1 x2/1',
+    ]);
+    expect(run(const RepeatPlan(from: 1, to: 1, verseTimes: 2, pause: true)), [
       '1 x1/1',
       '1 x1/1 silent',
       '1 x2/1',
       '1 x2/1 silent',
     ]);
+  });
+
+  test('the length is what the player says, else the last verse', () {
+    final times = VerseTimings.parse(sampleTimings, verses: 4)!;
+    const said = Duration(seconds: 12);
+    expect(recitationLength(said, times), said);
+    expect(recitationLength(null, times), times.endOf(4));
+    expect(recitationLength(Duration.zero, times), times.endOf(4));
+    expect(recitationLength(null, null), isNull);
+    expect(recitationLength(Duration.zero, null), isNull);
+  });
+
+  test('a drag of the bar stays inside the file and the repeated verses', () {
+    final times = VerseTimings.parse(sampleTimings, verses: 4)!;
+    final length = times.endOf(4);
+    expect(seekTarget(_ms(-5), length: length).at, Duration.zero);
+    expect(seekTarget(_ms(99000), length: length).at, length);
+    expect(seekTarget(_ms(99000)).at, _ms(99000));
+    final free = seekTarget(times.startOf(3), timings: times);
+    expect((free.at, free.verse), (times.startOf(3), 3));
+    const plan = RepeatPlan(from: 2, to: 3);
+    final early = seekTarget(Duration.zero, timings: times, plan: plan);
+    expect((early.at, early.verse), (times.startOf(2), 2));
+    final late = seekTarget(length, timings: times, plan: plan);
+    expect((late.at, late.verse), (times.startOf(3), 3));
   });
 
   test('only https to the two hosts is asked', () {
@@ -117,7 +147,31 @@ void main() {
         expect(reading.timed, isTrue, reason: reading.english);
         expect(reading.all.length, surahCount, reason: reading.english);
       }
-      expect(catalog.fallback.id, curatedReadings.first);
+      // al-Husary, whatever stands first in the list.
+      expect(catalog.fallback.id, defaultReading);
+    });
+
+    test('offers each reading once: starred, well-known, then the rest', () {
+      // Yasser Al-Dosari and Ahmad Al-Ajmy are among the well-known.
+      expect(catalog.byId(92)!.english, contains('Dosari'));
+      expect(catalog.byId(5)!.english, contains('Ajmy'));
+      expect(curatedReadings, containsAll([92, 5]));
+      final other = catalog.readings
+          .firstWhere((r) => !curatedReadings.contains(r.id))
+          .id;
+      final (:starred, :known, :others) = catalog.ordered('', 'ar', {
+        92,
+        other,
+      });
+      expect(starred.map((r) => r.id), [92, other]);
+      expect(known.map((r) => r.id), [
+        for (final id in curatedReadings)
+          if (id != 92) id,
+      ]);
+      final all = [...starred, ...known, ...others];
+      expect(all.toSet(), hasLength(catalog.readings.length));
+      expect(all, hasLength(catalog.readings.length));
+      expect(catalog.ordered('no such reciter', 'en', {92}).starred, isEmpty);
     });
 
     test('is searched by name in both languages', () {

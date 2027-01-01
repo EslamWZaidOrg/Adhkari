@@ -117,10 +117,8 @@ Future<void> offerKhatmaReminder(BuildContext context, WidgetRef ref) async {
   if (reminder.enabled) return _tellNext(context, ref);
   final l10n = AppLocalizations.of(context);
   // 0 is the time offered, 1 another one.
-  final picked = await showModalBottomSheet<int>(
+  final picked = await showAppSheet<int>(
     context: context,
-    isScrollControlled: true,
-    showDragHandle: true,
     builder: (context) {
       final theme = Theme.of(context).textTheme;
       return SafeArea(

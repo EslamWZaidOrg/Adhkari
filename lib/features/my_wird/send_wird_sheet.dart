@@ -39,15 +39,11 @@ String composeWirdMessage(
   ].join('\n');
 }
 
-Future<T?> _sheet<T>(BuildContext context, Widget sheet) =>
-    showModalBottomSheet<T>(
-      context: context,
-      useRootNavigator: true,
-      isScrollControlled: true,
-      useSafeArea: true,
-      showDragHandle: true,
-      builder: (context) => sheet,
-    );
+Future<T?> _sheet<T>(BuildContext context, Widget sheet) => showAppSheet<T>(
+  context: context,
+  useRootNavigator: true,
+  builder: (context) => sheet,
+);
 
 /// The two ways to send the wird: to open in their app, or to be read.
 Future<void> showWirdSendChoice(

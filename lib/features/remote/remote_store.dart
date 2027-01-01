@@ -60,6 +60,7 @@ class StoredRemote {
       messages: app.messages,
       hijri: app.hijri,
       latest: app.latest,
+      reciters: app.reciters,
     );
   }
 }

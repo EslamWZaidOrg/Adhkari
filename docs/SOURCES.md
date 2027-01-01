@@ -40,6 +40,28 @@
 
 التطبيق بيذكر الموقع واسم القارئ وقت الاستماع.
 
+## صور القرّاء
+
+في `assets/reciters/` من Wikimedia Commons، كل واحدة برخصتها المذكورة على صفحتها. كلها متقصوصة ومتصغّرة (192×192 WebP)، والنسخ المقصوصة بنفس رخصة الأصل. البيانات دي نفسها في `assets/reciters/sources.json`، والتطبيق بيعرضها في «صور القراء» جوه المصادر. رقم الملف هو رقم القارئ (`reciter`) في `readings.json`.
+
+| الملف | المصدر | صاحب الصورة | الرخصة | sha1 للأصل |
+|---|---|---|---|---|
+| `51.webp` | [صفحة الصورة](https://commons.wikimedia.org/wiki/File:Abdul_Basit_Abd_us-Samad_in_South_Africa_in_1966_(3)_(cropped).jpg) | Unknown | Public domain | `c3705942002a939d0f6428284026d61b312b9172` |
+| `123.webp` | [صفحة الصورة](https://commons.wikimedia.org/wiki/File:Mishary_Rashid_Alafasy_portrait_blue_background.jpg) | Mishary Rashid Alafasy (copyright owner; photographer's permission obtained) | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | `dda900d22268abea23841470ba624366116c0d54` |
+| `217.webp` | [صفحة الصورة](https://commons.wikimedia.org/wiki/File:Bandar_Baleela.jpg) | محبين يحيى الزعبي | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0) | `4d0d770eb87039e58495f457ef4b5e29d9ea27a6` |
+| `92.webp` | [صفحة الصورة](https://commons.wikimedia.org/wiki/File:Yasser_Al-Dosari_(cropped).jpg) | MAL MALDIVE | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | `6b48b9e0c04632e779cd47aaa2f98fa78f57bcd0` |
+| `30.webp` | [صفحة الصورة](https://commons.wikimedia.org/wiki/File:Saad_al_Ghamdi.jpg) | الشيخ هيثم الدخين | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | `622a5651fcff2a427b31e7b9a8486c792edcd735` |
+| `62.webp` | [صفحة الصورة](https://commons.wikimedia.org/wiki/File:Abdullah_Al_Juhany_(Cropped).png) | الشيخ هيثم الدخين | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | `fd6712e92516c3988aa083b063b7f2ad693fecc8` |
+| `112.webp` | [صفحة الصورة](https://commons.wikimedia.org/wiki/File:Elminshwey.jpg) | Unknown | Public domain | `3dfef6c9ecc702b47e930ed58020de6f45e90d1e` |
+| `102.webp` | [صفحة الصورة](https://commons.wikimedia.org/wiki/File:Maher_Al_Mueaqly.png) | وليد أيوب | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0) | `199fb84c817b6294a8207144533ceef17689622d` |
+| `125.webp` | [صفحة الصورة](https://commons.wikimedia.org/wiki/File:Mostafa_Ismaeel.jpg) | Riad Shehata | Public domain | `bc8c036ae1d30e9cec3c24e8bdb8cbab9018f164` |
+| `86.webp` | [صفحة الصورة](https://commons.wikimedia.org/wiki/File:%D8%B5%D9%88%D8%B1%D8%A9_%D8%B4%D8%AE%D8%B5%D9%8A%D8%A9_%D8%A7%D9%84%D8%B4%D9%8A%D8%AE_%D9%86%D8%A7%D8%B5%D8%B1_%D8%A7%D9%84%D9%82%D8%B7%D8%A7%D9%85%D9%8A.jpg) | Ayman dhū alghiná | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | `0c35aa8f804461532a2df74e1b99504c556c1e07` |
+| `31.webp` | [صفحة الصورة](https://commons.wikimedia.org/wiki/File:Saud_Shuraim_doing_the_Khutbah.png) | Sobi2203 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | `2fa4a4e3795bf6f2debf683e97f97aeea12f29b3` |
+| `54.webp` | [صفحة الصورة](https://commons.wikimedia.org/wiki/File:Abdul-Rahman_Al-Sudais_(Cropped,_2011).jpg) | Prime Minister's Office | [GODL-India](https://data.gov.in/sites/default/files/Gazette_Notification_OGDL.pdf) | `a7f6875f8e36919c24bc3a8f540f1baa356afc13` |
+| `121.webp` | [صفحة الصورة](https://commons.wikimedia.org/wiki/File:President_Sadat_welcomes_Sheikh_Mahmoud_Ali_al-Banna_at_a_religious_celebration_(cropped).jpg) | Unknown | Public domain | `9bd254069960fe9820ca7a6a058b12ae4a0261ea` |
+
+الحصري (118) والعجمي (5) مالقيناش ليهم صورة حرة، فبيظهر أول حرف من اسمهم. الرخصة دي على الصورة نفسها، ومش معناها موافقة الشخص على استخدامها كإعلان.
+
 ## الأيقونات
 
 [Phosphor Icons](https://phosphoricons.com): الحزمة `@phosphor-icons/web` الإصدار 2.1.2، رخصة MIT (نصها في `assets/fonts/MIT-phosphor.txt` ومرفق داخل التطبيق). مأخوذة من `https://registry.npmjs.org/@phosphor-icons/web/-/web-2.1.2.tgz` (sha256 `40e3096099ca818c047979cece6a3764944d5200c67b64092f7bcd8bcd1d2b08`). استُخدم ملفان كما هما: `src/regular/Phosphor.ttf` و`src/fill/Phosphor-Fill.ttf`. حزمة `phosphor_flutter` غير مستخدمة.

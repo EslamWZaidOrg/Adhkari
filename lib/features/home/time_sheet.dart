@@ -1,3 +1,4 @@
+import 'package:adhkari/app/widgets/app_sheet.dart';
 import 'package:adhkari/app/icons.dart';
 import 'package:adhkari/app/router.dart';
 import 'package:adhkari/app/tokens.dart';
@@ -12,13 +13,10 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 Future<void> showTimeSheet(BuildContext context, WirdKind kind) =>
-    showModalBottomSheet<void>(
+    showAppSheet<void>(
       context: context,
       // Above the bottom dock.
       useRootNavigator: true,
-      isScrollControlled: true,
-      useSafeArea: true,
-      showDragHandle: true,
       builder: (context) => _TimeSheet(kind),
     );
 

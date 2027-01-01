@@ -160,7 +160,10 @@ void main() {
     tester,
   ) async {
     await _open(tester, _verse(1, 1));
-    expect(find.byType(IconButton), findsNothing);
+    // Only the one that closes the sheet.
+    final l10n = lookupAppLocalizations(const Locale('ar'));
+    expect(find.byType(IconButton), findsOneWidget);
+    expect(find.byTooltip(l10n.close), findsOneWidget);
   });
 
   testWidgets('follows the reading size', (tester) async {

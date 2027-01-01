@@ -15,6 +15,7 @@ import android.media.session.PlaybackState
 import android.os.Build
 import android.os.IBinder
 import android.os.PowerManager
+import android.os.SystemClock
 
 /**
  * Stands while a recitation is there (lib/features/listen): it keeps the app in the foreground so
@@ -28,13 +29,19 @@ class RecitationService : Service() {
         private const val COMMAND = "command"
         private const val PLAY_PAUSE_ACTIONS = PlaybackState.ACTION_PLAY or PlaybackState.ACTION_PAUSE or
             PlaybackState.ACTION_PLAY_PAUSE or PlaybackState.ACTION_STOP or
-            PlaybackState.ACTION_SKIP_TO_NEXT or PlaybackState.ACTION_SKIP_TO_PREVIOUS
+            PlaybackState.ACTION_SKIP_TO_NEXT or PlaybackState.ACTION_SKIP_TO_PREVIOUS or
+            PlaybackState.ACTION_SEEK_TO
 
         private var now: Map<String, Any>? = null
         private var running: RecitationService? = null
 
         var isShown = false
             private set
+
+        /** The sound moved, stopped or started: the system player is told where it is. */
+        fun refresh() {
+            running?.publish()
+        }
 
         /** Shows or updates the controls, or with null ends them. */
         fun show(context: Context, values: Map<String, Any>?) {
@@ -88,6 +95,8 @@ class RecitationService : Service() {
 
                     override fun onStop() = Audio.command("stop")
 
+                    override fun onSeekTo(pos: Long) = Audio.seekRequest(pos.toInt())
+
                     override fun onCustomAction(action: String, extras: android.os.Bundle?) = Audio.command(action)
                 },
             )
@@ -113,25 +122,7 @@ class RecitationService : Service() {
         val subtitle = values["subtitle"] as? String ?: ""
         val close = values["close"] as? String ?: ""
         val playing = values["playing"] == true
-        val session = session ?: return
-        session.setMetadata(
-            MediaMetadata.Builder()
-                .putString(MediaMetadata.METADATA_KEY_TITLE, title)
-                .putString(MediaMetadata.METADATA_KEY_ARTIST, subtitle)
-                .build(),
-        )
-        session.setPlaybackState(
-            PlaybackState.Builder()
-                .setActions(PLAY_PAUSE_ACTIONS)
-                // Android 13 builds its controls from here and not from the notification.
-                .addCustomAction("stop", close.ifEmpty { "stop" }, android.R.drawable.ic_menu_close_clear_cancel)
-                .setState(
-                    if (playing) PlaybackState.STATE_PLAYING else PlaybackState.STATE_PAUSED,
-                    PlaybackState.PLAYBACK_POSITION_UNKNOWN,
-                    1f,
-                )
-                .build(),
-        )
+        publish()
         try {
             val notification = notification(title, subtitle, close, playing)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
@@ -149,6 +140,46 @@ class RecitationService : Service() {
         } else {
             release()
         }
+    }
+
+    /**
+     * The words, the length and the position of the system player. It counts on by itself from the
+     * position, the speed and the moment given here, so this is called only when one of them changes.
+     */
+    private fun publish() {
+        val session = session ?: return
+        val values = now ?: return
+        val title = values["title"] as? String ?: ""
+        val subtitle = values["subtitle"] as? String ?: ""
+        val close = values["close"] as? String ?: ""
+        val playing = values["playing"] == true
+        // A stream may not say its length: then the one Dart knows from the verses, if any.
+        val length = Audio.duration?.takeIf { it > 0 } ?: (values["duration"] as? Number)?.toInt()
+        val metadata = MediaMetadata.Builder()
+            .putString(MediaMetadata.METADATA_KEY_TITLE, title)
+            .putString(MediaMetadata.METADATA_KEY_ARTIST, subtitle)
+        if (length != null && length > 0) {
+            metadata.putLong(MediaMetadata.METADATA_KEY_DURATION, length.toLong())
+        }
+        session.setMetadata(metadata.build())
+        val state = when {
+            !playing -> PlaybackState.STATE_PAUSED
+            Audio.loading -> PlaybackState.STATE_BUFFERING
+            else -> PlaybackState.STATE_PLAYING
+        }
+        session.setPlaybackState(
+            PlaybackState.Builder()
+                .setActions(PLAY_PAUSE_ACTIONS)
+                // Android 13 builds its controls from here and not from the notification.
+                .addCustomAction("stop", close.ifEmpty { "stop" }, android.R.drawable.ic_menu_close_clear_cancel)
+                .setState(
+                    state,
+                    Audio.position?.toLong() ?: PlaybackState.PLAYBACK_POSITION_UNKNOWN,
+                    if (state == PlaybackState.STATE_PLAYING) Audio.rate else 0f,
+                    SystemClock.elapsedRealtime(),
+                )
+                .build(),
+        )
     }
 
     private fun notification(title: String, subtitle: String, close: String, playing: Boolean): Notification {

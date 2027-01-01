@@ -378,13 +378,10 @@ Future<void> _showRecords(
   List<Dhikr> records,
 ) {
   final router = GoRouter.of(context);
-  return showModalBottomSheet<void>(
+  return showAppSheet<void>(
     context: context,
     // Above the bottom dock.
     useRootNavigator: true,
-    isScrollControlled: true,
-    useSafeArea: true,
-    showDragHandle: true,
     builder: (context) => ListView(
       shrinkWrap: true,
       padding: EdgeInsetsDirectional.only(
@@ -424,11 +421,8 @@ Future<void> _showRecords(
 }
 
 /// The correction of the Hijri date, the same as in the settings.
-Future<void> _showDateFix(BuildContext context) => showModalBottomSheet<void>(
+Future<void> _showDateFix(BuildContext context) => showAppSheet<void>(
   context: context,
   useRootNavigator: true,
-  isScrollControlled: true,
-  useSafeArea: true,
-  showDragHandle: true,
   builder: (context) => const SingleChildScrollView(child: HijriAdjuster()),
 );

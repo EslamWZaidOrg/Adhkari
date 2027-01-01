@@ -59,6 +59,20 @@ object Audio {
         send("paused")
     }
 
+    /** Where the sound is and how long it is, in milliseconds; null or not positive when unknown. */
+    val position: Int? get() = if (ready) player?.currentPosition else null
+    val duration: Int? get() = if (ready) player?.duration else null
+    val rate: Float get() = speed
+
+    /** Not yet prepared, or waiting for the network. */
+    val loading: Boolean get() = !ready || buffering
+    private var buffering = false
+
+    /** The bar of the system player was dragged, for Dart to carry out. */
+    fun seekRequest(ms: Int) {
+        channel?.invokeMethod("seekTo", ms)
+    }
+
     /** A button of the notification or the lock screen, for Dart to carry out. */
     fun command(name: String) {
         channel?.invokeMethod("command", name)
@@ -92,6 +106,7 @@ object Audio {
                 speed = (call.arguments as Double).toFloat()
                 // Setting the speed of a paused player would start it.
                 if (ready && player?.isPlaying == true) applySpeed()
+                RecitationService.refresh()
                 result.success(null)
             }
             "volume" -> {
@@ -106,10 +121,12 @@ object Audio {
             }
             "pause" -> {
                 pause()
+                RecitationService.refresh()
                 result.success(null)
             }
             "resume" -> {
                 resume()
+                RecitationService.refresh()
                 result.success(null)
             }
             "seek" -> {
@@ -121,8 +138,8 @@ object Audio {
                 release()
                 result.success(null)
             }
-            "position" -> result.success(if (ready) player?.currentPosition else null)
-            "duration" -> result.success(if (ready) player?.duration else null)
+            "position" -> result.success(position)
+            "duration" -> result.success(duration)
             else -> result.notImplemented()
         }
     }
@@ -156,6 +173,16 @@ object Audio {
                 ready = true
                 if (seekTo > 0) jump(seekTo)
                 if (wanted) start()
+                RecitationService.refresh()
+            }
+            // A jump ends later than it is asked for: only then is the position right.
+            media.setOnSeekCompleteListener { RecitationService.refresh() }
+            media.setOnInfoListener { _, what, _ ->
+                if (what == MediaPlayer.MEDIA_INFO_BUFFERING_START || what == MediaPlayer.MEDIA_INFO_BUFFERING_END) {
+                    buffering = what == MediaPlayer.MEDIA_INFO_BUFFERING_START
+                    RecitationService.refresh()
+                }
+                false
             }
             media.setOnCompletionListener {
                 release()
@@ -235,6 +262,7 @@ object Audio {
 
     private fun release() {
         ready = false
+        buffering = false
         wanted = false
         player?.release()
         player = null

@@ -26,20 +26,28 @@ bool isRecitationUrl(Uri url) =>
     url.userInfo.isEmpty;
 
 /// The readings offered first, by their id: well-known reciters whose verses
-/// are timed. The first one is the reading of a new user.
+/// are timed, those the app has a picture of before the others.
 const curatedReadings = [
-  118, // al-Husary
   112, // al-Minshawi
   53, // Abdul Basit
   123, // al-Afasy
+  92, // Yasser Al-Dosari
   54, // al-Sudais
   31, // al-Shuraim
   102, // al-Muaiqly
   30, // al-Ghamdi
+  62, // al-Juhany
+  86, // al-Qatami
+  125, // Mustafa Ismail
+  121, // al-Banna
+  217, // Baleela
+  118, // al-Husary
+  5, // Ahmad Al-Ajmy
   109, // Muhammad Ayyub
-  332, // al-Husary, the teaching reading
-  114, // al-Minshawi, the teaching reading
 ];
+
+/// The reading of a new user.
+const defaultReading = 118;
 
 /// One reading of the whole Quran, or of a part of it, by one reciter. All are
 /// Hafs from Asim, like the text of the app.
@@ -149,9 +157,38 @@ class ReadingCatalog {
 
   Reading? byId(int? id) => _byId[id];
 
-  Reading get fallback => byId(curatedReadings.first) ?? readings.first;
+  Reading get fallback => byId(defaultReading) ?? readings.first;
 
   List<Reading> get curated => [for (final id in curatedReadings) ?byId(id)];
+
+  /// What matches [query], each reading once: the starred ones first, then the
+  /// well-known ones, then the rest by name.
+  ({List<Reading> starred, List<Reading> known, List<Reading> others}) ordered(
+    String query,
+    String language,
+    Set<int> starred,
+  ) {
+    final found = search(query, language);
+    final matching = found.toSet();
+    final known = [
+      for (final r in curated)
+        if (matching.contains(r)) r,
+    ];
+    return (
+      starred: [
+        for (final r in [...known, ...found.where((r) => !known.contains(r))])
+          if (starred.contains(r.id)) r,
+      ],
+      known: [
+        for (final r in known)
+          if (!starred.contains(r.id)) r,
+      ],
+      others: [
+        for (final r in found)
+          if (!starred.contains(r.id) && !known.contains(r)) r,
+      ],
+    );
+  }
 
   /// The readings that match [query] by name or style, in either language, by
   /// name.
@@ -251,7 +288,7 @@ class RepeatPlan {
     required this.to,
     this.verseTimes = 3,
     this.rangeTimes = 1,
-    this.pause = true,
+    this.pause = false,
   }) : assert(from <= to),
        assert(verseTimes > 0 && rangeTimes > 0);
 
@@ -261,6 +298,8 @@ class RepeatPlan {
   final int to;
   final int verseTimes;
   final int rangeTimes;
+
+  /// A silence after every time, only for who asks for it.
   final bool pause;
 
   RepeatStep get first => RepeatStep(from);
@@ -319,6 +358,30 @@ class RepeatStep {
 
   @override
   String toString() => '$verse x$time/$round${silent ? ' silent' : ''}';
+}
+
+/// The length of what plays: what the player says, or when it cannot tell, as
+/// with some streams, the end of the last verse. Null when neither is known.
+Duration? recitationLength(Duration? reported, VerseTimings? timings) =>
+    reported != null && reported > Duration.zero
+    ? reported
+    : timings?.endOf(timings.count);
+
+/// Where a drag of the bar to [to] leads, and the verse there. While verses are
+/// repeated it leads to the start of one of them.
+({Duration at, int? verse}) seekTarget(
+  Duration to, {
+  Duration? length,
+  VerseTimings? timings,
+  RepeatPlan? plan,
+}) {
+  var at = to < Duration.zero ? Duration.zero : to;
+  if (length != null && at > length) at = length;
+  if (timings == null) return (at: at, verse: null);
+  final verse = timings.verseAt(at);
+  if (plan == null) return (at: at, verse: verse);
+  final kept = (verse ?? plan.from).clamp(plan.from, plan.to);
+  return (at: timings.startOf(kept), verse: kept);
 }
 
 /// Where a surah of a reading stands on the phone.

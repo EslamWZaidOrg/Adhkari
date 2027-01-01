@@ -37,6 +37,7 @@ final _routes = {
   'adhan': AppRoutes.adhan,
   'progress': AppRoutes.progress,
   'sources': AppRoutes.sources,
+  'reciter pictures': AppRoutes.reciterPictures,
   'privacy': AppRoutes.privacy,
   'onboarding': AppRoutes.onboarding,
   'session': AppRoutes.session(WirdKind.morning),
