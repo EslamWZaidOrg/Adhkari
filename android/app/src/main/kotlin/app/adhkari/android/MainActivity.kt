@@ -94,6 +94,7 @@ class MainActivity : FlutterActivity() {
         PlannedAlarms(applicationContext).attach(flutterEngine.dartExecutor.binaryMessenger)
         Popups.attach(applicationContext, flutterEngine.dartExecutor.binaryMessenger)
         Adhan.attach(applicationContext, flutterEngine.dartExecutor.binaryMessenger)
+        Voice.attach(applicationContext, flutterEngine.dartExecutor.binaryMessenger)
         LockCard.attach(applicationContext, flutterEngine.dartExecutor.binaryMessenger)
         Audio.attach(applicationContext, flutterEngine.dartExecutor.binaryMessenger)
         channel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "adhkari/platform").apply {

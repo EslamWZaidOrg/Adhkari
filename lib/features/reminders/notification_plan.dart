@@ -53,9 +53,9 @@ const _afterIdDays = 20;
 const _idDays = 40;
 
 /// The ids of planned notifications: the wird reminders from 100 to 399 and
-/// everything from 1000 to 1999. Snoozed ones and the tests are elsewhere.
+/// everything from 1000 to 2199. Snoozed ones and the tests are elsewhere.
 bool isPlannedId(int id) =>
-    (id >= 100 && id < 400) || (id >= 1000 && id < 2000);
+    (id >= 100 && id < 400) || (id >= 1000 && id < 2200);
 
 /// What the plan needs to know besides the settings.
 class ReminderFacts {

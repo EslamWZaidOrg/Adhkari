@@ -5,6 +5,7 @@ import 'package:adhkari/core/database.dart';
 import 'package:adhkari/core/day_logic.dart';
 import 'package:adhkari/core/prayer_times.dart';
 import 'package:adhkari/core/sync.dart';
+import 'package:adhkari/core/voice_settings.dart';
 import 'package:adhkari/core/wird_code.dart';
 import 'package:flutter/foundation.dart' show immutable;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -343,6 +344,9 @@ class PrayerSound {
   /// The short tone of the app.
   static const tone = PrayerSound._('tone');
 
+  /// The time of the prayer said aloud (features/reminders/voice).
+  static const voice = PrayerSound._('voice');
+
   /// The adhans of the app, and the only list of them. One more is a line here
   /// and its sound files: docs/SOURCES.md says which, and where its license
   /// is written down. No recording of today is a call of fajr.
@@ -354,7 +358,7 @@ class PrayerSound {
     ),
   ];
 
-  static const values = [none, tone, ...recordings];
+  static const values = [none, tone, voice, ...recordings];
 
   static PrayerSound? byName(Object? name) =>
       values.where((sound) => sound.name == name).firstOrNull;
@@ -384,6 +388,7 @@ class PrayerAlerts {
     this.sounds = const {},
     this.volume = maxVolume,
     this.overSilent = true,
+    this.spokenEarly = const {},
   });
 
   /// Damaged values fall back to the defaults.
@@ -429,6 +434,13 @@ class PrayerAlerts {
         _ => defaults.volume,
       },
       overSilent: flag('overSilent'),
+      spokenEarly: switch (json['spokenEarly']) {
+        final List<dynamic> stored => {
+          for (final prayer in allPrayers)
+            if (stored.contains(prayer.name)) prayer,
+        },
+        _ => defaults.spokenEarly,
+      },
     );
   }
 
@@ -467,6 +479,9 @@ class PrayerAlerts {
   /// The adhan sounds as an alarm does, on a silent or vibrating phone too.
   /// Android only.
   final bool overSilent;
+
+  /// The prayers whose alert before them is said aloud, not a tone.
+  final Set<PrayerTime> spokenEarly;
 
   /// Whether any prayer has the full adhan at its time.
   bool get adhanOn => allPrayers.any((prayer) => heardAt(prayer).isAdhan);
@@ -515,6 +530,7 @@ class PrayerAlerts {
     Map<PrayerTime, PrayerSound>? sounds,
     int? volume,
     bool? overSilent,
+    Set<PrayerTime>? spokenEarly,
   }) => PrayerAlerts(
     enabled: enabled ?? this.enabled,
     prayers: prayers ?? this.prayers,
@@ -524,6 +540,7 @@ class PrayerAlerts {
     sounds: sounds ?? this.sounds,
     volume: volume ?? this.volume,
     overSilent: overSilent ?? this.overSilent,
+    spokenEarly: spokenEarly ?? this.spokenEarly,
   );
 
   /// [sounds] without the silent ones: a prayer or the alerts at the time that
@@ -598,6 +615,7 @@ class PrayerAlerts {
     },
     'volume': volume,
     'overSilent': overSilent,
+    'spokenEarly': [for (final prayer in spokenEarly) prayer.name],
   };
 }
 
@@ -1054,6 +1072,7 @@ class AppSettings {
     this.memorizeReminder = defaultMemorizeReminder,
     this.khatmaReminder = defaultKhatmaReminder,
     this.quranReminder = defaultQuranReminder,
+    this.voice = const VoiceSettings(),
   });
 
   /// Unknown or damaged values fall back to the defaults.
@@ -1209,6 +1228,7 @@ class AppSettings {
         json['khatmaReminder'],
         defaultKhatmaReminder,
       ),
+      voice: VoiceSettings.fromJson(json['voice']),
       quranReminder: ExtraReminder.fromJson(
         json['quranReminder'],
         defaultQuranReminder,
@@ -1353,6 +1373,7 @@ class AppSettings {
   final ExtraReminder memorizeReminder;
   final ReminderSetting khatmaReminder;
   final ExtraReminder quranReminder;
+  final VoiceSettings voice;
 
   /// With a city, the morning starts at Fajr and the evening at Asr of that
   /// day. The start of the sleep time is always the user's.
@@ -1448,6 +1469,7 @@ class AppSettings {
     ExtraReminder? memorizeReminder,
     ReminderSetting? khatmaReminder,
     ExtraReminder? quranReminder,
+    VoiceSettings? voice,
   }) => AppSettings(
     fontSize: fontSize ?? this.fontSize,
     quranFontSize: quranFontSize ?? this.quranFontSize,
@@ -1495,6 +1517,7 @@ class AppSettings {
     memorizeReminder: memorizeReminder ?? this.memorizeReminder,
     khatmaReminder: khatmaReminder ?? this.khatmaReminder,
     quranReminder: quranReminder ?? this.quranReminder,
+    voice: voice ?? this.voice,
   );
 
   /// English readers get the translation without having to look for it.
@@ -1560,6 +1583,7 @@ class AppSettings {
     'memorizeReminder': memorizeReminder.toJson(),
     'khatmaReminder': khatmaReminder.toJson(),
     'quranReminder': quranReminder.toJson(),
+    'voice': voice.toJson(),
   };
 
   static const storageKey = 'settings';
@@ -1619,6 +1643,7 @@ class SettingsController extends Notifier<AppSettings> {
         !identical(before.memorizeReminder, after.memorizeReminder) ||
         !identical(before.khatmaReminder, after.khatmaReminder) ||
         !identical(before.quranReminder, after.quranReminder) ||
+        before.voice != after.voice ||
         !identical(before.seasons, after.seasons) ||
         before.hijriAdjustment != after.hijriAdjustment ||
         before.hijriChosen != after.hijriChosen ||

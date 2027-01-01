@@ -129,6 +129,19 @@
             android:name=".AdhanService"
             android:exported="false"
             android:foregroundServiceType="mediaPlayback"/>
+        <!-- The dhikr through the day that is spoken, and the spoken prayer time. -->
+        <receiver
+            android:name=".VoiceReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED"/>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>
+            </intent-filter>
+        </receiver>
+        <service
+            android:name=".VoiceService"
+            android:exported="false"
+            android:foregroundServiceType="mediaPlayback"/>
         <!-- Keeps a recitation playing with the screen off, with its controls. -->
         <service
             android:name=".RecitationService"
@@ -227,6 +240,10 @@
         <intent>
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>
+        </intent>
+        <!-- The voice of the phone, for the spoken dhikr. -->
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE"/>
         </intent>
         <!-- The apps that the share sheet names when they are installed. The
              list is also in lib/features/share/share_targets.dart. -->

@@ -52,6 +52,9 @@ object Audio {
         }
     }
 
+    /** A recitation sounds or is about to: [Voice] keeps quiet. */
+    val isBusy: Boolean get() = wanted
+
     /** Also called by [AdhanService]: the adhan wins over whatever plays. */
     fun interrupt() {
         if (!wanted) return
