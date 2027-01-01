@@ -1,0 +1,10 @@
+{
+  "comment": "What each prayer page shows. Only pointers, never text: tool/src/prayer_guide.dart copies the words from content/raw. section: rakaat, sunnah, voice, how_to, verses, hadiths. An entry has 'verse' [surah, ayah] (its tafsir must name every prayer listed) or 'hadith' (a HadeethEnc number; tool/extract_hadeethenc.dart keeps its row). The choice of page is editorial and waits for review like the rest.",
+  "items": [
+    {"section": "verses", "prayers": ["fajr", "dhuhr", "maghrib", "isha"], "verse": [17, 78], "review_status": "pending"},
+    {"section": "verses", "prayers": ["asr"], "verse": [2, 238], "review_status": "pending"},
+    {"section": "verses", "prayers": ["fajr", "dhuhr", "asr", "maghrib", "isha"], "verse": [20, 130], "review_status": "pending"},
+    {"section": "hadiths", "prayers": ["fajr", "dhuhr", "asr", "maghrib", "isha"], "hadith": "3591", "review_status": "pending"},
+    {"section": "hadiths", "prayers": ["asr"], "hadith": "65755", "review_status": "pending"}
+  ]
+}

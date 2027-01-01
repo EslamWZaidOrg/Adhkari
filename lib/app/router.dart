@@ -3,6 +3,7 @@ import 'package:adhkari/app/tokens.dart';
 import 'package:adhkari/core/content.dart';
 import 'package:adhkari/core/day_logic.dart';
 import 'package:adhkari/core/library_api.dart';
+import 'package:adhkari/core/prayer_times.dart';
 import 'package:adhkari/core/quran.dart';
 import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/features/dhikr/dhikr_screen.dart';
@@ -31,6 +32,7 @@ import 'package:adhkari/features/online_library/online_library_screen.dart';
 import 'package:adhkari/features/prayer/city_screen.dart';
 import 'package:adhkari/features/prayer/month_screen.dart';
 import 'package:adhkari/features/prayer/prayer_times_screen.dart';
+import 'package:adhkari/features/prayer_guide/prayer_guide_screen.dart';
 import 'package:adhkari/features/progress/progress_screen.dart';
 import 'package:adhkari/features/qibla/qibla_screen.dart';
 import 'package:adhkari/features/quran/quran_home_screen.dart';
@@ -88,6 +90,10 @@ abstract final class AppRoutes {
   static const reminders = '/reminders';
   static const reminderHelp = '/reminder-help';
   static const prayerTimes = '/prayer-times';
+
+  /// What there is to know about one prayer.
+  static String prayerGuide(PrayerTime prayer) =>
+      '/prayer-guide/${prayer.name}';
   static const adhan = '/adhan';
   static const cities = '/cities';
   static const qibla = '/qibla';
@@ -306,6 +312,21 @@ final routerProvider = Provider<GoRouter>((ref) {
       _page(AppRoutes.reminderHelp, (_) => const ReminderHelpScreen()),
       _page(AppRoutes.prayerTimes, (_) => const PrayerTimesScreen()),
       _page(AppRoutes.adhan, (_) => const AdhanScreen()),
+      _page(
+        '/prayer-guide/:prayer',
+        (state) => PrayerGuideScreen(
+          PrayerTime.values.byName(state.pathParameters['prayer']!),
+        ),
+        // Sunrise is not a prayer.
+        redirect: (_, state) =>
+            PrayerTime.values.any(
+              (p) =>
+                  p != PrayerTime.sunrise &&
+                  p.name == state.pathParameters['prayer'],
+            )
+            ? null
+            : AppRoutes.prayerTimes,
+      ),
       _page(AppRoutes.cities, (_) => const CityScreen()),
       _page(AppRoutes.qibla, (_) => const QiblaScreen()),
       _page(AppRoutes.prayerMonth, (_) => const PrayerMonthScreen()),
