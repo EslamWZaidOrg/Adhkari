@@ -1,3 +1,4 @@
+import 'package:adhkari/core/host.dart';
 import 'package:adhkari/app/icons.dart';
 import 'package:adhkari/app/labels.dart';
 import 'package:adhkari/app/tokens.dart';
@@ -69,7 +70,10 @@ class ReminderEditor extends ConsumerWidget {
                 child: Text(l10n.wirdReminders, style: theme.titleMedium),
               ),
               const SizedBox(height: 4),
-              Text(l10n.remindersNote, style: theme.bodySmall),
+              Text(
+                isIOS ? l10n.remindersNoteIos : l10n.remindersNote,
+                style: theme.bodySmall,
+              ),
             ],
           ),
         ),

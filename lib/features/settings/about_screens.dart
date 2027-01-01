@@ -1,3 +1,4 @@
+import 'package:adhkari/core/host.dart';
 import 'package:adhkari/app/icons.dart';
 import 'package:adhkari/app/tokens.dart';
 import 'package:adhkari/app/widgets/widgets.dart';
@@ -121,7 +122,7 @@ class PrivacyScreen extends StatelessWidget {
         padding: _pagePadding,
         children: [
           _AssetText(
-            'assets/legal/privacy_${l10n.localeName}.txt',
+            'assets/legal/privacy_${l10n.localeName}${isIOS ? '_ios' : ''}.txt',
             builder: _editorial,
           ),
         ],

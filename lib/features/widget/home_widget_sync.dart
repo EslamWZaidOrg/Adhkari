@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:adhkari/core/host.dart';
 import 'package:adhkari/app/labels.dart';
 import 'package:adhkari/core/content.dart';
 import 'package:adhkari/core/database.dart';
@@ -10,6 +11,10 @@ import 'package:adhkari/l10n/generated/app_localizations.dart';
 import 'package:home_widget/home_widget.dart';
 
 const _provider = 'app.adhkari.android.WirdWidgetProvider';
+
+/// The iPhone widget, in ios/WirdWidget, and the group it reads the data from.
+const iosWidgetKind = 'WirdWidget';
+const iosAppGroup = 'group.app.adhkari.ios';
 
 /// How far ahead the widget is told the times of the prayers.
 const widgetDays = 30;
@@ -86,8 +91,12 @@ Future<void> syncHomeWidget({
     content: content,
     now: now,
   );
+  if (isIOS) await HomeWidget.setAppGroupId(iosAppGroup);
   await HomeWidget.saveWidgetData<String>('wird', jsonEncode(data));
-  await HomeWidget.updateWidget(qualifiedAndroidName: _provider);
+  await HomeWidget.updateWidget(
+    qualifiedAndroidName: _provider,
+    iOSName: iosWidgetKind,
+  );
 }
 
 /// "adhkari://session/morning" -> morning.

@@ -1,3 +1,4 @@
+import 'package:adhkari/core/host.dart';
 import 'package:adhkari/app/icons.dart';
 import 'package:adhkari/app/labels.dart';
 import 'package:adhkari/app/tokens.dart';
@@ -29,6 +30,7 @@ final batteryUnrestrictedProvider = FutureProvider.autoDispose<bool?>((
   ref,
 ) async {
   try {
+    if (isIOS) return null;
     return await ref.watch(platformProvider).ignoresBatteryLimits();
   } on PlatformException {
     return null;
@@ -67,7 +69,8 @@ class NotificationStatusCard extends ConsumerWidget {
     final theme = Theme.of(context).textTheme;
     final settings = ref.watch(settingsProvider);
     final allowed = ref.watch(notificationsAllowedProvider).value;
-    final exact = ref.watch(exactAlarmsAllowedProvider).value;
+    // An iPhone has no such permission: nothing to say.
+    final exact = isIOS ? null : ref.watch(exactAlarmsAllowedProvider).value;
     final battery = ref.watch(batteryUnrestrictedProvider).value;
     final next = ref.watch(nextNotificationsProvider).value;
     final prayers = settings.prayerAlerts.enabled && settings.prayer != null;

@@ -1,3 +1,4 @@
+import 'package:adhkari/core/host.dart';
 import 'package:adhkari/app/icons.dart';
 import 'package:adhkari/app/labels.dart';
 import 'package:adhkari/app/router.dart';
@@ -40,7 +41,8 @@ class SettingsScreen extends ConsumerWidget {
     final counting = [
       if (settings.haptics) l10n.countingHaptics,
       if (settings.autoAdvance) l10n.countingAuto,
-      if (settings.volumeCount && !settings.seniorMode) l10n.countingVolume,
+      if (settings.volumeCount && !settings.seniorMode && !isIOS)
+        l10n.countingVolume,
     ];
     final remindersOn = settings.muted
         ? 0

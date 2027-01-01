@@ -1,3 +1,4 @@
+import 'package:adhkari/core/host.dart';
 import 'package:adhkari/app/icons.dart';
 import 'package:adhkari/app/router.dart';
 import 'package:adhkari/app/tokens.dart';
@@ -88,7 +89,7 @@ class ShareTodayCard extends ConsumerWidget {
             child: ShineButton(
               onPressed: () => showShareSheet(context, dhikr),
               icon: AppIcons.send,
-              label: l10n.homeSendWhatsApp,
+              label: isIOS ? l10n.shareNow : l10n.homeSendWhatsApp,
             ),
           ),
           if (!senior) ...[

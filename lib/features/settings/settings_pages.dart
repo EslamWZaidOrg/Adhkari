@@ -1,3 +1,4 @@
+import 'package:adhkari/core/host.dart';
 import 'package:adhkari/app/icons.dart';
 import 'package:adhkari/app/labels.dart';
 import 'package:adhkari/app/router.dart';
@@ -157,7 +158,7 @@ class CountingSettingsScreen extends ConsumerWidget {
               settings.autoAdvance,
               (s, on) => s.copyWith(autoAdvance: on),
             ),
-            if (!settings.seniorMode)
+            if (!settings.seniorMode && !isIOS)
               _Toggle(
                 l10n.volumeCount,
                 settings.volumeCount,

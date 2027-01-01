@@ -91,12 +91,13 @@ class ReminderChoices extends ConsumerWidget {
             ReminderKind.dailyPicture,
             ReminderKind.weeklyPictures,
           ]),
-        row(
-          AppIcons.image,
-          l10n.libraryNewsSwitch,
-          l10n.libraryNewsNote,
-          const [ReminderKind.libraryNews],
-        ),
+        if (available.contains(ReminderKind.libraryNews))
+          row(
+            AppIcons.image,
+            l10n.libraryNewsSwitch,
+            l10n.libraryNewsNote,
+            const [ReminderKind.libraryNews],
+          ),
         row(
           AppIcons.note,
           l10n.msgSwitch,

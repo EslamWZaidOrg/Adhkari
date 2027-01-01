@@ -196,6 +196,19 @@ List<Planned> planAll({
   ]..sort((a, b) => a.at.compareTo(b.at));
 }
 
+/// An iPhone keeps at most this many notifications waiting and drops the rest
+/// without a word.
+const iosPendingLimit = 64;
+
+/// What is left free of it: a snoozed reminder for each timed wird, the delayed
+/// test and one to spare.
+const iosPlanLimit = iosPendingLimit - 8;
+
+/// The soonest [limit] of [plan], which is sorted soonest first. The rest is
+/// planned when the app is next opened.
+List<Planned> soonest(List<Planned> plan, int? limit) =>
+    limit == null || plan.length <= limit ? plan : plan.sublist(0, limit);
+
 /// The ones still to come.
 List<Planned> upcoming(List<Planned> plan, DateTime now) => [
   for (final item in plan)

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:ui' as ui;
 
+import 'package:adhkari/core/host.dart';
 import 'package:adhkari/app/icons.dart';
 import 'package:adhkari/app/tokens.dart';
 import 'package:adhkari/core/clock.dart';
@@ -391,7 +392,9 @@ mixin PictureSender<T extends ConsumerStatefulWidget> on ConsumerState<T> {
     );
     return [
       FilledButton.icon(
-        onPressed: busy ? null : () => sendPictures(package: whatsAppPackage),
+        onPressed: busy
+            ? null
+            : () => sendPictures(package: isIOS ? null : whatsAppPackage),
         style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56)),
         icon: busy
             ? const Icon(AppIcons.busy)
@@ -399,16 +402,22 @@ mixin PictureSender<T extends ConsumerStatefulWidget> on ConsumerState<T> {
             ? const Icon(AppIcons.send)
             : _AppImage(whatsApp, fallback: AppIcons.send, size: 32),
         label: Text(
-          busy ? busyLabel : l10n.shareWhatsApp,
+          busy
+              ? busyLabel
+              : isIOS
+              ? l10n.shareNow
+              : l10n.shareWhatsApp,
           textAlign: TextAlign.center,
         ),
       ),
-      const SizedBox(height: 4),
-      Text(
-        l10n.shareWhatsAppHint,
-        textAlign: TextAlign.center,
-        style: Theme.of(context).textTheme.bodySmall,
-      ),
+      if (!isIOS) ...[
+        const SizedBox(height: 4),
+        Text(
+          l10n.shareWhatsAppHint,
+          textAlign: TextAlign.center,
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
+      ],
       ?said,
       const SizedBox(height: 8),
       if (apps.isNotEmpty) ...[
@@ -417,7 +426,7 @@ mixin PictureSender<T extends ConsumerStatefulWidget> on ConsumerState<T> {
       ],
       _Tools([
         // Alone, it would be a row of its own for nothing.
-        if (apps.isEmpty)
+        if (apps.isEmpty && !isIOS)
           (icon: more.icon, label: more.label, onTap: more.onTap),
         (icon: AppIcons.savePicture, label: l10n.shareSave, onTap: save),
         (icon: AppIcons.copy, label: l10n.shareCopy, onTap: copyText),
