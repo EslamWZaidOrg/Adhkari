@@ -181,6 +181,28 @@ void main() {
     expect(find.text('test title'), findsOneWidget);
   });
 
+  testWidgets('a picture is sent as chosen', (tester) async {
+    final (app, sender, _) = await open(tester, AppRoutes.onlineAdd);
+    app.platform.picture = dot;
+    await tester.tap(find.text(ar.olibAddPicture));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(ar.olibAddChoose));
+    await tester.pumpAndSettle();
+    Finder field(String label) => find.widgetWithText(TextField, label);
+    await reach(tester, field(ar.olibAddName));
+    await tester.enterText(field(ar.olibAddName), 'test title');
+    await reach(tester, field(ar.olibAddSource));
+    await tester.enterText(field(ar.olibAddSource), 'test source');
+    await reach(tester, find.byType(CheckboxListTile));
+    await tester.tap(find.byType(Checkbox));
+    await reach(tester, find.text(ar.olibAddSend));
+    await tester.tap(find.text(ar.olibAddSend));
+    await tester.pumpAndSettle();
+    expect(sender.sent.single.fields['kind'], 'image');
+    expect(sender.sent.single.fields.containsKey('type'), isFalse);
+    expect(sender.sent.single.picture, dot);
+  });
+
   testWidgets('what was sent shows what became of it', (tester) async {
     final db = memoryDatabase();
     const a = '00000000-0000-4000-8000-00000000000a';
@@ -213,6 +235,8 @@ void main() {
 
   testWidgets('a problem with an item can be reported', (tester) async {
     final (_, sender, _) = await open(tester, AppRoutes.onlineLibrary);
+    await tester.ensureVisible(find.text('title a'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('title a'));
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text(ar.olibReport));
