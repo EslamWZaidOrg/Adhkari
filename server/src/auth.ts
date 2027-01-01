@@ -31,7 +31,7 @@ async function verifyPassword(env: Env, password: string, stored: string): Promi
 }
 
 /** A key that only this server knows, to store addresses and names as unreadable tags. */
-async function tag(env: Env, value: string): Promise<string> {
+export async function tag(env: Env, value: string): Promise<string> {
   await env.DB.prepare("INSERT OR IGNORE INTO meta (k, v) VALUES ('tag_key', ?)").bind(randomHex(32)).run();
   const secret = await env.DB.prepare("SELECT v FROM meta WHERE k = 'tag_key'").first<string>('v');
   const key = await crypto.subtle.importKey(

@@ -14,7 +14,7 @@ export const SCREENS = [
   'home', 'adhkar', 'saved', 'memorize', 'prayer', 'qibla', 'tasbih', 'myWird', 'reminders', 'settings',
   'progress', 'onlineLibrary',
 ] as const;
-export const FEATURES = ['recitations', 'library', 'adhan'] as const;
+export const FEATURES = ['recitations', 'library', 'adhan', 'submissions'] as const;
 export const LIMITS = { title: 60, body: 300, reason: 120, source: 300, reviewedBy: 100, days: 90, live: 10, versions: 60 };
 
 const VERSION = /^\d{1,3}\.\d{1,3}\.\d{1,3}$/;
