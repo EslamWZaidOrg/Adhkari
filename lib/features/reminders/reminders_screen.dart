@@ -63,7 +63,6 @@ class _RemindersScreenState extends ConsumerState<RemindersScreen> {
     final noCity = ref.watch(settingsProvider.select((s) => s.prayer == null));
     final muted = ref.watch(settingsProvider.select((s) => s.muted));
     final content = ref.watch(contentProvider);
-    final seasons = ref.watch(settingsProvider.select((s) => s.seasons));
     final hasPictures = dailySharePool(content).isNotEmpty;
     final note = Theme.of(context).textTheme.bodyMedium
         ?.copyWith(color: context.colors.textSecondary);
@@ -121,6 +120,18 @@ class _RemindersScreenState extends ConsumerState<RemindersScreen> {
             const ShownEditor(),
             gap,
           ],
+          SectionHeader(l10n.remGroup),
+          AppEntrance(
+            index: 2,
+            child: FridayEditor(
+              open: _open.contains('friday'),
+              onOpen: (open) => _setOpen('friday', open),
+            ),
+          ),
+          gap,
+          // Beside the other Friday one, so that the two are told apart.
+          const OccasionReminders(),
+          gap,
           SectionHeader(l10n.notifGroupShare),
           const AppEntrance(index: 2, child: MessageEditor()),
           gap,
@@ -136,19 +147,6 @@ class _RemindersScreenState extends ConsumerState<RemindersScreen> {
             ),
           ),
           gap,
-          AppEntrance(
-            index: 4,
-            child: FridayEditor(
-              open: _open.contains('friday'),
-              onOpen: (open) => _setOpen('friday', open),
-            ),
-          ),
-          gap,
-          // Beside the other one, so that the two are told apart.
-          if (seasons.enabled) ...[
-            ListGroup(children: fridayMaghribRows(l10n, seasons)),
-            gap,
-          ],
           ListGroup(
             children: [
               SwitchListTile(

@@ -621,7 +621,35 @@ class ReminderService {
           title: l10n.wirdCallTitle(reminder.kind, day),
           body: l10n.wirdCallBody(reminder.kind, day),
           payload: reminder.kind.category,
-          details: _details(l10n, withSnooze: true),
+          // The second reminder takes the place of "remind me later".
+          details: _details(
+            l10n,
+            withSnooze: settings.reminders[reminder.kind]!.again == 0,
+          ),
+        );
+      case PlannedAgain(:final kind):
+        return _Notice(
+          title: l10n.remAgainTitle(l10n.wirdName(kind)),
+          body: l10n.remAgainBody,
+          payload: kind.category,
+          details: _details(l10n, withSnooze: false),
+        );
+      case PlannedFasting(:final reasons):
+        return _Notice(
+          title: l10n.remFastTitle,
+          body: l10n.remFastBody(
+            [
+              for (final reason in reasons)
+                switch (reason) {
+                  FastingReason.monday => l10n.remFastMonday,
+                  FastingReason.thursday => l10n.remFastThursday,
+                  FastingReason.whiteDay => l10n.remFastWhite,
+                },
+            ].join(l10n.remFastAnd),
+          ),
+          // Not a known target, so it leads home.
+          payload: 'season',
+          details: _details(l10n, withSnooze: false, withStart: false),
         );
       case AfterPrayerDue(:final prayer):
         return _Notice(
@@ -855,6 +883,13 @@ class ReminderService {
         l10n.seasonFridayTitle,
         l10n.seasonFridayBody(time),
       ),
+      SeasonReminder.imsak => (
+        l10n.remImsakTitle(
+          season.time.difference(season.at).inMinutes,
+          settings.number(season.time.difference(season.at).inMinutes),
+        ),
+        l10n.seasonSuhoorBody(time),
+      ),
     };
     return _Notice(
       title: title,
@@ -919,7 +954,8 @@ class ReminderService {
         const [];
     for (final n in shown) {
       final id = n.id;
-      if (id != null && reminderIds(kind).contains(id)) {
+      if (id != null &&
+          (reminderIds(kind).contains(id) || againIds(kind).contains(id))) {
         await _plugin.cancel(id: id);
       }
     }

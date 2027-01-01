@@ -176,7 +176,8 @@ class Planned {
   /// Local time.
   final DateTime at;
 
-  /// A [PlannedPrayer], [PlannedSeason], [PlannedReminder], [AfterPrayerDue],
+  /// A [PlannedPrayer], [PlannedSeason], [PlannedFasting], [PlannedReminder],
+  /// [PlannedAgain], [AfterPrayerDue],
   /// [MyWirdDue], [ReviewsDue], [KhatmaDue], [QuranDue], [PlannedShare],
   /// [PlannedMessage] or [PlannedNudge].
   final Object source;
@@ -208,14 +209,24 @@ List<Planned> planAll({
       hijriShift(settings, facts.hijri),
     ))
       Planned(s.id, s.at, s),
+    for (final f in allFastingReminders(
+      now,
+      settings,
+      hijriShift(settings, facts.hijri),
+    ))
+      Planned(f.id, f.at, f),
     for (final r in planReminders(
       now: now,
       settings: settings,
       completedToday: const {},
       content: content,
       past: true,
-    ))
+    )) ...[
       Planned(r.id, r.at, r),
+      if (againAfter(r, settings) case final again?)
+        // Done or not by the day of the first one, also after midnight.
+        if (!doneToday(r.kind, r.at)) Planned(again.id, again.at, again),
+    ],
     ..._afterPrayers(now, settings, content),
     ..._daily(
       now,
@@ -393,15 +404,20 @@ Iterable<Planned> _daily(
 int _rank(Object source) => switch (source) {
   PlannedPrayer() => 0,
   PlannedSeason() => 1,
-  PlannedReminder() => 2,
+  PlannedReminder() || PlannedAgain() => 2,
   AfterPrayerDue() => 3,
   MyWirdDue() => 4,
-  ReviewsDue() || KhatmaDue() || QuranDue() => 5,
+  ReviewsDue() || KhatmaDue() || QuranDue() || PlannedFasting() => 5,
   PlannedShare() => 6,
   PlannedMessage() => 7,
   PlannedNudge(dhikr: null) => 8,
   _ => 9,
 };
+
+/// Held to their own minute, like the prayers: imsak counts down to fajr.
+bool _isExact(Object source) =>
+    source is PlannedPrayer ||
+    source is PlannedSeason && source.kind == SeasonReminder.imsak;
 
 /// Whether it stays out of the night, whatever time was chosen.
 bool _keepsQuiet(Object source) => _rank(source) >= 6;
@@ -413,7 +429,8 @@ bool isQuietTime(DateTime at) {
 
 List<Planned> _spaced(List<Planned> items) {
   items.sort((a, b) {
-    final rank = _rank(a.source).compareTo(_rank(b.source));
+    int rankOf(Planned p) => _isExact(p.source) ? 0 : _rank(p.source);
+    final rank = rankOf(a).compareTo(rankOf(b));
     return rank != 0 ? rank : a.at.compareTo(b.at);
   });
   final gap = notificationGap.inMinutes;
@@ -430,7 +447,7 @@ List<Planned> _spaced(List<Planned> items) {
   final prayerMinutes = <int>{};
   final result = <Planned>[];
   for (final item in items) {
-    if (item.source is PlannedPrayer) {
+    if (_isExact(item.source)) {
       var at = item.at;
       // Two alerts of the prayers may be close, never at the same minute.
       while (!prayerMinutes.add(minuteOf(at))) {

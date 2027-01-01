@@ -1,4 +1,5 @@
 import 'package:adhkari/app/icons.dart';
+import 'package:adhkari/app/labels.dart';
 import 'package:adhkari/app/tokens.dart';
 import 'package:adhkari/app/widgets/widgets.dart';
 import 'package:adhkari/core/settings.dart';
@@ -22,9 +23,12 @@ class SeasonSwitch extends ConsumerWidget {
     required this.value,
     required this.edit,
     this.note,
+    this.why,
     super.key,
   });
 
+  /// Said when the permission is asked for. That of the seasons without it.
+  final String? why;
   final String title;
   final String? note;
   final bool value;
@@ -44,7 +48,7 @@ class SeasonSwitch extends ConsumerWidget {
             !await ensureNotificationsAllowed(
               context,
               ref,
-              why: l10n.seasonWhy,
+              why: why ?? l10n.seasonWhy,
             )) {
           return;
         }
@@ -116,6 +120,114 @@ List<Widget> fridayMaghribRows(AppLocalizations l10n, SeasonSettings seasons) =>
         ),
     ];
 
+/// Suhoor, imsak and iftar, each with its minutes.
+List<Widget> ramadanRows(AppLocalizations l10n, SeasonSettings seasons) => [
+  SeasonSwitch(
+    title: l10n.seasonSuhoorSwitch,
+    value: seasons.suhoor,
+    edit: (s, on) => s.copyWith(suhoor: on, ramadanAsked: true),
+  ),
+  if (seasons.suhoor)
+    SeasonMinutes(
+      chosen: seasons.suhoorBefore,
+      choices: SeasonSettings.suhoorChoices,
+      edit: (s, n) => s.copyWith(suhoorBefore: n),
+    ),
+  SeasonSwitch(
+    title: l10n.remImsakSwitch,
+    note: l10n.remImsakNote,
+    value: seasons.imsak,
+    edit: (s, on) => s.copyWith(imsak: on),
+  ),
+  if (seasons.imsak)
+    SeasonMinutes(
+      chosen: seasons.imsakBefore,
+      choices: SeasonSettings.imsakChoices,
+      edit: (s, n) => s.copyWith(imsakBefore: n),
+    ),
+  SeasonSwitch(
+    title: l10n.seasonIftarSwitch,
+    value: seasons.iftar,
+    edit: (s, on) => s.copyWith(iftar: on, ramadanAsked: true),
+  ),
+  if (seasons.iftar)
+    SeasonMinutes(
+      chosen: seasons.iftarBefore,
+      choices: SeasonSettings.iftarChoices,
+      edit: (s, n) => s.copyWith(iftarBefore: n),
+    ),
+];
+
+/// The occasions and the fasting, as one group of the notification center.
+class OccasionReminders extends ConsumerWidget {
+  const OccasionReminders({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final settings = ref.watch(settingsProvider);
+    final seasons = settings.seasons;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        // Off with the cards of the seasons, as in the settings.
+        if (seasons.enabled) ...[
+          ListGroup(
+            children: [
+              ...fridayMaghribRows(l10n, seasons),
+              ...ramadanRows(l10n, seasons),
+              if (seasons.anyReminder && settings.prayer == null)
+                Padding(
+                  padding: const EdgeInsetsDirectional.all(16),
+                  child: Text(
+                    l10n.seasonNeedCity,
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.unit * 2),
+        ],
+        ListGroup(
+          children: [
+            SeasonSwitch(
+              title: l10n.remFastMonThu,
+              why: l10n.permissionWhyNudges,
+              value: seasons.mondayThursday,
+              edit: (s, on) => s.copyWith(mondayThursday: on),
+            ),
+            SeasonSwitch(
+              title: l10n.remFastWhiteSwitch,
+              note: l10n.remFastWhiteNote,
+              why: l10n.permissionWhyNudges,
+              value: seasons.whiteDays,
+              edit: (s, on) => s.copyWith(whiteDays: on),
+            ),
+            if (seasons.anyFasting)
+              NavRow(
+                icon: AppIcons.clock,
+                title: l10n.remFastTime,
+                subtitle: l10n.clockTime(seasons.fastingMinute, settings),
+                onTap: () async {
+                  final minute = await pickMinute(
+                    context,
+                    seasons.fastingMinute,
+                  );
+                  if (minute != null) {
+                    await saveSeasons(
+                      ref,
+                      (s) => s.copyWith(fastingMinute: minute),
+                    );
+                  }
+                },
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
 /// The seasons in the settings: the card, and each reminder with its minutes.
 class SeasonSettingsSection extends ConsumerWidget {
   const SeasonSettingsSection({super.key});
@@ -144,28 +256,7 @@ class SeasonSettingsSection extends ConsumerWidget {
                   saveSeasons(ref, (s) => s.copyWith(enabled: on)),
             ),
             if (seasons.enabled) ...[
-              SeasonSwitch(
-                title: l10n.seasonSuhoorSwitch,
-                value: seasons.suhoor,
-                edit: (s, on) => s.copyWith(suhoor: on, ramadanAsked: true),
-              ),
-              if (seasons.suhoor)
-                SeasonMinutes(
-                  chosen: seasons.suhoorBefore,
-                  choices: SeasonSettings.suhoorChoices,
-                  edit: (s, n) => s.copyWith(suhoorBefore: n),
-                ),
-              SeasonSwitch(
-                title: l10n.seasonIftarSwitch,
-                value: seasons.iftar,
-                edit: (s, on) => s.copyWith(iftar: on, ramadanAsked: true),
-              ),
-              if (seasons.iftar)
-                SeasonMinutes(
-                  chosen: seasons.iftarBefore,
-                  choices: SeasonSettings.iftarChoices,
-                  edit: (s, n) => s.copyWith(iftarBefore: n),
-                ),
+              ...ramadanRows(l10n, seasons),
               ...fridayMaghribRows(l10n, seasons),
               if (seasons.anyReminder &&
                   (settings.prayer == null || settings.muted))

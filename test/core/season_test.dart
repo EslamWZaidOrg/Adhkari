@@ -217,6 +217,8 @@ void main() {
           SeasonReminder.suhoor => (PrayerTime.fajr, 90),
           SeasonReminder.iftar => (PrayerTime.maghrib, 5),
           SeasonReminder.friday => (PrayerTime.maghrib, 120),
+          // Off here: test/core/reminders_extra_test.dart has it.
+          SeasonReminder.imsak => (PrayerTime.fajr, 10),
         };
         expect(p.time, _time(p.time, prayer));
         expect(p.time.difference(p.at).inMinutes, minutes);
