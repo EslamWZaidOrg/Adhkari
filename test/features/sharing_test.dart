@@ -216,10 +216,21 @@ void main() {
       AppSettings(onboarded: true, themeMode: ThemeMode.dark),
       AppSettings(onboarded: true, language: AppLanguage.english),
     ]) {
-      Future<void> check() async {
+      // The rest of the screen of a dhikr is measured in accessibility_test.
+      Future<void> check([List<Finder>? added]) async {
         await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
         await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
-        await expectLater(tester, meetsGuideline(textContrastGuideline));
+        if (added == null) {
+          await expectLater(tester, meetsGuideline(textContrastGuideline));
+          return;
+        }
+        for (final finder in added) {
+          expect(finder, findsOneWidget);
+          await expectLater(
+            tester,
+            meetsGuideline(CustomMinimumContrastGuideline(finder: finder)),
+          );
+        }
       }
 
       final app = TestApp(link: _page, settings: s);
@@ -231,7 +242,11 @@ void main() {
       );
       await app.pump(tester);
       await _count(tester);
-      await check();
+      final l10n = _l10n(s.language);
+      await check([
+        find.text(l10n.passDhikrFrom(_name)),
+        find.text(l10n.passReply),
+      ]);
       await app.kill(tester);
 
       final sender = TestApp(link: _page, settings: s);
