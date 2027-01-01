@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:adhkari/app/router.dart';
 import 'package:adhkari/core/quran.dart';
 import 'package:adhkari/core/settings.dart';
+import 'package:adhkari/features/listen/downloads.dart';
 import 'package:adhkari/features/listen/listen_data.dart';
 import 'package:adhkari/features/listen/mini_player.dart';
 import 'package:adhkari/features/listen/player_sheet.dart';
@@ -273,6 +274,24 @@ void main() {
     expect(_now(tester)!.followed, isTrue);
     expect(app.recitations.asked, isEmpty);
     await _stop(tester);
+  });
+
+  testWidgets('a download that stopped does not claim to go on', (
+    tester,
+  ) async {
+    final folder = Directory.systemTemp.createTempSync('recitations');
+    addTearDown(() => folder.deleteSync(recursive: true));
+    final app = TestApp()..downloadsDir = folder;
+    app.recitations.offline = true;
+    await _open(tester, app);
+    final reading = (await _container(
+      tester,
+    ).read(recitationCatalogProvider.future)).fallback;
+    await _container(tester).read(downloadsProvider.notifier).add(reading, [1]);
+    await _go(tester, AppRoutes.listenDownloads);
+    expect(find.text('كمّل التنزيل'), findsOneWidget);
+    expect(find.textContaining('لسه ما كملتش'), findsOneWidget);
+    expect(find.textContaining('بتتنزّل'), findsNothing);
   });
 
   testWidgets('the size is said before a download', (tester) async {

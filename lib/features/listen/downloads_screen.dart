@@ -255,17 +255,25 @@ class _Progress extends ConsumerWidget {
       downloadsProvider.select((s) => (s.received, s.total)),
     );
     final part = total == 0 ? 0.0 : received / total;
+    // The note above says why it stopped: nothing here may claim it goes on.
+    final stopped = ref.watch(
+      downloadsProvider.select((s) => s.problem != null),
+    );
     return AppCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(title),
           const SizedBox(height: AppSpacing.unit),
-          LinearProgressIndicator(value: part, semanticsLabel: title),
+          if (!stopped)
+            LinearProgressIndicator(value: part, semanticsLabel: title),
           const SizedBox(height: AppSpacing.unit / 2),
           Text(
             [
-              l10n.listenDownloading(settings.number((part * 100).floor())),
+              if (stopped)
+                l10n.listenPartial
+              else
+                l10n.listenDownloading(settings.number((part * 100).floor())),
               if (waiting > 0)
                 '${l10n.listenQueued}: ${l10n.listenSurahs(waiting, settings.number(waiting))}',
             ].join(' · '),
