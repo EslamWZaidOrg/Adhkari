@@ -40,7 +40,19 @@ jobs:
       - run: flutter test test/core test/features/session_test.dart
         env:
           TZ: Africa/Cairo
-      - run: flutter test --tags golden
+      - name: Compare the pictures
+        id: pictures
+        run: flutter test --tags golden
+      # To look at after an intended change, and to commit when they are right.
+      - name: Draw the pictures again
+        if: failure() && steps.pictures.outcome == 'failure'
+        run: flutter test --tags golden --update-goldens
+      - uses: actions/upload-artifact@v7
+        if: failure() && steps.pictures.outcome == 'failure'
+        with:
+          name: new-pictures
+          path: test/golden/goldens
+          retention-days: 7
 
   apk:
     runs-on: ubuntu-latest
