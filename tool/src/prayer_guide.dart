@@ -36,8 +36,7 @@ const _prayerNames = {
 /// Words that speak of all five at once.
 const _allPrayers = ['الصلوات الخمس', 'لكل صلاة'];
 
-List<Json> _items(Json selection) =>
-    (selection['items'] as List).cast<Json>();
+List<Json> _items(Json selection) => (selection['items'] as List).cast<Json>();
 
 /// HadeethEnc numbers the prayer pages quote.
 Set<String> guideHadiths(Json selection) => {

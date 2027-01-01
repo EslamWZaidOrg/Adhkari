@@ -76,24 +76,25 @@ class PrayerGuideScreen extends ConsumerWidget {
             ],
           ),
           ...guide.when(
-            data: (guide) => [
-              for (final MapEntry(key: section, value: quotes)
-                  in guide.of(prayer).entries) ...[
-                gap,
-                SectionHeader(switch (section) {
-                  GuideSection.rakaat => l10n.guideRakaat,
-                  GuideSection.sunnah => l10n.guideSunnah,
-                  GuideSection.voice => l10n.guideVoice,
-                  GuideSection.howTo => l10n.guideHowTo,
-                  GuideSection.verses => l10n.guideVerses,
-                  GuideSection.hadiths => l10n.guideHadiths,
-                }),
-                for (final quote in quotes) ...[
-                  const SizedBox(height: AppSpacing.unit),
-                  _Quote(quote, hadithVersion: guide.hadithVersion),
+            data: (guide) {
+              final sections = guide.of(prayer);
+              return [
+                if (sections.isNotEmpty) ...[
+                  gap,
+                  ListGroup(
+                    children: [
+                      for (final MapEntry(key: section, value: quotes)
+                          in sections.entries)
+                        _Section(
+                          section,
+                          quotes,
+                          hadithVersion: guide.hadithVersion,
+                        ),
+                    ],
+                  ),
                 ],
-              ],
-            ],
+              ];
+            },
             error: (_, _) => [gap, Text(l10n.guideFailed)],
             loading: () => const [],
           ),
@@ -163,19 +164,89 @@ class _Time extends ConsumerWidget {
   }
 }
 
-/// A verse with its tafsir, or a hadith with its grade, each with its source.
+/// A hadith longer than this is folded until asked for.
+const _foldOver = 420;
+
+/// One heading of the page, closed until asked for, so that the page stays
+/// short. Its summary lines are read without opening it.
+class _Section extends StatelessWidget {
+  const _Section(this.section, this.quotes, {required this.hadithVersion});
+
+  final GuideSection section;
+  final List<GuideQuote> quotes;
+  final String hadithVersion;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final summaries = [
+      for (final quote in quotes)
+        if (quote case GuideHadith(:final summary?)) summary,
+    ];
+    return ExpansionTile(
+      key: ValueKey(section),
+      // No lines of its own: the card already divides the rows.
+      shape: const Border(),
+      collapsedShape: const Border(),
+      title: Semantics(
+        header: true,
+        child: Text(switch (section) {
+          GuideSection.times => l10n.guideTimes,
+          GuideSection.rakaat => l10n.guideRakaat,
+          GuideSection.sunnah => l10n.guideSunnah,
+          GuideSection.voice => l10n.guideVoice,
+          GuideSection.howTo => l10n.guideHowTo,
+          GuideSection.virtue => l10n.guideVirtue,
+          GuideSection.verses => l10n.guideVerses,
+          GuideSection.hadiths => l10n.guideHadiths,
+        }, style: Theme.of(context).textTheme.titleMedium),
+      ),
+      subtitle: summaries.isEmpty
+          ? null
+          : Text(
+              summaries.map((line) => '«$line»').join('\n'),
+              textDirection: TextDirection.rtl,
+              textAlign: TextAlign.start,
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+      expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
+      childrenPadding: const EdgeInsetsDirectional.fromSTEB(16, 0, 16, 16),
+      children: [
+        for (final (i, quote) in quotes.indexed) ...[
+          if (i > 0) ...[
+            const SizedBox(height: AppSpacing.unit),
+            const GoldDivider(),
+          ],
+          const SizedBox(height: AppSpacing.unit),
+          _Quote(
+            quote,
+            number: section == GuideSection.howTo ? i + 1 : null,
+            hadithVersion: hadithVersion,
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+/// A verse with its tafsir, or a hadith with its grade and explanation, each
+/// with its source.
 class _Quote extends ConsumerWidget {
-  const _Quote(this.quote, {required this.hadithVersion});
+  const _Quote(this.quote, {required this.hadithVersion, this.number});
 
   final GuideQuote quote;
   final String hadithVersion;
+
+  /// Of a step of the prayer.
+  final int? number;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context).textTheme;
     final colors = context.colors;
-    final size = ref.watch(settingsProvider.select((s) => s.readingFontSize));
+    final settings = ref.watch(settingsProvider);
+    final size = settings.readingFontSize;
     Widget religious(String text, String font, double fontSize) => Text(
       text,
       textDirection: TextDirection.rtl,
@@ -194,32 +265,92 @@ class _Quote extends ConsumerWidget {
         style: theme.bodySmall?.copyWith(color: colors.textSecondary),
       ),
     );
+    Widget folded(String title, List<Widget> children) => ExpansionTile(
+      shape: const Border(),
+      collapsedShape: const Border(),
+      tilePadding: EdgeInsetsDirectional.zero,
+      expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
+      title: Text(title, style: theme.labelLarge),
+      children: children,
+    );
 
-    return AppCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: switch (quote) {
-          GuideVerse(:final surahName, :final ayah, :final tafsir) => [
-            religious(
-              '${quote.text} \u06DD${formatNumber(ayah, eastern: true)}',
-              AppFonts.quran,
-              size,
-            ),
-            source('$surahName: ${formatNumber(ayah, eastern: true)}'),
-            const SizedBox(height: AppSpacing.unit),
-            const GoldDivider(),
-            const SizedBox(height: AppSpacing.unit),
-            religious(tafsir, AppFonts.dhikr, size * 0.8),
-            source(l10n.tafsirSource(tafsirSite, tafsirVersion)),
-            source(tanzilCredit),
-          ],
-          GuideHadith(:final number, :final grade, :final takhrij) => [
-            religious(quote.text, AppFonts.dhikr, size * 0.8),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: switch (quote) {
+        GuideVerse(:final surahName, :final ayah, :final tafsir) => [
+          religious(
+            '${quote.text} \u06DD${formatNumber(ayah, eastern: true)}',
+            AppFonts.quran,
+            size,
+          ),
+          source('$surahName: ${formatNumber(ayah, eastern: true)}'),
+          const SizedBox(height: AppSpacing.unit),
+          religious(tafsir, AppFonts.dhikr, size * 0.8),
+          source(l10n.tafsirSource(tafsirSite, tafsirVersion)),
+          source(tanzilCredit),
+        ],
+        GuideHadith(
+          number: final hadith,
+          :final explanation,
+          :final grade,
+          :final takhrij,
+          :final step,
+          :final summary,
+          :final summaryField,
+        ) =>
+          [
+            if (step != null)
+              Padding(
+                padding: const EdgeInsetsDirectional.only(bottom: 8),
+                child: Text(
+                  '${settings.number(number!)}. ${_stepName(l10n, step)}',
+                  style: theme.titleSmall?.copyWith(color: colors.gold),
+                ),
+              ),
+            if (summary != null) ...[
+              religious('«$summary»', AppFonts.dhikr, size),
+              source(switch (summaryField!) {
+                SummaryField.text => l10n.guideFromText,
+                SummaryField.explanation => l10n.guideFromSharh,
+                SummaryField.benefits => l10n.guideFromBenefits,
+              }),
+              const SizedBox(height: AppSpacing.unit),
+            ],
+            if (quote.text.length > _foldOver)
+              folded(l10n.guideReadHadith, [
+                religious(quote.text, AppFonts.dhikr, size * 0.8),
+              ])
+            else
+              religious(quote.text, AppFonts.dhikr, size * 0.8),
             source('$grade · $takhrij'),
-            source(l10n.guideHadithSource(number, hadithVersion)),
+            source(l10n.guideHadithSource(hadith, hadithVersion)),
+            if (explanation.isNotEmpty)
+              folded(l10n.guideSharh, [
+                religious(explanation, AppFonts.dhikr, size * 0.75),
+                source(l10n.guideSharhSource(hadithVersion)),
+              ]),
           ],
-        },
-      ),
+      },
     );
   }
 }
+
+String _stepName(AppLocalizations l10n, String step) => switch (step) {
+  'summary' => l10n.guideStepSummary,
+  'wudu' => l10n.guideStepWudu,
+  'opening' => l10n.guideStepOpening,
+  'hands' => l10n.guideStepHands,
+  'dua' => l10n.guideStepDua,
+  'fatiha' => l10n.guideStepFatiha,
+  'surah' => l10n.guideStepSurah,
+  'bowing' => l10n.guideStepBowing,
+  'bowing_words' => l10n.guideStepBowingWords,
+  'rising' => l10n.guideStepRising,
+  'prostration' => l10n.guideStepProstration,
+  'between' => l10n.guideStepBetween,
+  'tashahhud' => l10n.guideStepTashahhud,
+  'blessing' => l10n.guideStepBlessing,
+  'before_salam' => l10n.guideStepBeforeSalam,
+  'salam' => l10n.guideStepSalam,
+  _ => '',
+};

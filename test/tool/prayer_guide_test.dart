@@ -53,6 +53,11 @@ void main() {
         expect(hadith['text'], row['hadith_text']!.trim());
         expect(hadith['grade'], row['grade']!.trim());
         expect(hadith['takhrij'], row['takhrij']!.trim());
+        expect(hadith['explanation'], row['explanation']!.trim());
+        // A summary line is a piece of its row, never composed.
+        if (item['summary'] case final Json summary) {
+          expect(row[summary['field']], contains(summary['text']));
+        }
       }
     }
   });
@@ -80,6 +85,28 @@ void main() {
       () => build(
         one({
           'verse': [1, 1],
+        }),
+      ),
+      throwsFormatException,
+    );
+  });
+
+  test('a hadith stands only under a prayer it names', () {
+    // It speaks of the Asr prayer alone.
+    expect(() => build(one({'hadith': '6261'})), throwsFormatException);
+  });
+
+  test('a step belongs to how to pray, and a summary to its source', () {
+    expect(
+      () => build(one({'hadith': '3185', 'section': 'how_to'})),
+      throwsFormatException,
+    );
+    expect(
+      () => build(
+        one({
+          'hadith': '6261',
+          'prayers': ['asr'],
+          'summary': {'field': 'title', 'from': 'a', 'to': 'b'},
         }),
       ),
       throwsFormatException,
