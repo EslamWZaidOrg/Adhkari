@@ -8,7 +8,6 @@ import 'package:adhkari/features/dhikr/dhikr_screen.dart';
 import 'package:adhkari/features/dhikr/dhikr_text.dart';
 import 'package:adhkari/features/home/next_prayer_card.dart';
 import 'package:adhkari/features/home/hero_card.dart';
-import 'package:adhkari/features/home/next_prayer_card.dart';
 import 'package:adhkari/features/home/today_card.dart';
 import 'package:adhkari/features/library/library_screen.dart';
 import 'package:adhkari/features/my_wird/my_wird_screen.dart';
