@@ -205,7 +205,7 @@ class _Friday extends ConsumerWidget {
   }
 }
 
-/// The surah, while there is a reader, and the records about Friday.
+/// The surah and the records about Friday.
 List<Widget> _fridayActions(BuildContext context, WidgetRef ref) {
   final l10n = AppLocalizations.of(context);
   final content = ref.watch(contentProvider);
