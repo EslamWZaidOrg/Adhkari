@@ -68,6 +68,13 @@ Map<String, Object> _prayerItem(
   final prayer = item.source as PlannedPrayer;
   final name = l10n.prayerName(prayer.prayer);
   final spoken = spokenPrayer(prayer);
+  // As the notification of a tone: the one before goes when the time comes.
+  final before = prayer.time.difference(prayer.at);
+  final kept = !prayer.early
+      ? const Duration(minutes: 45)
+      : settings.prayerAlerts.heardAt(prayer.prayer) != PrayerSound.none
+      ? before
+      : before + const Duration(minutes: 15);
   return {
     'at': item.at.millisecondsSinceEpoch,
     'title': prayer.early
@@ -77,6 +84,7 @@ Map<String, Object> _prayerItem(
       l10n.timeOf(prayer.time, settings),
       l10n.cityName(settings.prayer!.city),
     ),
+    'shown': kept.inMilliseconds,
     'key': spoken.key,
     'text': spoken.text,
     'volume': settings.prayerAlerts.volume / PrayerAlerts.maxVolume,

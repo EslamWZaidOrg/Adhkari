@@ -35,7 +35,7 @@ Future<void> _tap(WidgetTester tester, Finder finder) async {
 Finder _switch(String title) => find.widgetWithText(SwitchListTile, title);
 
 void _tall(WidgetTester tester) {
-  tester.view.physicalSize = const Size(412, 3000);
+  tester.view.physicalSize = const Size(412, 3800);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
 }

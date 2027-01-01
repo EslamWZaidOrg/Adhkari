@@ -315,7 +315,7 @@ object Voice {
             .setOnlyAlertOnce(true)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setAutoCancel(true)
-            .setTimeoutAfter(if (prayer) PRAYER_SHOWN_MS else DHIKR_SHOWN_MS)
+            .setTimeoutAfter(if (prayer) item.optLong("shown", PRAYER_SHOWN_MS) else DHIKR_SHOWN_MS)
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
             .build()
     }
