@@ -13,7 +13,8 @@ concurrency:
 
 jobs:
   upload:
-    runs-on: macos-latest
+    # GitHub often has no arm64 Mac free for this job.
+    runs-on: macos-26-intel
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
