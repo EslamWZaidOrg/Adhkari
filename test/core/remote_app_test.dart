@@ -300,7 +300,10 @@ void main() {
       final gateway = _Gateway()..fail = true;
       await syncPush(db, gateway, wanted: true, topics: ['all']);
       expect(await readPushTopics(db), isEmpty);
+      // Started without a topic: turning news off still throws the number away.
       gateway.fail = false;
+      await syncPush(db, gateway, wanted: false, topics: ['all']);
+      expect(gateway.calls, ['disable']);
       await syncPush(db, gateway, wanted: true, topics: ['all']);
       expect(await readPushTopics(db), ['all']);
     });

@@ -10,6 +10,10 @@ import 'package:adhkari/core/database.dart';
 /// The topics in force, as a list; empty while push is off.
 const pushTopicsKey = 'pushTopics';
 
+/// "1" from the first start of the service until its number is thrown away,
+/// also when no topic could be subscribed.
+const pushStartedKey = 'pushStarted';
+
 /// The trial app ("dev") listens to the test topics only, never to those of
 /// real users.
 List<String> pushTopics({
@@ -70,7 +74,7 @@ Future<void> syncPush(
   Future<void> keep() => db.writeValue(pushTopicsKey, jsonEncode([...now]));
   try {
     if (!wanted) {
-      if (now.isEmpty) return;
+      if (await db.readValue(pushStartedKey) != '1') return;
       // Deleting the number ends the subscriptions too, should one fail.
       for (final topic in now) {
         await gateway.unsubscribe(topic);
@@ -78,8 +82,10 @@ Future<void> syncPush(
       await gateway.disable();
       now.clear();
       await keep();
+      await db.writeValue(pushStartedKey, '0');
       return;
     }
+    await db.writeValue(pushStartedKey, '1');
     await gateway.enable();
     for (final topic in {...now}.difference(topics.toSet())) {
       await gateway.unsubscribe(topic);
