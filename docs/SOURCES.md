@@ -48,7 +48,8 @@
 | المصدر | الإصدار | الرخصة أو الشروط | الاستخدام |
 |---|---|---|---|
 | [Morning-And-Evening-Adhkar-DB](https://github.com/Seen-Arabic/Morning-And-Evening-Adhkar-DB) | commit `39d422f` | MIT | مسودة أذكار الصباح والمساء (`ar.json`) وترجمتها الإنجليزية (`en.json`). روابط الصوت لا تُستورد، ولا ترجمة معاني الآيات لأن الملف لا يذكر مترجمها. |
-| [Tanzil Project](https://tanzil.net) | Uthmani 1.1 | CC BY 3.0، بدون تعديل النص، مع ذكر المصدر ورابط tanzil.net | نص كل الآيات. في «أدعية من القرآن» (`content/quran_duas.json`) يُعرض أحيانًا جزء متصل من الآية بحروفه، ويُعلَّم «جزء من الآية». بلا ترجمة. |
+| [Tanzil Project](https://tanzil.net) | Uthmani 1.1 | CC BY 3.0، بدون تعديل النص، مع ذكر المصدر ورابط tanzil.net | نص كل الآيات. في «أدعية من القرآن» (`content/quran_duas.json`) يُعرض أحيانًا جزء متصل من الآية بحروفه، ويُعلَّم «جزء من الآية». بلا ترجمة. وفي تبويب «القرآن» النص كله آية آية، متعبّأ في `assets/content/quran.txt` ومعاه إشعار الحقوق (`tool/src/quran_bundle.dart`). |
+| [Tanzil Project](https://tanzil.net/docs/quran_metadata) | `quran-data.xml` 1.0، اتنزّل 2027-01-01 من `https://tanzil.net/res/text/metadata/quran-data.xml` | CC BY 3.0 (مكتوبة في الملف) | أسماء السور بالحروف اللاتينية ومعناها ومكية/مدنية، وبدايات الأجزاء وأرباع الأحزاب وصفحات مصحف المدينة، ومواضع السجدات. |
 | [HadeethEnc.com](https://hadeethenc.com/ar) | العربي v1.9.0 (2026-12-23)، الإنجليزي v1.25.0 (2026-05-10) | النقل بلا تعديل، مع ذكر المصدر ورقم الإصدار، وبلا إعلانات غير لائقة | `adhkar-ar.csv` و`adhkar-en.csv`: صفوف الأحاديث التي يُقتطع منها الأذكار و«الأحاديث القصيرة» داخل التطبيق (حسب `content/hadith_adhkar.json`). `ar-subset.csv`: أحاديث مشابهة لأذكار الصباح والمساء تظهر للمراجع فقط. |
 
 نص حقوق Tanzil معروض كاملًا داخل التطبيق في شاشة المصادر، ونسخته في `assets/legal/tanzil.txt`.
