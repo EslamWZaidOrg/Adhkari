@@ -47,6 +47,36 @@ class AudioSource {
 
 enum AudioState { idle, playing, paused, completed, failed }
 
+/// What the controls outside the app show: the notification on Android, the
+/// lock screen of an iPhone.
+@immutable
+class NowPlaying {
+  const NowPlaying({
+    required this.title,
+    required this.subtitle,
+    required this.playing,
+    this.close = '',
+  });
+
+  final String title;
+  final String subtitle;
+  final bool playing;
+
+  /// The name of the button that ends it all.
+  final String close;
+
+  @override
+  bool operator ==(Object other) =>
+      other is NowPlaying &&
+      other.title == title &&
+      other.subtitle == subtitle &&
+      other.playing == playing &&
+      other.close == close;
+
+  @override
+  int get hashCode => Object.hash(title, subtitle, playing, close);
+}
+
 /// What the player is doing, and with which source.
 @immutable
 class AudioStatus {
@@ -68,6 +98,7 @@ class AudioStatus {
 class AudioPlayerBridge {
   AudioPlayerBridge() {
     _channel.setMethodCallHandler((call) async {
+      if (call.method == 'command') onCommand?.call(call.arguments as String);
       if (call.method != 'state') return;
       final values = call.arguments as Map;
       // A word about a source that was replaced meanwhile is old news.
@@ -82,6 +113,9 @@ class AudioPlayerBridge {
   final _status = ValueNotifier(const AudioStatus());
   int _token = 0;
 
+  /// A button outside the app: play, pause, next, previous or stop.
+  void Function(String command)? onCommand;
+
   /// Changes when playing starts, pauses, stops, ends or fails.
   ValueListenable<AudioStatus> get status => _status;
 
@@ -94,6 +128,7 @@ class AudioPlayerBridge {
     AudioSource source, {
     Duration from = Duration.zero,
     double volume = 1,
+    double speed = 1,
   }) async {
     final token = ++_token;
     _status.value = AudioStatus(AudioState.playing, source);
@@ -103,6 +138,7 @@ class AudioPlayerBridge {
       'value': source.value,
       'position': from.inMilliseconds,
       'volume': volume,
+      'speed': speed,
     });
     if (token == _token && ok != true) _set(AudioState.failed);
   }
@@ -118,6 +154,24 @@ class AudioPlayerBridge {
     _set(AudioState.playing);
     await _invoke<void>('resume');
   }
+
+  /// Both last until the next [play].
+  Future<void> setSpeed(double speed) => _invoke<void>('speed', speed);
+  Future<void> setVolume(double volume) => _invoke<void>('volume', volume);
+
+  /// Shows the controls outside the app, which also keeps it playing with the
+  /// screen off. Null takes them away.
+  Future<void> media(NowPlaying? now) => _invoke<void>(
+    'media',
+    now == null
+        ? null
+        : {
+            'title': now.title,
+            'subtitle': now.subtitle,
+            'playing': now.playing,
+            'close': now.close,
+          },
+  );
 
   Future<void> seek(Duration to) => _invoke<void>('seek', to.inMilliseconds);
 

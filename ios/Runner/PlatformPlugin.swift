@@ -78,7 +78,9 @@ final class PlatformPlugin: NSObject, FlutterPlugin, FlutterSceneLifeCycleDelega
     case "shareText":
       result(share([call.arguments as? String ?? ""]))
     case "libraryDir":
-      result(libraryDir())
+      result(privateDir("library"))
+    case "recitationsDir":
+      result(privateDir("recitations"))
     case "shareImages":
       shareImages(values, result)
     case "installedPackages":
@@ -230,12 +232,13 @@ final class PlatformPlugin: NSObject, FlutterPlugin, FlutterSceneLifeCycleDelega
 
   // MARK: Folders and notification marks
 
-  /// What the library keeps is fetched again when needed: never backed up.
-  private func libraryDir() -> String? {
+  /// What the library and the recitations keep is fetched again when needed:
+  /// never backed up.
+  private func privateDir(_ name: String) -> String? {
     guard
       var folder = FileManager.default.urls(
         for: .applicationSupportDirectory, in: .userDomainMask
-      ).first?.appendingPathComponent("library", isDirectory: true)
+      ).first?.appendingPathComponent(name, isDirectory: true)
     else { return nil }
     do {
       try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
