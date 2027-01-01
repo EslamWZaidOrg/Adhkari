@@ -1,3 +1,4 @@
+import 'package:adhkari/app/widgets/app_sheet.dart';
 import 'package:adhkari/app/icons.dart';
 import 'package:adhkari/app/tokens.dart';
 import 'package:adhkari/core/app_info.dart';
@@ -13,11 +14,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 Future<void> showDocumentation(BuildContext context, Dhikr dhikr) =>
-    showModalBottomSheet<void>(
+    showAppSheet<void>(
       context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      showDragHandle: true,
       builder: (context) => DocumentationSheet(dhikr),
     );
 

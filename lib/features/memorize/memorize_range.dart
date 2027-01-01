@@ -41,12 +41,9 @@ class MemorizeVerseAction extends StatelessWidget {
       final under = Navigator.of(context, rootNavigator: true).context;
       Navigator.pop(context);
       unawaited(
-        showModalBottomSheet<void>(
+        showAppSheet<void>(
           context: under,
           useRootNavigator: true,
-          isScrollControlled: true,
-          useSafeArea: true,
-          showDragHandle: true,
           builder: (_) => _RangeSheet(verse.surah, verse.ref.ayah),
         ),
       );

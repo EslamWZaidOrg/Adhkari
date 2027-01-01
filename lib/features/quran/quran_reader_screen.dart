@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:adhkari/app/widgets/app_sheet.dart';
 import 'package:adhkari/app/icons.dart';
 import 'package:adhkari/app/router.dart';
 import 'package:adhkari/app/tokens.dart';
@@ -330,12 +331,9 @@ class _QuranReaderScreenState extends ConsumerState<QuranReaderScreen> {
       _selected = verse;
       _found = null;
     });
-    await showModalBottomSheet<void>(
+    await showAppSheet<void>(
       context: context,
       useRootNavigator: true,
-      isScrollControlled: true,
-      useSafeArea: true,
-      showDragHandle: true,
       builder: (_) => VerseSheet(QuranVerse(_quran!, verse, goTo: _visit)),
     );
     if (mounted) setState(() => _selected = null);
@@ -414,12 +412,9 @@ class _QuranReaderScreenState extends ConsumerState<QuranReaderScreen> {
                   IconButton(
                     tooltip: l10n.quranReading,
                     icon: const Icon(AppIcons.largeText),
-                    onPressed: () => showModalBottomSheet<void>(
+                    onPressed: () => showAppSheet<void>(
                       context: context,
                       useRootNavigator: true,
-                      isScrollControlled: true,
-                      useSafeArea: true,
-                      showDragHandle: true,
                       builder: (_) => const _ReadingOptions(),
                     ),
                   ),

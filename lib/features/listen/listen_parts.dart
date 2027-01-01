@@ -30,12 +30,9 @@ String sizeText(AppSettings settings, int bytes) {
 }
 
 Future<T?> showListenSheet<T>(BuildContext context, Widget child) =>
-    showModalBottomSheet<T>(
+    showAppSheet<T>(
       context: context,
       useRootNavigator: true,
-      isScrollControlled: true,
-      useSafeArea: true,
-      showDragHandle: true,
       builder: (_) => SingleChildScrollView(
         padding: const EdgeInsetsDirectional.fromSTEB(
           AppSpacing.screenMargin,

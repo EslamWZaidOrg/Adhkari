@@ -28,12 +28,9 @@ class LinkOption extends StatelessWidget {
   final VoidCallback onSent;
 
   Future<void> _open(BuildContext context) async {
-    final sent = await showModalBottomSheet<bool>(
+    final sent = await showAppSheet<bool>(
       context: context,
       useRootNavigator: true,
-      isScrollControlled: true,
-      useSafeArea: true,
-      showDragHandle: true,
       builder: (context) => LinkSendSheet(dhikr),
     );
     if (sent ?? false) onSent();
