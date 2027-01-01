@@ -20,20 +20,12 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 class KhatmaCard extends ConsumerWidget {
-  const KhatmaCard(
-    this.khatma, {
-    this.quiet = false,
-    this.leadsToKhatma = false,
-    super.key,
-  });
+  const KhatmaCard(this.khatma, {this.quiet = false, super.key});
 
   final Khatma khatma;
 
   /// The button is outlined where another one leads the screen.
   final bool quiet;
-
-  /// A tap beside the button opens the screen of the khatma.
-  final bool leadsToKhatma;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -108,7 +100,6 @@ class KhatmaCard extends ConsumerWidget {
     }
 
     return AppCard(
-      onTap: leadsToKhatma ? () => context.push(AppRoutes.khatma) : null,
       padding: const EdgeInsetsDirectional.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
