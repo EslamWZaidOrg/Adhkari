@@ -143,8 +143,12 @@ void main() {
     container.listen(quranSearchProvider, (_, _) {});
     final search = await container.read(quranSearchProvider.future);
     // ignore: avoid_print
-    print('Quran: asset loaded and folded in ${watch.elapsedMilliseconds} ms');
+    print('Quran: ready to search in ${watch.elapsedMilliseconds} ms');
     expect(search.quran.length, 6236);
+    // What the build folded is what the app would fold now.
+    for (final query in ['الصلاة', 'السماوات', 'الليل']) {
+      expect(search.find(query).verses, testQuranSearch.find(query).verses);
+    }
     expect(search.quran.meta, isNotNull);
   });
 }

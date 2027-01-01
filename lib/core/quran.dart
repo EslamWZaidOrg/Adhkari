@@ -8,6 +8,9 @@ library;
 
 const quranAsset = 'assets/content/quran.txt';
 
+/// Every verse folded for search, one a line, made at build time.
+const quranSearchAsset = 'assets/content/quran_search.txt';
+
 const surahCount = 114;
 const verseCount = 6236;
 
