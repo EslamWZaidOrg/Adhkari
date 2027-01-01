@@ -5,6 +5,7 @@ import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/features/prayer_guide/prayer_guide.dart';
 import 'package:adhkari/features/prayer_guide/prayer_guide_screen.dart';
 import 'package:adhkari/l10n/generated/app_localizations.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -33,6 +34,19 @@ void main() {
     await tester.tap(row);
     await tester.pumpAndSettle();
     expect(find.byType(PrayerGuideScreen), findsOneWidget);
+    // The asset is decoded off the main thread, which needs real time.
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(PrayerGuideScreen)),
+    );
+    for (var i = 0; i < 100; i++) {
+      if (container.read(prayerGuideProvider).hasValue) break;
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)),
+      );
+      await tester.pump();
+    }
+    await tester.pumpAndSettle();
+    expect(container.read(prayerGuideProvider).hasValue, isTrue);
   }
 
   test('every prayer has its sections, and no empty one', () {
@@ -76,10 +90,10 @@ void main() {
     final howTo = find.text(l10n.guideHowTo);
     await reach(howTo);
     // Closed until asked for.
-    expect(find.textContaining(l10n.guideStepWudu), findsNothing);
+    expect(find.textContaining('. ${l10n.guideStepWudu}'), findsNothing);
     await tester.tap(howTo);
     await tester.pumpAndSettle();
-    await reach(find.textContaining(l10n.guideStepWudu));
+    await reach(find.textContaining('. ${l10n.guideStepWudu}'));
     await reach(find.text(l10n.wirdAfterPrayer));
     expect(tester.takeException(), isNull);
   });
@@ -87,6 +101,21 @@ void main() {
   testWidgets('the page holds large text on a small screen', (tester) async {
     useSmallScreen(tester, textScale: 2);
     await open(tester, 'الفجر');
+    final howTo = find.text(l10n.guideHowTo);
+    await tester.scrollUntilVisible(
+      howTo,
+      200,
+      scrollable: find
+          .descendant(
+            of: find.byType(PrayerGuideScreen),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    await tester.ensureVisible(howTo);
+    await tester.pumpAndSettle();
+    await tester.tap(howTo);
+    await tester.pumpAndSettle();
     await tester.drag(find.byType(ListView).last, const Offset(0, -3000));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
