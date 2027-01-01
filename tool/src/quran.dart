@@ -42,6 +42,8 @@ class QuranText {
 
   String surahName(int surah) => _names[surah]!;
 
+  int versesIn(int surah) => _verses.keys.where((k) => k.$1 == surah).length;
+
   /// One verse per line. Throws if a reference does not exist.
   String textFor(List<dynamic> refs) {
     final lines = <String>[];

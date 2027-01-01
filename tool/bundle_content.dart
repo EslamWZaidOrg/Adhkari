@@ -3,6 +3,7 @@ import 'dart:io';
 import 'src/bundler.dart';
 import 'src/quran.dart';
 import 'src/record.dart';
+import 'src/tafsir.dart';
 import 'src/validator.dart';
 
 /// Writes assets/content/{dev,prod}/adhkar.json. Gradle runs this before every
@@ -36,6 +37,12 @@ void main(List<String> args) {
     );
     writeJson(output.path, bundle);
     stdout.writeln('${(bundle['adhkar'] as List).length} records in $output');
+    // The same for both flavors: a published text, copied unchanged.
+    final size = writeTafsirAssets(readTafsir(quran), 'assets/content/tafsir');
+    stdout.writeln('Tafsir: ${size ~/ 1024} KB');
+  } on FormatException catch (e) {
+    stderr.writeln(e.message);
+    exit(1);
   } on StateError catch (e) {
     stderr.writeln(e.message);
     exit(1);
