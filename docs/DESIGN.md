@@ -11,7 +11,7 @@ Never: photos or drawings of people, mosques or Kaaba; calligraphy of divine nam
 ## Hard rules that stay
 
 - All rules in `CLAUDE.md`. No religious text in code, tests or ARB files: it only comes from `content/`.
-- **No audio controls.** There is no audio with a clear license, so a play button would be fake.
+- **Audio only with a recorded license.** A play button appears only for sound whose license is written in `docs/SOURCES.md`; otherwise it would be fake. A button that plays shows how to stop.
 - Text contrast is 4.5:1 or more on every surface it sits on (`test/app/tokens_test.dart`). `textMuted` is for icons, dividers and disabled things only, never for text that must be read.
 - Touch targets are 48 or more. Everything works at 200% text on a 320x568 screen, in both languages and in senior mode.
 - Meaning never depends on color alone.
