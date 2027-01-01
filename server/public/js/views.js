@@ -1,4 +1,5 @@
 import { api, upload } from './api.js';
+import { messageRow, messageState } from './app.js';
 import { lang, number, size, t, when } from './i18n.js';
 import { rename, render, state, toggles } from './main.js';
 import { ask, button, fail, field, h, icon, iconButton, notice, toast } from './ui.js';
@@ -21,14 +22,37 @@ export async function overviewView() {
   const share = Math.min(100, (data.media.bytes / data.maxBytes) * 100);
   const bar = h('i');
   bar.style.width = `${data.media.bytes ? Math.max(1, share) : 0}%`;
+  const live = state.role === 'reviewer' ? null : await appToday();
   return [
     title(t('home'), h('a', { class: 'button primary', href: '#/new' }, icon('plus'), h('span', {}, t('add')))),
+    ...(live ?? []),
     share >= 80 && notice(t('storageAlmost'), { danger: true }),
     h('div', { class: 'stats' }, stat('published', '#/items?state=published'), stat('draft', '#/items?state=draft'), stat('hidden', '#/items?state=hidden'), stat('trash', '#/items?state=trash')),
     h('div', { class: 'columns stack' },
       h('section', { class: 'card' }, h('h2', {}, t('storage')), h('div', { class: 'meter', role: 'img', 'aria-label': `${number(Math.round(share))}%` }, bar),
         h('p', { class: 'muted' }, `${size(data.media.bytes)} ${t('of')} ${size(data.maxBytes)} · ${t('files', { n: number(data.media.files) })}`)),
       data.recent && h('section', { class: 'card' }, h('h2', {}, t('recent')), historyList(data.recent), h('a', { class: 'button quiet', href: '#/history' }, t('allHistory')))),
+  ];
+}
+
+/** For the manager: how the app is doing and what is before its users now. */
+async function appToday() {
+  const [stats, { messages }, config] = await Promise.all([api('stats'), api('messages'), api('app')]);
+  const tile = (label, value) => h('a', { class: 'card stat', href: '#/stats' }, h('b', {}, number(value)), h('span', {}, t(label)));
+  const current = messages.filter((m) => ['live', 'scheduled'].includes(messageState(m)));
+  const off = Object.entries(config.switches).filter(([, s]) => !s.on);
+  return [
+    h('div', { class: 'stats' }, tile('activeToday', stats.active.today), tile('installs', stats.installs.total), tile('sharesToday', stats.shares.today), tile('shares', stats.shares.total)),
+    chartCard(stats),
+    h('section', { class: 'card stack' }, h('h2', {}, t('topShared')),
+      stats.top.length
+        ? h('ol', { class: 'top' }, stats.top.slice(0, 5).map((row) => h('li', {}, h('bdi', { class: 'clip', lang: row.text ? 'ar' : null }, row.text ?? sharedName(row)), h('b', {}, number(row.count)))))
+        : h('p', { class: 'muted' }, t('nothingYet')),
+      h('a', { class: 'button quiet', href: '#/stats' }, t('allStats'))),
+    h('section', { class: 'stack' }, h('h2', {}, t('onTheApp')),
+      ...off.map(([feature]) => notice(t('isOff', { f: t(`f_${feature}`) }), { danger: true })),
+      current.length ? h('ul', { class: 'list' }, current.map((m) => messageRow(m))) : h('p', { class: 'muted' }, t('noLive')),
+      h('a', { class: 'button quiet', href: '#/messages' }, t('messages'))),
   ];
 }
 
@@ -39,6 +63,21 @@ export async function historyView() {
 
 const day = (iso) =>
   new Intl.DateTimeFormat(lang === 'ar' ? 'ar-EG' : 'en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(iso));
+
+const sharedName = (row) => (row.id === 'app' ? t('sharedApp') : (row.title ?? row.id));
+
+function chartCard(data) {
+  const max = Math.max(0, ...data.days.map((d) => d.active));
+  const bars = data.days.map((d) => {
+    const bar = h('i', { title: `${day(d.day)}: ${number(d.active)}` });
+    bar.style.height = d.active ? `${Math.max(2, (d.active / max) * 100)}%` : '0';
+    return bar;
+  });
+  return h('section', { class: 'card' }, h('h2', {}, t('last30')),
+    h('p', { class: 'muted' }, t('highest', { n: number(max) })),
+    h('div', { class: 'chart', role: 'img', 'aria-label': `${t('last30')} · ${t('highest', { n: number(max) })}` }, bars),
+    h('div', { class: 'row spread muted' }, h('span', {}, day(data.days[0].day)), h('span', {}, t('today'))));
+}
 
 const WAYS = new Set(['whatsapp', 'telegram', 'facebook', 'instagram', 'messenger', 'text', 'copy', 'save', 'file']);
 
@@ -54,26 +93,17 @@ export async function statsView() {
       h('div', { class: `stats ${entries.length === 3 ? 'three' : ''}` },
         entries.map(([label, value]) => h('div', { class: 'card stat' }, h('b', {}, number(value)), h('span', {}, t(label))))));
   const periods = (values) => [['today', values.today], ['last7', values.week], ['allTime', values.total]];
-  const bars = data.days.map((d) => {
-    const bar = h('i', { title: `${day(d.day)}: ${number(d.active)}` });
-    bar.style.height = d.active ? `${Math.max(2, (d.active / max) * 100)}%` : '0';
-    return bar;
-  });
   // Copies of the app before this counted no way of sharing.
   const ways = (row) => {
     const known = row.how.map((w) => [WAYS.has(w.how) ? `way_${w.how}` : 'way_other', w.count]);
     const rest = row.count - row.how.reduce((sum, w) => sum + w.count, 0);
     return rest > 0 ? [...known, ['way_unknown', rest]] : known;
   };
-  const name = (row) => (row.id === 'app' ? t('sharedApp') : (row.title ?? row.id));
   return [
     ...head,
     tiles('installs', periods(data.installs)),
     tiles('activePhones', [['activeToday', data.active.today], ['average7', data.active.average7]]),
-    h('section', { class: 'card' }, h('h2', {}, t('last30')),
-      h('p', { class: 'muted' }, t('highest', { n: number(max) })),
-      h('div', { class: 'chart', role: 'img', 'aria-label': `${t('last30')} · ${t('highest', { n: number(max) })}` }, bars),
-      h('div', { class: 'row spread muted' }, h('span', {}, day(data.days[0].day)), h('span', {}, t('today')))),
+    chartCard(data),
     tiles('shares', periods(data.shares)),
     h('section', { class: 'card' }, h('h2', {}, t('topShared')),
       data.top.length
@@ -81,7 +111,7 @@ export async function statsView() {
           h('div', {},
             row.text
               ? [h('p', { class: 'dhikr', lang: 'ar', dir: 'rtl' }, row.text), h('p', { class: 'muted source', lang: 'ar', dir: 'rtl' }, row.source)]
-              : h('bdi', {}, name(row)),
+              : h('bdi', {}, sharedName(row)),
             h('div', { class: 'ways' }, ways(row).map(([how, n]) => h('span', { class: 'tag' }, `${t(how)} ${number(n)}`)))),
           h('b', {}, number(row.count)))))
         : h('p', { class: 'muted' }, t('nothingYet'))),
@@ -250,7 +280,7 @@ async function importBackup(file, overwrite, status) {
   }
   const total = { added: 0, updated: 0, skipped: 0, drafted: 0, errors: 0 };
   for (let i = 0; i === 0 || i < data.items.length; i += 10) {
-    const done = await api('import', { method: 'POST', json: { categories: i === 0 ? data.categories : [], items: data.items.slice(i, i + 10), overwrite } });
+    const done = await api('import', { method: 'POST', json: { categories: i === 0 ? data.categories : [], items: data.items.slice(i, i + 10), overwrite, app: i === 0 ? data.app : undefined } });
     for (const key of ['added', 'updated', 'skipped', 'drafted']) total[key] += done[key];
     total.errors += done.errors.length;
   }
