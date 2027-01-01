@@ -334,6 +334,7 @@ void main() {
     // The row of the alerts stands above the calculation settings.
     await tester.scrollUntilVisible(find.text('تنبيهات الصلاة'), -100);
     await tap(find.text('تنبيهات الصلاة'));
+    await tester.scrollUntilVisible(find.text('أذكار المساء'), 100);
     await tap(find.text('أذكار المساء'));
     await tap(find.byTooltip('غيّر الوقت: أذكار المساء'));
     await tap(find.widgetWithText(ChoiceChip, 'بعد العصر'));
