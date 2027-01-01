@@ -1,9 +1,11 @@
 import 'dart:convert';
 
+import 'package:adhkari/core/app_info.dart';
 import 'package:adhkari/core/database.dart';
 import 'package:adhkari/core/library_api.dart';
 import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/features/reminders/popup_plan.dart';
+import 'package:adhkari/features/stats/app_source.dart';
 import 'package:adhkari/features/stats/usage_counts.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -31,6 +33,7 @@ void main() {
       'install': true,
       'open': true,
       'shares': <String, Object?>{},
+      'version': appVersion,
     });
     await sendCounts(db, server, base, opened: '2026-03-10');
     expect(server.posted, hasLength(1));
@@ -48,6 +51,34 @@ void main() {
     await sendCounts(db, server, base, opened: '2026-03-11');
     expect(message(2)['open'], true);
     expect(message(2)['shares'], isEmpty);
+  });
+
+  test('where the app came from goes with an opening only', () async {
+    Future<String> source() async => 'play';
+    await sendCounts(db, server, base, opened: '2026-03-10', source: source);
+    expect(message(0)['source'], 'play');
+    await noteShare(db, 'a', 'copy');
+    await sendCounts(db, server, base, source: source);
+    expect(message(1).keys, isNot(contains('source')));
+    expect(message(1).keys, isNot(contains('version')));
+  });
+
+  test('without a window the install waits for the next opening', () async {
+    await noteShare(db, 'a', 'copy');
+    await sendCounts(db, server, base, installs: false);
+    expect(message(0)['install'], false);
+    await sendCounts(db, server, base, opened: '2026-03-10');
+    expect(message(1)['install'], true);
+  });
+
+  test('the source is one of a few coarse words', () {
+    expect(appSourceOf('com.android.vending', ios: false), 'play');
+    expect(appSourceOf(null, ios: false), 'apk');
+    expect(appSourceOf('com.google.android.packageinstaller', ios: false), 'apk');
+    expect(appSourceOf('com.android.chrome', ios: false), 'apk');
+    expect(appSourceOf('com.huawei.appmarket', ios: false), 'other');
+    expect(appSourceOf('sandboxReceipt', ios: true), 'testflight');
+    expect(appSourceOf('receipt', ios: true), 'appstore');
   });
 
   test('without a network nothing is lost', () async {

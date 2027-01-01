@@ -187,7 +187,7 @@ Future<void> _tellLibraryNews(
   final base = libraryBaseOf(libraryAddress);
   if (base == null) return;
   // Shares that could not be told when they were made.
-  await sendCounts(db, HttpLibraryTransport(base), base);
+  await sendCounts(db, HttpLibraryTransport(base), base, installs: false);
   final now = DateTime.now();
   // What the owner says holds also when there is no notification.
   final before = (await readRemote(db)).at(now);

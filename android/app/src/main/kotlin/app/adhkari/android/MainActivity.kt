@@ -182,6 +182,11 @@ class MainActivity : FlutterActivity() {
                 (call.arguments as List<*>).filterIsInstance<String>().filter(::isInstalled),
             )
             "appIcon" -> appIcon(call.arguments as String, result)
+            "installSource" -> try {
+                result.success(installer())
+            } catch (e: Exception) {
+                result.error("source", e.message, null)
+            }
             "saveImage" -> saveImage(
                 call.argument<ByteArray>("bytes")!!,
                 call.argument<String>("name")!!,
@@ -276,6 +281,14 @@ class MainActivity : FlutterActivity() {
         } catch (_: SecurityException) {
             "failed"
         }
+    }
+
+    /** The package that installed the app, or null. Only a coarse kind of it is ever sent. */
+    private fun installer(): String? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+        packageManager.getInstallSourceInfo(packageName).installingPackageName
+    } else {
+        @Suppress("DEPRECATION")
+        packageManager.getInstallerPackageName(packageName)
     }
 
     private fun isInstalled(name: String): Boolean = try {

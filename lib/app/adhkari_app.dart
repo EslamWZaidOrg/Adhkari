@@ -6,6 +6,7 @@ import 'package:adhkari/app/theme.dart';
 import 'package:adhkari/core/clock.dart';
 import 'package:adhkari/core/database.dart';
 import 'package:adhkari/core/library_api.dart';
+import 'package:adhkari/core/platform.dart';
 import 'package:adhkari/core/quran_follow.dart';
 import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/core/sync.dart';
@@ -23,6 +24,7 @@ import 'package:adhkari/features/reminders/reminder_ask.dart';
 import 'package:adhkari/features/reminders/reminder_editor.dart';
 import 'package:adhkari/features/remote/remote_app.dart';
 import 'package:adhkari/features/remote/remote_state.dart';
+import 'package:adhkari/features/stats/app_source.dart';
 import 'package:adhkari/features/stats/usage_counts.dart';
 import 'package:adhkari/features/suggestions/welcome_presenter.dart';
 import 'package:adhkari/features/suggestions/welcome_rules.dart';
@@ -195,6 +197,7 @@ class _AdhkariAppState extends ConsumerState<AdhkariApp> {
         transport,
         base,
         opened: ref.read(todayProvider),
+        source: () => readAppSource(ref.read(platformProvider)),
       ),
     );
   }

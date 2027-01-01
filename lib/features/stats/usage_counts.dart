@@ -1,12 +1,16 @@
 /// Anonymous totals for the owner of the app: that a copy was installed, that
-/// it was opened today, and what was shared from it. Nothing says who or which
-/// phone: there is no identifier, and the server keeps only the sum of a day.
+/// it was opened today, and what was shared from it. With the first two go the
+/// version of the app and, coarsely, where it came from. Nothing says who or
+/// which phone: there is no identifier, and the server keeps only the sum of a
+/// day.
 library;
 
 import 'dart:convert';
 
+import 'package:adhkari/core/app_info.dart';
 import 'package:adhkari/core/database.dart';
 import 'package:adhkari/core/library_api.dart';
+import 'package:flutter/services.dart';
 
 const usageCountsKey = 'usageCounts';
 const popularKey = 'popularShares';
@@ -88,28 +92,38 @@ Future<void> noteShare(AppDatabase db, String id, String how) =>
     });
 
 /// Sends what was not sent yet. [opened] is the day the app is in front of the
-/// user, or null from the background. Fails quietly: tried again later.
+/// user, or null from the background. [source] says where the app came from;
+/// without a window to ask it through, [installs] is false and the install is
+/// told at the next opening. Fails quietly: tried again later. The trial app
+/// counts nothing.
 Future<void> sendCounts(
   AppDatabase db,
   LibraryTransport transport,
   Uri base, {
   String? opened,
+  Future<String> Function()? source,
+  bool installs = true,
 }) => _inTurn(() async {
+  if (appFlavor == 'dev') return;
   final counts = await _read(db);
   final isNewDay = opened != null && opened != counts.openDay;
+  final install = installs && !counts.installed;
   final shares = {
     for (final MapEntry(:key, :value) in counts.shares.entries.take(_maxIds))
       key: value.clamp(1, _maxEach),
   };
-  if (counts.installed && !isNewDay && shares.isEmpty) return;
+  if (!install && !isNewDay && shares.isEmpty) return;
+  final from = install || isNewDay ? await source?.call() : null;
   try {
     await transport.post(
       countUrl(base),
       jsonEncode({
         'schema': librarySchema,
-        'install': !counts.installed,
+        'install': install,
         'open': isNewDay,
         'shares': shares,
+        if (install || isNewDay) 'version': appVersion,
+        'source': ?from,
       }),
     );
   } on LibraryException {
@@ -118,7 +132,7 @@ Future<void> sendCounts(
   await db.writeValue(
     usageCountsKey,
     UsageCounts(
-      installed: true,
+      installed: counts.installed || install,
       openDay: isNewDay ? opened : counts.openDay,
       shares: {
         for (final MapEntry(:key, :value) in counts.shares.entries)

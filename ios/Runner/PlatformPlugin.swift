@@ -90,6 +90,9 @@ final class PlatformPlugin: NSObject, FlutterPlugin, FlutterSceneLifeCycleDelega
       result([String]())
     case "appIcon":
       result(nil)
+    case "installSource":
+      // "sandboxReceipt" for TestFlight, "receipt" for the App Store.
+      result(Bundle.main.appStoreReceiptURL?.lastPathComponent)
     case "saveImage":
       saveImage(values, result)
     case "openLink":
