@@ -7,6 +7,7 @@ import 'package:adhkari/core/wird_code.dart';
 import 'package:adhkari/features/my_wird/my_wird_screen.dart';
 import 'package:adhkari/features/my_wird/received_wird_screen.dart';
 import 'package:adhkari/features/my_wird/send_wird_sheet.dart';
+import 'package:adhkari/features/my_wird/sender.dart';
 import 'package:adhkari/features/my_wird/wird_qr.dart';
 import 'package:adhkari/features/onboarding/onboarding_screen.dart';
 import 'package:adhkari/features/reminders/reminder_ask.dart';
@@ -95,7 +96,7 @@ void main() {
       await tester.pumpAndSettle();
       await tap(tester, filled(_ar.familySend));
       final text = app.platform.shared!;
-      expect(text, contains('«بيتنا»'));
+      expect(text, contains(senderGreeting(_ar, name: 'بيتنا', count: 2)));
       expect(text, contains(_ar.familyMessageHow));
       expect(text, isNot(contains('http')));
       expect(text, isNot(contains(a.text)));
@@ -103,8 +104,9 @@ void main() {
       final wird = findWirdCode(text) as SharedWird;
       expect(wird.name, 'بيتنا');
       expect(wird.entries, [(id: a.id, times: 5), (id: b.id, times: 9)]);
-      // Nothing about the wird changed, and the name is not kept.
+      // Nothing about the wird changed, and the name is kept for next time.
       expect(await stored(app), [(a.id, 5), (b.id, 9)]);
+      expect((await AppSettings.load(app.db)).share.senderName, 'بيتنا');
     });
 
     testWidgets('with a public page, the message has its link', (tester) async {
@@ -158,10 +160,11 @@ void main() {
   });
 
   group('receiving', () {
+    final greeting = senderGreeting(_ar, name: 'بيتنا', count: 3);
+
     void expectPreview() {
       expect(find.byType(ReceivedWirdScreen), findsOneWidget);
-      expect(find.text(_ar.familyReceived), findsOneWidget);
-      expect(find.text('بيتنا'), findsOneWidget);
+      expect(find.text(greeting), findsOneWidget);
     }
 
     testWidgets('a link that starts the app opens the preview, and nothing '
@@ -190,12 +193,18 @@ void main() {
       await handOver(
         tester,
         app,
-        composeWirdMessage(_ar, code: code, name: 'بيتنا', page: _page),
+        composeWirdMessage(
+          _ar,
+          code: code,
+          count: 3,
+          name: 'بيتنا',
+          page: _page,
+        ),
       );
       expectPreview();
       // A second one takes the place of the first, on one screen.
       await handOver(tester, app, encodeWirdCode([(id: c.id, times: 1)])!);
-      expect(find.text('بيتنا'), findsNothing);
+      expect(find.text(greeting), findsNothing);
       await tap(tester, find.byType(BackButton));
       expect(find.byType(ReceivedWirdScreen), findsNothing);
     });

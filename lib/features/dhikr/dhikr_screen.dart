@@ -14,6 +14,7 @@ import 'package:adhkari/features/dhikr/documentation_sheet.dart';
 import 'package:adhkari/features/dhikr/favorite_button.dart';
 import 'package:adhkari/features/dhikr/memorize_action.dart';
 import 'package:adhkari/features/dhikr/quiet_action.dart';
+import 'package:adhkari/features/my_wird/sender.dart';
 import 'package:adhkari/features/share/share_sheet.dart';
 import 'package:adhkari/l10n/generated/app_localizations.dart';
 import 'package:flutter/semantics.dart';
@@ -29,11 +30,15 @@ export 'package:adhkari/features/dhikr/favorite_button.dart'
 ///
 /// The counts live as long as the screen. Nothing of them is stored.
 class DhikrScreen extends ConsumerStatefulWidget {
-  const DhikrScreen(this.dhikr, {this.chapter, super.key});
+  const DhikrScreen(this.dhikr, {this.chapter, this.received, super.key});
 
   /// The dhikr of the route, which follows the page in view.
   final Dhikr dhikr;
   final Chapter? chapter;
+
+  /// Set when someone sent this dhikr: the line that says so, and their number
+  /// of times.
+  final ({String line, int times})? received;
 
   @override
   ConsumerState<DhikrScreen> createState() => _DhikrScreenState();
@@ -56,6 +61,8 @@ class _DhikrScreenState extends ConsumerState<DhikrScreen> {
   Timer? _settling;
 
   Dhikr get _current => _adhkar[_index];
+
+  int _timesOf(Dhikr dhikr) => widget.received?.times ?? dhikr.repeat;
 
   @override
   void initState() {
@@ -100,12 +107,12 @@ class _DhikrScreenState extends ConsumerState<DhikrScreen> {
     final dhikr = _current;
     final count = _counts[dhikr.id] ?? 0;
     final hasNext = _index + 1 < _adhkar.length;
-    if (count >= dhikr.repeat) {
+    if (count >= _timesOf(dhikr)) {
       if (hasNext) return _show(_index + 1);
       setState(() => _counts.remove(dhikr.id));
       return;
     }
-    final completes = count + 1 >= dhikr.repeat;
+    final completes = count + 1 >= _timesOf(dhikr);
     setState(() => _counts[dhikr.id] = count + 1);
     final settings = ref.read(settingsProvider);
     if (settings.haptics) {
@@ -135,7 +142,8 @@ class _DhikrScreenState extends ConsumerState<DhikrScreen> {
     final number = settings.number;
     final dhikr = _current;
     final count = _counts[dhikr.id] ?? 0;
-    final complete = count >= dhikr.repeat;
+    final times = _timesOf(dhikr);
+    final complete = count >= times;
     final hasNext = _index + 1 < _adhkar.length;
     return Scaffold(
       appBar: AppBar(
@@ -174,13 +182,15 @@ class _DhikrScreenState extends ConsumerState<DhikrScreen> {
                     ),
                   ),
                 )
-              else
+              else ...[
+                if (widget.received != null && complete)
+                  ReplyOffer(read: {dhikr.id}),
                 CounterButton(
                   subject: dhikr.id,
                   done: number(count),
-                  total: number(dhikr.repeat),
-                  progress: count / dhikr.repeat,
-                  single: dhikr.repeat == 1,
+                  total: number(times),
+                  progress: count / times,
+                  single: times == 1,
                   doneLabel: !complete
                       ? null
                       : hasNext
@@ -188,6 +198,10 @@ class _DhikrScreenState extends ConsumerState<DhikrScreen> {
                       : l10n.readAgain,
                   onTap: _count,
                 ),
+              ],
+              // A hadith is not counted: it is read once it is open.
+              if (widget.received != null && !dhikr.isCounted)
+                ReplyOffer(read: {dhikr.id}),
               if (_chapter != null)
                 _Neighbours(
                   index: _index,
@@ -213,6 +227,21 @@ class _DhikrScreenState extends ConsumerState<DhikrScreen> {
     return DhikrPage(
       dhikr,
       key: ValueKey(dhikr.id),
+      times: widget.received?.times,
+      header: switch (widget.received) {
+        final received? => Padding(
+          padding: const EdgeInsetsDirectional.only(
+            bottom: AppSpacing.unit * 2,
+          ),
+          child: Text(
+            received.line,
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.titleSmall
+                ?.copyWith(color: context.colors.gold),
+          ),
+        ),
+        null => null,
+      },
       footer: [
         const SizedBox(height: AppSpacing.unit * 2),
         const Divider(),

@@ -147,7 +147,8 @@ class FakePlatform implements PlatformBridge {
   @override
   Future<bool> openLink(String url) async {
     links.add(url);
-    return true;
+    // Without WhatsApp nothing on the phone knows its address.
+    return hasWhatsApp || !url.startsWith('whatsapp:');
   }
 
   /// Every page that was opened in the browser.

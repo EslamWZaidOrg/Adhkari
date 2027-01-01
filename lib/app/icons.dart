@@ -235,6 +235,7 @@ abstract final class AppIcons {
 
   /// Phosphor `clipboard-text`.
   static const IconData paste = IconData(0xe198, fontFamily: _regular);
+  static const IconData link = IconData(0xe2e2, fontFamily: _regular);
 
   // Settings, times and places.
   /// Phosphor `clock`.

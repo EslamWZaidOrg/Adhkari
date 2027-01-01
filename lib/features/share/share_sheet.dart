@@ -11,6 +11,7 @@ import 'package:adhkari/core/my_wird.dart';
 import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/features/dhikr/dhikr_actions.dart';
 import 'package:adhkari/features/dhikr/share_text.dart';
+import 'package:adhkari/features/share/link_option.dart';
 import 'package:adhkari/features/share/picture_sender.dart';
 import 'package:adhkari/features/share/share_card.dart';
 import 'package:adhkari/l10n/generated/app_localizations.dart';
@@ -212,6 +213,20 @@ class _SheetState extends ConsumerState<_Sheet> with PictureSender {
   String? get sharedId =>
       widget.items.length == 1 ? widget.items.single.dhikr.id : null;
 
+  /// One dhikr can also travel as a link, while the app has a page for it.
+  bool get _hasLink => !widget.wird && ref.read(wirdPageProvider) != null;
+
+  @override
+  Widget? get underMainButton => !_hasLink
+      ? null
+      : LinkOption(
+          widget.items.single.dhikr,
+          enabled: !busy,
+          onSent: () {
+            if (mounted) noteShared('text');
+          },
+        );
+
   @override
   List<Widget> picturesToSend() {
     final look = chosenLook(ref.read(settingsProvider));
@@ -266,6 +281,7 @@ class _SheetState extends ConsumerState<_Sheet> with PictureSender {
     final l10n = AppLocalizations.of(context);
     final settings = ref.watch(settingsProvider);
     _prepare(settings, ref.watch(appLinkProvider));
+    ref.watch(wirdPageProvider);
     final title = widget.wird
         ? l10n.shareWirdTitle
         : widget.items.single.dhikr.isCounted
@@ -316,7 +332,10 @@ class _SheetState extends ConsumerState<_Sheet> with PictureSender {
     final screen = MediaQuery.sizeOf(context).height;
     final previewHeight = max(
       180.0,
-      (screen * 0.4).clamp(200.0, 440.0) - (many ? 76 : 0),
+      (screen * 0.4).clamp(200.0, 440.0) -
+          (many ? 76 : 0) -
+          // The link under the button takes room from the picture.
+          (_hasLink ? 72 : 0),
     );
 
     String pageName(int i) =>

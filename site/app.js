@@ -63,6 +63,8 @@ const english = {
   footer: 'This page has no cookies and no tracking.',
   fontLicense: 'Font license',
   wirdTitle: 'Someone sent you a wird',
+  wirdFrom: '{name} sent you a wird, and asks: pray for me',
+  dhikrFrom: '{name} sent you a dhikr, and asks: pray for me',
   wirdBody: 'Open it in the Adhkari app, or copy its code.',
   open: 'Open in Adhkari',
   androidOnly: 'To open it in the app, open this link on your phone.',
@@ -81,6 +83,8 @@ const all = (selector) => document.querySelectorAll(selector);
 const arabic = {
   play: 'حمّله من Google Play',
   apple: 'حمّله من App Store',
+  wirdFrom: '{name} بعتلك ورد، وبيقولك ادعيلي',
+  dhikrFrom: '{name} بعتلك ذكر، وبيقولك ادعيلي',
   copied: 'اتنسخ',
   copyFailed: 'حدّد الكود اللي تحت وانسخه.',
   linkCopied: 'اللينك اتنسخ',
@@ -156,6 +160,26 @@ function showDownload() {
   }
 }
 
+// The name the sender typed, and whether one dhikr came, read from the code as
+// lib/core/wird_code.dart writes it: a version, the length of the name, the
+// name, then the number of adhkar. Null for anything else.
+function sender(code) {
+  try {
+    const bytes = Uint8Array.from(atob(code.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
+    const end = 2 + bytes[1];
+    // A checksum of four bytes closes the code.
+    if (bytes[0] !== 1 || !(end < bytes.length - 4)) return null;
+    const name = new TextDecoder('utf-8', { fatal: true })
+      .decode(bytes.subarray(2, end))
+      .replace(/\s+/g, ' ')
+      .replace(/(?![\u200C\u200D])[\p{Cc}\p{Cf}\p{Cs}]/gu, '')
+      .trim();
+    return { name: [...name].slice(0, 30).join(''), one: bytes[end] === 1 };
+  } catch {
+    return null;
+  }
+}
+
 let code = null;
 
 function showWird() {
@@ -166,6 +190,11 @@ function showWird() {
   $('#copied').textContent = '';
   $('#code').hidden = true;
   if (!code) return;
+  // The name is from anyone: it is only ever set as text.
+  const who = sender(code);
+  $('#wird-title').textContent = who?.name
+    ? t(who.one ? 'dhikrFrom' : 'wirdFrom').replace('{name}', () => who.name)
+    : t('wirdTitle');
   const android = /Android/i.test(navigator.userAgent);
   const apple = /iPhone|iPad|iPod/i.test(navigator.userAgent);
   $('#open').hidden = !android && !apple;
@@ -203,6 +232,7 @@ $('#language').addEventListener('click', () => {
   document.title = t('name');
   $('#copied').textContent = '';
   $('#shared').textContent = '';
+  showWird();
   showDownload();
 });
 
