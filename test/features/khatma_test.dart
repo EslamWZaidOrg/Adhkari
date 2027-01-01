@@ -409,6 +409,9 @@ void main() {
         final routes = [
           AppRoutes.home,
           AppRoutes.quran,
+          AppRoutes.quranMarks,
+          AppRoutes.quranReminders,
+          AppRoutes.memorizeTest(112, 1, 4),
           AppRoutes.khatma,
           AppRoutes.khatmaNew,
           AppRoutes.khatmaEdit(own),
