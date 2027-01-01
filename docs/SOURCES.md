@@ -28,6 +28,18 @@
 
 **لإضافة تسجيل:** سطر في `PrayerSound.recordings` في `lib/core/settings.dart`، وملف `adhan_<name>.m4a` في `android/app/src/main/res/raw/`. وللآيفون نفس الملف و`adhan_<name>.caf` (أقل من ٣٠ ث) في `ios/Runner/Sounds/` ومعاهم إضافتهم في مشروع Xcode. وصف هنا برخصته. `test/tool/adhan_files_test.dart` بيتأكد إن مفيش ملف ناقص.
 
+## تلاوات القرآن (mp3quran.net)
+
+صفحة الموقع <https://www.mp3quran.net/ar/privacy> بتقول إن أي زائر أو مطوّر يقدر يستخدم موادهم. اتسجّل يوم 2027-01-01.
+
+| اللي بنستخدمه | منين | ملاحظات |
+|---|---|---|
+| قائمة القرّاء والقراءات (`content/raw/mp3quran/readings.json`) | `api/v3/reciters` (عربي وإنجليزي) و`api/v3/ayat_timing/reads` | حفص عن عاصم بس، والأسماء زي ما الموقع كاتبها. اتاخدت يوم 2027-01-01 وبيولّدها `tool/import_mp3quran.dart`. |
+| توقيت الآيات | `api/v3/ayat_timing` | بيتطلب وقت التشغيل أو التنزيل، ومش جوه التطبيق. عيّنتين صغيرتين للاختبارات في `test/fixtures/mp3quran/`. |
+| ملفات الصوت | `cdn.mp3quran.net` | بتتشغّل أو بتتنزّل لما المستخدم يطلب. مفيش صوت جوه التطبيق، ومابنعيدش استضافته. |
+
+التطبيق بيذكر الموقع واسم القارئ وقت الاستماع.
+
 ## الأيقونات
 
 [Phosphor Icons](https://phosphoricons.com): الحزمة `@phosphor-icons/web` الإصدار 2.1.2، رخصة MIT (نصها في `assets/fonts/MIT-phosphor.txt` ومرفق داخل التطبيق). مأخوذة من `https://registry.npmjs.org/@phosphor-icons/web/-/web-2.1.2.tgz` (sha256 `40e3096099ca818c047979cece6a3764944d5200c67b64092f7bcd8bcd1d2b08`). استُخدم ملفان كما هما: `src/regular/Phosphor.ttf` و`src/fill/Phosphor-Fill.ttf`. حزمة `phosphor_flutter` غير مستخدمة.
