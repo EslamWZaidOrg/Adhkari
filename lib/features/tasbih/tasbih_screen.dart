@@ -119,91 +119,84 @@ class _TasbihScreenState extends ConsumerState<TasbihScreen> {
             constraints.maxWidth - AppSpacing.screenMargin * 2,
             (height * 0.54).clamp(232.0, 360.0),
           );
-          return SingleChildScrollView(
+          return ListView(
             padding: EdgeInsetsDirectional.fromSTEB(
               AppSpacing.screenMargin,
               0,
               AppSpacing.screenMargin,
               AppSpacing.unit * 2 + dock,
             ),
-            child: Column(
-              children: [
-                Wrap(
-                  alignment: WrapAlignment.center,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  spacing: AppSpacing.unit,
-                  children: [
-                    OutlinedButton.icon(
-                      onPressed: () => _openSheet(const _ModeSheet()),
+            children: [
+              Wrap(
+                alignment: WrapAlignment.center,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: AppSpacing.unit,
+                children: [
+                  OutlinedButton.icon(
+                    onPressed: () => _openSheet(const _ModeSheet()),
+                    icon: const Icon(AppIcons.target, size: AppIconSize.inline),
+                    label: Text(switch (mode) {
+                      TasbihMode.rounds => l10n.tasbihModeRounds(
+                        settings.number(tasbihRound),
+                      ),
+                      TasbihMode.open => l10n.tasbihModeOpen,
+                      TasbihMode.target =>
+                        goal == null
+                            ? l10n.setTarget
+                            : l10n.tasbihTarget(settings.number(goal)),
+                    }, textAlign: TextAlign.center),
+                  ),
+                  if (dhikr != null)
+                    IconButton(
+                      onPressed: ref.read(tasbihProvider.notifier).removePreset,
+                      tooltip: l10n.removePreset,
                       icon: const Icon(
-                        AppIcons.target,
+                        AppIcons.close,
                         size: AppIconSize.inline,
                       ),
-                      label: Text(switch (mode) {
-                        TasbihMode.rounds => l10n.tasbihModeRounds(
-                          settings.number(tasbihRound),
-                        ),
-                        TasbihMode.open => l10n.tasbihModeOpen,
-                        TasbihMode.target =>
-                          goal == null
-                              ? l10n.setTarget
-                              : l10n.tasbihTarget(settings.number(goal)),
-                      }, textAlign: TextAlign.center),
                     ),
-                    if (dhikr != null)
-                      IconButton(
-                        onPressed: ref
-                            .read(tasbihProvider.notifier)
-                            .removePreset,
-                        tooltip: l10n.removePreset,
-                        icon: const Icon(
-                          AppIcons.close,
-                          size: AppIconSize.inline,
+                ],
+              ),
+              InkWell(
+                key: const ValueKey('tasbih-counter'),
+                // The beads below carry the semantics.
+                excludeFromSemantics: true,
+                enableFeedback: false,
+                borderRadius: BorderRadius.circular(AppRadius.large),
+                onTap: _count,
+                child: Column(
+                  children: [
+                    if (dhikr != null) ...[
+                      const SizedBox(height: AppSpacing.unit),
+                      ConstrainedBox(
+                        constraints: BoxConstraints(
+                          // At least one whole line of the text.
+                          maxHeight: max(
+                            dhikrScaler(
+                                  context,
+                                  settings.readingFontSize,
+                                ).scale(settings.readingFontSize) *
+                                dhikrStyle(context, dhikr, 1).height!,
+                            height * 0.22,
+                          ),
+                        ),
+                        child: _PresetText(
+                          dhikr,
+                          fontSize: settings.readingFontSize,
+                          key: ValueKey(dhikr.id),
                         ),
                       ),
+                    ],
+                    const SizedBox(height: AppSpacing.unit),
+                    _Beads(size: size, onCount: _count),
+                    const _Status(),
                   ],
                 ),
-                InkWell(
-                  key: const ValueKey('tasbih-counter'),
-                  // The beads below carry the semantics.
-                  excludeFromSemantics: true,
-                  enableFeedback: false,
-                  borderRadius: BorderRadius.circular(AppRadius.large),
-                  onTap: _count,
-                  child: Column(
-                    children: [
-                      if (dhikr != null) ...[
-                        const SizedBox(height: AppSpacing.unit),
-                        ConstrainedBox(
-                          constraints: BoxConstraints(
-                            // At least one whole line of the text.
-                            maxHeight: max(
-                              dhikrScaler(
-                                    context,
-                                    settings.readingFontSize,
-                                  ).scale(settings.readingFontSize) *
-                                  dhikrStyle(context, dhikr, 1).height!,
-                              height * 0.22,
-                            ),
-                          ),
-                          child: _PresetText(
-                            dhikr,
-                            fontSize: settings.readingFontSize,
-                            key: ValueKey(dhikr.id),
-                          ),
-                        ),
-                      ],
-                      const SizedBox(height: AppSpacing.unit),
-                      _Beads(size: size, onCount: _count),
-                      const _Status(),
-                    ],
-                  ),
-                ),
-                const _Actions(),
-                const SizedBox(height: AppSpacing.unit),
-                const _DhikrButtons(),
-              ],
-            ),
+              ),
+              const _Actions(),
+              const SizedBox(height: AppSpacing.unit),
+              const _DhikrButtons(),
+            ],
           );
         },
       ),

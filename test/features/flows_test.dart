@@ -440,7 +440,9 @@ void main() {
     }
 
     await openTasbih();
-    await tester.tap(find.text('حدّد الهدف'));
+    await tester.tap(find.text('دورات من ٣٣'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('عدد أنا أحدده'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), '0');
     await tester.tap(find.text('احفظ'));
@@ -459,7 +461,7 @@ void main() {
     await app.pump(tester);
     await openTasbih();
     expect(find.text('٣'), findsOneWidget);
-    await tester.tap(find.text('احفظ وابدأ من جديد'));
+    await tester.tap(find.text('ابدأ من جديد'));
     await tester.pumpAndSettle();
     expect(find.text('٠'), findsOneWidget);
     expect((await app.db.select(app.db.tasbihEntries).getSingle()).count, 3);
@@ -480,8 +482,11 @@ void main() {
     await app.pump(tester);
     expect(find.text('أهلًا برجوعك. نبدأ من هنا.'), findsOneWidget);
     // The last thing on the home screen.
-    await tester.drag(find.byType(ListView), const Offset(0, -3000));
-    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('أيامك'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
     // Clear of the bottom dock.
     await tester.ensureVisible(find.text('أيامك'));
     await tester.pumpAndSettle();
