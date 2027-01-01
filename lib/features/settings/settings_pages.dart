@@ -10,6 +10,7 @@ import 'package:adhkari/core/content.dart';
 import 'package:adhkari/core/day_logic.dart';
 import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/features/reminders/reminder_editor.dart';
+import 'package:adhkari/features/season/season_settings.dart';
 import 'package:adhkari/features/settings/choice_bar.dart';
 import 'package:adhkari/features/settings/theme_choice.dart';
 import 'package:adhkari/features/settings/settings_screen.dart';
@@ -242,9 +243,10 @@ class DaySettingsScreen extends ConsumerWidget {
         ListGroup(
           children: [
             if (!senior) ..._dayTimes(context, ref),
-            const _HijriAdjuster(),
+            const HijriAdjuster(),
           ],
         ),
+        const SeasonSettingsSection(),
       ],
     );
   }
@@ -347,8 +349,8 @@ List<Widget> _dayTimes(BuildContext context, WidgetRef ref) {
 }
 
 /// Moves the calculated Hijri date by a few days, showing the result.
-class _HijriAdjuster extends ConsumerWidget {
-  const _HijriAdjuster();
+class HijriAdjuster extends ConsumerWidget {
+  const HijriAdjuster({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {

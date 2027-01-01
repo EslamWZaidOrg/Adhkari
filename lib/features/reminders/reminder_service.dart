@@ -16,6 +16,7 @@ import 'package:adhkari/features/reminders/planned_alarms.dart';
 import 'package:adhkari/features/reminders/popup_plan.dart';
 import 'package:adhkari/features/reminders/prayer_planner.dart';
 import 'package:adhkari/features/reminders/reminder_planner.dart';
+import 'package:adhkari/features/reminders/season_planner.dart';
 import 'package:adhkari/features/reminders/share_planner.dart';
 import 'package:adhkari/features/suggestions/suggestion_labels.dart';
 import 'package:adhkari/l10n/generated/app_localizations.dart';
@@ -457,6 +458,8 @@ class ReminderService {
         );
       case final PlannedPrayer prayer:
         return _prayerNotice(prayer, settings, l10n);
+      case final PlannedSeason season:
+        return _seasonNotice(season, settings, l10n);
       case final PlannedShare share:
         return _shareNotice(share, settings, l10n);
       case final PlannedMessage message:
@@ -596,6 +599,36 @@ class ReminderService {
           timeoutAfter: kept.inMilliseconds,
         ),
       ),
+    );
+  }
+
+  /// Says the real time of fajr or maghrib. A tap opens the card at home.
+  _Notice _seasonNotice(
+    PlannedSeason season,
+    AppSettings settings,
+    AppLocalizations l10n,
+  ) {
+    final time = l10n.timeOf(season.time, settings);
+    final (title, body) = switch (season.kind) {
+      SeasonReminder.suhoor => (
+        l10n.seasonSuhoorTitle,
+        l10n.seasonSuhoorBody(time),
+      ),
+      SeasonReminder.iftar => (
+        l10n.seasonIftarTitle,
+        l10n.seasonIftarBody(time),
+      ),
+      SeasonReminder.friday => (
+        l10n.seasonFridayTitle,
+        l10n.seasonFridayBody(time),
+      ),
+    };
+    return _Notice(
+      title: title,
+      body: body,
+      // Not a known target, so it leads home.
+      payload: 'season',
+      details: _details(l10n, withSnooze: false, withStart: false),
     );
   }
 

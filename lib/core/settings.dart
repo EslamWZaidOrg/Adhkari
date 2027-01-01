@@ -166,6 +166,116 @@ class NudgeSettings {
   };
 }
 
+/// The cards of Friday and Ramadan and their reminders, which are off until the
+/// user turns them on.
+@immutable
+class SeasonSettings {
+  const SeasonSettings({
+    this.enabled = true,
+    this.suhoor = false,
+    this.suhoorBefore = 45,
+    this.iftar = false,
+    this.iftarBefore = 15,
+    this.friday = false,
+    this.fridayBefore = 60,
+    this.ramadanAsked = false,
+    this.fridayAsked = false,
+  });
+
+  /// Damaged values fall back to the defaults.
+  factory SeasonSettings.fromJson(Object? json) {
+    const defaults = SeasonSettings();
+    if (json is! Map<String, dynamic>) return defaults;
+    bool flag(String key, bool fallback) => switch (json[key]) {
+      final bool value => value,
+      _ => fallback,
+    };
+    int minutes(String key, List<int> choices, int fallback) =>
+        switch (json[key]) {
+          final int n when choices.contains(n) => n,
+          _ => fallback,
+        };
+    return SeasonSettings(
+      enabled: flag('enabled', defaults.enabled),
+      suhoor: flag('suhoor', defaults.suhoor),
+      suhoorBefore: minutes(
+        'suhoorBefore',
+        suhoorChoices,
+        defaults.suhoorBefore,
+      ),
+      iftar: flag('iftar', defaults.iftar),
+      iftarBefore: minutes('iftarBefore', iftarChoices, defaults.iftarBefore),
+      friday: flag('friday', defaults.friday),
+      fridayBefore: minutes(
+        'fridayBefore',
+        fridayChoices,
+        defaults.fridayBefore,
+      ),
+      ramadanAsked: flag('ramadanAsked', defaults.ramadanAsked),
+      fridayAsked: flag('fridayAsked', defaults.fridayAsked),
+    );
+  }
+
+  static const suhoorChoices = [15, 30, 45, 60, 90];
+  static const iftarChoices = [5, 10, 15, 20, 30];
+  static const fridayChoices = [30, 60, 90, 120];
+
+  /// The whole of it: the cards and the reminders.
+  final bool enabled;
+
+  /// Minutes before fajr in Ramadan.
+  final bool suhoor;
+  final int suhoorBefore;
+
+  /// Minutes before maghrib in Ramadan.
+  final bool iftar;
+  final int iftarBefore;
+
+  /// Minutes before the maghrib of Friday.
+  final bool friday;
+  final int fridayBefore;
+
+  /// The cards offer their reminders once: these were answered.
+  final bool ramadanAsked;
+  final bool fridayAsked;
+
+  bool get anyReminder => enabled && (suhoor || iftar || friday);
+
+  SeasonSettings copyWith({
+    bool? enabled,
+    bool? suhoor,
+    int? suhoorBefore,
+    bool? iftar,
+    int? iftarBefore,
+    bool? friday,
+    int? fridayBefore,
+    bool? ramadanAsked,
+    bool? fridayAsked,
+  }) => SeasonSettings(
+    enabled: enabled ?? this.enabled,
+    suhoor: suhoor ?? this.suhoor,
+    suhoorBefore: suhoorBefore ?? this.suhoorBefore,
+    iftar: iftar ?? this.iftar,
+    iftarBefore: iftarBefore ?? this.iftarBefore,
+    friday: friday ?? this.friday,
+    fridayBefore: fridayBefore ?? this.fridayBefore,
+    ramadanAsked: ramadanAsked ?? this.ramadanAsked,
+    fridayAsked: fridayAsked ?? this.fridayAsked,
+  );
+
+  Map<String, dynamic> toJson() => {
+    'enabled': enabled,
+    'suhoor': suhoor,
+    'suhoorBefore': suhoorBefore,
+    'iftar': iftar,
+    'iftarBefore': iftarBefore,
+    'friday': friday,
+    'fridayBefore': fridayBefore,
+    'ramadanAsked': ramadanAsked,
+    'fridayAsked': fridayAsked,
+  };
+}
+
 /// "A note from Adhkari": one a day about noon, a dhikr or a friendly word
 /// about a wird that is still waiting. On once the user accepts reminders.
 @immutable
@@ -745,6 +855,7 @@ class AppSettings {
     this.showTransliteration = false,
     this.prayer,
     this.hijriAdjustment = 0,
+    this.seasons = const SeasonSettings(),
     this.welcome = WelcomeMode.always,
     this.nudges = const NudgeSettings(),
     this.muted = false,
@@ -853,6 +964,7 @@ class AppSettings {
           days,
         _ => defaults.hijriAdjustment,
       },
+      seasons: SeasonSettings.fromJson(json['seasons']),
       welcome:
           WelcomeMode.values.asNameMap()[json['welcome']] ?? defaults.welcome,
       nudges: nudges,
@@ -964,6 +1076,8 @@ class AppSettings {
   /// sighting. From -[maxHijriAdjustment] to [maxHijriAdjustment].
   final int hijriAdjustment;
 
+  final SeasonSettings seasons;
+
   final WelcomeMode welcome;
   final NudgeSettings nudges;
 
@@ -1073,6 +1187,7 @@ class AppSettings {
     bool? showTransliteration,
     PrayerSettings? prayer,
     int? hijriAdjustment,
+    SeasonSettings? seasons,
     WelcomeMode? welcome,
     NudgeSettings? nudges,
     bool? muted,
@@ -1111,6 +1226,7 @@ class AppSettings {
     showTransliteration: showTransliteration ?? this.showTransliteration,
     prayer: prayer ?? this.prayer,
     hijriAdjustment: hijriAdjustment ?? this.hijriAdjustment,
+    seasons: seasons ?? this.seasons,
     welcome: welcome ?? this.welcome,
     nudges: nudges ?? this.nudges,
     muted: muted ?? this.muted,
@@ -1167,6 +1283,7 @@ class AppSettings {
     'showTransliteration': showTransliteration,
     'prayer': prayer?.toJson(),
     'hijriAdjustment': hijriAdjustment,
+    'seasons': seasons.toJson(),
     'welcome': welcome.name,
     'nudges': nudges.toJson(),
     'muted': muted,
@@ -1245,6 +1362,8 @@ class SettingsController extends Notifier<AppSettings> {
         !identical(before.afterPrayer, after.afterPrayer) ||
         !identical(before.myWirdReminder, after.myWirdReminder) ||
         !identical(before.memorizeReminder, after.memorizeReminder) ||
+        !identical(before.seasons, after.seasons) ||
+        before.hijriAdjustment != after.hijriAdjustment ||
         before.muted != after.muted ||
         before.pinned != after.pinned ||
         before.popup != after.popup ||

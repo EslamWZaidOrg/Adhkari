@@ -19,6 +19,7 @@ import 'package:adhkari/features/reminders/reminder_editor.dart';
 import 'package:adhkari/features/reminders/reminder_planner.dart';
 import 'package:adhkari/features/reminders/reminder_service.dart';
 import 'package:adhkari/features/reminders/share_planner.dart';
+import 'package:adhkari/features/reminders/season_planner.dart';
 import 'package:adhkari/l10n/generated/app_localizations.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -271,6 +272,11 @@ class _Next extends ConsumerWidget {
       AfterPrayerDue(:final prayer) => l10n.notifNextAfter(
         l10n.prayerName(prayer),
       ),
+      PlannedSeason(:final kind) => switch (kind) {
+        SeasonReminder.suhoor => l10n.seasonSuhoorSwitch,
+        SeasonReminder.iftar => l10n.seasonIftarSwitch,
+        SeasonReminder.friday => l10n.seasonFridaySwitch,
+      },
       MyWirdDue() => l10n.notifMyWirdRow,
       ReviewsDue() => l10n.notifMemoRow,
       PlannedShare() => l10n.notifNextPicture,

@@ -16,6 +16,7 @@ import 'package:adhkari/features/home/notice_card.dart';
 import 'package:adhkari/features/home/quick_access.dart';
 import 'package:adhkari/features/home/today_card.dart';
 import 'package:adhkari/features/online_library/library_home_section.dart';
+import 'package:adhkari/features/season/season_card.dart';
 import 'package:adhkari/features/share_today/share_today_card.dart';
 import 'package:adhkari/features/share_today/shares_card.dart';
 import 'package:adhkari/features/suggestions/suggestion_controller.dart';
@@ -60,6 +61,7 @@ class HomeScreen extends ConsumerWidget {
             _between,
             AppEntrance(index: 1, child: HeroCard(kind)),
             AppEntrance(index: 2, child: HomeNoticeCard(kind ?? hour)),
+            const AppEntrance(index: 2, child: SeasonCard()),
             _between,
             const AppEntrance(index: 2, child: NextPrayerCard()),
             // Always as many children: a lazy list matches them by place, and
