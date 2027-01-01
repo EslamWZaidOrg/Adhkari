@@ -322,7 +322,13 @@ class AdhanService : Service() {
             finish()
             return
         }
-        if (!maySound() || !play(next)) finish()
+        if (!maySound()) {
+            finish()
+            return
+        }
+        // The adhan wins over a recitation.
+        Audio.interrupt()
+        if (!play(next)) finish()
     }
 
     private fun command(action: String, request: Int): PendingIntent = PendingIntent.getService(

@@ -1,7 +1,10 @@
 package app.adhkari.android
 
 import android.annotation.SuppressLint
+import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.media.AudioAttributes
 import android.media.AudioFocusRequest
 import android.media.AudioManager
@@ -20,8 +23,8 @@ fun recordingOf(context: Context, name: String?): Int? =
     context.resources.getIdentifier(name ?: "", "raw", context.packageName).takeIf { it != 0 }
 
 /**
- * One MediaPlayer for lib/core/audio.dart. Kept here and not in the activity, so that playing on in
- * the background only needs a service that holds on to it.
+ * One MediaPlayer for lib/core/audio.dart. Kept here and not in the activity: to play on with the
+ * screen off, [RecitationService] keeps the app in the foreground.
  */
 object Audio {
     private var app: Context? = null
@@ -31,6 +34,11 @@ object Audio {
     private var wanted = false
     private var token = 0
     private var focus: AudioFocusRequest? = null
+    private var speed = 1f
+    private var seekTo = 0
+
+    /** Headphones pulled out must not put the sound on the speaker. */
+    private var noisy: BroadcastReceiver? = null
 
     private val attributes: AudioAttributes = AudioAttributes.Builder()
         .setUsage(AudioAttributes.USAGE_MEDIA)
@@ -38,11 +46,22 @@ object Audio {
         .build()
 
     private val onFocus = AudioManager.OnAudioFocusChangeListener { change ->
-        // A call or another app took over.
+        // A call, the adhan or another app took over.
         if (change == AudioManager.AUDIOFOCUS_LOSS || change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT) {
-            pause()
-            send("paused")
+            interrupt()
         }
+    }
+
+    /** Also called by [AdhanService]: the adhan wins over whatever plays. */
+    fun interrupt() {
+        if (!wanted) return
+        pause()
+        send("paused")
+    }
+
+    /** A button of the notification or the lock screen, for Dart to carry out. */
+    fun command(name: String) {
+        channel?.invokeMethod("command", name)
     }
 
     fun attach(context: Context, messenger: BinaryMessenger) {
@@ -52,6 +71,7 @@ object Audio {
 
     fun detach() {
         release()
+        app?.let { RecitationService.show(it, null) }
         channel?.setMethodCallHandler(null)
         channel = null
     }
@@ -65,8 +85,25 @@ object Audio {
                     call.argument<String>("value")!!,
                     call.argument<Int>("position")!!,
                     call.argument<Double>("volume")!!.toFloat(),
+                    call.argument<Double>("speed")?.toFloat() ?: 1f,
                 ),
             )
+            "speed" -> {
+                speed = (call.arguments as Double).toFloat()
+                // Setting the speed of a paused player would start it.
+                if (ready && player?.isPlaying == true) applySpeed()
+                result.success(null)
+            }
+            "volume" -> {
+                val volume = (call.arguments as Double).toFloat()
+                player?.setVolume(volume, volume)
+                result.success(null)
+            }
+            "media" -> {
+                @Suppress("UNCHECKED_CAST")
+                app?.let { RecitationService.show(it, call.arguments as Map<String, Any>?) }
+                result.success(null)
+            }
             "pause" -> {
                 pause()
                 result.success(null)
@@ -76,7 +113,8 @@ object Audio {
                 result.success(null)
             }
             "seek" -> {
-                if (ready) player?.seekTo(call.arguments as Int)
+                seekTo = call.arguments as Int
+                if (ready) jump(seekTo)
                 result.success(null)
             }
             "stop" -> {
@@ -89,8 +127,10 @@ object Audio {
         }
     }
 
-    private fun play(next: Int, kind: String, value: String, position: Int, volume: Float): Boolean {
+    private fun play(next: Int, kind: String, value: String, position: Int, volume: Float, rate: Float): Boolean {
         release()
+        speed = rate
+        seekTo = position
         val context = app ?: return false
         token = next
         val media = MediaPlayer()
@@ -114,8 +154,8 @@ object Audio {
             media.setVolume(volume, volume)
             media.setOnPreparedListener {
                 ready = true
-                if (position > 0) it.seekTo(position)
-                if (wanted) it.start()
+                if (seekTo > 0) jump(seekTo)
+                if (wanted) start()
             }
             media.setOnCompletionListener {
                 release()
@@ -129,6 +169,7 @@ object Audio {
             player = media
             wanted = true
             requestFocus(context)
+            listenForNoise(context)
             media.prepareAsync()
             true
         } catch (_: Exception) {
@@ -147,7 +188,45 @@ object Audio {
         val context = app ?: return
         wanted = true
         requestFocus(context)
-        if (ready) player?.start()
+        listenForNoise(context)
+        if (ready) start()
+    }
+
+    private fun start() {
+        player?.start()
+        applySpeed()
+    }
+
+    private fun applySpeed() {
+        val media = player ?: return
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return
+        try {
+            media.playbackParams = media.playbackParams.setSpeed(speed)
+        } catch (_: RuntimeException) {
+            // A phone that cannot keeps the normal speed.
+        }
+    }
+
+    private fun jump(ms: Int) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            player?.seekTo(ms.toLong(), MediaPlayer.SEEK_CLOSEST)
+        } else {
+            player?.seekTo(ms)
+        }
+    }
+
+    private fun listenForNoise(context: Context) {
+        if (noisy != null) return
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(context: Context, intent: Intent) = interrupt()
+        }
+        val filter = IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            context.registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED)
+        } else {
+            context.registerReceiver(receiver, filter)
+        }
+        noisy = receiver
     }
 
     private fun send(state: String) {
@@ -159,6 +238,8 @@ object Audio {
         wanted = false
         player?.release()
         player = null
+        noisy?.let { app?.unregisterReceiver(it) }
+        noisy = null
         abandonFocus()
     }
 

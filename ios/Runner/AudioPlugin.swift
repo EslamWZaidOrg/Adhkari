@@ -1,5 +1,7 @@
 import AVFoundation
 import Flutter
+import MediaPlayer
+import UIKit
 
 /// The iPhone side of lib/core/audio.dart. AVPlayer and not AVAudioPlayer,
 /// which cannot play from an address on the web.
@@ -10,6 +12,13 @@ final class AudioPlugin: NSObject, FlutterPlugin {
   private var token = 0
   private var observers: [NSObjectProtocol] = []
   private var loading: NSKeyValueObservation?
+  private var speed: Float = 1
+
+  /// A recitation is there, with controls on the lock screen: the audio session
+  /// stays between two surahs, or the app would be put to sleep in the gap.
+  private var hasMedia = false
+  private var gap = UIBackgroundTaskIdentifier.invalid
+  private var lasting: [NSObjectProtocol] = []
 
   static func register(with registrar: FlutterPluginRegistrar) {
     let instance = AudioPlugin()
@@ -18,6 +27,7 @@ final class AudioPlugin: NSObject, FlutterPlugin {
     instance.channel = channel
     instance.registrar = registrar
     registrar.addMethodCallDelegate(instance, channel: channel)
+    instance.listenForCommands()
   }
 
   func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
@@ -29,11 +39,26 @@ final class AudioPlugin: NSObject, FlutterPlugin {
       result(nil)
     case "resume":
       activate()
-      player?.play()
+      // A rate, unlike playImmediately, still waits for enough to be there.
+      player?.rate = speed
+      result(nil)
+    case "speed":
+      speed = Float(call.arguments as? Double ?? 1)
+      // Setting the rate of a paused player would start it.
+      if let player, player.rate != 0 { player.rate = speed }
+      result(nil)
+    case "volume":
+      player?.volume = Float(call.arguments as? Double ?? 1)
+      result(nil)
+    case "media":
+      show(call.arguments as? [String: Any])
       result(nil)
     case "seek":
       let ms = call.arguments as? Int ?? 0
-      player?.seek(to: CMTime(value: CMTimeValue(ms), timescale: 1000))
+      // Exactly there: a verse begins at its own millisecond.
+      player?.seek(
+        to: CMTime(value: CMTimeValue(ms), timescale: 1000),
+        toleranceBefore: .zero, toleranceAfter: .zero)
       result(nil)
     case "stop":
       release()
@@ -84,12 +109,18 @@ final class AudioPlugin: NSObject, FlutterPlugin {
     next.volume = Float(values["volume"] as? Double ?? 1)
     let position = values["position"] as? Int ?? 0
     if position > 0 {
-      next.seek(to: CMTime(value: CMTimeValue(position), timescale: 1000))
+      next.seek(
+        to: CMTime(value: CMTimeValue(position), timescale: 1000),
+        toleranceBefore: .zero, toleranceAfter: .zero)
     }
+    speed = Float(values["speed"] as? Double ?? 1)
     player = next
     observe(item)
+    // Keeps the pitch of the voice at other speeds.
+    item.audioTimePitchAlgorithm = .timeDomain
     activate()
-    next.play()
+    next.rate = speed
+    endGap()
     return true
   }
 
@@ -124,6 +155,8 @@ final class AudioPlugin: NSObject, FlutterPlugin {
   }
 
   private func end(_ state: String) {
+    // Time to ask for the next surah before the app is put to sleep.
+    if hasMedia { beginGap() }
     release()
     send(state)
   }
@@ -144,6 +177,93 @@ final class AudioPlugin: NSObject, FlutterPlugin {
     loading = nil
     player?.pause()
     player = nil
+    if !hasMedia { deactivate() }
+  }
+
+  private func deactivate() {
     try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+  }
+
+  private func beginGap() {
+    endGap()
+    gap = UIApplication.shared.beginBackgroundTask { [weak self] in self?.endGap() }
+  }
+
+  private func endGap() {
+    guard gap != .invalid else { return }
+    UIApplication.shared.endBackgroundTask(gap)
+    gap = .invalid
+  }
+
+  // MARK: The lock screen and the control center
+
+  private func command(_ name: String) {
+    channel?.invokeMethod("command", arguments: name)
+  }
+
+  private func listenForCommands() {
+    let commands = MPRemoteCommandCenter.shared()
+    let all: [(MPRemoteCommand, String)] = [
+      (commands.playCommand, "play"),
+      (commands.pauseCommand, "pause"),
+      (commands.nextTrackCommand, "next"),
+      (commands.previousTrackCommand, "previous"),
+      (commands.stopCommand, "stop"),
+    ]
+    for (button, name) in all {
+      button.isEnabled = false
+      button.addTarget { [weak self] _ in
+        self?.command(name)
+        return .success
+      }
+    }
+    commands.togglePlayPauseCommand.isEnabled = false
+    commands.togglePlayPauseCommand.addTarget { [weak self] _ in
+      self?.command((self?.player?.rate ?? 0) == 0 ? "play" : "pause")
+      return .success
+    }
+    // Headphones pulled out must not put the sound on the speaker.
+    lasting = [
+      NotificationCenter.default.addObserver(
+        forName: AVAudioSession.routeChangeNotification, object: nil, queue: .main
+      ) { [weak self] note in
+        let reason = note.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt
+        guard reason == AVAudioSession.RouteChangeReason.oldDeviceUnavailable.rawValue,
+          let self, self.player != nil
+        else { return }
+        self.player?.pause()
+        self.send("paused")
+      }
+    ]
+  }
+
+  private func show(_ values: [String: Any]?) {
+    hasMedia = values != nil
+    let commands = MPRemoteCommandCenter.shared()
+    for button in [
+      commands.playCommand, commands.pauseCommand, commands.togglePlayPauseCommand,
+      commands.nextTrackCommand, commands.previousTrackCommand, commands.stopCommand,
+    ] {
+      button.isEnabled = hasMedia
+    }
+    let center = MPNowPlayingInfoCenter.default()
+    guard let values else {
+      center.nowPlayingInfo = nil
+      endGap()
+      if player == nil { deactivate() }
+      return
+    }
+    var info: [String: Any] = [
+      MPMediaItemPropertyTitle: values["title"] as? String ?? "",
+      MPMediaItemPropertyArtist: values["subtitle"] as? String ?? "",
+      MPNowPlayingInfoPropertyPlaybackRate: values["playing"] as? Bool == true ? speed : 0,
+    ]
+    if let time = milliseconds(player?.currentTime()) {
+      info[MPNowPlayingInfoPropertyElapsedPlaybackTime] = Double(time) / 1000
+    }
+    if let length = milliseconds(player?.currentItem?.duration) {
+      info[MPMediaItemPropertyPlaybackDuration] = Double(length) / 1000
+    }
+    center.nowPlayingInfo = info
   }
 }

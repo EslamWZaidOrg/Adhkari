@@ -62,6 +62,35 @@ abstract final class AppIcons {
   /// Phosphor `play`.
   static const IconData play = IconData(0xe3d0, fontFamily: _regular);
 
+  /// Phosphor `pause`.
+  static const IconData pause = IconData(0xe39e, fontFamily: _regular);
+
+  /// Phosphor `headphones`.
+  static const IconData listen = IconData(0xe2a6, fontFamily: _regular);
+
+  /// Phosphor `skip-back`.
+  static const IconData previousTrack = IconData(
+    0xe5a4,
+    fontFamily: _regular,
+    matchTextDirection: true,
+  );
+
+  /// Phosphor `skip-forward`.
+  static const IconData nextTrack = IconData(
+    0xe5a6,
+    fontFamily: _regular,
+    matchTextDirection: true,
+  );
+
+  /// Phosphor `download-simple`.
+  static const IconData download = IconData(0xe20c, fontFamily: _regular);
+
+  /// Phosphor `repeat`.
+  static const IconData repeat = IconData(0xe3f6, fontFamily: _regular);
+
+  /// Phosphor `wifi-slash`.
+  static const IconData offline = IconData(0xe4f2, fontFamily: _regular);
+
   /// Phosphor `stop`.
   static const IconData stop = IconData(0xe46c, fontFamily: _regular);
 

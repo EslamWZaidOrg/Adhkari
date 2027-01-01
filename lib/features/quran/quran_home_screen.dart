@@ -7,6 +7,7 @@ import 'package:adhkari/core/quran.dart';
 import 'package:adhkari/core/quran_providers.dart';
 import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/features/library/library_screen.dart' show EmptyNote;
+import 'package:adhkari/features/listen/listen_data.dart';
 import 'package:adhkari/features/quran/quran_labels.dart';
 import 'package:adhkari/features/quran/quran_reader_screen.dart';
 import 'package:adhkari/features/settings/choice_bar.dart';
@@ -58,7 +59,17 @@ class _QuranHomeScreenState extends ConsumerState<QuranHomeScreen> {
         if (!popped) setState(_query.clear);
       },
       child: Scaffold(
-        appBar: AppBar(title: Text(l10n.tabQuran)),
+        appBar: AppBar(
+          title: Text(l10n.tabQuran),
+          actions: [
+            if (ref.watch(recitationsEnabledProvider))
+              IconButton(
+                tooltip: l10n.listenOpen,
+                icon: const Icon(AppIcons.listen),
+                onPressed: () => context.push(AppRoutes.listen),
+              ),
+          ],
+        ),
         body: CustomScrollView(
           slivers: [
             // As many slivers while searching, so that the field keeps the

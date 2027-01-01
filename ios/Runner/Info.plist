@@ -45,6 +45,11 @@
 	<false/>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
+	<!-- The recitation of the Quran goes on with the screen off. -->
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>audio</string>
+	</array>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>لحساب مواقيت الصلاة واتجاه القبلة من مكانك. المكان يبقى على جهازك.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>

@@ -1,6 +1,6 @@
 Adhkari privacy policy
 
-Last updated: 31 December 2026
+Last updated: 1 January 2027
 
 There are no accounts, ads or tracking, and we collect nothing that says who you are or which phone you use.
 
@@ -14,19 +14,22 @@ Kept on your device only:
 - The city you choose for prayer times and the qibla, or your location if you ask the app to find it (rounded to about a hundred metres, with the name of the nearest city). This is optional.
 - Your approximate reading speed, used to estimate how long the adhkar take.
 - What you opened in the library.
+- The recitations of the Quran you downloaded, and the reciter you chose.
 
 Location: it is read only after you tap "Find my location automatically". From then on, while the permission is held and the location is automatic, it is updated when you open the app if more than six hours have passed. It is never read in the background, stays on your phone and is not sent to anyone. You can turn it off in the app (remove the city, or choose one yourself) or in the permission settings of the phone.
 
 This data is not copied to your Google account. All of it is deleted when you uninstall the app or clear its data in the device settings.
 
 Permissions:
-- Internet: for the library and the anonymous counts. Every few hours, also while closed, the app asks the server for news of the library.
+- Internet: for the library, for listening to the Quran and the anonymous counts. Every few hours, also while closed, the app asks the server for news of the library.
 - Notifications: to show the reminders, adhkar and prayer time alerts you choose. Asked for when you turn them on.
 - Run after restart: to schedule the reminders again.
 - Vibration: while counting and for notifications.
 - Alarms and reminders (exact alarms): optional, so that a prayer alert arrives on time. You allow it in the settings of the phone.
 - Display over other apps: optional and off until you turn it on, for the short dhikr on the screen. The app reads nothing of what is on your screen.
 - Location (precise or approximate): optional, to work out prayer times and the qibla from where you are. Approximate is enough.
+
+Listening to the Quran: when you play or download a recitation, the app asks the website mp3quran.net for it, and that site sees your internet (IP) address, as any website you open does. The app sends it no name, number or device identifier, and asks it for nothing until you ask to listen or download.
 
 Contacting us: "Report a problem" opens WhatsApp with a prepared message. Nothing is sent unless you send it yourself; we then receive your number and your message. You can also email us at ahmedsaeed2515@gmail.com
 

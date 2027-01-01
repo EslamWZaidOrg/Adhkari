@@ -69,6 +69,9 @@ class MainActivity : FlutterActivity() {
         LibraryNewsJob.schedule(this)
     }
 
+    /** Back from the first screen must not end a recitation with the activity. */
+    override fun popSystemNavigator(): Boolean = RecitationService.isShown && moveTaskToBack(true)
+
     override fun onStart() {
         super.onStart()
         isVisible = true
@@ -167,6 +170,7 @@ class MainActivity : FlutterActivity() {
             )
             // What the library keeps: never part of a backup.
             "libraryDir" -> result.success(File(noBackupFilesDir, "library").absolutePath)
+            "recitationsDir" -> result.success(File(noBackupFilesDir, "recitations").absolutePath)
             "shareImages" -> shareImages(
                 call.argument<List<ByteArray>>("images")!!,
                 call.argument<String>("package"),
