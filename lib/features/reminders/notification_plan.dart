@@ -13,6 +13,7 @@ import 'package:adhkari/features/reminders/message_planner.dart';
 import 'package:adhkari/features/reminders/nudge_planner.dart';
 import 'package:adhkari/features/reminders/prayer_planner.dart';
 import 'package:adhkari/features/reminders/reminder_planner.dart';
+import 'package:adhkari/features/reminders/season_planner.dart';
 import 'package:adhkari/features/reminders/share_planner.dart';
 import 'package:adhkari/features/suggestions/rotation.dart';
 import 'package:adhkari/features/suggestions/suggestion_controller.dart';
@@ -122,8 +123,9 @@ class Planned {
   /// Local time.
   final DateTime at;
 
-  /// A [PlannedPrayer], [PlannedReminder], [AfterPrayerDue], [MyWirdDue],
-  /// [ReviewsDue], [PlannedShare], [PlannedMessage] or [PlannedNudge].
+  /// A [PlannedPrayer], [PlannedSeason], [PlannedReminder], [AfterPrayerDue],
+  /// [MyWirdDue], [ReviewsDue], [PlannedShare], [PlannedMessage] or
+  /// [PlannedNudge].
   final Object source;
 }
 
@@ -142,6 +144,7 @@ List<Planned> planAll({
 
   final items = <Planned>[
     for (final p in allPrayerAlerts(now, settings)) Planned(p.id, p.at, p),
+    for (final s in allSeasonReminders(now, settings)) Planned(s.id, s.at, s),
     for (final r in planReminders(
       now: now,
       settings: settings,
@@ -274,18 +277,19 @@ Iterable<Planned> _daily(
 /// Which gives way to which. The prayers give way to nothing.
 int _rank(Object source) => switch (source) {
   PlannedPrayer() => 0,
-  PlannedReminder() => 1,
-  AfterPrayerDue() => 2,
-  MyWirdDue() => 3,
-  ReviewsDue() => 4,
-  PlannedShare() => 5,
-  PlannedMessage() => 6,
-  PlannedNudge(dhikr: null) => 7,
-  _ => 8,
+  PlannedSeason() => 1,
+  PlannedReminder() => 2,
+  AfterPrayerDue() => 3,
+  MyWirdDue() => 4,
+  ReviewsDue() => 5,
+  PlannedShare() => 6,
+  PlannedMessage() => 7,
+  PlannedNudge(dhikr: null) => 8,
+  _ => 9,
 };
 
 /// Whether it stays out of the night, whatever time was chosen.
-bool _keepsQuiet(Object source) => _rank(source) >= 5;
+bool _keepsQuiet(Object source) => _rank(source) >= 6;
 
 bool isQuietTime(DateTime at) {
   final minute = at.hour * 60 + at.minute;
@@ -329,9 +333,17 @@ List<Planned> _spaced(List<Planned> items) {
           ? DateTime(wanted.year, wanted.month, wanted.day, quietTo ~/ 60)
           : DateTime(wanted.year, wanted.month, wanted.day, 22, 55);
     }
+    // One that comes before fajr or maghrib only moves earlier, never past it.
+    final directions = item.source is PlannedSeason
+        ? const [-1]
+        : const [1, -1];
     DateTime? free() {
-      for (final direction in [1, -1]) {
-        for (var step = direction > 0 ? 0 : 5; step <= _reach; step += 5) {
+      for (final direction in directions) {
+        for (
+          var step = direction > 0 || directions.length == 1 ? 0 : 5;
+          step <= _reach;
+          step += 5
+        ) {
           final at = wanted.add(Duration(minutes: step * direction));
           if (quiet && isQuietTime(at)) continue;
           if (!blocked.contains(minuteOf(at))) return at;

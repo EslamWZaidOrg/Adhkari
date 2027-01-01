@@ -74,6 +74,26 @@ void main() {
   Future<void> sync(ReminderService service, AppSettings settings) => service
       .sync(db: db, settings: settings, content: devContent, now: tomorrow);
 
+  test('the reminder of Friday says the maghrib and leads home', () async {
+    await sync(
+      ReminderService(),
+      AppSettings(
+        prayer: cairo,
+        message: const AppMessage(enabled: false),
+        seasons: const SeasonSettings(friday: true),
+      ),
+    );
+    final l10n = lookupAppLocalizations(const Locale('ar'));
+    final fridays = [
+      for (final n in scheduled())
+        if (n['payload'] == 'season') n,
+    ];
+    // Two weeks ahead.
+    expect(fridays.length, 2);
+    expect(fridays.first['title'], l10n.seasonFridayTitle);
+    expect(NotificationTarget.parse('season'), isA<HomeTarget>());
+  });
+
   test('schedules whole texts, then cancels them when muted', () async {
     // The note of the app has a test of its own.
     const on = AppSettings(
