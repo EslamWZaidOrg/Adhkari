@@ -75,6 +75,10 @@ enum AppLanguage {
 /// What a suggestion is, for its label and for the choice of notifications.
 enum SuggestionType { quranDua, dua, dhikr, hadith }
 
+/// The Quran as pages of the mushaf turned sideways, as one scroll, or with
+/// each verse on a line of its own.
+enum QuranLayout { pages, flow, verses }
+
 /// How often the welcome card appears.
 enum WelcomeMode { always, daily, off }
 
@@ -956,7 +960,7 @@ class AppSettings {
   const AppSettings({
     this.fontSize = 26,
     this.quranFontSize = defaultQuranFontSize,
-    this.quranByVerse = false,
+    this.quranLayout = QuranLayout.pages,
     this.themeMode = ThemeMode.light,
     this.haptics = true,
     this.volumeCount = false,
@@ -1035,7 +1039,9 @@ class AppSettings {
         'quranFontSize',
         defaultQuranFontSize,
       ).toDouble().clamp(minFontSize, maxFontSize),
-      quranByVerse: read('quranByVerse', defaults.quranByVerse),
+      quranLayout:
+          QuranLayout.values.asNameMap()[json['quranLayout']] ??
+          defaults.quranLayout,
       themeMode: _themeMode(json, defaults.themeMode),
       haptics: read('haptics', defaults.haptics),
       volumeCount: read('volumeCount', defaults.volumeCount),
@@ -1176,10 +1182,9 @@ class AppSettings {
 
   final double fontSize;
 
-  /// The text size of the Quran reader, and whether each verse there starts
-  /// its own line.
+  /// The text size of the Quran reader, and how it lays the verses out.
   final double quranFontSize;
-  final bool quranByVerse;
+  final QuranLayout quranLayout;
   final ThemeMode themeMode;
   final bool haptics;
   final bool volumeCount;
@@ -1312,7 +1317,7 @@ class AppSettings {
   AppSettings copyWith({
     double? fontSize,
     double? quranFontSize,
-    bool? quranByVerse,
+    QuranLayout? quranLayout,
     ThemeMode? themeMode,
     bool? haptics,
     bool? volumeCount,
@@ -1354,7 +1359,7 @@ class AppSettings {
   }) => AppSettings(
     fontSize: fontSize ?? this.fontSize,
     quranFontSize: quranFontSize ?? this.quranFontSize,
-    quranByVerse: quranByVerse ?? this.quranByVerse,
+    quranLayout: quranLayout ?? this.quranLayout,
     themeMode: themeMode ?? this.themeMode,
     haptics: haptics ?? this.haptics,
     volumeCount: volumeCount ?? this.volumeCount,
@@ -1409,7 +1414,7 @@ class AppSettings {
   Map<String, dynamic> toJson() => {
     'fontSize': fontSize,
     'quranFontSize': quranFontSize,
-    'quranByVerse': quranByVerse,
+    'quranLayout': quranLayout.name,
     'theme': themeMode.name,
     'haptics': haptics,
     'volumeCount': volumeCount,

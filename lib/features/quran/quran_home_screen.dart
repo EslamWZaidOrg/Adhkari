@@ -17,8 +17,9 @@ import 'package:material_ui/material_ui.dart';
 
 enum _Index { surahs, juz, bookmarks }
 
-void _read(BuildContext context, VerseRef ref) =>
-    context.push(AppRoutes.quranRead(ref));
+/// With [visit], the place to continue from is kept until the reader stays.
+void _read(BuildContext context, VerseRef ref, {bool visit = false}) =>
+    context.push(AppRoutes.quranRead(ref, visit: visit));
 
 /// The Quran tab: where the user stopped, the search and the index.
 class QuranHomeScreen extends ConsumerStatefulWidget {
@@ -321,7 +322,7 @@ class _Bookmarks extends ConsumerWidget {
                   ?mark.note,
                 ].join(' · '),
                 trailing: const SizedBox.shrink(),
-                onTap: () => _read(context, verse),
+                onTap: () => _read(context, verse, visit: true),
               ),
             ),
             IconButton(
@@ -369,7 +370,7 @@ class _Results extends ConsumerWidget {
         NavRow(
           title: l10n.quranGoToVerse,
           subtitle: l10n.verseIn(settings, quran, goTo),
-          onTap: () => _read(context, goTo),
+          onTap: () => _read(context, goTo, visit: true),
         ),
       for (final surah in found.surahs) _SurahRow(surah),
       if (count > 0)
@@ -383,7 +384,7 @@ class _Results extends ConsumerWidget {
         return Padding(
           padding: const EdgeInsetsDirectional.only(bottom: 8),
           child: AppCard(
-            onTap: () => _read(context, verse),
+            onTap: () => _read(context, verse, visit: true),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [

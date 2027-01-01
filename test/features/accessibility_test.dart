@@ -1,8 +1,12 @@
+import 'dart:async';
+
 import 'package:adhkari/app/router.dart';
 import 'package:adhkari/core/content.dart';
 import 'package:adhkari/core/day_logic.dart';
 import 'package:adhkari/core/quran.dart';
 import 'package:adhkari/core/settings.dart';
+import 'package:adhkari/features/quran/quran_reader_screen.dart';
+import 'package:adhkari/features/quran/tafsir_sheet.dart';
 import 'package:adhkari/features/reminders/reminder_editor.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -211,6 +215,58 @@ void main() {
         await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
         await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
         await expectLater(tester, meetsGuideline(textContrastGuideline));
+      }
+    }
+    semantics.dispose();
+  });
+
+  testWidgets('the other layouts of the Quran and the tafsir sheet', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    for (final large in [false, true]) {
+      large ? useSmallScreen(tester, textScale: 2) : _useTallScreen(tester);
+      Future<void> check() async {
+        expect(tester.takeException(), isNull);
+        if (large) return;
+        await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+        await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+        await expectLater(tester, meetsGuideline(textContrastGuideline));
+      }
+
+      for (final layout in [QuranLayout.flow, QuranLayout.verses]) {
+        final app = TestApp(
+          settings: AppSettings(
+            onboarded: true,
+            themeMode: ThemeMode.light,
+            quranLayout: layout,
+          ),
+        );
+        await app.kill(tester);
+        await _open(tester, app, AppRoutes.quranRead(const VerseRef(13, 15)));
+        await check();
+      }
+
+      for (final mode in [ThemeMode.light, ThemeMode.dark]) {
+        final app = TestApp(
+          settings: AppSettings(onboarded: true, themeMode: mode),
+        );
+        await app.kill(tester);
+        await _open(tester, app, AppRoutes.quranRead(const VerseRef(112, 1)));
+        unawaited(
+          showTafsir(
+            tester.element(find.byType(QuranReaderScreen)),
+            surah: 112,
+            ayah: 1,
+            surahName: testQuran.surah(112).name,
+            verseText: testQuran.verse(const VerseRef(112, 1)),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(find.byType(BottomSheet), findsOneWidget);
+        await check();
+        tester.state<NavigatorState>(find.byType(Navigator).first).pop();
+        await tester.pumpAndSettle();
       }
     }
     semantics.dispose();

@@ -122,14 +122,20 @@ void main() {
   test('has its own text size and layout', () {
     final settings = const AppSettings().copyWith(
       quranFontSize: 34,
-      quranByVerse: true,
+      quranLayout: QuranLayout.flow,
     );
     final read = AppSettings.fromJson(settings.toJson());
     expect(
-      (read.quranFontSize, read.quranByVerse, read.fontSize),
-      (34, true, 26),
+      (read.quranFontSize, read.quranLayout, read.fontSize),
+      (34, QuranLayout.flow, 26),
     );
     expect(AppSettings.fromJson({'quranFontSize': 900}).quranFontSize, 44);
+    for (final json in [
+      <String, Object?>{},
+      {'quranLayout': 'book'},
+    ]) {
+      expect(AppSettings.fromJson(json).quranLayout, QuranLayout.pages);
+    }
     expect(
       const AppSettings(seniorMode: true).quranReadingFontSize,
       AppSettings.seniorFontSize,

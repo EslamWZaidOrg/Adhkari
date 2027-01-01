@@ -10,6 +10,7 @@ import 'package:adhkari/core/quran.dart';
 import 'package:adhkari/core/quran_providers.dart';
 import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/features/quran/quran_labels.dart';
+import 'package:adhkari/features/quran/tafsir_sheet.dart';
 import 'package:adhkari/l10n/generated/app_localizations.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -17,10 +18,13 @@ import 'package:material_ui/material_ui.dart';
 
 /// The verse that was tapped.
 class QuranVerse {
-  const QuranVerse(this.quran, this.ref);
+  const QuranVerse(this.quran, this.ref, {this.goTo});
 
   final QuranText quran;
   final VerseRef ref;
+
+  /// Moves the reader to another verse, to look at it.
+  final ValueChanged<VerseRef>? goTo;
 
   Surah get surah => quran.surah(ref.surah);
   String get text => quran.verse(ref);
@@ -33,7 +37,12 @@ typedef VerseActionBuilder = Widget Function(QuranVerse verse);
 /// The actions of a verse, in their order. Tafsir, listening and memorizing
 /// add theirs here.
 final verseActionsProvider = Provider<List<VerseActionBuilder>>(
-  (ref) => const [_BookmarkAction.new, _CopyAction.new, _ShareAction.new],
+  (ref) => const [
+    _BookmarkAction.new,
+    _TafsirAction.new,
+    _CopyAction.new,
+    _ShareAction.new,
+  ],
 );
 
 /// The sheet of a verse: its place and every action.
@@ -154,6 +163,54 @@ String _citation(
 ) =>
     '${verse.text}\n\n'
     '${l10n.quranCitation(surahTitle(settings, verse.surah.name, verse.surah.latinName), settings.number(verse.ref.ayah))}';
+
+class _TafsirAction extends ConsumerWidget {
+  const _TafsirAction(this.verse);
+
+  final QuranVerse verse;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final settings = ref.watch(settingsProvider);
+    final quran = verse.quran;
+
+    TafsirVerse of(VerseRef at) {
+      final surah = quran.surah(at.surah);
+      return (
+        surah: at.surah,
+        ayah: at.ayah,
+        surahName: surahTitle(settings, surah.name, surah.latinName),
+        verseText: quran.verse(at),
+      );
+    }
+
+    return NavRow(
+      icon: AppIcons.sources,
+      title: l10n.quranTafsir,
+      trailing: const SizedBox.shrink(),
+      onTap: () {
+        // The tafsir takes the place of this sheet.
+        final navigator = Navigator.of(context)..pop();
+        final first = of(verse.ref);
+        showTafsir(
+          navigator.context,
+          surah: first.surah,
+          ayah: first.ayah,
+          surahName: first.surahName,
+          verseText: first.verseText,
+          neighbor: (surah, ayah, step) {
+            final index = quran.indexOf(VerseRef(surah, ayah)) + step;
+            return index < 0 || index >= quran.length
+                ? null
+                : of(quran.refAt(index));
+          },
+          onVerse: (surah, ayah) => verse.goTo?.call(VerseRef(surah, ayah)),
+        ).ignore();
+      },
+    );
+  }
+}
 
 class _CopyAction extends ConsumerStatefulWidget {
   const _CopyAction(this.verse);

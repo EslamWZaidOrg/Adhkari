@@ -46,8 +46,10 @@ abstract final class AppRoutes {
 
   /// The Quran tab, and the reader opened at a verse.
   static const quran = '/quran';
-  static String quranRead(VerseRef ref) =>
-      '$quran/read/${ref.surah}?ayah=${ref.ayah}';
+
+  /// With [visit], the verse is only looked up: see QuranReaderScreen.visit.
+  static String quranRead(VerseRef ref, {bool visit = false}) =>
+      '$quran/read/${ref.surah}?ayah=${ref.ayah}${visit ? '&visit=1' : ''}';
 
   /// The prayer tab. [prayerTimes] is the same screen pushed over another one.
   static const prayerTab = '/prayer';
@@ -159,6 +161,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           key: ValueKey(state.uri.toString()),
           surah: int.parse(state.pathParameters['surah']!),
           ayah: int.tryParse(state.uri.queryParameters['ayah'] ?? '') ?? 1,
+          visit: state.uri.queryParameters['visit'] == '1',
         ),
         redirect: (_, state) =>
             switch (int.tryParse(state.pathParameters['surah']!)) {
