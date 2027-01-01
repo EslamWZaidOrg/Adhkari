@@ -56,7 +56,7 @@ void main() {
   });
 
   test('comes at the pace inside the hours, phrase after phrase', () {
-    final items = plan(const AppSettings(voice: on));
+    final items = plan(const AppSettings(onboarded: true, voice: on));
     expect(items.first.at, DateTime(2027, 3, 10, 9));
     expect(items[1].at, DateTime(2027, 3, 10, 10));
     // After the last hour of the day, the first of the next.
@@ -70,7 +70,7 @@ void main() {
   });
 
   test('a later plan keeps the id and the phrase of a time', () {
-    const settings = AppSettings(voice: on);
+    const settings = AppSettings(onboarded: true, voice: on);
     final before = plan(settings);
     final after = plan(settings, at: DateTime(2027, 3, 11, 12, 30));
     final same = before.firstWhere((i) => i.at == after.first.at);
@@ -80,14 +80,21 @@ void main() {
 
   test('only the ticked phrases, and nothing when muted', () {
     final one = on.copyWith(off: {...voicePhraseIds.skip(1)});
-    expect(plan(AppSettings(voice: one)).map(idOf).toSet(), {
+    expect(plan(AppSettings(onboarded: true, voice: one)).map(idOf).toSet(), {
       voicePhraseIds.first,
     });
-    expect(plan(const AppSettings(voice: on, muted: true)), isEmpty);
+    expect(
+      plan(const AppSettings(onboarded: true, voice: on, muted: true)),
+      isEmpty,
+    );
   });
 
   test('nothing in the ten minutes after a prayer time begins', () {
-    final settings = AppSettings(prayer: cairo, voice: on.copyWith(every: 5));
+    final settings = AppSettings(
+      onboarded: true,
+      prayer: cairo,
+      voice: on.copyWith(every: 5),
+    );
     final dhuhr = cairo.timesOn(now)[PrayerTime.dhuhr]!;
     final items = plan(settings, at: dhuhr.subtract(const Duration(hours: 1)));
     expect(
@@ -103,7 +110,7 @@ void main() {
   test('the wall clock holds over a change of daylight saving', () {
     // Egypt changes its clocks on the last Friday of April.
     final items = plan(
-      const AppSettings(voice: on),
+      const AppSettings(onboarded: true, voice: on),
       at: DateTime(2027, 4, 29, 8),
     );
     expect(items.every((i) => i.at.minute == 0 && i.at.hour >= 9), isTrue);
@@ -111,6 +118,7 @@ void main() {
 
   group('on an iPhone', () {
     final settings = AppSettings(
+      onboarded: true,
       prayer: cairo,
       prayerAlerts: const PrayerAlerts(enabled: true),
       nudges: const NudgeSettings(enabled: true, perDay: 8),
@@ -170,7 +178,11 @@ void main() {
     final alerts = const PrayerAlerts(enabled: true, before: 10)
         .withSound(PrayerTime.asr, PrayerSound.voice)
         .copyWith(spokenEarly: {PrayerTime.asr});
-    final settings = AppSettings(prayer: cairo, prayerAlerts: alerts);
+    final settings = AppSettings(
+      onboarded: true,
+      prayer: cairo,
+      prayerAlerts: alerts,
+    );
 
     test('is a choice for the time and for the alert before it', () {
       final spoken = [

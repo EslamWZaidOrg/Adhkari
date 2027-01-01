@@ -39,7 +39,12 @@ Map<String, Object> voiceConfig({
   final voice = settings.voice;
   final phrases = chosenPhrases(content, voice);
   return {
-    'enabled': voice.enabled && !settings.muted && phrases.isNotEmpty,
+    // Not before the first screens were read: it is on from the start.
+    'enabled':
+        voice.enabled &&
+        settings.onboarded &&
+        !settings.muted &&
+        phrases.isNotEmpty,
     'speak': voice.speak,
     'every': voice.every,
     'from': voice.from,

@@ -1741,6 +1741,7 @@ class SettingsController extends Notifier<AppSettings> {
         before.hijriAdjustment != after.hijriAdjustment ||
         before.hijriChosen != after.hijriChosen ||
         before.muted != after.muted ||
+        before.onboarded != after.onboarded ||
         before.pinned != after.pinned ||
         before.popup != after.popup ||
         before.lockCard != after.lockCard ||

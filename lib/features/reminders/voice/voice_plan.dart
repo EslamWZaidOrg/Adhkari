@@ -80,7 +80,12 @@ List<Planned> planVoice({
 }) {
   final voice = settings.voice;
   final phrases = chosenPhrases(content, voice);
-  if (settings.muted || !voice.enabled || phrases.isEmpty) return const [];
+  if (!settings.onboarded ||
+      settings.muted ||
+      !voice.enabled ||
+      phrases.isEmpty) {
+    return const [];
+  }
   final minutes = voiceMinutes(voice);
   final starts = prayerStarts(settings, now, days);
   final plan = <Planned>[];
