@@ -12,6 +12,13 @@ abstract final class AppIcons {
   static const String _regular = 'Phosphor';
   static const String _fill = 'PhosphorFill';
 
+  // The Quran.
+  /// Phosphor `book-open`.
+  static const IconData quran = IconData(0xe0e6, fontFamily: _regular);
+
+  /// Phosphor `book-open` (fill).
+  static const IconData quranFill = IconData(0xe0e6, fontFamily: _fill);
+
   // Tabs and navigation.
   /// Phosphor `house`.
   static const IconData home = IconData(0xe2c2, fontFamily: _regular);

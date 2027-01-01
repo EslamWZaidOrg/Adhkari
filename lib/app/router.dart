@@ -3,6 +3,9 @@ import 'package:adhkari/app/tokens.dart';
 import 'package:adhkari/core/content.dart';
 import 'package:adhkari/core/day_logic.dart';
 import 'package:adhkari/core/library_api.dart';
+import 'package:adhkari/core/quran.dart';
+import 'package:adhkari/features/quran/quran_home_screen.dart';
+import 'package:adhkari/features/quran/quran_reader_screen.dart';
 import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/features/dhikr/dhikr_screen.dart';
 import 'package:adhkari/features/home/home_screen.dart';
@@ -39,6 +42,11 @@ abstract final class AppRoutes {
   /// The favorites and, on [memorize], what is being memorized.
   static const saved = '/saved';
   static const memorize = '/memorize';
+
+  /// The Quran tab, and the reader opened at a verse.
+  static const quran = '/quran';
+  static String quranRead(VerseRef ref) =>
+      '$quran/read/${ref.surah}?ayah=${ref.ayah}';
 
   /// The prayer tab. [prayerTimes] is the same screen pushed over another one.
   static const prayerTab = '/prayer';
@@ -135,12 +143,27 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state, shell) => AppShell(shell: shell),
         branches: [
           _branch(AppRoutes.home, const HomeScreen(), key: keys.home),
+          _branch(AppRoutes.quran, const QuranHomeScreen()),
           _branch(AppRoutes.library, const LibraryScreen()),
           _branch(AppRoutes.prayerTab, const PrayerTimesScreen(tab: true)),
           _branch(AppRoutes.tasbih, const TasbihScreen()),
         ],
       ),
       _page(AppRoutes.saved, (_) => const SavedScreen()),
+      _page(
+        '${AppRoutes.quran}/read/:surah',
+        (state) => QuranReaderScreen(
+          // Another place is another reader.
+          key: ValueKey(state.uri.toString()),
+          surah: int.parse(state.pathParameters['surah']!),
+          ayah: int.tryParse(state.uri.queryParameters['ayah'] ?? '') ?? 1,
+        ),
+        redirect: (_, state) =>
+            switch (int.tryParse(state.pathParameters['surah']!)) {
+              final n? when n >= 1 && n <= surahCount => null,
+              _ => AppRoutes.quran,
+            },
+      ),
       _page(AppRoutes.memorize, (_) => const SavedScreen(memorize: true)),
       _page(AppRoutes.myWird, (_) => const MyWirdScreen()),
       _page(AppRoutes.myWirdAdd, (_) => const AddAdhkarScreen()),

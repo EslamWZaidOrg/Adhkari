@@ -27,6 +27,11 @@ class AppShell extends ConsumerWidget {
         selectedIcon: const Icon(AppIcons.homeFill),
       ),
       DockTab(
+        label: l10n.tabQuran,
+        icon: const Icon(AppIcons.quran),
+        selectedIcon: const Icon(AppIcons.quranFill),
+      ),
+      DockTab(
         label: l10n.tabLibrary,
         icon: const Icon(AppIcons.library),
         selectedIcon: const Icon(AppIcons.libraryFill),

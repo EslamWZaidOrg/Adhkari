@@ -8,6 +8,7 @@ import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/features/home/home_screen.dart';
 import 'package:adhkari/features/library/library_screen.dart';
 import 'package:adhkari/features/prayer/prayer_times_screen.dart';
+import 'package:adhkari/features/quran/quran_home_screen.dart';
 import 'package:adhkari/features/tasbih/tasbih_screen.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -63,7 +64,7 @@ void main() {
   testWidgets('says which tab is selected and where it is', (tester) async {
     final semantics = tester.ensureSemantics();
     await TestApp().pump(tester);
-    const labels = ['الرئيسية', 'الأذكار', 'الصلاة', 'السبحة'];
+    const labels = ['الرئيسية', 'القرآن', 'الأذكار', 'الصلاة', 'السبحة'];
     for (var i = 0; i < labels.length; i++) {
       await tester.tap(_tab(labels[i]));
       await tester.pumpAndSettle();
@@ -74,7 +75,7 @@ void main() {
           i == j ? Tristate.isTrue : Tristate.isFalse,
           reason: '${labels[j]} while ${labels[i]} is open',
         );
-        expect(node.label, contains('من 4'));
+        expect(node.label, contains('من 5'));
       }
     }
     await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
@@ -116,7 +117,7 @@ void main() {
     expect(find.byType(LibraryScreen), findsOneWidget);
   });
 
-  testWidgets('has the same four tabs in senior mode', (tester) async {
+  testWidgets('has the same five tabs in senior mode', (tester) async {
     final semantics = tester.ensureSemantics();
     await TestApp(
       settings: const AppSettings(onboarded: true, seniorMode: true),
@@ -124,10 +125,10 @@ void main() {
     expect(_tab('الصلاة'), findsOneWidget);
     await tester.tap(_tab('السبحة'));
     await tester.pumpAndSettle();
-    expect(tester.getSemantics(_tab('السبحة')).label, contains('من 4'));
+    expect(tester.getSemantics(_tab('السبحة')).label, contains('من 5'));
     expect(
       _halo(tester).width,
-      closeTo(_dock(tester).width / 4 - 2 * BottomDock.haloInset, 0.5),
+      closeTo(_dock(tester).width / 5 - 2 * BottomDock.haloInset, 0.5),
     );
     semantics.dispose();
   });
@@ -172,6 +173,12 @@ void main() {
             expect(rect.bottom, lessThanOrEqualTo(dock.bottom));
             // A word of the label that was cut would end in an ellipsis.
             expect(paragraph.didExceedMaxLines, isFalse);
+            // Nor may a word be broken over two lines.
+            final text = paragraph.text.toPlainText() as String;
+            final boxes = paragraph.getBoxesForSelection(
+              TextSelection(baseOffset: 0, extentOffset: text.length),
+            ) as List<TextBox>;
+            expect({for (final box in boxes) box.top}.length, 1, reason: text);
           }
         },
       );
@@ -184,6 +191,7 @@ void main() {
         .pump(tester);
     for (final (route, screen) in [
       (AppRoutes.home, HomeScreen),
+      (AppRoutes.quran, QuranHomeScreen),
       (AppRoutes.library, LibraryScreen),
       (AppRoutes.prayerTab, PrayerTimesScreen),
       (AppRoutes.tasbih, TasbihScreen),
