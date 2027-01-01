@@ -108,7 +108,6 @@ class FakePlatform implements PlatformBridge {
     return canShare;
   }
 
-
   @override
   Future<ImageShare> shareImages(
     List<Uint8List> pngs, {
