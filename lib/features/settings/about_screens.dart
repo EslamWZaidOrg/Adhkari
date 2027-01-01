@@ -32,6 +32,7 @@ class SourcesScreen extends ConsumerWidget {
             children: [
               for (final (title, body, link) in [
                 (l10n.sourceQuran, l10n.sourceQuranBody, 'tanzil.net'),
+                (l10n.tafsirSourceTitle, l10n.tafsirSourceBody, 'quranenc.com'),
                 (
                   l10n.sourceAdhkar,
                   l10n.sourceAdhkarBody,

@@ -13,6 +13,7 @@ abstract final class Paths {
   static const seenArabicEnglish = 'content/raw/seen-arabic/en.json';
   static const ownerFile = 'content/raw/owner/adhkar.csv';
   static const tanzil = 'content/raw/tanzil/quran-uthmani.xml';
+  static const tafsir = 'content/raw/quranenc/arabic_moyassar.json';
   static const hadeethEnc = 'content/raw/hadeethenc/ar-subset.csv';
   static const hadithSelection = 'content/hadith_adhkar.json';
   static const quranSelection = 'content/quran_duas.json';
