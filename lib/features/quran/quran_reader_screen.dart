@@ -16,6 +16,7 @@ import 'package:adhkari/features/dhikr/dhikr_text.dart';
 import 'package:adhkari/features/quran/quran_labels.dart';
 import 'package:adhkari/features/quran/quran_pages.dart';
 import 'package:adhkari/features/quran/quran_scroll.dart';
+import 'package:adhkari/features/quran/quran_time.dart';
 import 'package:adhkari/features/quran/verse_actions.dart';
 import 'package:adhkari/features/quran/verse_paragraph.dart';
 import 'package:adhkari/features/settings/choice_bar.dart';
@@ -57,6 +58,9 @@ class _QuranReaderScreenState extends ConsumerState<QuranReaderScreen> {
   /// Where the view was opened, and the verse being read now.
   late VerseRef _anchor = VerseRef(widget.surah, widget.ayah);
   late final _current = ValueNotifier<VerseRef>(_anchor);
+
+  /// Whether the last verse of a reading of some minutes is on the screen.
+  final _done = ValueNotifier(false);
 
   /// The verse of the open sheet, and one that was looked up.
   VerseRef? _selected;
@@ -117,6 +121,7 @@ class _QuranReaderScreenState extends ConsumerState<QuranReaderScreen> {
     _lifecycle.dispose();
     _platform.keepScreenOn(false).ignore();
     _current.dispose();
+    _done.dispose();
     super.dispose();
   }
 
@@ -187,6 +192,11 @@ class _QuranReaderScreenState extends ConsumerState<QuranReaderScreen> {
 
   /// The screen now shows these verses. Listening is not reading.
   void _count((VerseRef, VerseRef) shown) {
+    final end = ref.read(readingEndProvider);
+    _done.value =
+        end != null &&
+        _quran!.indexOf(shown.$1) <= _quran!.indexOf(end) &&
+        _quran!.indexOf(end) <= _quran!.indexOf(shown.$2);
     if (ref.read(followedVerseProvider) != null) {
       _meter.reset();
       return;
@@ -483,6 +493,8 @@ class _QuranReaderScreenState extends ConsumerState<QuranReaderScreen> {
                   !settings.seniorMode &&
                   MediaQuery.textScalerOf(context).scale(14) <= 14 * 1.3,
               insets: _insets,
+              end: ref.watch(readingEndProvider),
+              endLine: l10n.hifzDoneForNow,
               onPage: _onPage,
               onTap: () => setState(() => _bars = !_bars),
             )
@@ -498,6 +510,7 @@ class _QuranReaderScreenState extends ConsumerState<QuranReaderScreen> {
     final foot = _Foot(
       home: _home,
       current: _current,
+      done: _done,
       paged: paged,
       onBack: _back,
     );
@@ -539,28 +552,37 @@ class _Foot extends ConsumerWidget {
   const _Foot({
     required this.home,
     required this.current,
+    required this.done,
     required this.paged,
     required this.onBack,
   });
 
   final QuranPlace? home;
   final ValueNotifier<VerseRef> current;
+  final ValueNotifier<bool> done;
   final bool paged;
   final VoidCallback onBack;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => ValueListenableBuilder(
-    valueListenable: current,
-    builder: (context, verse, _) {
+  Widget build(BuildContext context, WidgetRef ref) => ListenableBuilder(
+    listenable: Listenable.merge([current, done]),
+    builder: (context, _) {
+      final verse = current.value;
       final l10n = AppLocalizations.of(context);
       final settings = ref.watch(settingsProvider);
       final style = Theme.of(context).textTheme.bodySmall;
       final meta = ref.watch(quranProvider).value?.meta;
       final place = home?.ref == verse ? null : home;
-      if (place == null && !paged) return const SizedBox.shrink();
+      if (place == null && !paged && !done.value) {
+        return const SizedBox.shrink();
+      }
 
       final action = place == null
-          ? Text(l10n.quranHoldHint, textAlign: TextAlign.center, style: style)
+          ? Text(
+              done.value ? l10n.hifzDoneForNow : l10n.quranHoldHint,
+              textAlign: TextAlign.center,
+              style: style,
+            )
           : TextButton(
               onPressed: onBack,
               child: Text(

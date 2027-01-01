@@ -30,6 +30,8 @@ class QuranPages extends StatefulWidget {
     required this.insets,
     required this.onPage,
     required this.onTap,
+    this.end,
+    this.endLine = '',
     super.key,
   });
 
@@ -53,6 +55,10 @@ class QuranPages extends StatefulWidget {
 
   /// A tap on the page.
   final VoidCallback onTap;
+
+  /// Where a reading of some minutes ends, and what the foot of its page says.
+  final VerseRef? end;
+  final String endLine;
 
   @override
   State<QuranPages> createState() => QuranPagesState();
@@ -194,6 +200,15 @@ class _PageState extends State<_Page> {
     final quran = view.style.quran;
     final runs = quran.runsOfPage(widget.page);
     final juz = quran.meta!.juzOf(VerseRef(runs.first.surah, runs.first.from));
+    final end = view.end;
+    final ends =
+        end != null &&
+        runs.any(
+          (run) =>
+              run.surah == end.surah &&
+              run.from <= end.ayah &&
+              end.ayah <= run.to,
+        );
 
     return Padding(
       padding: EdgeInsets.only(
@@ -280,8 +295,15 @@ class _PageState extends State<_Page> {
               child: FittedBox(
                 fit: BoxFit.scaleDown,
                 child: Text(
-                  view.number(widget.page),
-                  semanticsLabel: l10n.quranPage(view.number(widget.page)),
+                  [
+                    view.number(widget.page),
+                    if (ends) view.endLine,
+                  ].join(' · '),
+                  textDirection: direction,
+                  semanticsLabel: [
+                    l10n.quranPage(view.number(widget.page)),
+                    if (ends) view.endLine,
+                  ].join(' · '),
                   style: quiet,
                 ),
               ),

@@ -6,6 +6,7 @@ import 'package:adhkari/features/listen/listen_data.dart';
 import 'package:adhkari/features/listen/recitation_controller.dart';
 import 'package:adhkari/features/memorize/memorize_parts.dart';
 import 'package:adhkari/features/memorize/memorize_verses_screen.dart';
+import 'package:adhkari/features/quran/quran_pages.dart';
 import 'package:adhkari/features/quran/quran_reader_screen.dart';
 import 'package:adhkari/features/quran/quran_time.dart';
 import 'package:adhkari/features/quran/verse_actions.dart';
@@ -197,8 +198,34 @@ void main() {
     final end = _container(tester).read(readingEndProvider)!;
     expect(testQuran.meta!.pageOf(end), greaterThan(1));
     expect(find.textContaining('اقرا لحد'), findsOneWidget);
+    // The line stands under the page of the last verse, and nowhere before.
+    final done = find.textContaining('لحد هنا النهارده');
+    expect(done, findsNothing);
+    tester.state<QuranPagesState>(find.byType(QuranPages)).show(end);
+    await tester.pumpAndSettle();
+    expect(done, findsWidgets);
     await _tap(tester, find.byType(BackButton));
     expect(_container(tester).read(readingEndProvider), isNull);
+  });
+
+  testWidgets('the scroll says where the reading ends', (tester) async {
+    final app = TestApp(
+      settings: const AppSettings(
+        onboarded: true,
+        quranLayout: QuranLayout.verses,
+      ),
+    );
+    await _open(tester, app, AppRoutes.quran);
+    await _tap(tester, find.widgetWithText(ActionChip, '٣ دقايق'));
+    final done = find.text('لحد هنا النهارده');
+    expect(done, findsNothing);
+    await tester.scrollUntilVisible(
+      done,
+      300,
+      scrollable: find.byType(Scrollable).last,
+      maxScrolls: 200,
+    );
+    expect(done, findsOneWidget);
   });
 
   for (final language in AppLanguage.values) {
