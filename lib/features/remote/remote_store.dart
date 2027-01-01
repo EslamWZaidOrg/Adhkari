@@ -4,8 +4,11 @@ library;
 
 import 'dart:convert';
 
+import 'package:adhkari/core/app_info.dart';
 import 'package:adhkari/core/database.dart';
+import 'package:adhkari/core/host.dart';
 import 'package:adhkari/core/library_api.dart';
+import 'package:adhkari/features/inbox/inbox_store.dart';
 import 'package:adhkari/features/remote/remote_app.dart';
 
 const remoteAppKey = 'remoteApp';
@@ -61,6 +64,8 @@ class StoredRemote {
       hijri: app.hijri,
       latest: app.latest,
       reciters: app.reciters,
+      past: app.past,
+      pastCut: app.pastCut,
     );
   }
 }
@@ -113,6 +118,15 @@ Future<StoredRemote> fetchRemote(
     // Not text.
   }
   await db.writeValue(remoteAppKey, next.encode());
+  if (next.answered == now) {
+    await storeMessages(
+      db,
+      next.at(now),
+      platform: isIOS ? 'ios' : 'android',
+      version: appVersion,
+      now: now,
+    );
+  }
   return next;
 }
 

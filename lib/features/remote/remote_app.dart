@@ -142,9 +142,13 @@ class RemoteMessage {
     required String version,
     required DateTime now,
   }) =>
-      (this.platform == 'all' || this.platform == platform) &&
       !now.isBefore(startsAt) &&
       now.isBefore(endsAt) &&
+      fits(platform: platform, version: version);
+
+  /// Whether it is meant for this phone, whenever it runs.
+  bool fits({required String platform, required String version}) =>
+      (this.platform == 'all' || this.platform == platform) &&
       (minVersion == null || compareVersions(version, minVersion!) >= 0) &&
       (maxVersion == null || compareVersions(version, maxVersion!) <= 0) &&
       (belowVersion == null || compareVersions(version, belowVersion!) < 0);
@@ -225,7 +229,17 @@ class RemoteApp {
     this.hijri = const [],
     this.latest = const {},
     this.reciters = const {},
+    this.past,
+    this.pastCut,
   });
+
+  /// The messages that ended lately and were not withdrawn; null from a server
+  /// that does not name them.
+  final List<RemoteMessage>? past;
+
+  /// Set when [past] was too long to be whole: it holds every message that ends
+  /// after this.
+  final DateTime? pastCut;
 
   /// The address of the picture of a reciter, by the id of mp3quran.net.
   final Map<int, String> reciters;
@@ -243,6 +257,7 @@ const _maxTitle = 60;
 const _maxBody = 300;
 const _maxReason = 120;
 const _maxSource = 300;
+const _maxPast = 30;
 
 final _version = RegExp(r'^\d{1,3}\.\d{1,3}\.\d{1,3}$');
 // Control characters but the line break.
@@ -360,7 +375,12 @@ RemoteApp? parseRemoteApp(String json) {
   final hijri = data['hijri'];
   final latest = data['latest'];
   final reciters = data['reciters'];
+  final past = data['past'];
   return RemoteApp(
+    past: past is List
+        ? [for (final m in past.take(_maxPast)) ?_message(m)]
+        : null,
+    pastCut: DateTime.tryParse('${data['pastCut']}'),
     reciters: {
       if (reciters is Map)
         for (final MapEntry(:key, :value) in reciters.entries.take(100))

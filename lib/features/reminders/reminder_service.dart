@@ -4,6 +4,8 @@ import 'package:adhkari/core/content.dart';
 import 'package:adhkari/core/database.dart';
 import 'package:adhkari/core/day_logic.dart';
 import 'package:adhkari/core/host.dart';
+import 'package:adhkari/core/inbox.dart';
+import 'package:adhkari/features/inbox/inbox_store.dart';
 import 'package:adhkari/core/library_api.dart';
 import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/features/dhikr/share_text.dart';
@@ -267,6 +269,22 @@ class ReminderService {
         if (isIOS || !isAdhan(item)) item,
     ], isIOS ? iosPlanLimit : null);
     final late = lateIds(all, now);
+    // For the page of notifications: what is about to ring, and what was due.
+    await _attempt('the inbox', () async {
+      await keepInboxPlan(
+        db,
+        [
+          for (final item in [
+            ...plan,
+            if (!isIOS) ...upcoming(all, now).where(isAdhan),
+          ])
+            if (isInboxNotification(item.id))
+              _inboxEntry(item, _noticeOf(item, settings, l10n)),
+        ],
+        now,
+        allowed: await isAllowed(),
+      );
+    });
     final ids = {for (final p in plan) p.id};
     var pending = <int>{};
     await _attempt('the pending ones', () async {
@@ -341,6 +359,27 @@ class ReminderService {
         (at: p.at, text: _wordsOf(p.dhikr, settings, l10n)),
     ]);
   }
+
+  static InboxEntry _inboxEntry(Planned item, _Notice notice) => InboxEntry(
+    id: 'p:${item.id}:${item.at.millisecondsSinceEpoch}',
+    kind: switch (item.source) {
+      PlannedPrayer() => InboxKind.prayer,
+      PlannedSeason() => InboxKind.season,
+      PlannedReminder() || MyWirdDue() => InboxKind.wird,
+      AfterPrayerDue() => InboxKind.afterPrayer,
+      ReviewsDue() => InboxKind.review,
+      KhatmaDue() => InboxKind.khatma,
+      QuranDue() => InboxKind.quran,
+      PlannedShare() => InboxKind.share,
+      PlannedMessage() => InboxKind.note,
+      PlannedNudge() => InboxKind.dhikr,
+      _ => InboxKind.reminder,
+    },
+    at: item.at.toUtc(),
+    title: notice.title,
+    body: notice.body,
+    payload: notice.payload,
+  );
 
   /// A dhikr that stays in the shade, changing a few times a day.
   Future<void> _pin(
