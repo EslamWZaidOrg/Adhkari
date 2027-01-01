@@ -13,6 +13,7 @@ import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/features/library/library_screen.dart' show EmptyNote;
 import 'package:adhkari/features/listen/listen_data.dart';
 import 'package:adhkari/features/listen/reciter_avatar.dart';
+import 'package:adhkari/features/listen/reciter_choice.dart';
 import 'package:adhkari/features/listen/recitation_controller.dart';
 import 'package:adhkari/l10n/generated/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -56,7 +57,9 @@ class _RecitersScreenState extends ConsumerState<RecitersScreen> {
     }
     final chosen = catalog == null || prefs == null
         ? null
-        : (catalog.byId(prefs.reading) ?? catalog.fallback).id;
+        : catalog.byId(prefs.reading) ?? catalog.fallback;
+    // Above the list, but out of the way of a search.
+    if (chosen != null && query.isEmpty) rows.insert(0, true);
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.listenReciters)),
@@ -91,10 +94,15 @@ class _RecitersScreenState extends ConsumerState<RecitersScreen> {
                     ),
                     itemCount: rows.length,
                     itemBuilder: (context, i) => switch (rows[i]) {
+                      true => ChosenReciterCard(
+                        chosen!,
+                        language: language,
+                        pictureSize: 72,
+                      ),
                       final Reading reading => _ReadingRow(
                         key: ValueKey(reading.id),
                         reading,
-                        chosen: reading.id == chosen,
+                        chosen: reading.id == chosen?.id,
                         favorite: prefs.favorites.contains(reading.id),
                       ),
                       final title => SectionHeader('$title'),
@@ -123,52 +131,99 @@ class _ReadingRow extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final language = ref.watch(settingsProvider).language.code;
-    return Row(
-      children: [
-        ReciterAvatar(reciter: reading.reciter, name: reading.name(language)),
-        Expanded(
-          child: Semantics(
-            container: true,
-            selected: chosen,
-            child: NavRow(
-              title: reading.name(language),
-              subtitle: [
-                reading.style(language),
-                if (!reading.timed) l10n.listenUntimed,
-              ].join(' · '),
-              trailing: chosen
-                  ? Icon(AppIcons.check, color: context.colors.gold)
-                  : const SizedBox.shrink(),
-              onTap: () {
-                unawaited(
-                  ref.read(recitationProvider.notifier).choose(reading),
-                );
-                unawaited(Navigator.maybePop(context));
-              },
-            ),
-          ),
+    final colors = context.colors;
+    final theme = Theme.of(context).textTheme;
+    final name = reading.name(language);
+    return AnimatedContainer(
+      duration: MediaQuery.disableAnimationsOf(context)
+          ? Duration.zero
+          : AppMotion.slow,
+      curve: AppMotion.curve,
+      margin: const EdgeInsetsDirectional.only(bottom: 4),
+      padding: const EdgeInsetsDirectional.only(start: 6),
+      decoration: BoxDecoration(
+        color: chosen
+            ? chosenTint(colors)
+            : chosenTint(colors).withValues(alpha: 0),
+        border: Border.all(
+          color: chosen ? colors.gold : colors.gold.withValues(alpha: 0),
+          width: 1.5,
         ),
-        IconButton(
-          tooltip: favorite
-              ? l10n.listenRemoveFavorite
-              : l10n.listenAddFavorite,
-          isSelected: favorite,
-          icon: Icon(
-            favorite ? AppIcons.starFill : AppIcons.star,
-            color: favorite ? context.colors.gold : null,
-          ),
-          onPressed: () => unawaited(
-            changeRecitationPrefs(
-              ref.read(databaseProvider),
-              (p) => p.copyWith(
-                favorites: favorite
-                    ? ({...p.favorites}..remove(reading.id))
-                    : {...p.favorites, reading.id},
+        borderRadius: BorderRadius.circular(AppRadius.medium),
+      ),
+      child: Material(
+        type: MaterialType.transparency,
+        child: Row(
+          children: [
+            ReciterAvatar(reciter: reading.reciter, name: name, chosen: chosen),
+            Expanded(
+              child: Semantics(
+                container: true,
+                selected: chosen,
+                child: NavRow(
+                  title: name,
+                  subtitle: [
+                    reading.style(language),
+                    if (!reading.timed) l10n.listenUntimed,
+                  ].join(' · '),
+                  trailing: chosen
+                      ? DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: colors.gold,
+                            borderRadius: BorderRadius.circular(
+                              AppRadius.small,
+                            ),
+                          ),
+                          child: Padding(
+                            padding: const EdgeInsetsDirectional.symmetric(
+                              horizontal: 8,
+                              vertical: 2,
+                            ),
+                            child: Text(
+                              l10n.qbChosen,
+                              style: theme.labelMedium?.copyWith(
+                                color: colors.onGold,
+                              ),
+                            ),
+                          ),
+                        )
+                      : const SizedBox.shrink(),
+                  onTap: () {
+                    unawaited(
+                      ref.read(recitationProvider.notifier).choose(reading),
+                    );
+                    ScaffoldMessenger.of(context)
+                      ..hideCurrentSnackBar()
+                      ..showSnackBar(
+                        SnackBar(content: Text(l10n.qbNowVoice(name))),
+                      );
+                  },
+                ),
               ),
             ),
-          ),
+            IconButton(
+              tooltip: favorite
+                  ? l10n.listenRemoveFavorite
+                  : l10n.listenAddFavorite,
+              isSelected: favorite,
+              icon: Icon(
+                favorite ? AppIcons.starFill : AppIcons.star,
+                color: favorite ? context.colors.gold : null,
+              ),
+              onPressed: () => unawaited(
+                changeRecitationPrefs(
+                  ref.read(databaseProvider),
+                  (p) => p.copyWith(
+                    favorites: favorite
+                        ? ({...p.favorites}..remove(reading.id))
+                        : {...p.favorites, reading.id},
+                  ),
+                ),
+              ),
+            ),
+          ],
         ),
-      ],
+      ),
     );
   }
 }

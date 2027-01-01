@@ -13,7 +13,7 @@ import 'package:adhkari/core/recitation.dart';
 import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/features/listen/listen_data.dart';
 import 'package:adhkari/features/listen/listen_parts.dart';
-import 'package:adhkari/features/listen/reciter_avatar.dart';
+import 'package:adhkari/features/listen/reciter_choice.dart';
 import 'package:adhkari/features/listen/recitation_controller.dart';
 import 'package:adhkari/features/quran/quran_labels.dart';
 import 'package:adhkari/l10n/generated/app_localizations.dart';
@@ -148,17 +148,15 @@ class PlayerPanel extends ConsumerWidget {
             },
           ),
         const SizedBox(height: AppSpacing.unit),
+        ChosenReciterCard(
+          now.reading,
+          language: language,
+          pictureSize: 44,
+          onTap: () => _openReciters(context),
+        ),
+        const SizedBox(height: AppSpacing.unit),
         ListGroup(
           children: [
-            NavRow(
-              leading: ReciterAvatar(
-                reciter: now.reading.reciter,
-                name: now.reading.name(language),
-              ),
-              title: now.reading.name(language),
-              subtitle: now.reading.style(language),
-              onTap: () => _openReciters(context),
-            ),
             NavRow(
               icon: AppIcons.repeat,
               title: l10n.listenRepeat,

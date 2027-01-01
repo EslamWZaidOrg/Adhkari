@@ -39,7 +39,10 @@ class PrayerTimesScreen extends ConsumerWidget {
       return Scaffold(
         appBar: AppBar(
           title: Text(l10n.tabPrayer),
-          actions: const [AdhanButton()],
+          actionsPadding: const EdgeInsetsDirectional.only(
+            end: AppSpacing.unit,
+          ),
+          actions: const [AdhanButton(labelled: true)],
         ),
         body: body,
       );
@@ -47,7 +50,7 @@ class PrayerTimesScreen extends ConsumerWidget {
     return BackFallback(
       location: AppRoutes.home,
       title: l10n.prayerTimes,
-      actions: const [AdhanButton()],
+      actions: const [AdhanButton(labelled: true)],
       body: body,
     );
   }

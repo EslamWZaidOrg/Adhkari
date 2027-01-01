@@ -54,12 +54,21 @@ final reciterPictureProvider = FutureProvider.family<Uint8List?, int>((
 }, retry: (_, _) => null);
 
 class ReciterAvatar extends ConsumerWidget {
-  const ReciterAvatar({required this.reciter, required this.name, super.key});
+  const ReciterAvatar({
+    required this.reciter,
+    required this.name,
+    this.size = 44,
+    this.chosen = false,
+    super.key,
+  });
 
   final int reciter;
   final String name;
 
-  static const size = 44.0;
+  final double size;
+
+  /// A gold ring, around the chosen one.
+  final bool chosen;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -93,7 +102,10 @@ class ReciterAvatar extends ConsumerWidget {
         ),
         foregroundDecoration: BoxDecoration(
           shape: BoxShape.circle,
-          border: Border.all(color: colors.border),
+          border: Border.all(
+            color: chosen ? colors.gold : colors.border,
+            width: chosen ? 2.5 : 1,
+          ),
         ),
         child: picture == null
             ? bundled

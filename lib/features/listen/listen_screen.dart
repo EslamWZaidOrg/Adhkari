@@ -13,11 +13,13 @@ import 'package:adhkari/core/quran_providers.dart';
 import 'package:adhkari/core/recitation.dart';
 import 'package:adhkari/core/recitation_net.dart';
 import 'package:adhkari/core/settings.dart';
+import 'package:adhkari/features/home/layout.dart';
 import 'package:adhkari/features/library/library_screen.dart' show EmptyNote;
 import 'package:adhkari/features/listen/downloads.dart';
 import 'package:adhkari/features/listen/listen_data.dart';
 import 'package:adhkari/features/listen/listen_parts.dart';
 import 'package:adhkari/features/listen/mini_player.dart';
+import 'package:adhkari/features/listen/reciter_choice.dart';
 import 'package:adhkari/features/listen/recitation_controller.dart';
 import 'package:adhkari/features/quran/quran_labels.dart';
 import 'package:adhkari/l10n/generated/app_localizations.dart';
@@ -54,10 +56,20 @@ class _ListenScreenState extends ConsumerState<ListenScreen> {
         ? null
         : catalog.byId(prefs.reading) ?? catalog.fallback;
 
+    // Beside the title when there is room, first in the list when not.
+    final below =
+        hasLargeText(context) || MediaQuery.sizeOf(context).width < 340;
+    final reciters = TopAction(
+      icon: AppIcons.reciters,
+      label: l10n.listenReciters,
+      onPressed: () => context.push(AppRoutes.listenReciters),
+    );
     final appBar = AppBar(
       title: Text(l10n.listenTitle),
+      actionsPadding: const EdgeInsetsDirectional.only(end: AppSpacing.unit),
       actions: [
-        IconButton(
+        if (!below) ...[reciters, const SizedBox(width: 4)],
+        IconButton.filledTonal(
           tooltip: l10n.listenDownloads,
           icon: const Icon(AppIcons.download),
           onPressed: () => context.push(AppRoutes.listenDownloads),
@@ -76,19 +88,13 @@ class _ListenScreenState extends ConsumerState<ListenScreen> {
     final failed = now?.phase == RecitationPhase.failed;
 
     final head = <Widget>[
-      ListGroup(
-        children: [
-          NavRow(
-            icon: AppIcons.listen,
-            title: reading.name(language),
-            subtitle: [
-              l10n.listenReciter,
-              reading.style(language),
-              if (!reading.timed) l10n.listenUntimed,
-            ].join(' · '),
-            onTap: () => context.push(AppRoutes.listenReciters),
-          ),
-        ],
+      if (below)
+        Align(alignment: AlignmentDirectional.centerEnd, child: reciters),
+      ChosenReciterCard(
+        reading,
+        language: language,
+        details: [if (!reading.timed) l10n.listenUntimed],
+        onTap: () => context.push(AppRoutes.listenReciters),
       ),
       if (failed)
         ListenNote(
@@ -137,7 +143,9 @@ class _ListenScreenState extends ConsumerState<ListenScreen> {
             itemBuilder: (context, i) {
               if (i < head.length) {
                 return Padding(
-                  padding: const EdgeInsetsDirectional.only(bottom: 12),
+                  padding: const EdgeInsetsDirectional.only(
+                    bottom: AppSpacing.gap,
+                  ),
                   child: head[i],
                 );
               }
