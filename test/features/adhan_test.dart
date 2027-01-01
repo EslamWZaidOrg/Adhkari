@@ -1,4 +1,5 @@
 import 'package:adhkari/app/router.dart';
+import 'package:adhkari/core/audio.dart';
 import 'package:adhkari/core/prayer_times.dart';
 import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/features/reminders/notification_target.dart';
@@ -95,6 +96,36 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  testWidgets('leaving stops a preview but not a recitation', (tester) async {
+    final l10n = lookupAppLocalizations(const Locale('ar'));
+    final app = TestApp(settings: AppSettings(onboarded: true, prayer: cairo));
+    final container = await open(tester, app);
+    final router = container.read(routerProvider);
+
+    await container
+        .read(audioProvider)
+        .play(AudioSource.url('https://example.org/112.mp3'));
+    router.pop();
+    await tester.pumpAndSettle();
+    expect(played.map((c) => c.method), ['play']);
+
+    router.push(AppRoutes.adhan).ignore();
+    await tester.pumpAndSettle();
+    final play = find.byTooltip(l10n.adhanListen(adhan.arabic));
+    await tester.scrollUntilVisible(
+      play,
+      150,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.ensureVisible(play);
+    await tester.pumpAndSettle();
+    await tester.tap(play);
+    await tester.pumpAndSettle();
+    router.pop();
+    await tester.pumpAndSettle();
+    expect(played.last.method, 'stop');
+  });
 
   testWidgets('a tapped iPhone notification plays it all, and stops', (
     tester,
