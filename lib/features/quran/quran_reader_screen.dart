@@ -7,6 +7,7 @@ import 'package:adhkari/core/arabic_text.dart';
 import 'package:adhkari/core/database.dart';
 import 'package:adhkari/core/platform.dart';
 import 'package:adhkari/core/quran.dart';
+import 'package:adhkari/core/quran_follow.dart';
 import 'package:adhkari/core/quran_providers.dart';
 import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/features/quran/quran_labels.dart';
@@ -95,6 +96,15 @@ class _QuranReaderScreenState extends ConsumerState<QuranReaderScreen> {
     _view = GlobalKey<SurahViewState>();
   });
 
+  /// Keeps the followed verse in view, in another surah too.
+  void _follow(VerseRef? verse) {
+    if (verse == null || ref.read(quranProvider).value == null) return;
+    if (verse.surah != _surah ||
+        !(_view.currentState?.show(verse.ayah) ?? false)) {
+      _open(verse.surah, verse.ayah);
+    }
+  }
+
   Future<void> _tap(QuranText quran, int ayah) async {
     setState(() => _selected = ayah);
     await showModalBottomSheet<void>(
@@ -126,6 +136,7 @@ class _QuranReaderScreenState extends ConsumerState<QuranReaderScreen> {
     final loaded = ref.watch(quranProvider);
     final quran = loaded.value;
     final canPop = GoRouter.of(context).canPop();
+    ref.listen(followedVerseProvider, (_, verse) => _follow(verse));
 
     return PopScope(
       canPop: canPop,
@@ -233,6 +244,10 @@ class _QuranReaderScreenState extends ConsumerState<QuranReaderScreen> {
               byVerse: settings.quranByVerse,
               bookmarks: marks,
               selected: _selected,
+              followed: switch (ref.watch(followedVerseProvider)) {
+                final verse? when verse.surah == _surah => verse.ayah,
+                _ => null,
+              },
               onTap: (ayah) => unawaited(_tap(quran, ayah)),
               onSurah: _open,
             ),

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:adhkari/app/icons.dart';
 import 'package:adhkari/app/tokens.dart';
 import 'package:adhkari/app/widgets/widgets.dart';
@@ -29,6 +31,7 @@ class SurahView extends ConsumerStatefulWidget {
     required this.byVerse,
     required this.bookmarks,
     required this.selected,
+    required this.followed,
     required this.onTap,
     required this.onSurah,
     super.key,
@@ -45,6 +48,9 @@ class SurahView extends ConsumerStatefulWidget {
   /// The bookmarks of this surah by verse.
   final Map<int, QuranBookmark> bookmarks;
   final int? selected;
+
+  /// The verse being followed along, when it is of this surah.
+  final int? followed;
   final ValueChanged<int> onTap;
 
   /// Moves to another surah.
@@ -57,6 +63,7 @@ class SurahView extends ConsumerStatefulWidget {
 class SurahViewState extends ConsumerState<SurahView> {
   final _center = GlobalKey();
   final _viewport = GlobalKey();
+  final _controller = ScrollController();
 
   /// The runs that are built now, by their first verse.
   final _runs = <int, _RunState>{};
@@ -72,6 +79,42 @@ class SurahViewState extends ConsumerState<SurahView> {
       if (found != null) return found;
     }
     return null;
+  }
+
+  /// Brings [ayah] into view, without moving when it is all on the screen.
+  /// False when it is too far to be built: the view is then opened there.
+  bool show(int ayah) {
+    final viewport = _viewport.currentContext?.findRenderObject() as RenderBox?;
+    final run = _runs.values
+        .where((r) => r.widget.from <= ayah && ayah <= r.widget.to)
+        .firstOrNull;
+    final verse = run?.rectOf(ayah);
+    if (viewport == null || verse == null) return false;
+    final screen = viewport.localToGlobal(Offset.zero) & viewport.size;
+    if (verse.top >= screen.top && verse.bottom <= screen.bottom) return true;
+    final position = _controller.position;
+    final target = (position.pixels + verse.top - screen.top).clamp(
+      position.minScrollExtent,
+      position.maxScrollExtent,
+    );
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _controller.jumpTo(target);
+    } else {
+      unawaited(
+        _controller.animateTo(
+          target,
+          duration: AppMotion.slow,
+          curve: AppMotion.curve,
+        ),
+      );
+    }
+    return true;
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
   }
 
   @override
@@ -99,6 +142,7 @@ class SurahViewState extends ConsumerState<SurahView> {
     final bottom = MediaQuery.paddingOf(context).bottom;
     return CustomScrollView(
       key: _viewport,
+      controller: _controller,
       center: _center,
       slivers: [
         SliverList.builder(
@@ -264,6 +308,24 @@ class _RunState extends State<_Run> {
     return i < 0 ? widget.to : widget.from + i;
   }
 
+  /// Where verse [ayah] of this run is on the screen.
+  Rect? rectOf(int ayah) {
+    final box = _text.currentContext?.findRenderObject() as RenderParagraph?;
+    if (box == null || !box.attached || !box.hasSize) return null;
+    final i = ayah - widget.from;
+    final boxes = box.getBoxesForSelection(
+      TextSelection(
+        baseOffset: i == 0 ? 0 : _ends[i - 1],
+        extentOffset: _ends[i],
+      ),
+    );
+    if (boxes.isEmpty) return null;
+    return boxes
+        .map((b) => b.toRect())
+        .reduce((a, b) => a.expandToInclude(b))
+        .shift(box.localToGlobal(Offset.zero));
+  }
+
   @override
   Widget build(BuildContext context) {
     final view = widget.view.widget;
@@ -277,7 +339,7 @@ class _RunState extends State<_Run> {
     for (var ayah = widget.from; ayah <= widget.to; ayah++) {
       final tap = _taps[ayah] ??= TapGestureRecognizer();
       tap.onTap = () => widget.view.widget.onTap(ayah);
-      final selected = view.selected == ayah;
+      final selected = view.selected == ayah || view.followed == ayah;
       final background = selected
           ? colors.goldBright.withValues(alpha: 0.18)
           : null;

@@ -1,5 +1,6 @@
 import 'package:adhkari/app/router.dart';
 import 'package:adhkari/core/quran.dart';
+import 'package:adhkari/core/quran_follow.dart';
 import 'package:adhkari/core/quran_providers.dart';
 import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/features/quran/quran_home_card.dart';
@@ -124,6 +125,34 @@ void main() {
     expect(await _place(app), const VerseRef(112, 1));
     // The basmala is above the surah, and not in its first verse.
     expect(find.text(testQuran.surah(112).bismillah!), findsOneWidget);
+  });
+
+  testWidgets('follows a verse along, across surahs', (tester) async {
+    final app = TestApp();
+    await app.pump(tester);
+    await _go(tester, AppRoutes.quranRead(const VerseRef(2, 1)));
+    final follow = ProviderScope.containerOf(
+      tester.element(find.byType(SurahView)),
+    ).read(followedVerseProvider.notifier);
+    for (final verse in const [
+      VerseRef(2, 2),
+      VerseRef(2, 12),
+      VerseRef(2, 200),
+      VerseRef(3, 5),
+    ]) {
+      follow.follow(verse);
+      await tester.pumpAndSettle();
+      // In view: it can be tapped.
+      await _tapVerse(tester, verse);
+      expect(
+        tester.widget<VerseSheet>(find.byType(VerseSheet)).verse.ref,
+        verse,
+      );
+      tester.state<NavigatorState>(find.byType(Navigator).first).pop();
+      await tester.pumpAndSettle();
+    }
+    follow.follow(null);
+    await tester.pumpAndSettle();
   });
 
   testWidgets('goes to a page of the mushaf', (tester) async {
