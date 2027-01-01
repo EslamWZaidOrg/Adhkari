@@ -8,6 +8,8 @@ import 'package:adhkari/core/library_api.dart';
 import 'package:adhkari/features/home/layout.dart';
 import 'package:adhkari/features/online_library/library_state.dart';
 import 'package:adhkari/features/online_library/library_widgets.dart';
+import 'package:adhkari/features/remote/remote_app.dart';
+import 'package:adhkari/features/remote/remote_state.dart';
 import 'package:adhkari/l10n/generated/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -48,6 +50,7 @@ class _LibraryHomeSectionState extends ConsumerState<LibraryHomeSection> {
   /// After the frame, so that the home screen never waits for it.
   void _check() {
     if (ref.read(libraryBaseProvider) == null) return;
+    if (!ref.read(remoteSwitchProvider(RemoteFeature.library)).on) return;
     WidgetsBinding.instance
       ..addPostFrameCallback((_) {
         if (!mounted || !_shown) return;
@@ -64,7 +67,10 @@ class _LibraryHomeSectionState extends ConsumerState<LibraryHomeSection> {
 
   @override
   Widget build(BuildContext context) {
-    if (ref.watch(libraryBaseProvider) == null) return const SizedBox.shrink();
+    if (ref.watch(libraryBaseProvider) == null ||
+        !ref.watch(remoteSwitchProvider(RemoteFeature.library)).on) {
+      return const SizedBox.shrink();
+    }
     final home = ref.watch(libraryHomeProvider);
     if (home.items.isEmpty && !home.loading) return const SizedBox.shrink();
     final l10n = AppLocalizations.of(context);

@@ -339,6 +339,10 @@ abstract interface class LibraryTransport {
   Future<void> post(Uri url, String json);
 }
 
+/// What the owner tells every copy of the app. It takes no parameter: the
+/// server cannot know who asks.
+Uri appUrl(Uri base) => base.replace(path: '${base.path}/v1/app');
+
 /// Where the totals go, and where the most shared are read.
 Uri countUrl(Uri base) => base.replace(path: '${base.path}/v1/count');
 Uri popularUrl(Uri base) => base.replace(path: '${base.path}/v1/popular');

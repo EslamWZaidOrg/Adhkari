@@ -3,7 +3,16 @@ import 'dart:async';
 import 'package:adhkari/features/stats/usage_counts.dart';
 import 'package:adhkari/app/adhkari_app.dart';
 import 'package:adhkari/core/content.dart';
+import 'package:adhkari/core/app_info.dart';
 import 'package:adhkari/core/database.dart';
+import 'package:adhkari/core/host.dart';
+import 'package:adhkari/features/push/firebase_gateway.dart';
+import 'package:adhkari/features/push/push_config.dart';
+import 'package:adhkari/features/push/push_providers.dart';
+import 'package:adhkari/features/push/push_sync.dart';
+import 'package:adhkari/features/remote/remote_app.dart';
+import 'package:adhkari/features/remote/remote_news.dart';
+import 'package:adhkari/features/remote/remote_store.dart';
 import 'package:adhkari/core/library_api.dart';
 import 'package:adhkari/core/library_cache.dart';
 import 'package:adhkari/core/settings.dart';
@@ -28,6 +37,16 @@ Future<ContentLibrary> _loadContent() async => ContentLibrary.parse(
     'assets/content/${_isProduction ? 'prod' : 'dev'}/adhkar.json',
   ),
 );
+
+/// Null while there are no Firebase values for this app.
+Future<PushGateway?> _loadPush() async {
+  final config = PushConfig.parse(
+    await rootBundle.loadString(pushConfigAsset),
+    ios: isIOS,
+    dev: !_isProduction,
+  );
+  return config == null ? null : FirebaseGateway(config);
+}
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -65,6 +84,8 @@ Future<void> main() async {
     debugPrint('Startup services failed: $e');
   }
 
+  final push = await _loadPush();
+
   late final ProviderContainer container;
   final waiting = inbox.attach(
     (target) => container.read(linkOpenerProvider).open(target),
@@ -72,6 +93,7 @@ Future<void> main() async {
   container = ProviderContainer(
     overrides: [
       launchTargetProvider.overrideWithValue(waiting ?? launch),
+      pushGatewayProvider.overrideWithValue(push),
       databaseProvider.overrideWithValue(db),
       contentProvider.overrideWithValue(content),
       showsUnreviewedProvider.overrideWithValue(!_isProduction),
@@ -157,8 +179,47 @@ Future<void> _tellLibraryNews(AppDatabase db, ReminderService reminders) async {
   if (base == null) return;
   // Shares that could not be told when they were made.
   await sendCounts(db, HttpLibraryTransport(base), base);
-  if (!await reminders.isAllowed()) return;
+  final now = DateTime.now();
+  // What the owner says holds also when there is no notification.
+  final remote = (await fetchRemote(
+    db,
+    HttpLibraryTransport(base),
+    base,
+    now,
+  )).at(now);
+  final allowed = await reminders.isAllowed();
   final settings = await AppSettings.load(db);
+  // Also here: after an update the app may not be opened for long, and the
+  // topics name its version.
+  final push = await _loadPush();
+  if (push != null) {
+    await syncPush(
+      db,
+      push,
+      wanted: allowed && settings.libraryNews && !settings.muted,
+      topics: pushTopics(
+        ios: isIOS,
+        dev: !_isProduction,
+        language: settings.language.code,
+        version: appVersion,
+      ),
+    );
+  }
+  if (!allowed) return;
+  await checkRemoteNews(
+    db: db,
+    settings: settings,
+    app: remote,
+    platform: isIOS ? 'ios' : 'android',
+    version: appVersion,
+    now: now,
+    show: (message) => reminders.showMessage(
+      message,
+      settings,
+      lookupAppLocalizations(settings.language.locale),
+    ),
+  );
+  if (!(remote.switches[RemoteFeature.library]?.on ?? true)) return;
   await checkLibraryNews(
     db: db,
     settings: settings,
@@ -167,7 +228,7 @@ Future<void> _tellLibraryNews(AppDatabase db, ReminderService reminders) async {
       HttpLibraryTransport(base),
       LibraryCache(null),
     ),
-    now: DateTime.now(),
+    now: now,
     show: (news, picture) => reminders.showLibraryNews(
       news,
       picture,

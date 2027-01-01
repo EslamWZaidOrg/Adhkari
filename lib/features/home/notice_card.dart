@@ -3,8 +3,11 @@ import 'package:adhkari/app/router.dart';
 import 'package:adhkari/app/tokens.dart';
 import 'package:adhkari/app/widgets/widgets.dart';
 import 'package:adhkari/core/clock.dart';
+import 'package:adhkari/core/app_info.dart';
+import 'package:adhkari/core/app_link.dart';
 import 'package:adhkari/core/content.dart';
 import 'package:adhkari/core/day_logic.dart';
+import 'package:adhkari/core/host.dart';
 import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/core/sync.dart';
 import 'package:adhkari/features/home/home_notice.dart';
@@ -12,10 +15,13 @@ import 'package:adhkari/features/home/layout.dart';
 import 'package:adhkari/features/home/today_card.dart';
 import 'package:adhkari/features/memorize/memorize_screen.dart';
 import 'package:adhkari/features/my_wird/my_wird_controller.dart';
+import 'package:adhkari/features/reminders/link_opener.dart';
 import 'package:adhkari/features/reminders/on_time.dart';
 import 'package:adhkari/features/reminders/reminder_editor.dart';
 import 'package:adhkari/features/reminders/reminder_rules.dart';
 import 'package:adhkari/features/reminders/reminder_service.dart';
+import 'package:adhkari/features/remote/remote_app.dart';
+import 'package:adhkari/features/remote/remote_state.dart';
 import 'package:adhkari/features/session/session_controller.dart';
 import 'package:adhkari/features/share/share_sheet.dart';
 import 'package:adhkari/features/suggestions/suggestion_controller.dart';
@@ -54,8 +60,27 @@ class HomeNoticeCard extends ConsumerWidget {
         if (c.dueDay.compareTo(day) <= 0 && content.byId(c.dhikrId) != null)
           c.dhikrId,
     ];
+    final remote = ref.watch(remoteAppProvider);
+    final now = ref.watch(nowProvider);
+    final platform = isIOS ? 'ios' : 'android';
+    final message = cardMessage(
+      remote.app,
+      platform: platform,
+      version: appVersion,
+      now: now,
+      handled: remote.handled,
+    );
+    final newer = newerVersion(
+      remote.app,
+      platform: platform,
+      version: appVersion,
+      now: now,
+      handled: remote.handled,
+    );
     final notice = homeNotice(
       HomeFacts(
+        hasMessage: message != null,
+        hasUpdate: newer != null && ref.watch(appLinkProvider) != null,
         day: day,
         hour: hour,
         blocked: shouldShowBlockedNotice(
@@ -92,12 +117,39 @@ class HomeNoticeCard extends ConsumerWidget {
     void push(String route) => context.push(route);
     void send() => showShareSheet(context, dhikr!);
 
+    final language = Localizations.localeOf(context).languageCode;
+    void follow(RemoteAction action) =>
+        ref.read(linkOpenerProvider).openAction(action);
+
     final (
       IconData icon,
       String text,
-      String action,
-      VoidCallback act,
+      String? action,
+      VoidCallback? act,
     ) = switch (notice) {
+      HomeNotice.message => (
+        AppIcons.bell,
+        message!.body(language),
+        switch (message.action) {
+          null => null,
+          OpenStore() => l10n.remoteUpdateAction,
+          OpenItem() => l10n.remoteActionItem,
+          OpenScreen() => l10n.remoteActionScreen,
+        },
+        switch (message.action) {
+          null => null,
+          final offered => () {
+            follow(offered);
+            ref.read(remoteAppProvider.notifier).handle(message.id);
+          },
+        },
+      ),
+      HomeNotice.update => (
+        AppIcons.sparkle,
+        l10n.remoteUpdateNotice,
+        l10n.remoteUpdateAction,
+        () => follow(const OpenStore()),
+      ),
       HomeNotice.blocked => (
         AppIcons.bellOff,
         l10n.blockedNotice,
@@ -186,20 +238,39 @@ class HomeNoticeCard extends ConsumerWidget {
       ),
     };
 
-    void dismiss() => change(
-      (s) => s.copyWith(
-        noticeDay: day,
-        blockedNoticeDone: notice == HomeNotice.blocked ? true : null,
-        onTimeNoticeDone: notice == HomeNotice.late ? true : null,
-        nudgeOfferDone: notice == HomeNotice.offerDailyDhikr ? true : null,
-      ),
-    );
+    final shownMessage = notice == HomeNotice.message ? message : null;
+    void dismiss() {
+      final remoteId = switch (notice) {
+        HomeNotice.message => message!.id,
+        HomeNotice.update => updateHandledId(newer!),
+        _ => null,
+      };
+      if (remoteId != null) {
+        ref.read(remoteAppProvider.notifier).handle(remoteId);
+      }
+      change(
+        (s) => s.copyWith(
+          noticeDay: day,
+          blockedNoticeDone: notice == HomeNotice.blocked ? true : null,
+          onTimeNoticeDone: notice == HomeNotice.late ? true : null,
+          nudgeOfferDone: notice == HomeNotice.offerDailyDhikr ? true : null,
+        ),
+      );
+    }
 
     return Padding(
       padding: const EdgeInsetsDirectional.only(top: AppSpacing.unit * 2),
       child: _Notice(
         key: ValueKey('notice-${notice.name}'),
         icon: icon,
+        title: shownMessage?.title(language),
+        source: shownMessage?.source ?? '',
+        // The words of a message may be in the other language of the app.
+        direction: shownMessage == null
+            ? null
+            : shownMessage.english(language)
+            ? TextDirection.ltr
+            : TextDirection.rtl,
         warning: notice.isWarning,
         text: text,
         action: action,
@@ -222,14 +293,23 @@ class _Notice extends StatelessWidget {
     required this.onTap,
     required this.dismissLabel,
     required this.onDismiss,
+    this.title,
+    this.source = '',
+    this.direction,
     super.key,
   });
 
   final IconData icon;
   final bool warning;
   final String text;
-  final String action;
-  final VoidCallback onTap;
+  final String? action;
+  final VoidCallback? onTap;
+
+  /// Of a message of the owner: its title, the source of religious words, and
+  /// the direction of its words.
+  final String? title;
+  final String source;
+  final TextDirection? direction;
   final String dismissLabel;
   final VoidCallback onDismiss;
 
@@ -247,7 +327,7 @@ class _Notice extends StatelessWidget {
           Expanded(
             child: Semantics(
               container: true,
-              button: true,
+              button: onTap != null,
               child: InkWell(
                 borderRadius: BorderRadius.circular(AppRadius.large),
                 onTap: onTap,
@@ -264,15 +344,33 @@ class _Notice extends StatelessWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(text, style: theme.bodyMedium),
-                            const SizedBox(height: 4),
-                            Text(
-                              action,
-                              style: theme.labelLarge?.copyWith(
-                                color: colors.gold,
-                                fontWeight: FontWeight.w600,
+                            if (title != null)
+                              Text(
+                                title!,
+                                textDirection: direction,
+                                style: theme.titleSmall,
                               ),
+                            Text(
+                              text,
+                              textDirection: direction,
+                              style: theme.bodyMedium,
                             ),
+                            if (source.isNotEmpty)
+                              Text(
+                                source,
+                                textDirection: direction,
+                                style: theme.bodySmall,
+                              ),
+                            if (action != null) ...[
+                              const SizedBox(height: 4),
+                              Text(
+                                action!,
+                                style: theme.labelLarge?.copyWith(
+                                  color: colors.gold,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ],
                           ],
                         ),
                       ),

@@ -1,4 +1,5 @@
 import 'package:adhkari/app/widgets/widgets.dart';
+import 'package:adhkari/core/host.dart';
 import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/features/reminders/popup_plan.dart';
 import 'package:adhkari/features/reminders/reminder_editor.dart';
@@ -76,22 +77,25 @@ class _ShownEditorState extends ConsumerState<ShownEditor> {
           settings.libraryNews,
           (s, on) => s.copyWith(libraryNews: on),
         ),
-        row(
-          l10n.pinnedSwitch,
-          l10n.pinnedNote,
-          settings.pinned,
-          (s, on) => s.copyWith(pinned: on),
-        ),
-        row(
-          l10n.popupSwitch,
-          settings.popup && !allowed ? l10n.popupNeeds : l10n.popupNote,
-          settings.popup,
-          (s, on) => s.copyWith(popup: on),
-          then: () async {
-            const channel = PopupChannel();
-            if (!await channel.isAllowed()) await channel.openSettings();
-          },
-        ),
+        // Only the news can come to an iPhone, by push.
+        if (!isIOS) ...[
+          row(
+            l10n.pinnedSwitch,
+            l10n.pinnedNote,
+            settings.pinned,
+            (s, on) => s.copyWith(pinned: on),
+          ),
+          row(
+            l10n.popupSwitch,
+            settings.popup && !allowed ? l10n.popupNeeds : l10n.popupNote,
+            settings.popup,
+            (s, on) => s.copyWith(popup: on),
+            then: () async {
+              const channel = PopupChannel();
+              if (!await channel.isAllowed()) await channel.openSettings();
+            },
+          ),
+        ],
       ],
     );
   }

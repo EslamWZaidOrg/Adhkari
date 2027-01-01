@@ -745,6 +745,7 @@ class AppSettings {
     this.showTransliteration = false,
     this.prayer,
     this.hijriAdjustment = 0,
+    this.hijriChosen = false,
     this.welcome = WelcomeMode.always,
     this.nudges = const NudgeSettings(),
     this.muted = false,
@@ -853,6 +854,8 @@ class AppSettings {
           days,
         _ => defaults.hijriAdjustment,
       },
+      // From before it was kept: who moved the date had chosen to.
+      hijriChosen: read('hijriChosen', (json['hijriAdjustment'] ?? 0) != 0),
       welcome:
           WelcomeMode.values.asNameMap()[json['welcome']] ?? defaults.welcome,
       nudges: nudges,
@@ -963,6 +966,9 @@ class AppSettings {
   /// Days added to the calculated Hijri date, to follow the local moon
   /// sighting. From -[maxHijriAdjustment] to [maxHijriAdjustment].
   final int hijriAdjustment;
+
+  /// The user set [hijriAdjustment] themselves, so no other correction counts.
+  final bool hijriChosen;
 
   final WelcomeMode welcome;
   final NudgeSettings nudges;
@@ -1111,6 +1117,7 @@ class AppSettings {
     showTransliteration: showTransliteration ?? this.showTransliteration,
     prayer: prayer ?? this.prayer,
     hijriAdjustment: hijriAdjustment ?? this.hijriAdjustment,
+    hijriChosen: hijriAdjustment != null || hijriChosen,
     welcome: welcome ?? this.welcome,
     nudges: nudges ?? this.nudges,
     muted: muted ?? this.muted,
@@ -1167,6 +1174,7 @@ class AppSettings {
     'showTransliteration': showTransliteration,
     'prayer': prayer?.toJson(),
     'hijriAdjustment': hijriAdjustment,
+    'hijriChosen': hijriChosen,
     'welcome': welcome.name,
     'nudges': nudges.toJson(),
     'muted': muted,

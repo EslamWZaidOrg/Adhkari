@@ -11,10 +11,16 @@ enum HomeNotice {
 
   /// The prayer alerts could arrive late.
   late,
+
+  /// A message of the owner.
+  message,
   thursdayPicture,
   fridayPicture,
   reviews,
   myWirdUnfinished,
+
+  /// A newer version is in the store.
+  update,
 
   /// The daily dhikr notifications were never answered.
   offerDailyDhikr,
@@ -50,6 +56,8 @@ class HomeFacts {
     this.reviewsDue = 0,
     this.senior = false,
     this.dismissedDay,
+    this.hasMessage = false,
+    this.hasUpdate = false,
   });
 
   /// The day key of today.
@@ -83,6 +91,10 @@ class HomeFacts {
 
   /// The day on which a notice was closed.
   final String? dismissedDay;
+
+  /// A message of the owner waits, and a newer version.
+  final bool hasMessage;
+  final bool hasUpdate;
 }
 
 /// At most one notice, the most pressing first. Among equals the day decides,
@@ -91,6 +103,8 @@ HomeNotice? homeNotice(HomeFacts facts) {
   if (facts.blocked) return HomeNotice.blocked;
   if (facts.late) return HomeNotice.late;
   if (facts.dismissedDay == facts.day) return null;
+  // Rare and for a short time, so before the daily ones.
+  if (facts.hasMessage) return HomeNotice.message;
   final canShare = facts.canShare && facts.sharedToday == 0;
   if (canShare && facts.slot != null) {
     return facts.slot == ShareSlot.thursday
@@ -110,6 +124,7 @@ HomeNotice? homeNotice(HomeFacts facts) {
       HomeNotice.myWirdUnfinished,
   ]);
   if (waiting != null) return waiting;
+  if (facts.hasUpdate) return HomeNotice.update;
   if (facts.offerDailyDhikr && !facts.senior) return HomeNotice.offerDailyDhikr;
   return today([
     if (facts.remindersOff) HomeNotice.remindersOff,

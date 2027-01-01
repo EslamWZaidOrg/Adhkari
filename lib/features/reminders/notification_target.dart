@@ -3,6 +3,7 @@ library;
 
 import 'package:adhkari/core/content.dart';
 import 'package:adhkari/core/day_logic.dart';
+import 'package:adhkari/features/remote/remote_app.dart';
 
 const shareActionId = 'share';
 
@@ -28,6 +29,7 @@ sealed class NotificationTarget {
         null => const HomeTarget(),
       },
       'library' => LibraryTarget(rest.isEmpty ? null : rest),
+      'message' => MessageTarget(RemoteAction.parse(rest)),
       _ => const HomeTarget(),
     };
   }
@@ -38,6 +40,8 @@ sealed class NotificationTarget {
   static String dhikrPayload(String id) => 'dhikr:$id';
   static String sharePayload(String id) => 'share:$id';
   static String libraryPayload([String id = '']) => 'library:$id';
+  static String messagePayload(RemoteAction? action) =>
+      'message:${action?.encode() ?? ''}';
   static String chapterPayload(Chapter chapter) => 'chapter:${chapter.name}';
 }
 
@@ -74,6 +78,13 @@ class LibraryTarget extends NotificationTarget {
   const LibraryTarget(this.id);
 
   final String? id;
+}
+
+/// A message of the owner: its action, or the home screen with its card.
+class MessageTarget extends NotificationTarget {
+  const MessageTarget(this.action);
+
+  final RemoteAction? action;
 }
 
 class HomeTarget extends NotificationTarget {
