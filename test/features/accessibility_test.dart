@@ -45,6 +45,9 @@ final _routes = {
   'after prayer': AppRoutes.session(WirdKind.afterPrayer),
   'memorize dhikr': AppRoutes.memorizeDhikr(devContent.adhkar.last.id),
   'quran': AppRoutes.quran,
+  'listening': AppRoutes.listen,
+  'reciters': AppRoutes.listenReciters,
+  'downloads': AppRoutes.listenDownloads,
   'quran reader': AppRoutes.quranRead(const VerseRef(1, 1)),
   'quran reader, deep in a surah': AppRoutes.quranRead(const VerseRef(13, 15)),
 };

@@ -14,6 +14,10 @@ import 'package:adhkari/core/prayer_times.dart';
 import 'package:adhkari/core/quran.dart';
 import 'package:adhkari/core/quran_providers.dart';
 import 'package:adhkari/core/quran_search.dart';
+import 'package:adhkari/core/recitation.dart';
+import 'package:adhkari/core/recitation_net.dart';
+import 'package:adhkari/core/recitation_store.dart';
+import 'package:adhkari/features/listen/listen_data.dart';
 import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/features/prayer/city_screen.dart';
 import 'package:adhkari/features/reminders/link_opener.dart';
@@ -40,6 +44,63 @@ final ContentLibrary devContent = ContentLibrary.parse(
 /// app at once: a background isolate never answers a widget test.
 final QuranText testQuran = decodeQuran(File(quranAsset).readAsStringSync());
 final testQuranSearch = QuranSearch(testQuran);
+
+final testReadings = ReadingCatalog.parse(
+  File(recitationCatalogAsset).readAsStringSync(),
+);
+
+/// The answer of mp3quran.net for surah 112 of reading 5, as recorded.
+final sampleTimings = File('test/fixtures/mp3quran/timing_read5_surah112.json')
+    .readAsStringSync();
+
+/// No test goes online: this answers from what it is given.
+class FakeRecitations implements RecitationTransport {
+  /// While true, nothing is reached.
+  bool offline = false;
+
+  /// What the times of any surah are.
+  String timings = '[]';
+  List<int> file = List.filled(1000, 7);
+  final asked = <Uri>[];
+
+  void _reach(Uri url) {
+    asked.add(url);
+    if (offline) {
+      throw const RecitationException(RecitationProblem.offline);
+    }
+  }
+
+  @override
+  Future<Uri> resolve(Uri url) async {
+    _reach(url);
+    return url;
+  }
+
+  @override
+  Future<int> size(Uri url) async {
+    _reach(url);
+    return file.length;
+  }
+
+  @override
+  Future<String> text(Uri url) async {
+    _reach(url);
+    return timings;
+  }
+
+  @override
+  Future<void> download(
+    Uri url,
+    File part, {
+    required void Function(int received, int total) onBytes,
+    required bool Function() cancelled,
+  }) async {
+    _reach(url);
+    part.parent.createSync(recursive: true);
+    part.writeAsBytesSync(file);
+    onBytes(file.length, file.length);
+  }
+}
 
 final testCities = CityList.parse(File('assets/cities.tsv').readAsStringSync());
 
@@ -317,6 +378,10 @@ class TestApp {
   final reminders = FakeReminders();
   final compass = FakeCompass();
   final location = FakeLocation();
+  final recitations = FakeRecitations();
+
+  /// Where downloads go, or null to keep nothing.
+  Directory? downloadsDir;
   DateTime now;
 
   List<Override> get overrides => [
@@ -324,6 +389,11 @@ class TestApp {
     contentProvider.overrideWithValue(content),
     quranProvider.overrideWith((ref) => testQuran),
     quranSearchProvider.overrideWith((ref) => testQuranSearch),
+    recitationCatalogProvider.overrideWith((ref) => testReadings),
+    recitationTransportProvider.overrideWithValue(recitations),
+    recitationStoreProvider.overrideWith(
+      (ref) => RecitationStore(downloadsDir),
+    ),
     showsUnreviewedProvider.overrideWithValue(showsUnreviewed),
     initialSettingsProvider.overrideWithValue(settings),
     clockProvider.overrideWithValue(() => now),
