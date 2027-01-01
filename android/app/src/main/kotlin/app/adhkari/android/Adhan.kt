@@ -167,6 +167,9 @@ object Adhan {
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(item.getString("title"))
             .setContentText(item.getString("body"))
+            // Its own group: Android then bundles it less readily with the app's other
+            // notifications, which would hide Stop one level down.
+            .setGroup("adhan")
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setContentIntent(
