@@ -1,7 +1,6 @@
 import 'package:adhkari/app/router.dart';
 import 'package:adhkari/core/database.dart';
 import 'package:adhkari/core/family_khatma.dart';
-import 'package:adhkari/core/khatma_code.dart';
 import 'package:adhkari/core/settings.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
