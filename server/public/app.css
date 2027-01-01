@@ -108,6 +108,10 @@ nav.dock .brand { display: none; }
 .stat b { display: block; font-size: 2.25rem; line-height: 1.3; font-weight: 600; font-variant-numeric: tabular-nums; }
 .meter { height: .5rem; border-radius: 4px; background: var(--border); overflow: hidden; margin-block: .5rem; }
 .meter i { display: block; height: 100%; background: var(--gold); }
+.shares { list-style: none; margin: 0; padding: 0; display: grid; gap: .75rem; }
+.shares p { margin: 0; font-size: .8125rem; }
+.shares .meter { margin-block: .25rem; }
+.old { border-block: 1px solid var(--border); padding-block: .75rem; }
 
 .list { display: flex; flex-direction: column; gap: .5rem; }
 .item { display: flex; align-items: center; gap: .75rem; padding: .625rem; background: var(--surface); border: 1px solid var(--border); border-radius: 18px; text-decoration: none; color: inherit; min-height: 5rem; }

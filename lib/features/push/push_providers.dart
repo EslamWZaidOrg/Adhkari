@@ -50,6 +50,7 @@ List<String> _topicsOf(Ref ref, AppSettings settings) => pushTopics(
   dev: ref.read(pushDevProvider),
   language: settings.language.code,
   version: appVersion,
+  library: settings.libraryNews,
 );
 
 /// How instant news stand on this phone; null where there is no push.
@@ -128,6 +129,7 @@ Future<bool> syncPushNow(
       dev: dev,
       language: settings.language.code,
       version: appVersion,
+      library: settings.libraryNews,
     ),
   );
   if (done && wanted) confirmed.set(confirmed: true);

@@ -1,7 +1,7 @@
 // Anonymous usage counts. Privacy rules: no user or device identifier, no address or user agent
 // read, stored or logged, no free text from clients, only daily totals.
 import adhkar from './adhkar_texts.json';
-import { keep } from './app';
+import { compareVersions, config, keep } from './app';
 import type { Admin, Env } from './env';
 import { history } from './history';
 import { HttpError, json, readJson, securityHeaders } from './http';
@@ -16,8 +16,6 @@ export const MAX_PER_ID = 100;
 export const POPULAR_DAYS = 14;
 export const POPULAR_MIN = 3;
 export const POPULAR_SIZE = 20;
-// Short enough for a change of the owner to show the same day.
-const POPULAR_AGE = 600;
 const RANK_AGE = 3600;
 // What was shared, and after "@" how: "hadith-1@copy". Older copies of the app send no "@".
 const SHARE_ID = /^[A-Za-z0-9:_-]{1,80}(@[a-z]{1,16})?$/;
@@ -37,24 +35,35 @@ export function daysBefore(day: string, n: number): string {
   return new Date(Date.parse(`${day}T00:00:00Z`) - n * 86400_000).toISOString().slice(0, 10);
 }
 
+// Where a copy of the app came from, as the app says it; nothing finer is taken.
+export const SOURCES = ['play', 'apk', 'other', 'appstore', 'testflight', 'unknown'] as const;
+const VERSION = /^\d{1,2}\.\d{1,2}\.\d{1,3}$/;
+/** Different versions kept apart in one day, besides those released; the rest are "other". */
+export const DAY_VERSIONS = 20;
+
 export interface Report {
   install: boolean;
   open: boolean;
   shares: [string, number][];
+  /** '' from 1.10.1 and older, which never say it. */
+  version: string;
+  source: string;
 }
 
 /** Exactly the fields of the contract: anything else, a text field included, is refused. */
 export function parseReport(input: Record<string, unknown>): Report {
   const bad = () => new HttpError(400, 'invalid');
-  const { schema, install, open, shares, ...rest } = input;
+  const { schema, install, open, shares, version = '', source = '', ...rest } = input;
   if (schema !== 1 || typeof install !== 'boolean' || typeof open !== 'boolean' || Object.keys(rest).length) throw bad();
   if (typeof shares !== 'object' || shares === null || Array.isArray(shares)) throw bad();
+  if (version !== '' && (typeof version !== 'string' || !VERSION.test(version))) throw bad();
+  if (source !== '' && !SOURCES.includes(source as never)) throw bad();
   const entries = Object.entries(shares);
   if (entries.length > MAX_IDS) throw bad();
   for (const [id, n] of entries) {
     if (!SHARE_ID.test(id) || !Number.isInteger(n) || (n as number) < 1 || (n as number) > MAX_PER_ID) throw bad();
   }
-  return { install, open, shares: entries as [string, number][] };
+  return { install, open, shares: entries as [string, number][], version: version as string, source: source as string };
 }
 
 /** Needs no session. It reads the body and its type and length, no other part of the request. */
@@ -75,6 +84,24 @@ export async function count(env: Env, request: Request, at = Date.now()) {
     ...(report.open ? [add.bind(day, 'open', '', 1)] : []),
     ...report.shares.map(([id, n]) => add.bind(day, 'share', id, n)),
   ];
+  const kinds = [...(report.install ? ['install'] : []), ...(report.open ? ['open'] : [])];
+  if (kinds.length) {
+    const { versions } = await config(env);
+    const released = JSON.stringify([...versions.android, ...versions.ios]);
+    // One statement, so that many at once cannot pass the limit of versions.
+    const phone = env.DB.prepare(
+      `INSERT INTO phones (day, kind, version, source, count)
+       SELECT ?1, ?2, CASE
+         WHEN ?3 = '' OR ?3 IN (SELECT value FROM json_each(?5))
+           OR EXISTS (SELECT 1 FROM phones WHERE day = ?1 AND version = ?3)
+           OR (SELECT COUNT(DISTINCT version) FROM phones WHERE day = ?1 AND version NOT IN ('', 'other')
+               AND version NOT IN (SELECT value FROM json_each(?5))) < ?6
+         THEN ?3 ELSE 'other' END, ?4, 1
+       WHERE true
+       ON CONFLICT (day, kind, version, source) DO UPDATE SET count = count + 1`,
+    );
+    rows.push(...kinds.map((kind) => phone.bind(day, kind, report.version, report.source, released, DAY_VERSIONS)));
+  }
   if (rows.length) await env.DB.batch(rows);
   return new Response(null, { status: 204, headers: { ...securityHeaders, 'Cache-Control': 'no-store' } });
 }
@@ -175,11 +202,7 @@ export async function popular(env: Env, request: Request, at = Date.now()) {
     .map(([id, n]) => ({ id, count: n }));
   const pinned = edit.pinned.filter(shown).map(named);
   const title = { ...(edit.titleAr && { ar: edit.titleAr }), ...(edit.titleEn && { en: edit.titleEn }) };
-  return cached(
-    request,
-    { schema: 1, items, ...(pinned.length && { pinned }), ...(Object.keys(title).length && { title }) },
-    POPULAR_AGE,
-  );
+  return cached(request, { schema: 1, items, ...(pinned.length && { pinned }), ...(Object.keys(title).length && { title }) });
 }
 
 // The dashboard.
@@ -234,6 +257,68 @@ export async function setPopular(env: Env, request: Request, admin: Admin) {
   return popularAdmin(env);
 }
 
+interface Phone {
+  day: string;
+  kind: 'install' | 'open';
+  version: string;
+  source: string;
+  count: number;
+}
+
+const INSTALL_DAYS = 14;
+
+/**
+ * Which versions opened the app, and where the copies came from. Counted since version 2 of the
+ * server only, so the average is over the days that have such numbers, seven at most.
+ */
+async function phones(env: Env, today: string) {
+  const since = await env.DB.prepare('SELECT MIN(day) AS d FROM phones').first<string>('d');
+  const { results } = await env.DB.prepare('SELECT day, kind, version, source, count FROM phones WHERE day >= ? AND day <= ?')
+    .bind(daysBefore(today, INSTALL_DAYS - 1), today)
+    .all<Phone>();
+  const week = daysBefore(today, 6);
+  const days = !since ? 0 : since <= week ? 7 : Math.round((Date.parse(today) - Date.parse(since)) / 86400_000) + 1;
+  const opens = results.filter((r) => r.kind === 'open' && r.day >= week);
+  const all = opens.reduce((sum, r) => sum + r.count, 0);
+  const one = (n: number) => (days ? Math.round((n / days) * 10) / 10 : 0);
+  const by = (rows: Phone[], key: 'version' | 'source') => {
+    const sums = new Map<string, { today: number; week: number }>();
+    for (const r of rows) {
+      const sum = sums.get(r[key]) ?? { today: 0, week: 0 };
+      sum.week += r.count;
+      if (r.day === today) sum.today += r.count;
+      sums.set(r[key], sum);
+    }
+    return [...sums]
+      .sort((a, b) => b[1].week - a[1].week || a[0].localeCompare(b[0]))
+      .map(([id, s]) => ({ id, today: s.today, average7: one(s.week), share: all ? Math.round((s.week / all) * 100) : 0 }));
+  };
+  const { versions } = await config(env);
+  const newest = [...versions.android, ...versions.ios].sort(compareVersions).at(-1)!;
+  // A phone that does not say its version is 1.10.1 or older.
+  const old = opens.filter((r) => r.version === '' || (r.version !== 'other' && compareVersions(r.version, newest) < 0));
+  const installs = [...new Set(results.filter((r) => r.kind === 'install').map((r) => r.day))].sort().reverse().map((day) => {
+    const rows = results.filter((r) => r.kind === 'install' && r.day === day);
+    const split = (key: 'version' | 'source') => {
+      const sums = new Map<string, number>();
+      for (const r of rows) sums.set(r[key], (sums.get(r[key]) ?? 0) + r.count);
+      return [...sums].sort((a, b) => b[1] - a[1]).map(([id, count]) => ({ id, count }));
+    };
+    return { day, total: rows.reduce((sum, r) => sum + r.count, 0), versions: split('version'), sources: split('source') };
+  });
+  return {
+    since,
+    newest,
+    versions: by(opens, 'version'),
+    sources: by(opens, 'source'),
+    installs,
+    old: {
+      today: old.filter((r) => r.day === today).reduce((sum, r) => sum + r.count, 0),
+      average7: one(old.reduce((sum, r) => sum + r.count, 0)),
+    },
+  };
+}
+
 /** For the dashboard. "7 days" and "30 days" include today. */
 export async function stats(env: Env, at = Date.now()) {
   const today = cairoDay(at);
@@ -276,6 +361,7 @@ export async function stats(env: Env, at = Date.now()) {
     active: { today: of('open').today, average7: Math.round((of('open').week / 7) * 10) / 10 },
     days,
     shares: of('share'),
+    phones: await phones(env, today),
     top: shown.map((r) => ({
       id: r.id,
       count: r.count,

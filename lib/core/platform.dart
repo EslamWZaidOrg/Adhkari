@@ -100,6 +100,11 @@ class PlatformBridge {
     return ImageSave.values.asNameMap()[result] ?? ImageSave.failed;
   }
 
+  /// The package that installed the app on Android (null when none), the name
+  /// of the store receipt on an iPhone. Only stats/app_source.dart reads it.
+  Future<String?> installSource() =>
+      _channel.invokeMethod<String>('installSource');
+
   /// Opens a web address in the browser.
   Future<bool> openLink(String url) async =>
       await _channel.invokeMethod<bool>('openLink', url) ?? false;

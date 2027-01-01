@@ -3,6 +3,7 @@ import { cairoInput, cairoTime, fromCairo } from './app.js';
 import { errorText, t } from './i18n.js';
 import { decode, cropRect, draw, process, RATIOS } from './images.js';
 import { render, rename, state } from './main.js';
+import { newsLine, newsText, notifyFields, notifyOf, told } from './notify.js';
 import { ask, asTyped, button, fail, field, h, icon, iconButton, notice, toast } from './ui.js';
 
 const AUTOSAVE_MS = 1500;
@@ -109,15 +110,26 @@ export async function editorView({ id, params, page }) {
     warnings.scrollIntoView({ block: 'nearest' });
   }
 
-  async function setState(next, message) {
+  /** Only admins tell the people, and of one item only once. */
+  const mayTell = () => state.role === 'admin' && !told(item);
+
+  async function askPublish() {
+    if (!mayTell()) return setState('published', 'donePublish');
+    const news = notifyFields(item?.push?.text ?? newsText(draft.title.trim()));
+    const values = await ask(t('publish'), { ok: t('publish'), fields: news.nodes });
+    if (values) await setState('published', 'donePublish', notifyOf(values.tell, values.words));
+  }
+
+  async function setState(next, message, notify) {
     if (!(await pictureReady())) return;
     try {
       if (dirty() || !item) await save();
-      item = (await api(`items/${item.id}/state`, { method: 'POST', json: { state: next, baseUpdatedAt: item.updatedAt } })).item;
+      item = (await api(`items/${item.id}/state`, { method: 'POST', json: { state: next, baseUpdatedAt: item.updatedAt, notify } })).item;
       warnings.replaceChildren();
       drawActions();
       status(t('saved'));
-      toast(t(message));
+      // What came of the notification, when one was asked for.
+      toast(notify && item.push ? `${t(message)}. ${newsLine(item.push)}` : t(message), Boolean(notify) && item.push?.state === 'failed');
     } catch (e) {
       if (e.code === 'cannot_publish' || e.code === 'conflict') report(e);
     }
@@ -148,11 +160,22 @@ export async function editorView({ id, params, page }) {
     }
   }
 
-  async function schedule(publishAt) {
+  async function tellAgain() {
+    try {
+      await api(`items/${item.id}/notify`, { method: 'POST', json: {} });
+      item = (await api(`items/${item.id}`)).item;
+      drawActions();
+      toast(newsLine(item.push), item.push?.state === 'failed');
+    } catch (e) {
+      fail(e);
+    }
+  }
+
+  async function schedule(publishAt, notify) {
     if (!(await pictureReady())) return;
     try {
       if (dirty() || !item) await save();
-      item = (await api(`items/${item.id}/schedule`, { method: 'POST', json: { publishAt, baseUpdatedAt: item.updatedAt } })).item;
+      item = (await api(`items/${item.id}/schedule`, { method: 'POST', json: { publishAt, notify, baseUpdatedAt: item.updatedAt } })).item;
       warnings.replaceChildren();
       drawActions();
       status(t('saved'));
@@ -163,11 +186,12 @@ export async function editorView({ id, params, page }) {
   }
 
   async function askWhen() {
+    const news = mayTell() && notifyFields(newsText(draft.title.trim()));
     const values = await ask(t('schedule'), {
       ok: t('save'),
-      fields: [field(t('publishAt'), h('input', { type: 'datetime-local', name: 'at', required: true, dir: 'ltr', value: cairoInput(Date.now() + 86400_000) }))],
+      fields: [field(t('publishAt'), h('input', { type: 'datetime-local', name: 'at', required: true, dir: 'ltr', value: cairoInput(Date.now() + 86400_000) })), ...(news ? news.nodes : [])],
     });
-    if (values) await schedule(new Date(fromCairo(values.at)).toISOString());
+    if (values) await schedule(new Date(fromCairo(values.at)).toISOString(), news ? notifyOf(values.tell, values.words) : undefined);
   }
 
   function drawActions() {
@@ -192,19 +216,20 @@ export async function editorView({ id, params, page }) {
     actions.replaceChildren(
       live
         ? button(t('saveChanges'), () => save().then(() => toast(t('saved'))).catch(() => {}), { kind: 'primary', iconName: 'check' })
-        : button(t('publish'), () => setState('published', 'donePublish'), { kind: 'primary', iconName: 'eye' }),
+        : button(t('publish'), askPublish, { kind: 'primary', iconName: 'eye' }),
     );
     extras.replaceChildren(...[
       s === 'hidden' && button(t('save'), () => save().catch(() => {}), { iconName: 'check' }),
       !live && !item?.publishAt && button(t('schedule'), askWhen, { iconName: 'clock-counter-clockwise' }),
       !live && item?.publishAt && button(t('unschedule'), () => schedule(null), { iconName: 'x' }),
       live && button(t('hide'), () => setState('hidden', 'doneHide'), { iconName: 'eye-slash' }),
+      live && state.role === 'admin' && ['failed', 'off'].includes(item.push?.state) && button(t('sendAgain'), tellAgain, { iconName: 'arrow-counter-clockwise' }),
       s !== 'draft' && button(t('unpublish'), () => setState('draft', 'doneDraft')),
       item && button(t(item.pinned ? 'unpin' : 'pin'), togglePin, { iconName: 'push-pin' }),
       item && button(t('toTrash'), () => remove(false), { kind: 'danger', iconName: 'trash' }),
     ].filter(Boolean));
-    note.replaceChildren(...[item?.publishAt && h('b', {}, t('scheduledFor', { at: cairoTime(item.publishAt) })), h('span', {}, t(live ? 'liveNote' : autosaves() ? 'autosaveOn' : 'unsaved'))].filter(Boolean));
-    note.hidden = !live && !autosaves() && !item?.publishAt;
+    note.replaceChildren(...[item?.publishAt && h('b', {}, t('scheduledFor', { at: cairoTime(item.publishAt) })), h('span', {}, t(live ? 'liveNote' : autosaves() ? 'autosaveOn' : 'unsaved')), item?.push && h('span', {}, newsLine(item.push))].filter(Boolean));
+    note.hidden = !live && !autosaves() && !item?.publishAt && !item?.push;
   }
 
   // Inputs.

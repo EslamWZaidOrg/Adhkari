@@ -73,7 +73,7 @@ describe('the public API', () => {
       const first = await call(path);
       const etag = first.headers.get('ETag')!;
       expect(etag).toMatch(/^"[0-9a-f]{32}"$/);
-      expect(first.headers.get('Cache-Control')).toBe('public, max-age=60');
+      expect(first.headers.get('Cache-Control')).toBe('public, max-age=0, must-revalidate');
       expect(first.headers.get('Access-Control-Allow-Origin')).toBe('*');
       expect(first.headers.get('Set-Cookie')).toBeNull();
       for (const value of [etag, `W/${etag}`, `"other", ${etag}`]) {

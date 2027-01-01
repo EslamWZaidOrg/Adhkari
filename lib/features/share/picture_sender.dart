@@ -199,7 +199,7 @@ mixin PictureSender<T extends ConsumerStatefulWidget> on ConsumerState<T> {
       unawaited(() async {
         await noteShare(db, id, how);
         if (transport != null && base != null) {
-          await sendCounts(db, transport, base);
+          await sendCounts(db, transport, base, installs: false);
         }
       }());
     }

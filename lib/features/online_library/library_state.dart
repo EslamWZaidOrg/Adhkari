@@ -6,12 +6,13 @@ import 'package:adhkari/features/stats/popular.dart';
 import 'package:adhkari/core/clock.dart';
 import 'package:adhkari/core/database.dart';
 import 'package:adhkari/core/library_api.dart';
+import 'package:adhkari/features/inbox/inbox_store.dart';
 import 'package:adhkari/features/online_library/library_news.dart';
 import 'package:adhkari/features/online_library/library_repository.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// How often the home screen may ask for news.
-const libraryHomeInterval = Duration(minutes: 30);
+/// News are asked for at every start and return, but not more often than this.
+const libraryHomeInterval = Duration(minutes: 1);
 
 /// The newest, for the row of the home screen. It never shows an error there.
 typedef LibraryHome = ({List<LibraryItem> items, bool loading});
@@ -27,9 +28,16 @@ class LibraryHomeNotifier extends Notifier<LibraryHome> {
   @override
   LibraryHome build() => (items: const [], loading: false);
 
-  /// Shows what the phone has, then asks the server when it is time.
-  Future<void> check() async {
-    if (_busy) return;
+  /// A forced check that came while another was running.
+  bool _again = false;
+
+  /// Shows what the phone has, then asks the server when it is time, or at
+  /// once with [force].
+  Future<void> check({bool force = false}) async {
+    if (_busy) {
+      _again = _again || force;
+      return;
+    }
     _busy = true;
     try {
       final repository = await ref.read(libraryRepositoryProvider.future);
@@ -42,15 +50,19 @@ class LibraryHomeNotifier extends Notifier<LibraryHome> {
           !now.isBefore(time) &&
           now.difference(time) < libraryHomeInterval;
       final wait =
-          recent(_tried) ||
-          (kept != null && recent(repository.cache.homeChecked));
+          !force &&
+          (recent(_tried) ||
+              (kept != null && recent(repository.cache.homeChecked)));
       state = (items: items, loading: !wait && kept == null);
       if (wait) return;
       _tried = now;
       try {
         final page = await repository.page(query);
         repository.cache.homeChecked = now;
-        await startLibraryNews(ref.read(databaseProvider), page.items);
+        final db = ref.read(databaseProvider);
+        // Before the counting starts, so that a new phone gets no old lines.
+        await storeAnnounced(db, page.items, now);
+        await startLibraryNews(db, page.items);
         ref.invalidate(popularProvider);
         if (ref.mounted) state = (items: page.items, loading: false);
       } on LibraryException {
@@ -59,7 +71,23 @@ class LibraryHomeNotifier extends Notifier<LibraryHome> {
     } finally {
       _busy = false;
     }
+    if (_again && ref.mounted) {
+      _again = false;
+      await check(force: true);
+    }
   }
+}
+
+/// Raised when an open list of the library should be asked for again.
+final libraryStaleProvider = NotifierProvider<LibraryStale, int>(
+  LibraryStale.new,
+);
+
+class LibraryStale extends Notifier<int> {
+  @override
+  int build() => 0;
+
+  void mark() => state++;
 }
 
 final libraryHomeProvider = NotifierProvider<LibraryHomeNotifier, LibraryHome>(
@@ -113,6 +141,10 @@ class LibraryFeedNotifier extends Notifier<LibraryFeed> {
 
   @override
   LibraryFeed build() {
+    // Not under a long list, whose place the reader would lose.
+    ref.listen(libraryStaleProvider, (_, _) {
+      if (state.items.length <= 24) unawaited(refresh());
+    });
     scheduleMicrotask(refresh);
     return const LibraryFeed();
   }

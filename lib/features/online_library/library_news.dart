@@ -1,6 +1,6 @@
 /// What was added to the online library since the user last saw it, for a
-/// notification. There is no push service: the phone asks now and then
-/// (LibraryNewsJob.kt), so nothing about the phone is stored anywhere.
+/// notification. The dashboard may tell of it by push; for what it did not, and
+/// for a phone without push, the phone asks now and then (LibraryNewsJob.kt).
 library;
 
 import 'dart:convert';
@@ -9,6 +9,7 @@ import 'dart:typed_data';
 import 'package:adhkari/core/database.dart';
 import 'package:adhkari/core/library_api.dart';
 import 'package:adhkari/core/settings.dart';
+import 'package:adhkari/features/inbox/inbox_store.dart';
 import 'package:adhkari/features/online_library/library_repository.dart';
 import 'package:adhkari/features/reminders/notification_plan.dart';
 
@@ -101,6 +102,8 @@ Future<void> checkLibraryNews({
   required DateTime now,
   required Future<void> Function(List<LibraryItem> news, Uint8List? picture)
   show,
+  DateTime? pushedSince,
+  Future<void> Function(List<LibraryItem> items)? listed,
 }) async {
   if (settings.muted || !settings.libraryNews || isQuietTime(now)) return;
   final List<LibraryItem> items;
@@ -110,10 +113,15 @@ Future<void> checkLibraryNews({
     // Asked again next time.
     return;
   }
+  await listed?.call(items);
   final seen = parseLibrarySeen(await db.readValue(libraryNewsKey));
   final news = seen == null
       ? const <LibraryItem>[]
-      : libraryNews(items, seen, now);
+      : [
+          for (final item in libraryNews(items, seen, now))
+            // What a push has told of is not said twice.
+            if (!wasPushed(item.announced, pushedSince)) item,
+        ];
   if (news.isNotEmpty) {
     Uint8List? picture;
     if (news.first.preview case final image?) {

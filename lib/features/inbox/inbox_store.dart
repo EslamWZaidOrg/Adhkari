@@ -5,6 +5,8 @@ library;
 
 import 'package:adhkari/core/database.dart';
 import 'package:adhkari/core/inbox.dart';
+import 'package:adhkari/core/library_api.dart';
+import 'package:adhkari/features/push/push_sync.dart';
 import 'package:adhkari/features/reminders/notification_target.dart';
 import 'package:adhkari/features/remote/remote_app.dart';
 
@@ -96,6 +98,54 @@ Future<void> keepInboxPlan(
     await db.writeValue(inboxPlanKey, next);
   }
 });
+
+const _announcedSinceKey = 'announcedSince';
+
+/// Since when the pushes of the library reach this phone; null while they do
+/// not.
+Future<DateTime?> pushedLibrarySince(AppDatabase db, DateTime now) async {
+  final reached =
+      await readPushed(db) && (await readPushTopics(db)).contains(libraryTopic);
+  final stored = await db.readValue(_announcedSinceKey) ?? '';
+  final since = DateTime.tryParse(stored);
+  if (!reached) {
+    if (stored.isNotEmpty) await db.writeValue(_announcedSinceKey, '');
+    return null;
+  }
+  if (since != null) return since;
+  await db.writeValue(_announcedSinceKey, now.toUtc().toIso8601String());
+  return now.toUtc();
+}
+
+/// Whether the push about [news] reached a phone that gets them since [since].
+bool wasPushed(PushedNews? news, DateTime? since) =>
+    news != null &&
+    since != null &&
+    // The two clocks may be some way apart.
+    news.at.isAfter(since.subtract(const Duration(hours: 1)));
+
+/// Lists what was pushed, once for each push, whether the phone showed it while
+/// the app was shut or not.
+Future<void> storeAnnounced(
+  AppDatabase db,
+  Iterable<LibraryItem> items,
+  DateTime now,
+) async {
+  final since = await pushedLibrarySince(db, now);
+  final entries = [
+    for (final item in items)
+      if (item.announced case final news? when wasPushed(news, since))
+        InboxEntry(
+          id: 'l:${news.id}',
+          kind: InboxKind.library,
+          at: news.at.isAfter(now) ? now.toUtc() : news.at,
+          title: news.text,
+          payload: NotificationTarget.libraryPayload(news.one ? item.id : ''),
+        ),
+  ];
+  if (entries.isEmpty) return;
+  await updateInbox(db, (inbox) => addToInbox(inbox, entries, now));
+}
 
 /// The news of the library that the phone has just told of.
 Future<void> storeLibraryNews(

@@ -4,6 +4,7 @@
  * only counted, as a keyed hash, to keep floods out, and is never kept beside what was sent.
  */
 import * as admins from './admin';
+import { announce, announceDue, parseNotify } from './announce';
 import { config } from './app';
 import { tag } from './auth';
 import type { Admin, Env } from './env';
@@ -318,11 +319,21 @@ export async function approve(env: Env, request: Request, admin: Admin, id: stri
   const input = await readJson(request, 200_000);
   const type = row.kind === 'image' ? 'image' : 'article';
   const item = crypto.randomUUID();
+  const notify = parseNotify(input.notify, admin);
   const publish = await admins.preparePublished(env, admin, item, type, input);
-  await claim(env, id, 'approved', admin.username, '', item);
+  // The item first: had it failed after the decision, what was sent would be gone.
   await publish();
+  const taken = await decide(env, id, 'approved', admin.username, '', item).run();
+  if (!taken.meta.changes) {
+    await env.DB.prepare('DELETE FROM items WHERE id = ?').bind(item).run();
+    throw new HttpError(409, 'already_decided');
+  }
   await dropUnused(env, [row.image]);
   await history(env, admin.username, 'sub_approve', item, String(input.title ?? ''));
+  if (notify) {
+    await announce(env, [item], notify, admin.username);
+    await announceDue(env);
+  }
   return json({ itemId: item }, 201);
 }
 

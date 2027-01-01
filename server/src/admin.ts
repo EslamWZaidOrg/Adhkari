@@ -1,3 +1,4 @@
+import { announce, announceDue, parseNotify, withdraw } from './announce';
 import type { Admin, Env } from './env';
 import { history } from './history';
 import { dropUnused, hashOf, maxStorage, removeMedia, storeImage, USED } from './files';
@@ -45,6 +46,8 @@ async function adminItem(row: Row, origin: string, withBody: boolean) {
     pinned: row.pinned === 1,
     publishedAt: row.published_at,
     publishAt: row.publish_at,
+    // The notification that told of it, or waits to.
+    push: row.push_id ? { state: row.push_state, text: row.push_text, at: row.push_at, error: row.push_error } : null,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
     updatedBy: row.updated_by,
@@ -165,6 +168,7 @@ export async function setState(env: Env, request: Request, admin: Admin, id: str
   if (state !== 'draft' && state !== 'published' && state !== 'hidden') {
     throw new HttpError(422, 'invalid', { field: 'state' });
   }
+  const notify = parseNotify(input.notify, admin);
   const row = await find(env, id);
   if (row.deleted_at) throw new HttpError(409, 'in_trash');
   await checkFresh(row, request, input.baseUpdatedAt);
@@ -182,6 +186,12 @@ export async function setState(env: Env, request: Request, admin: Admin, id: str
   if (!done.meta.changes) await checkFresh(await find(env, id), request, null);
   const action = { published: 'publish', hidden: 'hide', draft: 'unpublish' }[state];
   await history(env, admin.username, action, id, row.title);
+  // A plan that this replaces takes its notification with it.
+  await withdraw(env, [id]);
+  if (notify && state === 'published' && row.state !== 'published') {
+    await announce(env, [id], notify, admin.username);
+    await announceDue(env);
+  }
   return itemResponse(env, request, id);
 }
 
@@ -260,6 +270,7 @@ export async function moveItem(env: Env, request: Request, admin: Admin, id: str
 /** A draft or hidden item that publishes itself at [publishAt]; null takes the plan back. */
 export async function scheduleItem(env: Env, request: Request, admin: Admin, id: string) {
   const input = await readJson(request);
+  const notify = parseNotify(input.notify, admin);
   const row = await find(env, id);
   if (row.deleted_at) throw new HttpError(409, 'in_trash');
   await checkFresh(row, request, input.baseUpdatedAt);
@@ -278,6 +289,9 @@ export async function scheduleItem(env: Env, request: Request, admin: Admin, id:
     .bind(publishAt, after(row.updated_at), admin.username, id)
     .run();
   await history(env, admin.username, publishAt ? 'schedule' : 'unschedule', id, row.title);
+  await withdraw(env, [id]);
+  // Waits with the item, and goes when the item is published.
+  if (notify && publishAt) await announce(env, [id], notify, admin.username);
   return itemResponse(env, request, id);
 }
 
@@ -304,7 +318,9 @@ export async function runSchedule(env: Env, at = Date.now()) {
 
 /** One action on many items. Publishing keeps every rule of publishing one. */
 export async function bulk(env: Env, request: Request, admin: Admin) {
-  const { ids, action, category } = await readJson(request);
+  const { ids, action, category, notify: asked } = await readJson(request);
+  const notify = parseNotify(asked, admin);
+  const published: string[] = [];
   if (!Array.isArray(ids) || !ids.length || ids.length > BULK || ids.some((i) => typeof i !== 'string' || i.length > 64)) {
     throw new HttpError(422, 'invalid', { field: 'ids' });
   }
@@ -347,6 +363,13 @@ export async function bulk(env: Env, request: Request, admin: Admin) {
       .run();
     await history(env, admin.username, action === 'category' ? 'update' : (action as string), id, row.title);
     done++;
+    if (action === 'publish' && row.state !== 'published') published.push(id);
+  }
+  // One notification for all of them.
+  if (notify && published.length) {
+    await withdraw(env, published);
+    await announce(env, published, notify, admin.username);
+    await announceDue(env);
   }
   return json({ done, failed });
 }
@@ -407,7 +430,8 @@ export async function overview(env: Env, admin: Admin) {
     counts,
     media: media.results[0],
     maxBytes: maxStorage(env),
-    submissions: await waiting(env),
+    // Only admins decide on them.
+    submissions: admin.role === 'admin' ? await waiting(env) : 0,
     // What others did is for admins.
     recent: admin.role === 'admin' ? recent.results : null,
   });

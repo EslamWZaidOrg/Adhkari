@@ -15,8 +15,8 @@ const remoteAppKey = 'remoteApp';
 const remoteHandledKey = 'remoteHandled';
 const remoteNotifiedKey = 'remoteNotified';
 
-/// As often as the home screen asks the library for news.
-const remoteInterval = Duration(minutes: 30);
+/// As often as the home screen may ask the library for news.
+const remoteInterval = Duration(minutes: 1);
 
 /// A switch that the server has not confirmed for this long is let go.
 const switchMaxAge = Duration(days: 14);

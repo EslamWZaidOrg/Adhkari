@@ -187,7 +187,7 @@ Future<void> _tellLibraryNews(
   final base = libraryBaseOf(libraryAddress);
   if (base == null) return;
   // Shares that could not be told when they were made.
-  await sendCounts(db, HttpLibraryTransport(base), base);
+  await sendCounts(db, HttpLibraryTransport(base), base, installs: false);
   final now = DateTime.now();
   // What the owner says holds also when there is no notification.
   final before = (await readRemote(db)).at(now);
@@ -218,6 +218,7 @@ Future<void> _tellLibraryNews(
         dev: !_isProduction,
         language: settings.language.code,
         version: appVersion,
+        library: settings.libraryNews,
       ),
     );
   }
@@ -239,12 +240,14 @@ Future<void> _tellLibraryNews(
   await checkLibraryNews(
     db: db,
     settings: settings,
+    pushedSince: await pushedLibrarySince(db, now),
     repository: LibraryRepository(
       base,
       HttpLibraryTransport(base),
       LibraryCache(null),
     ),
     now: now,
+    listed: (items) => storeAnnounced(db, items, now),
     show: (news, picture) async {
       final l10n = lookupAppLocalizations(settings.language.locale);
       await reminders.showLibraryNews(news, picture, settings, l10n);

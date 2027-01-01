@@ -137,6 +137,12 @@ class FakePlatform implements PlatformBridge {
     return text;
   }
 
+  /// Where the app is said to come from.
+  String? installer;
+
+  @override
+  Future<String?> installSource() async => installer;
+
   bool screenOn = false;
 
   /// Every vibration, true for the strong ones.

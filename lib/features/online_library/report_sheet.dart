@@ -36,6 +36,7 @@ class _ReportSheetState extends ConsumerState<_ReportSheet> {
   ReportReason? _reason;
   bool _busy = false;
   SubmitProblem? _problem;
+  bool _tooLong = false;
 
   @override
   void dispose() {
@@ -47,7 +48,10 @@ class _ReportSheetState extends ConsumerState<_ReportSheet> {
     final sender = ref.read(submissionSenderProvider);
     final reason = _reason;
     if (sender == null || reason == null) return;
+    final note = tidySubmitted(_note.text);
+    if (note.length > submitMaxNote) return setState(() => _tooLong = true);
     setState(() {
+      _tooLong = false;
       _busy = true;
       _problem = null;
     });
@@ -57,7 +61,7 @@ class _ReportSheetState extends ConsumerState<_ReportSheet> {
         'kind': 'report',
         'itemId': widget.id,
         'reason': reason.wire,
-        'note': _note.text.trim(),
+        'note': note,
       });
       if (mounted) Navigator.pop(context, true);
     } on SubmitException catch (e) {
@@ -127,6 +131,19 @@ class _ReportSheetState extends ConsumerState<_ReportSheet> {
                 liveRegion: true,
                 child: Text(
                   submitProblemText(l10n, problem),
+                  style: theme.bodyMedium?.copyWith(
+                    color: Theme.of(context).colorScheme.error,
+                  ),
+                ),
+              ),
+            ),
+          if (_tooLong)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Semantics(
+                liveRegion: true,
+                child: Text(
+                  l10n.olibAddTooLong(l10n.olibReportNote),
                   style: theme.bodyMedium?.copyWith(
                     color: Theme.of(context).colorScheme.error,
                   ),

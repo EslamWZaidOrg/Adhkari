@@ -57,6 +57,39 @@ void main() {
         shown.add(([for (final item in news) item.id], picture)),
   );
 
+  test('what a push told of is not said again', () async {
+    publish([]);
+    await check();
+    publish([
+      {
+        ..._item('a', '2026-03-10T08:00:00Z'),
+        'announced': {
+          'id': 'p1',
+          'text': 'عنوان',
+          'at': '2026-03-10T08:00:00Z',
+          'one': true,
+        },
+      },
+    ]);
+    await checkLibraryNews(
+      db: db,
+      settings: const AppSettings(),
+      repository: LibraryRepository(
+        Uri.parse(testLibrary),
+        server,
+        LibraryCache(null),
+      ),
+      now: noon,
+      pushedSince: DateTime.utc(2026, 3),
+      show: (news, picture) async => shown.add((const [], picture)),
+    );
+    expect(shown, isEmpty);
+    // A phone without push hears of it from here.
+    await db.writeValue(libraryNewsKey, '{}');
+    await check();
+    expect(shown.single.$1, ['a']);
+  });
+
   test('the first look tells nothing, then each thing once', () async {
     final old = _item('a', '2026-03-09T00:00:00Z');
     publish([old]);

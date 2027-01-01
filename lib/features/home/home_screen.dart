@@ -22,6 +22,7 @@ import 'package:adhkari/features/home/notice_card.dart';
 import 'package:adhkari/features/home/quick_access.dart';
 import 'package:adhkari/features/home/today_card.dart';
 import 'package:adhkari/features/online_library/library_home_section.dart';
+import 'package:adhkari/features/remote/news_refresh.dart';
 import 'package:adhkari/features/season/season_card.dart';
 import 'package:adhkari/features/share_today/share_today_card.dart';
 import 'package:adhkari/features/share_today/shares_card.dart';
@@ -55,8 +56,7 @@ class HomeScreen extends ConsumerWidget {
     final hasMyWird = ref.watch(myWirdProvider)?.isNotEmpty ?? false;
 
     return Scaffold(
-      body: SafeArea(
-        bottom: false,
+      body: PullForNews(
         child: ListView(
           padding: EdgeInsetsDirectional.fromSTEB(
             AppSpacing.screenMargin,

@@ -111,16 +111,12 @@ void main() {
     await tester.pumpAndSettle();
   });
 
-  testWidgets('the library asks to take part, on WhatsApp', (tester) async {
-    final app = await open(tester, filled(), route: AppRoutes.onlineLibrary);
-    await scrollTo(tester, find.text(ar.olibJoinTitle));
-    expect(find.textContaining('01128968983'), findsOneWidget);
-    await tester.tap(find.text(ar.olibJoinTitle));
+  testWidgets('the library asks to share with it, in the app', (tester) async {
+    await open(tester, filled(), route: AppRoutes.onlineLibrary);
+    await scrollTo(tester, find.text(ar.olibAddTitle));
+    await tester.tap(find.text(ar.olibAddTitle));
     await tester.pumpAndSettle();
-    final chat = Uri.parse(app.platform.links.single);
-    expect(chat.host, 'wa.me');
-    expect(chat.path, '/201128968983');
-    expect(chat.queryParameters['text'], ar.olibJoinMessage);
+    expect(find.text(ar.olibAddSend), findsOneWidget);
   });
 
   testWidgets('the home shows the newest after the shares', (tester) async {
