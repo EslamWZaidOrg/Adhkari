@@ -6,7 +6,7 @@ Requested by the owner on 2026-12-28. Replaces the colors and the visual idea in
 
 Calm, editorial, expensive. Deep midnight surfaces, thin borders, a lot of air, one strong thing per screen, and gold used like jewellery. If a decoration competes with the Arabic text, remove it.
 
-Never: photos or drawings of people, mosques or Kaaba; calligraphy of divine names, verses or adhkar as an image; emoji; confetti; glass blur; purple gradients; gold fills larger than one button; a card inside a card; fake data, or a control that does nothing.
+Never: photos or drawings of people (but the small round pictures of well-known reciters, each with its licence), mosques or Kaaba; calligraphy of divine names, verses or adhkar as an image; emoji; confetti; glass blur; purple gradients; gold fills larger than one button; a card inside a card; fake data, or a control that does nothing.
 
 ## Hard rules that stay
 
