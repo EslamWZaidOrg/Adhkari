@@ -56,7 +56,7 @@ class SeasonCard extends ConsumerWidget {
     final kind = moment.card;
     if (kind == null) return const SizedBox.shrink();
     return Padding(
-      padding: const EdgeInsetsDirectional.only(top: AppSpacing.unit * 2),
+      padding: const EdgeInsetsDirectional.only(top: AppSpacing.gap),
       child: switch (kind) {
         SeasonCardKind.ramadan => _Ramadan(moment),
         SeasonCardKind.eid => _Eid(moment.eid!),
@@ -125,7 +125,7 @@ class _Frame extends StatelessWidget {
           Row(
             children: [
               if (!hasLargeText(context)) ...[
-                ExcludeSemantics(child: IconTile(icon, size: 40)),
+                ExcludeSemantics(child: IconTile(icon, size: 36)),
                 const SizedBox(width: 12),
               ],
               Expanded(
@@ -182,7 +182,7 @@ class _Friday extends ConsumerWidget {
       icon: AppIcons.mosque,
       title: night ? l10n.seasonFridayNight : l10n.seasonFriday,
       children: [
-        const SizedBox(height: 12),
+        const SizedBox(height: 4),
         Wrap(
           spacing: 8,
           runSpacing: 4,
@@ -256,7 +256,7 @@ class _Ramadan extends ConsumerWidget {
           ? l10n.seasonRamadanNight(number)
           : l10n.seasonRamadanDay(number),
       children: [
-        const SizedBox(height: 12),
+        const SizedBox(height: 6),
         // Without a city the prayer card right under this one asks for it.
         if (settings.prayer != null && fasting != null)
           MergeSemantics(
@@ -276,7 +276,7 @@ class _Ramadan extends ConsumerWidget {
                     ),
                     Text(
                       l10n.timeOf(fasting.at, settings),
-                      style: theme.headlineMedium?.copyWith(
+                      style: theme.titleLarge?.copyWith(
                         color: colors.gold,
                         fontFeatures: const [FontFeature.tabularFigures()],
                       ),
@@ -290,10 +290,8 @@ class _Ramadan extends ConsumerWidget {
               ],
             ),
           ),
-        const SizedBox(height: 8),
         Wrap(
           spacing: 8,
-          runSpacing: 4,
           children: [
             if (records.isNotEmpty)
               TextButton.icon(
@@ -341,30 +339,37 @@ class _Offer extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const Padding(
-          padding: EdgeInsetsDirectional.symmetric(vertical: 8),
+          padding: EdgeInsetsDirectional.symmetric(vertical: 4),
           child: Divider(height: 1),
         ),
-        OutlinedButton.icon(
-          onPressed: () async {
-            final messenger = ScaffoldMessenger.of(context);
-            // The card goes once the reminders are on.
-            final done = l10n.seasonOfferDone;
-            if (!await ensureNotificationsAllowed(
-              context,
-              ref,
-              why: l10n.seasonWhy,
-            )) {
-              return;
-            }
-            await saveSeasons(ref, accept);
-            messenger.showSnackBar(SnackBar(content: Text(done)));
-          },
-          icon: const Icon(AppIcons.bell, size: AppIconSize.inline),
-          label: Text(text, textAlign: TextAlign.center),
-        ),
-        TextButton(
-          onPressed: () => saveSeasons(ref, decline),
-          child: Text(l10n.seasonNoThanks),
+        // Side by side while both fit.
+        Wrap(
+          alignment: WrapAlignment.center,
+          spacing: AppSpacing.unit,
+          children: [
+            OutlinedButton.icon(
+              onPressed: () async {
+                final messenger = ScaffoldMessenger.of(context);
+                // The card goes once the reminders are on.
+                final done = l10n.seasonOfferDone;
+                if (!await ensureNotificationsAllowed(
+                  context,
+                  ref,
+                  why: l10n.seasonWhy,
+                )) {
+                  return;
+                }
+                await saveSeasons(ref, accept);
+                messenger.showSnackBar(SnackBar(content: Text(done)));
+              },
+              icon: const Icon(AppIcons.bell, size: AppIconSize.inline),
+              label: Text(text, textAlign: TextAlign.center),
+            ),
+            TextButton(
+              onPressed: () => saveSeasons(ref, decline),
+              child: Text(l10n.seasonNoThanks),
+            ),
+          ],
         ),
       ],
     );

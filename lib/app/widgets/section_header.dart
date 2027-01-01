@@ -16,7 +16,7 @@ class SectionHeader extends StatelessWidget {
       child: Text(text, style: Theme.of(context).textTheme.titleMedium),
     );
     return ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: 40),
+      constraints: const BoxConstraints(minHeight: 32),
       child: trailing == null
           ? Align(
               alignment: AlignmentDirectional.centerStart,

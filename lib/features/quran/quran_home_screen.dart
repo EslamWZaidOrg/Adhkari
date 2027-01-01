@@ -5,6 +5,7 @@ import 'package:adhkari/app/widgets/widgets.dart';
 import 'package:adhkari/core/quran.dart';
 import 'package:adhkari/core/quran_providers.dart';
 import 'package:adhkari/core/settings.dart';
+import 'package:adhkari/features/home/layout.dart';
 import 'package:adhkari/features/library/library_screen.dart' show EmptyNote;
 import 'package:adhkari/features/listen/listen_data.dart';
 import 'package:adhkari/features/quran/quran_labels.dart';
@@ -54,6 +55,25 @@ class _QuranHomeScreenState extends ConsumerState<QuranHomeScreen> {
       horizontal: AppSpacing.screenMargin,
     );
 
+    // Beside the title when there is room, on a line of their own when not.
+    final below =
+        hasLargeText(context) || MediaQuery.sizeOf(context).width < 340;
+    final actions = [
+      if (ref.watch(recitationsEnabledProvider))
+        TopAction(
+          icon: AppIcons.listen,
+          label: l10n.qhListen,
+          tooltip: l10n.listenOpen,
+          onPressed: () => context.push(AppRoutes.listen),
+        ),
+      TopAction(
+        icon: AppIcons.bell,
+        label: l10n.qbAlerts,
+        tooltip: l10n.qhReminders,
+        onPressed: () => context.push(AppRoutes.quranReminders),
+      ),
+    ];
+
     return PopScope(
       canPop: !searching,
       onPopInvokedWithResult: (popped, _) {
@@ -62,22 +82,36 @@ class _QuranHomeScreenState extends ConsumerState<QuranHomeScreen> {
       child: Scaffold(
         appBar: AppBar(
           title: Text(l10n.tabQuran),
-          actions: [
-            IconButton(
-              tooltip: l10n.qhReminders,
-              icon: const Icon(AppIcons.bell),
-              onPressed: () => context.push(AppRoutes.quranReminders),
-            ),
-            if (ref.watch(recitationsEnabledProvider))
-              IconButton(
-                tooltip: l10n.listenOpen,
-                icon: const Icon(AppIcons.listen),
-                onPressed: () => context.push(AppRoutes.listen),
-              ),
-          ],
+          actionsPadding: const EdgeInsetsDirectional.only(
+            end: AppSpacing.screenMargin,
+          ),
+          actions: below
+              ? null
+              : [
+                  for (final (i, action) in actions.indexed) ...[
+                    if (i > 0) const SizedBox(width: AppSpacing.unit),
+                    action,
+                  ],
+                ],
         ),
         body: CustomScrollView(
           slivers: [
+            SliverPadding(
+              padding: margin,
+              sliver: SliverToBoxAdapter(
+                child: below
+                    ? Padding(
+                        padding: const EdgeInsetsDirectional.only(bottom: 8),
+                        child: Wrap(
+                          alignment: WrapAlignment.end,
+                          spacing: AppSpacing.unit,
+                          runSpacing: AppSpacing.unit,
+                          children: actions,
+                        ),
+                      )
+                    : const SizedBox.shrink(),
+              ),
+            ),
             // As many slivers while searching, so that the field keeps the
             // keyboard.
             SliverPadding(
@@ -89,7 +123,7 @@ class _QuranHomeScreenState extends ConsumerState<QuranHomeScreen> {
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           _ContinueCard(),
-                          SizedBox(height: 12),
+                          SizedBox(height: AppSpacing.gap),
                           _Doors(),
                         ],
                       ),
@@ -97,7 +131,7 @@ class _QuranHomeScreenState extends ConsumerState<QuranHomeScreen> {
             ),
             SliverPadding(
               padding: margin.add(
-                const EdgeInsetsDirectional.symmetric(vertical: 12),
+                const EdgeInsetsDirectional.symmetric(vertical: AppSpacing.gap),
               ),
               sliver: SliverToBoxAdapter(
                 child: AppSearchField(
@@ -135,7 +169,7 @@ class _QuranHomeScreenState extends ConsumerState<QuranHomeScreen> {
             SliverPadding(
               padding: EdgeInsetsDirectional.fromSTEB(
                 AppSpacing.screenMargin,
-                12,
+                AppSpacing.gap,
                 AppSpacing.screenMargin,
                 16 + MediaQuery.paddingOf(context).bottom,
               ),
@@ -245,7 +279,7 @@ class _ContinueCard extends ConsumerWidget {
     final place = stored.value;
     return AppCard(
       variant: AppCardVariant.hero,
-      padding: const EdgeInsetsDirectional.all(20),
+      padding: const EdgeInsetsDirectional.all(AppSpacing.card),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -253,19 +287,24 @@ class _ContinueCard extends ConsumerWidget {
             place == null ? l10n.quranReadTitle : l10n.quranStoppedAt,
             style: theme.labelLarge?.copyWith(color: context.colors.gold),
           ),
-          if (place != null) ...[
-            Text(
-              l10n.quranSurahName(
-                surahTitle(settings, place.surahName, place.latinName),
-              ),
-              style: theme.headlineSmall,
+          if (place != null)
+            Wrap(
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: AppSpacing.unit,
+              children: [
+                Text(
+                  l10n.quranSurahName(
+                    surahTitle(settings, place.surahName, place.latinName),
+                  ),
+                  style: theme.titleLarge,
+                ),
+                Text(
+                  l10n.quranVerse(settings.number(place.ref.ayah)),
+                  style: theme.bodyMedium,
+                ),
+              ],
             ),
-            Text(
-              l10n.quranVerse(settings.number(place.ref.ayah)),
-              style: theme.bodyMedium,
-            ),
-          ],
-          const SizedBox(height: 16),
+          const SizedBox(height: AppSpacing.unit),
           FilledButton(
             onPressed: () => _read(context, place?.ref ?? const VerseRef(1, 1)),
             child: Text(
@@ -337,13 +376,13 @@ class _Door extends StatelessWidget {
       onTap: () => context.push(route),
       padding: const EdgeInsetsDirectional.symmetric(
         horizontal: 4,
-        vertical: 12,
+        vertical: 8,
       ),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Icon(icon, color: context.colors.gold),
-          const SizedBox(height: 8),
+          const SizedBox(height: 4),
           Text(
             label,
             textAlign: TextAlign.center,

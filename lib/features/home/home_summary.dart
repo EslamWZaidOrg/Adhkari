@@ -35,7 +35,7 @@ class HomeSummary extends ConsumerWidget {
     ];
     if (rows.isEmpty) return const SizedBox.shrink();
     return Padding(
-      padding: const EdgeInsetsDirectional.only(top: 16),
+      padding: const EdgeInsetsDirectional.only(top: AppSpacing.gap),
       child: ListGroup(children: rows),
     );
   }
@@ -191,11 +191,13 @@ class _Row extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 56),
+          constraints: const BoxConstraints(
+            minHeight: AppSpacing.minTouchTarget,
+          ),
           child: Padding(
             padding: const EdgeInsetsDirectional.symmetric(
-              horizontal: 16,
-              vertical: 8,
+              horizontal: AppSpacing.card,
+              vertical: 4,
             ),
             child: Row(
               children: [

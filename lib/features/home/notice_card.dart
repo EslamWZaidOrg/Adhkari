@@ -263,7 +263,7 @@ class HomeNoticeCard extends ConsumerWidget {
     }
 
     return Padding(
-      padding: const EdgeInsetsDirectional.only(top: AppSpacing.unit * 2),
+      padding: const EdgeInsetsDirectional.only(top: AppSpacing.gap),
       child: _Notice(
         key: ValueKey('notice-${notice.name}'),
         icon: icon,
@@ -336,12 +336,12 @@ class _Notice extends StatelessWidget {
                 borderRadius: BorderRadius.circular(AppRadius.large),
                 onTap: onTap,
                 child: Padding(
-                  padding: const EdgeInsetsDirectional.fromSTEB(14, 12, 4, 12),
+                  padding: const EdgeInsetsDirectional.fromSTEB(12, 8, 4, 8),
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       if (!hasLargeText(context)) ...[
-                        ExcludeSemantics(child: IconTile(icon, size: 40)),
+                        ExcludeSemantics(child: IconTile(icon, size: 36)),
                         const SizedBox(width: 12),
                       ],
                       Expanded(
@@ -366,7 +366,6 @@ class _Notice extends StatelessWidget {
                                 style: theme.bodySmall,
                               ),
                             if (action != null) ...[
-                              const SizedBox(height: 4),
                               Text(
                                 action!,
                                 style: theme.labelLarge?.copyWith(
@@ -385,7 +384,7 @@ class _Notice extends StatelessWidget {
             ),
           ),
           Padding(
-            padding: const EdgeInsetsDirectional.only(top: 4, end: 4),
+            padding: const EdgeInsetsDirectional.only(top: 0, end: 0),
             child: IconButton(
               onPressed: onDismiss,
               tooltip: dismissLabel,

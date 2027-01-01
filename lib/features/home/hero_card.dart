@@ -41,7 +41,7 @@ class HeroCard extends ConsumerWidget {
         WirdKind.sleep || null => colors.nightGradient,
       },
       child: Padding(
-        padding: const EdgeInsetsDirectional.fromSTEB(20, 20, 20, 12),
+        padding: const EdgeInsetsDirectional.all(AppSpacing.card),
         child: kind == null
             ? Text(
                 AppLocalizations.of(context).noContent,
@@ -100,19 +100,21 @@ class _CurrentWird extends ConsumerWidget {
 
     final stacked =
         hasLargeText(context) && MediaQuery.sizeOf(context).width < 400;
+    // Large text and the senior mode keep the roomy card.
+    final roomy = settings.seniorMode || hasLargeText(context);
     // With large text on a short screen the button comes first, not the ring:
     // the line under the name says the progress too.
     final showRing = !stacked || MediaQuery.sizeOf(context).height >= 700;
     final ring = ExcludeSemantics(
       child: ProgressRing(
         value: total == 0 ? 0 : done / total,
-        size: 80,
-        stroke: 5,
+        size: roomy ? 80 : 56,
+        stroke: roomy ? 5 : 4,
         child: completed
-            ? const DoneMark(size: 40)
+            ? DoneMark(size: roomy ? 40 : 28)
             : Icon(
                 AppIcons.wird(kind),
-                size: AppIconSize.feature,
+                size: roomy ? AppIconSize.feature : AppIconSize.normal,
                 color: colors.gold,
               ),
       ),
@@ -131,27 +133,57 @@ class _CurrentWird extends ConsumerWidget {
                 ? l10n.wirdDone(l10n.wirdName(kind))
                 : l10n.wirdName(kind),
             textAlign: align,
-            style: theme.headlineSmall,
+            style: roomy ? theme.headlineSmall : theme.titleLarge,
           ),
         ),
-        const SizedBox(height: 4),
-        Text(
-          started
-              ? l10n.wirdProgress(number(done), number(total))
-              : l10n.wirdSize(number(total)),
-          textAlign: align,
-          style: theme.titleSmall?.copyWith(color: colors.gold),
+        Wrap(
+          alignment: stacked ? WrapAlignment.center : WrapAlignment.start,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: AppSpacing.unit,
+          children: [
+            Text(
+              started
+                  ? l10n.wirdProgress(number(done), number(total))
+                  : l10n.wirdSize(number(total)),
+              textAlign: align,
+              style: theme.titleSmall?.copyWith(color: colors.gold),
+            ),
+            if (!completed)
+              Text(
+                started
+                    ? l10n.homeTimeLeft(minutes, number(minutes))
+                    : l10n.homeTimeNeeded(minutes, number(minutes)),
+                textAlign: align,
+                style: theme.bodySmall,
+              ),
+          ],
         ),
-        if (!completed)
-          Text(
-            started
-                ? l10n.homeTimeLeft(minutes, number(minutes))
-                : l10n.homeTimeNeeded(minutes, number(minutes)),
-            textAlign: align,
-            style: theme.bodySmall,
-          ),
+        if (!roomy) Text(line, style: theme.bodySmall),
       ],
     );
+
+    final button = completed
+        ? OutlinedButton(
+            // It stays finished until the first count.
+            onPressed: () async {
+              await ref
+                  .read(databaseProvider)
+                  .restart(ref.read(todayProvider), kind);
+              if (context.mounted) _open(context);
+            },
+            child: Text(l10n.readAgain),
+          )
+        : FilledButton(
+            onPressed: () => _open(context),
+            child: Text(started ? l10n.resume : l10n.start),
+          );
+    final timed = !completed && canLimitTime(adhkar)
+        ? TextButton.icon(
+            onPressed: () => showTimeSheet(context, kind),
+            icon: const Icon(AppIcons.clock, size: AppIconSize.inline),
+            label: Text(l10n.timeQuestion),
+          )
+        : null;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -171,34 +203,27 @@ class _CurrentWird extends ConsumerWidget {
               Expanded(child: words),
             ],
           ),
-        const SizedBox(height: 16),
-        Text(line, textAlign: align, style: theme.bodyLarge),
-        const SizedBox(height: 16),
-        if (completed)
-          OutlinedButton(
-            // It stays finished until the first count.
-            onPressed: () async {
-              await ref
-                  .read(databaseProvider)
-                  .restart(ref.read(todayProvider), kind);
-              if (context.mounted) _open(context);
-            },
-            child: Text(l10n.readAgain),
-          )
-        else
-          FilledButton(
-            onPressed: () => _open(context),
-            child: Text(started ? l10n.resume : l10n.start),
-          ),
-        if (!completed && canLimitTime(adhkar)) ...[
-          const SizedBox(height: 4),
-          TextButton.icon(
-            onPressed: () => showTimeSheet(context, kind),
-            icon: const Icon(AppIcons.clock, size: AppIconSize.inline),
-            label: Text(l10n.timeQuestion),
-          ),
-        ] else
-          const SizedBox(height: 8),
+        if (roomy) ...[
+          const SizedBox(height: 16),
+          Text(line, textAlign: align, style: theme.bodyLarge),
+          const SizedBox(height: 16),
+          button,
+          if (timed != null) ...[const SizedBox(height: 4), timed],
+        ] else ...[
+          const SizedBox(height: AppSpacing.unit),
+          // One line: the start, and beside it the way to shorten it.
+          if (timed == null || MediaQuery.sizeOf(context).width < 340) ...[
+            button,
+            ?timed,
+          ] else
+            Row(
+              children: [
+                Expanded(child: button),
+                const SizedBox(width: 4),
+                timed,
+              ],
+            ),
+        ],
       ],
     );
   }

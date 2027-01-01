@@ -34,8 +34,8 @@ import 'package:material_ui/material_ui.dart';
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
 
-  static const _between = SizedBox(height: 16);
-  static const _section = SizedBox(height: 24);
+  static const _between = SizedBox(height: AppSpacing.gap);
+  static const _section = SizedBox(height: AppSpacing.section);
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -60,7 +60,7 @@ class HomeScreen extends ConsumerWidget {
         child: ListView(
           padding: EdgeInsetsDirectional.fromSTEB(
             AppSpacing.screenMargin,
-            12,
+            AppSpacing.unit,
             AppSpacing.screenMargin,
             16 + MediaQuery.paddingOf(context).bottom,
           ),
@@ -79,7 +79,6 @@ class HomeScreen extends ConsumerWidget {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     SectionHeader(l10n.today),
-                    const SizedBox(height: 4),
                     TodayCard(wirds, large: senior),
                   ],
                 ),
@@ -153,7 +152,7 @@ class _Header extends ConsumerWidget {
             // Its room goes to the words on a narrow phone with large text.
             if (!hasLargeText(context) ||
                 MediaQuery.sizeOf(context).width >= 400) ...[
-              const ExcludeSemantics(child: AppIconBadge(size: 48)),
+              const ExcludeSemantics(child: AppIconBadge(size: 40)),
               const SizedBox(width: 12),
             ],
             Expanded(
@@ -166,20 +165,21 @@ class _Header extends ConsumerWidget {
                   ),
                   Semantics(
                     header: true,
-                    child: Text(l10n.appTitle, style: theme.headlineSmall),
+                    child: Text(l10n.appTitle, style: theme.titleLarge),
                   ),
                 ],
               ),
             ),
             const InboxButton(),
-            IconButton(
+            const SizedBox(width: 4),
+            IconButton.filledTonal(
               onPressed: () => context.push(AppRoutes.settings),
               tooltip: l10n.settings,
               icon: const Icon(AppIcons.settings),
             ),
           ],
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 4),
         // Below the button, so that the line has the whole width.
         Text(
           [

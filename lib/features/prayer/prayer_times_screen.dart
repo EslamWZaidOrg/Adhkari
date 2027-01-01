@@ -39,7 +39,7 @@ class PrayerTimesScreen extends ConsumerWidget {
       return Scaffold(
         appBar: AppBar(
           title: Text(l10n.tabPrayer),
-          actions: const [AdhanButton()],
+          actions: const [_AdhanAction()],
         ),
         body: body,
       );
@@ -47,10 +47,21 @@ class PrayerTimesScreen extends ConsumerWidget {
     return BackFallback(
       location: AppRoutes.home,
       title: l10n.prayerTimes,
-      actions: const [AdhanButton()],
+      actions: const [_AdhanAction()],
       body: body,
     );
   }
+}
+
+/// The adhan at the top, clear of the edge of the screen.
+class _AdhanAction extends StatelessWidget {
+  const _AdhanAction();
+
+  @override
+  Widget build(BuildContext context) => const Padding(
+    padding: EdgeInsetsDirectional.only(end: AppSpacing.unit),
+    child: AdhanButton(labelled: true),
+  );
 }
 
 /// Before a city is chosen: what the screen will give, and one button.

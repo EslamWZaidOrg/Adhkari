@@ -37,7 +37,7 @@ class SharesCard extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Padding(
-            padding: const EdgeInsetsDirectional.fromSTEB(16, 16, 16, 12),
+            padding: const EdgeInsetsDirectional.fromSTEB(12, 10, 12, 10),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -47,11 +47,11 @@ class SharesCard extends ConsumerWidget {
                     stats.total == 0
                         ? l10n.homeSharesTitleNew
                         : l10n.homeSharesTitle,
-                    style: theme.titleLarge,
+                    style: theme.titleMedium,
                   ),
                 ),
                 if (stats.total > 0) ...[
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 8),
                   _Numbers([
                     if (today > 0)
                       (l10n.homeSharesToday, settings.number(today)),
@@ -65,7 +65,7 @@ class SharesCard extends ConsumerWidget {
                 // Why it is worth it, in the words of the content only.
                 if (ref.watch(contentProvider).byId(sharingHadithId)
                     case final hadith?) ...[
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 8),
                   _Why(hadith),
                 ],
               ],
@@ -105,7 +105,7 @@ class _Why extends StatelessWidget {
             borderRadius: BorderRadius.circular(AppRadius.medium),
           ),
           child: Padding(
-            padding: const EdgeInsetsDirectional.all(12),
+            padding: const EdgeInsetsDirectional.all(8),
             child: Directionality(
               textDirection: TextDirection.rtl,
               child: Column(
@@ -115,7 +115,7 @@ class _Why extends StatelessWidget {
                     dhikr.text,
                     style: theme.bodyLarge?.copyWith(
                       fontFamily: AppFonts.dhikr,
-                      height: 1.9,
+                      height: 1.7,
                     ),
                   ),
                   if (source.isNotEmpty) ...[
@@ -154,13 +154,13 @@ class _Numbers extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsetsDirectional.symmetric(
             horizontal: 12,
-            vertical: 8,
+            vertical: 4,
           ),
           child: Column(
             children: [
               Text(
                 number.$2,
-                style: theme.displaySmall?.copyWith(
+                style: theme.headlineSmall?.copyWith(
                   color: colors.gold,
                   fontFeatures: const [FontFeature.tabularFigures()],
                 ),

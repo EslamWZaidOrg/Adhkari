@@ -31,7 +31,7 @@ class TodayCard extends StatelessWidget {
   final bool large;
 
   /// The narrowest a ring with its name can be at the normal text size.
-  static const _minCell = 66.0;
+  static const _minCell = 58.0;
 
   @override
   Widget build(BuildContext context) {
@@ -94,12 +94,12 @@ class _WirdRing extends ConsumerWidget {
 
     final ring = ProgressRing(
       value: total == 0 ? 0 : done / total,
-      size: 52,
+      size: row ? 52 : 44,
       stroke: 3,
       // A filled disc with a check: done is told apart by shape, not only by
       // color.
       child: finished
-          ? DoneMark(key: ValueKey('done-${kind.name}'))
+          ? DoneMark(key: ValueKey('done-${kind.name}'), size: row ? 36 : 30)
           : Icon(
               AppIcons.wird(kind),
               size: AppIconSize.normal,
@@ -141,9 +141,9 @@ class _WirdRing extends ConsumerWidget {
         onTap: open,
         borderRadius: BorderRadius.circular(AppRadius.medium),
         child: Padding(
-          padding: const EdgeInsetsDirectional.symmetric(
+          padding: EdgeInsetsDirectional.symmetric(
             horizontal: 2,
-            vertical: 8,
+            vertical: row ? 8 : 4,
           ),
           child: row
               ? Row(
@@ -154,7 +154,7 @@ class _WirdRing extends ConsumerWidget {
                     Expanded(child: label),
                   ],
                 )
-              : Column(children: [ring, const SizedBox(height: 6), label]),
+              : Column(children: [ring, const SizedBox(height: 2), label]),
         ),
       ),
     );

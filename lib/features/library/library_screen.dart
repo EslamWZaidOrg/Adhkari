@@ -123,22 +123,14 @@ class _SavedButton extends ConsumerWidget {
     final colors = context.colors;
     final due = ref.watch(dueCountProvider);
     final number = ref.watch(settingsProvider).number;
-    return OutlinedButton(
+    return TopAction(
+      icon: AppIcons.saved,
+      label: l10n.savedTitle,
       onPressed: () => context.push(AppRoutes.saved),
-      style: OutlinedButton.styleFrom(
-        minimumSize: const Size(48, AppSpacing.minTouchTarget),
-        padding: const EdgeInsetsDirectional.symmetric(horizontal: 14),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Icon(AppIcons.saved, size: AppIconSize.inline),
-          const SizedBox(width: 8),
-          Flexible(child: Text(l10n.savedTitle)),
-          // The reviews that wait, inside the button so nothing is cut off.
-          if (due > 0) ...[
-            const SizedBox(width: 8),
-            Badge(
+      // The reviews that wait, inside the button so nothing is cut off.
+      badge: due == 0
+          ? null
+          : Badge(
               backgroundColor: colors.gold,
               textColor: colors.onGold,
               label: Text(
@@ -146,9 +138,6 @@ class _SavedButton extends ConsumerWidget {
                 semanticsLabel: l10n.savedDue(number(due)),
               ),
             ),
-          ],
-        ],
-      ),
     );
   }
 }
@@ -274,7 +263,7 @@ class _Browse extends ConsumerWidget {
         List<Widget> grid(List<_Entry> entries) => [
           for (var i = 0; i < entries.length; i += twoColumns ? 2 : 1)
             Padding(
-              padding: const EdgeInsetsDirectional.only(bottom: 12),
+              padding: const EdgeInsetsDirectional.only(bottom: AppSpacing.gap),
               child: !twoColumns || i + 1 == entries.length
                   ? _SectionCard(entries[i], wide: !large)
                   : IntrinsicHeight(
@@ -336,7 +325,8 @@ class _Browse extends ConsumerWidget {
             ],
             if (showOccasions)
               for (final (i, (title, cards)) in sections.indexed) ...[
-                if (i > 0 || showDaily) const SizedBox(height: 20),
+                if (i > 0 || showDaily)
+                  const SizedBox(height: AppSpacing.section),
                 SectionHeader(title),
                 const SizedBox(height: AppSpacing.unit),
                 ...grid(cards),
@@ -368,14 +358,14 @@ class _SectionCard extends StatelessWidget {
     final colors = context.colors;
     final theme = Theme.of(context).textTheme;
     final label = this.label;
-    final icon = IconTile(entry.icon, glyph: entry.glyph, size: hero ? 56 : 44);
+    final icon = IconTile(entry.icon, glyph: entry.glyph, size: hero ? 44 : 36);
     final texts = Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         if (label != null)
           Text(label, style: theme.labelMedium?.copyWith(color: colors.gold)),
-        Text(entry.title, style: hero ? theme.headlineSmall : theme.titleSmall),
+        Text(entry.title, style: hero ? theme.titleLarge : theme.titleSmall),
         const SizedBox(height: 2),
         Text(entry.subtitle, style: theme.bodySmall),
       ],
@@ -383,7 +373,7 @@ class _SectionCard extends StatelessWidget {
     return AppCard(
       variant: hero ? AppCardVariant.hero : AppCardVariant.plain,
       onTap: entry.onTap,
-      padding: EdgeInsetsDirectional.all(hero ? 20 : 16),
+      padding: EdgeInsetsDirectional.all(AppSpacing.card),
       child: wide
           ? Row(
               children: [

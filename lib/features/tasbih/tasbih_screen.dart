@@ -98,12 +98,13 @@ class _TasbihScreenState extends ConsumerState<TasbihScreen> {
         title: Text(l10n.tabTasbih),
         actionsPadding: const EdgeInsetsDirectional.only(end: AppSpacing.unit),
         actions: [
-          IconButton(
+          IconButton.filledTonal(
             onPressed: () => _openSheet(const _PresetsSheet()),
             tooltip: l10n.presets,
             icon: const Icon(AppIcons.list),
           ),
-          IconButton(
+          const SizedBox(width: 4),
+          IconButton.filledTonal(
             onPressed: () => _openSheet(const _LogSheet()),
             tooltip: l10n.tasbihLog,
             icon: const Icon(AppIcons.history),

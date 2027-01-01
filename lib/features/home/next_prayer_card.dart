@@ -104,13 +104,13 @@ class _Frame extends StatelessWidget {
               onTap: onTap,
               borderRadius: BorderRadius.circular(AppRadius.large),
               child: Padding(
-                padding: const EdgeInsetsDirectional.fromSTEB(16, 16, 16, 12),
+                padding: const EdgeInsetsDirectional.fromSTEB(12, 8, 12, 8),
                 child: top,
               ),
             ),
           ),
           Padding(
-            padding: const EdgeInsetsDirectional.fromSTEB(16, 0, 16, 16),
+            padding: const EdgeInsetsDirectional.fromSTEB(12, 0, 12, 10),
             child: more == null
                 ? qibla
                 : hasLargeText(context) ||
@@ -153,7 +153,7 @@ class _Next extends ConsumerWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         Text(l10n.nextPrayerTitle, style: theme.bodySmall),
-        Text(l10n.prayerName(upcoming.next), style: theme.headlineMedium),
+        Text(l10n.prayerName(upcoming.next), style: theme.titleLarge),
       ],
     );
     final time = Column(
@@ -164,12 +164,11 @@ class _Next extends ConsumerWidget {
       children: [
         Text(
           l10n.timeOf(upcoming.at, settings),
-          style: theme.headlineMedium?.copyWith(
+          style: theme.titleLarge?.copyWith(
             color: colors.gold,
             fontFeatures: const [FontFeature.tabularFigures()],
           ),
         ),
-        const SizedBox(height: 2),
         DecoratedBox(
           decoration: BoxDecoration(
             color: colors.gold.withValues(alpha: 0.12),
@@ -178,7 +177,7 @@ class _Next extends ConsumerWidget {
           child: Padding(
             padding: const EdgeInsetsDirectional.symmetric(
               horizontal: 10,
-              vertical: 3,
+              vertical: 1,
             ),
             child: Text(
               countdownLabel(l10n, settings, now, upcoming.at),
@@ -215,7 +214,7 @@ class _Next extends ConsumerWidget {
             ],
           ),
           const Padding(
-            padding: EdgeInsetsDirectional.symmetric(vertical: 12),
+            padding: EdgeInsetsDirectional.symmetric(vertical: 6),
             child: Divider(height: 1),
           ),
           _Strip(day: upcoming.day, next: upcoming.next),
@@ -259,7 +258,7 @@ class _Strip extends ConsumerWidget {
         child: Padding(
           padding: const EdgeInsetsDirectional.symmetric(
             horizontal: 2,
-            vertical: 4,
+            vertical: 2,
           ),
           // A narrow cell makes its words smaller and never breaks them.
           child: FittedBox(

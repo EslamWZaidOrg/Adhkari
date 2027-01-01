@@ -50,7 +50,7 @@ class WeekCard extends ConsumerWidget {
         child: Column(
           children: [
             CustomPaint(
-              size: const Size.square(32),
+              size: const Size.square(26),
               painter: _DayPainter(
                 morning: morning,
                 evening: evening,
@@ -59,7 +59,7 @@ class WeekCard extends ConsumerWidget {
                 colors: colors,
               ),
             ),
-            const SizedBox(height: 4),
+            const SizedBox(height: 2),
             FittedBox(
               fit: BoxFit.scaleDown,
               child: Text(
@@ -76,10 +76,10 @@ class WeekCard extends ConsumerWidget {
     }
 
     return Padding(
-      padding: const EdgeInsetsDirectional.only(top: 16),
+      padding: const EdgeInsetsDirectional.only(top: AppSpacing.gap),
       child: AppCard(
         onTap: () => context.push(AppRoutes.progress),
-        padding: const EdgeInsetsDirectional.fromSTEB(10, 12, 10, 10),
+        padding: const EdgeInsetsDirectional.fromSTEB(10, 8, 10, 6),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -95,7 +95,7 @@ class WeekCard extends ConsumerWidget {
                 ],
               ),
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 6),
             Row(
               children: [for (var i = 0; i < 7; i++) Expanded(child: day(i))],
             ),

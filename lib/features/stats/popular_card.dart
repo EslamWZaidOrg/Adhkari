@@ -1,5 +1,6 @@
 import 'package:adhkari/app/icons.dart';
 import 'package:adhkari/app/router.dart';
+import 'package:adhkari/app/tokens.dart';
 import 'package:adhkari/app/widgets/widgets.dart';
 import 'package:adhkari/core/content.dart';
 import 'package:adhkari/core/library_api.dart';
@@ -79,12 +80,11 @@ class PopularCard extends ConsumerWidget {
         : board.titleEn;
 
     Widget section(String title, List<Widget> rows) => Padding(
-      padding: const EdgeInsets.only(top: 24),
+      padding: const EdgeInsets.only(top: AppSpacing.section),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           SectionHeader(title),
-          const SizedBox(height: 4),
           ListGroup(children: rows),
         ],
       ),

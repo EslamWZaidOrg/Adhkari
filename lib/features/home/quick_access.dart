@@ -60,7 +60,7 @@ class ShortcutGrid extends StatelessWidget {
   final List<HomeShortcut> shortcuts;
   final bool large;
 
-  static const _gap = 12.0;
+  static const _gap = AppSpacing.unit;
 
   @override
   Widget build(BuildContext context) {
@@ -108,14 +108,14 @@ class _Card extends StatelessWidget {
     final theme = Theme.of(context).textTheme;
     return AppCard(
       onTap: () => shortcut.open(context),
-      padding: EdgeInsetsDirectional.all(large ? 16 : 12),
+      padding: EdgeInsetsDirectional.all(large ? 16 : 8),
       child: ConstrainedBox(
         constraints: BoxConstraints(
-          minHeight: large ? 56 : AppSpacing.unit * 5,
+          minHeight: large ? 56 : AppSpacing.unit * 4,
         ),
         child: Row(
           children: [
-            IconTile(shortcut.icon, size: large ? 52 : 40),
+            IconTile(shortcut.icon, size: large ? 52 : 36),
             const SizedBox(width: 12),
             Expanded(
               child: Text(

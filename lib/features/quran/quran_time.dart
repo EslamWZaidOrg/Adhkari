@@ -96,7 +96,7 @@ class QuranTimeChoices extends ConsumerWidget {
       ),
     );
     return Padding(
-      padding: const EdgeInsetsDirectional.only(top: 16),
+      padding: const EdgeInsetsDirectional.only(top: AppSpacing.unit),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -104,7 +104,7 @@ class QuranTimeChoices extends ConsumerWidget {
             l10n.hifzMinutesTitle,
             style: Theme.of(context).textTheme.titleSmall,
           ),
-          const SizedBox(height: AppSpacing.unit),
+          const SizedBox(height: 4),
           Row(
             children: [
               for (final (i, minutes) in quranMinuteChoices.indexed) ...[

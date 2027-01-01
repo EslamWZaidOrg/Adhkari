@@ -100,7 +100,7 @@ class KhatmaCard extends ConsumerWidget {
     }
 
     return AppCard(
-      padding: const EdgeInsetsDirectional.all(16),
+      padding: const EdgeInsetsDirectional.all(AppSpacing.card),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -132,10 +132,10 @@ class KhatmaCard extends ConsumerWidget {
               ),
             ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpacing.unit),
           ...lines,
           if (action != null) ...[
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpacing.unit),
             if (quiet || (part?.done ?? false))
               OutlinedButton(
                 onPressed: onAction,

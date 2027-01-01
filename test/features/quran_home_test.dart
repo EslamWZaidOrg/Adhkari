@@ -39,13 +39,16 @@ void main() {
     final app = TestApp();
     await _open(tester, app, AppRoutes.quran);
     final doors = ['استماع', 'الختمة', 'الحفظ', 'العلامات'];
-    final tops = {
-      for (final door in doors) tester.getTopLeft(find.text(door)).dy,
-    };
+    // The button at the top says "listen" too.
+    Finder inPage(String text) => find.descendant(
+      of: find.byType(CustomScrollView),
+      matching: find.text(text),
+    );
+    final tops = {for (final door in doors) tester.getTopLeft(inPage(door)).dy};
     expect(tops, hasLength(1));
     // No name and no choice of minutes takes a second line.
     for (final door in doors) {
-      expect(tester.getSize(find.text(door)).height, lessThan(30));
+      expect(tester.getSize(inPage(door)).height, lessThan(30));
     }
     expect(
       tester.getTopLeft(find.text('ابدأ القراءة')).dy,

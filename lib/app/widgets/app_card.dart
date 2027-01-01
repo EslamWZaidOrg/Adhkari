@@ -18,7 +18,7 @@ class AppCard extends StatelessWidget {
   const AppCard({
     required this.child,
     this.onTap,
-    this.padding = const EdgeInsetsDirectional.all(16),
+    this.padding = const EdgeInsetsDirectional.all(AppSpacing.card),
     this.variant = AppCardVariant.plain,
     this.pattern = true,
     this.gradient,

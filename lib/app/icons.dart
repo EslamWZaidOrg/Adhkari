@@ -68,6 +68,9 @@ abstract final class AppIcons {
   /// Phosphor `headphones`.
   static const IconData listen = IconData(0xe2a6, fontFamily: _regular);
 
+  /// Phosphor `users`.
+  static const IconData reciters = IconData(0xe4d6, fontFamily: _regular);
+
   /// Phosphor `skip-back`.
   static const IconData previousTrack = IconData(
     0xe5a4,

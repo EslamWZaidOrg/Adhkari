@@ -18,7 +18,7 @@ class InboxButton extends ConsumerWidget {
     final unread = ref.watch(
       inboxLinesProvider.select((lines) => lines.any((l) => l.unread)),
     );
-    return IconButton(
+    return IconButton.filledTonal(
       onPressed: () => context.push(AppRoutes.inbox),
       tooltip: unread ? l10n.inboxNew : l10n.inboxTitle,
       icon: Badge(
