@@ -269,6 +269,39 @@ class ReminderService {
       content: content,
       facts: facts,
     );
+    // First, because it is quick: a short run in the background must not end
+    // before the adhan is planned. Android plays these itself, and knows them
+    // further ahead than the notifications reach.
+    if (!isIOS) {
+      final native = [
+        for (final p in allPrayerAlerts(
+          now,
+          settings,
+          recordings: facts.recordedAdhan,
+          days: nativePrayerDays,
+        ))
+          Planned(p.id, p.at, p),
+      ];
+      await _attempt(
+        'the adhan',
+        () => const AdhanChannel().plan([
+          for (final item in dueAdhans(native, now))
+            adhanItem(item, settings, l10n),
+        ]),
+      );
+      await _attempt(
+        'the spoken',
+        () => _voice.plan(
+          voiceConfig(
+            all: native,
+            now: now,
+            settings: settings,
+            content: content,
+            l10n: l10n,
+          ),
+        ),
+      );
+    }
     // On Android an adhan and a spoken prayer time are not notifications: the
     // app plays them itself.
     final due = [
@@ -368,25 +401,6 @@ class ReminderService {
     await _attempt('the pinned one', () => _pin(settings, content, now, l10n));
     if (!isIOS) {
       await _attempt(
-        'the adhan',
-        () => const AdhanChannel().plan([
-          for (final item in dueAdhans(all, now))
-            adhanItem(item, settings, l10n),
-        ]),
-      );
-      await _attempt(
-        'the spoken',
-        () => _voice.plan(
-          voiceConfig(
-            all: all,
-            now: now,
-            settings: settings,
-            content: content,
-            l10n: l10n,
-          ),
-        ),
-      );
-      await _attempt(
         'the lock screen',
         () => syncLockCard(
           db: db,
@@ -451,7 +465,9 @@ class ReminderService {
       payload: notice.payload,
       notificationDetails: notice.details,
     );
-    return settings.voice.speak && notice.sound == null ? 'noVoice' : 'ok';
+    return settings.voice.speak && !sounds.containsKey(voiceKey(dhikr.id))
+        ? 'noVoice'
+        : 'ok';
   }
 
   /// The phrases that [plan] says aloud.
@@ -725,13 +741,16 @@ class ReminderService {
       case final PlannedPrayer prayer:
         return _prayerNotice(prayer, settings, l10n, sounds);
       case VoiceDue(:final dhikr):
-        final sound = settings.voice.speak ? sounds[voiceKey(dhikr.id)] : null;
+        // Without an Arabic voice the calm tone, not silence.
+        final sound = settings.voice.speak
+            ? sounds[voiceKey(dhikr.id)] ?? _adhkarSoundFile
+            : null;
         return _Notice(
           title: l10n.voiceNotifyTitle,
           body: dhikr.text,
           payload: NotificationTarget.dhikrPayload(dhikr.id),
           sound: sound,
-          // Only an iPhone plans these here. Without a file it comes silently.
+          // Only an iPhone plans these here.
           details: NotificationDetails(
             iOS: DarwinNotificationDetails(
               sound: sound,

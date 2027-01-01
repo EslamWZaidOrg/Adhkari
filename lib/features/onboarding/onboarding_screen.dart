@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:adhkari/app/icons.dart';
 import 'package:adhkari/app/router.dart';
 import 'package:adhkari/app/tokens.dart';
@@ -6,6 +8,7 @@ import 'package:adhkari/app/widgets/widgets.dart';
 import 'package:adhkari/core/clock.dart';
 import 'package:adhkari/core/content.dart';
 import 'package:adhkari/core/settings.dart';
+import 'package:adhkari/features/always/always_providers.dart';
 import 'package:adhkari/features/home/layout.dart';
 import 'package:adhkari/features/reminders/reminder_ask.dart';
 import 'package:adhkari/features/reminders/reminder_choices.dart';
@@ -52,6 +55,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
 
   void _finish() {
     final ask = ref.read(reminderAskProvider);
+    final router = ref.read(routerProvider);
+    final always = ref.read(alwaysEnabledProvider);
     final now = ref.read(clockProvider)();
     ref
         .read(settingsProvider.notifier)
@@ -63,8 +68,15 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           ),
         );
     context.go(AppRoutes.home);
-    // Who skipped the reminders step is asked once on the home screen.
-    WidgetsBinding.instance.addPostFrameCallback((_) => ask.maybeShow());
+    // Then the page that keeps the adhan and the spoken dhikr on. Without it,
+    // who skipped the reminders step is asked once on the home screen.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (always) {
+        unawaited(router.push<void>(AppRoutes.always));
+      } else {
+        unawaited(ask.maybeShow());
+      }
+    });
   }
 
   Future<void> _turnOn(ReminderChoice choice) async {
