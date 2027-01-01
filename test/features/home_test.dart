@@ -7,6 +7,7 @@ import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/features/dhikr/dhikr_screen.dart';
 import 'package:adhkari/features/dhikr/dhikr_text.dart';
 import 'package:adhkari/features/home/hero_card.dart';
+import 'package:adhkari/features/home/next_prayer_card.dart';
 import 'package:adhkari/features/home/today_card.dart';
 import 'package:adhkari/features/library/library_screen.dart';
 import 'package:adhkari/features/my_wird/my_wird_screen.dart';
@@ -20,6 +21,7 @@ import 'package:adhkari/features/session/session_screen.dart';
 import 'package:adhkari/features/share/app_share_sheet.dart';
 import 'package:adhkari/features/share/share_sheet.dart';
 import 'package:adhkari/features/share_today/share_today_card.dart';
+import 'package:adhkari/features/share_today/shares_card.dart';
 import 'package:adhkari/l10n/generated/app_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -309,6 +311,23 @@ void main() {
     expect((await AppSettings.load(app.db)).noticeDay, '2026-03-10');
   });
 
+  testWidgets('the home screen goes from today to what leads elsewhere', (
+    tester,
+  ) async {
+    _tall(tester);
+    await TestApp(settings: _withCity).pump(tester);
+    final order = [
+      find.byType(HeroCard),
+      find.byType(TodayCard),
+      find.byType(NextPrayerCard),
+      find.byType(ShareTodayCard),
+      find.byType(SharesCard),
+      find.text(_l10n.quickAccess),
+    ];
+    final tops = [for (final part in order) tester.getTopLeft(part).dy];
+    expect(tops, [...tops]..sort());
+  });
+
   testWidgets('a notice leads to its place', (tester) async {
     _tall(tester);
     await TestApp().pump(tester);
@@ -326,16 +345,6 @@ void main() {
     expect(find.text(_l10n.homeSharesInvite), findsOneWidget);
     expect(find.text(_l10n.homeSharesTotal), findsNothing);
     expect(find.text('٠'), findsNothing);
-    final shown = tester
-        .widget<SharePreview>(find.byType(SharePreview))
-        .dhikr
-        .id;
-    await tester.tap(find.text(_l10n.homeShareAnother));
-    await tester.pumpAndSettle();
-    expect(
-      tester.widget<ShareSheet>(find.byType(ShareSheet)).dhikr.id,
-      isNot(shown),
-    );
     await tester.pumpWidget(const SizedBox());
 
     // Shared before, not yet today: the total alone.
@@ -350,7 +359,7 @@ void main() {
       find.bySemanticsLabel(RegExp('^${_l10n.homeSharesToday}:')),
       findsNothing,
     );
-    expect(find.text(_l10n.homeSharesAgain), findsOneWidget);
+    expect(find.text(_l10n.homeSharesInvite), findsNothing);
     await tester.pumpWidget(const SizedBox());
 
     await TestApp(
@@ -363,7 +372,6 @@ void main() {
       find.bySemanticsLabel('${_l10n.homeSharesToday}: ٢'),
       findsOneWidget,
     );
-    expect(find.text(_l10n.homeSharesThanks), findsOneWidget);
     // The app itself is offered in the same card.
     await tester.tap(find.byType(DailyAppOffer));
     await tester.pumpAndSettle();

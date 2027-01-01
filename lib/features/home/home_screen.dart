@@ -9,8 +9,6 @@ import 'package:adhkari/app/widgets/widgets.dart';
 import 'package:adhkari/core/clock.dart';
 import 'package:adhkari/core/content.dart';
 import 'package:adhkari/core/day_logic.dart';
-import 'package:adhkari/core/quran_providers.dart';
-import 'package:adhkari/features/khatma/khatma_card.dart';
 import 'package:adhkari/features/quran/quran_home_card.dart';
 import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/features/home/hero_card.dart';
@@ -49,9 +47,6 @@ class HomeScreen extends ConsumerWidget {
         if (content.has(k)) k,
     ];
     final shared = ref.watch(suggestionProvider).value;
-    // The card of the Quran takes the place of its shortcut.
-    final readQuran =
-        ref.watch(quranPlaceProvider).value != null || homeKhatma(ref) != null;
 
     return Scaffold(
       body: SafeArea(
@@ -63,32 +58,16 @@ class HomeScreen extends ConsumerWidget {
             AppSpacing.screenMargin,
             16 + MediaQuery.paddingOf(context).bottom,
           ),
+          // The order is the owner's: what is done today first, then what is
+          // read and sent, then the ways elsewhere.
           children: [
             const AppEntrance(child: _Header()),
             _between,
             AppEntrance(index: 1, child: HeroCard(kind)),
-            AppEntrance(index: 2, child: HomeNoticeCard(kind ?? hour)),
-            const AppEntrance(index: 2, child: SeasonCard()),
-            _between,
-            const AppEntrance(index: 2, child: NextPrayerCard()),
-            const AppEntrance(index: 2, child: QuranHomeCard()),
-            // Always as many children: a lazy list matches them by place, and
-            // the picture arrives a moment after the rest.
-            if (shared == null) ...const [
-              SizedBox.shrink(),
-              SizedBox.shrink(),
-            ] else ...[
-              _between,
-              AppEntrance(index: 3, child: ShareTodayCard(shared)),
-            ],
-            _between,
-            AppEntrance(index: 4, child: SharesCard(shared)),
-            const AppEntrance(index: 4, child: PopularCard()),
-            const AppEntrance(index: 4, child: LibraryHomeSection()),
             if (wirds.isNotEmpty) ...[
-              _section,
+              _between,
               AppEntrance(
-                index: 5,
+                index: 2,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -99,6 +78,24 @@ class HomeScreen extends ConsumerWidget {
                 ),
               ),
             ],
+            _between,
+            const AppEntrance(index: 2, child: NextPrayerCard()),
+            AppEntrance(index: 3, child: HomeNoticeCard(kind ?? hour)),
+            const AppEntrance(index: 3, child: SeasonCard()),
+            const AppEntrance(index: 3, child: QuranHomeCard()),
+            // Always as many children: a lazy list matches them by place, and
+            // the picture arrives a moment after the rest.
+            if (shared == null) ...const [
+              SizedBox.shrink(),
+              SizedBox.shrink(),
+            ] else ...[
+              _section,
+              AppEntrance(index: 4, child: ShareTodayCard(shared)),
+            ],
+            _between,
+            const AppEntrance(index: 4, child: SharesCard()),
+            const AppEntrance(index: 4, child: PopularCard()),
+            const AppEntrance(index: 5, child: LibraryHomeSection()),
             _section,
             AppEntrance(
               index: 5,
@@ -109,9 +106,7 @@ class HomeScreen extends ConsumerWidget {
                   const SizedBox(height: 4),
                   ShortcutGrid([
                     for (final shortcut in homeShortcuts)
-                      if ((shortcut.shown?.call(content) ?? true) &&
-                          !(readQuran && shortcut.open == openQuran))
-                        shortcut,
+                      if (shortcut.shown?.call(content) ?? true) shortcut,
                   ], large: senior),
                 ],
               ),

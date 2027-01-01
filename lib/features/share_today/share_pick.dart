@@ -144,22 +144,6 @@ Dhikr? dailyShare(List<Dhikr> pool, String key, {int step = 0}) {
   return pool[(day + step * _stride(pool.length)) % pool.length];
 }
 
-/// A record of the day [key] to send besides [shown], the one of the card: it
-/// walks the other way from "another one", and moves on after each of the
-/// [sent] shares of the day.
-Dhikr? otherShare(
-  List<Dhikr> pool,
-  String key, {
-  required String shown,
-  int sent = 0,
-}) {
-  for (var i = 0; i < pool.length; i++) {
-    final dhikr = dailyShare(pool, key, step: -(1 + sent + i));
-    if (dhikr != null && dhikr.id != shown) return dhikr;
-  }
-  return null;
-}
-
 /// Far from tomorrow's record, and visits every record before the first again.
 int _stride(int length) {
   var stride = length * 2 ~/ 5 + 1;
