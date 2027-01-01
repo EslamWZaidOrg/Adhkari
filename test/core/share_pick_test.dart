@@ -173,8 +173,11 @@ void main() {
               DateTime(2026, 3, 12 + week * 7 + slot.index),
             )!.id,
       ];
-      final length = [for (final id in weeklyShareIds) ?devContent.byId(id)]
-          .length;
+      final length = [
+        for (final id in weeklyShareIds)
+          if (devContent.byId(id) case final d? when postingProblem(d) == null)
+            d,
+      ].length;
       expect(length, greaterThanOrEqualTo(12));
       for (var i = 0; i + length <= ids.length; i++) {
         expect(ids.sublist(i, i + length).toSet().length, length);
