@@ -179,14 +179,17 @@ void main() {
 
     // What is still missing, each with its button.
     expect(find.text(l10n.adhanNoExact), findsOneWidget);
-    expect(find.text(l10n.adhanBattery), findsOneWidget);
     expect(find.text(l10n.adhanStatusOk), findsNothing);
-    app.platform.batteryUnrestricted = true;
     await tester.tap(find.text(l10n.adhanFixExact));
     await tester.pumpAndSettle();
     expect(app.reminders.exactRequests, 1);
     expect(find.text(l10n.adhanNoExact), findsNothing);
     expect(find.text(l10n.adhanStatusOk), findsOneWidget);
+    // Battery saving is advice and no warning.
+    expect(
+      find.textContaining(l10n.adhanNext('', '').split(':').first),
+      findsOne,
+    );
 
     await tester.tap(find.text(l10n.adhanTest));
     await tester.pumpAndSettle();
@@ -224,6 +227,25 @@ void main() {
     await tester.tap(find.text(l10n.adhanLetOverSilent));
     await tester.pumpAndSettle();
     expect(find.text(l10n.adhanSilentNow), findsNothing);
+  });
+
+  testWidgets('the adhan without a city asks for one', (tester) async {
+    final l10n = lookupAppLocalizations(const Locale('ar'));
+    final app = TestApp(
+      settings: AppSettings(
+        onboarded: true,
+        prayerAlerts: const PrayerAlerts().withAdhan(true),
+      ),
+    )..reminders.allowed = true;
+    await open(tester, app);
+    expect(find.text(l10n.adhanNoCity), findsOneWidget);
+    expect(find.text(l10n.adhanStatusOk), findsNothing);
+    await tester.scrollUntilVisible(
+      find.text(l10n.adhanTrouble),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('an alarm volume of zero is said and put right', (tester) async {
