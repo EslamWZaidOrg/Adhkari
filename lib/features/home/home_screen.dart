@@ -13,6 +13,7 @@ import 'package:adhkari/features/quran/quran_home_card.dart';
 import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/features/home/hero_card.dart';
 import 'package:adhkari/features/home/layout.dart';
+import 'package:adhkari/features/inbox/inbox_button.dart';
 import 'package:adhkari/features/home/next_prayer_card.dart';
 import 'package:adhkari/features/home/notice_card.dart';
 import 'package:adhkari/features/home/quick_access.dart';
@@ -142,7 +143,7 @@ class _Header extends ConsumerWidget {
           children: [
             // Its room goes to the words on a narrow phone with large text.
             if (!hasLargeText(context) ||
-                MediaQuery.sizeOf(context).width >= 360) ...[
+                MediaQuery.sizeOf(context).width >= 400) ...[
               const ExcludeSemantics(child: AppIconBadge(size: 48)),
               const SizedBox(width: 12),
             ],
@@ -161,6 +162,7 @@ class _Header extends ConsumerWidget {
                 ],
               ),
             ),
+            const InboxButton(),
             IconButton(
               onPressed: () => context.push(AppRoutes.settings),
               tooltip: l10n.settings,
