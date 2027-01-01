@@ -195,6 +195,12 @@ Uri libraryPageUrl(Uri base, LibraryQuery query, {String? cursor}) {
   );
 }
 
+/// The server takes the first words of a very long search.
+Uri librarySearchUrl(Uri base, String words) => base.replace(
+  path: '${base.path}/v1/library',
+  queryParameters: {'q': String.fromCharCodes(words.runes.take(60))},
+);
+
 Uri libraryItemUrl(Uri base, String id) =>
     base.replace(path: '${base.path}/v1/items/$id');
 

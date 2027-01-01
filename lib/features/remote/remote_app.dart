@@ -12,7 +12,7 @@ import 'package:adhkari/core/settings.dart';
 enum RemoteKind { news, update, season }
 
 /// Features that depend on others and can be stopped without an update.
-enum RemoteFeature { recitations, library, adhan }
+enum RemoteFeature { recitations, library, adhan, submissions }
 
 /// The screens a message may open, as the server names them.
 enum RemoteScreen {

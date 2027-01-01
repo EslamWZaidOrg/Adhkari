@@ -3,7 +3,7 @@ import type { Env } from './env';
 import { HttpError, json, securityHeaders, sha256 } from './http';
 import { mimeOf, type Ext } from './images';
 import { mediaStore } from './media_store';
-import { MEDIA_NAME, type Block } from './validate';
+import { MEDIA_NAME, searchable, type Block } from './validate';
 
 export interface Row {
   id: string;
@@ -22,6 +22,8 @@ export interface Row {
   state: 'draft' | 'published' | 'hidden';
   pinned: number;
   published_at: string | null;
+  order_at: string | null;
+  publish_at: string | null;
   created_at: string;
   updated_at: string;
   updated_by: string;
@@ -94,8 +96,11 @@ export async function cached(request: Request, data: unknown, maxAge = 60): Prom
   return matches(request, etag) ? new Response(null, { status: 304, headers }) : new Response(body, { headers });
 }
 
+/** The place in the list: the day of publishing until an admin moves the item. */
+const PLACE = 'COALESCE(i.order_at, i.published_at)';
+
 function cursorOf(row: Row): string {
-  return btoa(JSON.stringify([row.pinned, row.published_at, row.id])).replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_');
+  return btoa(JSON.stringify([row.pinned, row.order_at ?? row.published_at, row.id])).replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_');
 }
 
 function parseCursor(cursor: string): [number, string, string] {
@@ -113,6 +118,7 @@ export async function library(env: Env, request: Request, url: URL) {
   if (type !== null && type !== 'image' && type !== 'article') throw new HttpError(400, 'bad_type');
   const category = url.searchParams.get('category');
   const cursor = url.searchParams.get('cursor');
+  const q = searchable((url.searchParams.get('q') ?? '').slice(0, 60).trim());
   const asked = Number(url.searchParams.get('limit') ?? 24);
   const limit = Number.isInteger(asked) ? Math.min(50, Math.max(1, asked)) : 24;
 
@@ -132,12 +138,17 @@ export async function library(env: Env, request: Request, url: URL) {
     where.push('i.category = ?');
     values.push(category);
   }
+  if (q) {
+    // instr, not LIKE: nothing to escape. Only titles and summaries are searched.
+    where.push('instr(i.search, ?) > 0');
+    values.push(q);
+  }
   if (cursor !== null) {
-    where.push('(i.pinned, i.published_at, i.id) < (?, ?, ?)');
+    where.push(`(i.pinned, ${PLACE}, i.id) < (?, ?, ?)`);
     values.push(...parseCursor(cursor));
   }
   const items = env.DB.prepare(
-    `${SELECT_ITEMS} WHERE ${where.join(' AND ')} ORDER BY i.pinned DESC, i.published_at DESC, i.id DESC LIMIT ?`,
+    `${SELECT_ITEMS} WHERE ${where.join(' AND ')} ORDER BY i.pinned DESC, ${PLACE} DESC, i.id DESC LIMIT ?`,
   ).bind(...values, limit + 1);
   const [cats, rows] = await env.DB.batch([categories, items]);
   const all = rows.results as unknown as Row[];
@@ -163,7 +174,8 @@ export async function media(env: Env, request: Request, name: string, ctx: Execu
   if (!MEDIA_NAME.test(name)) throw new HttpError(404, 'not_found');
   const published = await env.DB.prepare(
     `SELECT 1 AS x FROM items WHERE image = ?1 AND state = 'published' AND deleted_at IS NULL
-     UNION ALL SELECT 1 FROM items WHERE thumb = ?1 AND state = 'published' AND deleted_at IS NULL LIMIT 1`,
+     UNION ALL SELECT 1 FROM items WHERE thumb = ?1 AND state = 'published' AND deleted_at IS NULL
+     UNION ALL SELECT 1 FROM meta WHERE k = 'reciter_pictures' AND instr(v, ?1) > 0 LIMIT 1`,
   )
     .bind(name)
     .first();

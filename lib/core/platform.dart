@@ -122,6 +122,11 @@ class PlatformBridge {
 
   /// Returns null when cancelled.
   Future<String?> openFile() => _channel.invokeMethod<String>('openFile');
+
+  /// A picture the user chooses, made small and without its metadata. Null
+  /// when cancelled.
+  Future<Uint8List?> pickPicture() =>
+      _channel.invokeMethod<Uint8List>('pickPicture');
 }
 
 final platformProvider = Provider<PlatformBridge>((ref) => PlatformBridge());

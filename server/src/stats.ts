@@ -1,9 +1,12 @@
 // Anonymous usage counts. Privacy rules: no user or device identifier, no address or user agent
 // read, stored or logged, no free text from clients, only daily totals.
 import adhkar from './adhkar_texts.json';
-import type { Env } from './env';
+import { keep } from './app';
+import type { Admin, Env } from './env';
+import { history } from './history';
 import { HttpError, json, readJson, securityHeaders } from './http';
 import { cached } from './public';
+import { searchable } from './validate';
 
 const texts: Record<string, { text: string; source: string }> = adhkar;
 
@@ -13,7 +16,9 @@ export const MAX_PER_ID = 100;
 export const POPULAR_DAYS = 14;
 export const POPULAR_MIN = 3;
 export const POPULAR_SIZE = 20;
-const POPULAR_AGE = 3600;
+// Short enough for a change of the owner to show the same day.
+const POPULAR_AGE = 600;
+const RANK_AGE = 3600;
 // What was shared, and after "@" how: "hadith-1@copy". Older copies of the app send no "@".
 const SHARE_ID = /^[A-Za-z0-9:_-]{1,80}(@[a-z]{1,16})?$/;
 /** The shared thing without how it was shared, in SQL. */
@@ -83,7 +88,7 @@ async function ranking(env: Env, at: number): Promise<[string, number][]> {
   const kept = await env.DB.prepare("SELECT v FROM meta WHERE k = 'popular'").first<string>('v');
   if (kept) {
     const saved = JSON.parse(kept) as { day: string; at: number; ranked: [string, number][] };
-    if (saved.day === day && at - saved.at < POPULAR_AGE * 1000) return saved.ranked;
+    if (saved.day === day && at - saved.at < RANK_AGE * 1000) return saved.ranked;
   }
   // More than are shown, so that hidden library items leave no gap.
   const { results } = await env.DB.prepare(
@@ -101,24 +106,132 @@ async function ranking(env: Env, at: number): Promise<[string, number][]> {
 
 const libraryId = (id: string) => (id.startsWith('lib:') ? id.slice(4) : null);
 
+/** The titles of those of [ids] that are published library items. */
+async function liveTitles(env: Env, ids: string[]): Promise<Map<string, string>> {
+  const wanted = ids.flatMap((id) => libraryId(id) ?? []);
+  if (!wanted.length) return new Map();
+  const { results } = await env.DB.prepare(
+    "SELECT id, title FROM items WHERE state = 'published' AND deleted_at IS NULL AND id IN (SELECT value FROM json_each(?))",
+  )
+    .bind(JSON.stringify(wanted))
+    .all<{ id: string; title: string }>();
+  return new Map(results.map((r) => [`lib:${r.id}`, r.title]));
+}
+
+// What the owner changed of the list. The words of a dhikr are never edited here.
+
+export const PINS = 10;
+export const HIDES = 100;
+export const POPULAR_TITLE = 40;
+
+export interface PopularEdit {
+  titleAr: string;
+  titleEn: string;
+  /** In the order the owner gave them. */
+  pinned: string[];
+  hidden: string[];
+}
+
+export async function popularEdit(env: Env): Promise<PopularEdit> {
+  const kept = await env.DB.prepare("SELECT v FROM meta WHERE k = 'popular_edit'").first<string>('v');
+  return { titleAr: '', titleEn: '', pinned: [], hidden: [], ...(kept ? (JSON.parse(kept) as Partial<PopularEdit>) : {}) };
+}
+
+export function parsePopularEdit(input: Record<string, unknown>): PopularEdit {
+  const invalid = (field: string) => new HttpError(422, 'invalid', { field });
+  const title = (value: unknown, field: string) => {
+    const s = typeof value === 'string' ? value.trim() : '';
+    if (s.length > POPULAR_TITLE || /[\u0000-\u001f\u007f\ufd3e\ufd3f\ufdfa\ufdfb]/.test(s)) throw invalid(field);
+    return s;
+  };
+  const ids = (value: unknown, field: string, max: number) => {
+    if (!Array.isArray(value) || value.length > max) throw invalid(field);
+    for (const id of value) {
+      // A library item, or a dhikr that the app has.
+      if (typeof id !== 'string' || !(/^lib:[0-9a-f-]{36}$/.test(id) || Object.hasOwn(texts, id))) throw invalid(field);
+    }
+    return [...new Set(value as string[])];
+  };
+  const pinned = ids(input.pinned, 'pinned', PINS);
+  const hidden = ids(input.hidden, 'hidden', HIDES);
+  if (pinned.some((id) => hidden.includes(id))) throw invalid('hidden');
+  return { titleAr: title(input.titleAr, 'titleAr'), titleEn: title(input.titleEn, 'titleEn'), pinned, hidden };
+}
+
+/**
+ * `items` is what it always was: what was counted, the most first, so that released apps keep
+ * working. What the owner pinned is in `pinned`, which claims nothing about how often it was shared.
+ */
 export async function popular(env: Env, request: Request, at = Date.now()) {
   const ranked = await ranking(env, at);
-  const wanted = ranked.flatMap(([id]) => libraryId(id) ?? []);
+  const edit = await popularEdit(env);
   // Asked every time: a hidden item leaves the list at once, whatever was kept.
-  const live = new Set<string>();
-  if (wanted.length) {
-    const { results } = await env.DB.prepare(
-      "SELECT id FROM items WHERE state = 'published' AND deleted_at IS NULL AND id IN (SELECT value FROM json_each(?))",
-    )
-      .bind(JSON.stringify(wanted))
-      .all<{ id: string }>();
-    for (const row of results) live.add(row.id);
-  }
+  const titles = await liveTitles(env, [...ranked.map(([id]) => id), ...edit.pinned]);
+  const shown = (id: string) => !edit.hidden.includes(id) && (libraryId(id) === null || titles.has(id));
+  const named = (id: string) => ({ id, ...(titles.has(id) && { title: titles.get(id) }) });
   const items = ranked
-    .filter(([id]) => libraryId(id) === null || live.has(libraryId(id)!))
+    .filter(([id]) => shown(id))
     .slice(0, POPULAR_SIZE)
     .map(([id, n]) => ({ id, count: n }));
-  return cached(request, { schema: 1, items }, POPULAR_AGE);
+  const pinned = edit.pinned.filter(shown).map(named);
+  const title = { ...(edit.titleAr && { ar: edit.titleAr }), ...(edit.titleEn && { en: edit.titleEn }) };
+  return cached(
+    request,
+    { schema: 1, items, ...(pinned.length && { pinned }), ...(Object.keys(title).length && { title }) },
+    POPULAR_AGE,
+  );
+}
+
+// The dashboard.
+
+export async function popularAdmin(env: Env, at = Date.now()) {
+  const ranked = await ranking(env, at);
+  const edit = await popularEdit(env);
+  const titles = await liveTitles(env, [...ranked.map(([id]) => id), ...edit.pinned, ...edit.hidden]);
+  const counts = new Map(ranked);
+  const entry = (id: string) => ({
+    id,
+    count: counts.get(id) ?? 0,
+    title: titles.get(id) ?? null,
+    text: texts[id]?.text ?? null,
+    // A library item that is not published is shown to nobody.
+    live: libraryId(id) === null || titles.has(id),
+  });
+  return json({
+    titleAr: edit.titleAr,
+    titleEn: edit.titleEn,
+    days: POPULAR_DAYS,
+    minimum: POPULAR_MIN,
+    pinned: edit.pinned.map(entry),
+    hidden: edit.hidden.map(entry),
+    counted: ranked.slice(0, POPULAR_SIZE * 2).map(([id]) => entry(id)),
+  });
+}
+
+/** What can be pinned: published items of the library, then adhkar of the app. */
+export async function popularChoices(env: Env, url: URL) {
+  const q = searchable((url.searchParams.get('q') ?? '').slice(0, 60).trim());
+  const { results } = await env.DB.prepare(
+    `SELECT id, title FROM items WHERE state = 'published' AND deleted_at IS NULL AND (?1 = '' OR instr(search, ?1) > 0)
+     ORDER BY published_at DESC LIMIT 15`,
+  )
+    .bind(q)
+    .all<{ id: string; title: string }>();
+  const adhkar: { id: string; title: string | null; text: string | null }[] = [];
+  if (q) {
+    for (const [id, dhikr] of Object.entries(texts)) {
+      if (id === q || searchable(dhikr.text).includes(q)) adhkar.push({ id, title: null, text: dhikr.text });
+      if (adhkar.length === 15) break;
+    }
+  }
+  return json({ choices: [...results.map((r) => ({ id: `lib:${r.id}`, title: r.title, text: null })), ...adhkar] });
+}
+
+export async function setPopular(env: Env, request: Request, admin: Admin) {
+  const edit = parsePopularEdit(await readJson(request));
+  await keep(env, 'popular_edit', edit);
+  await history(env, admin.username, 'popular_set', null, `${edit.pinned.length} + ${edit.hidden.length}`);
+  return popularAdmin(env);
 }
 
 /** For the dashboard. "7 days" and "30 days" include today. */

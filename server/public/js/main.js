@@ -1,10 +1,13 @@
 import { api, session } from './api.js';
-import { applyLang, errorText, lang, setLang, t } from './i18n.js';
+import { applyLang, errorText, lang, number, setLang, t } from './i18n.js';
 import { applyTheme, button, fail, field, h, icon, theme } from './ui.js';
 import { categoriesView, historyView, listView, moreView, newView, overviewView, statsView } from './views.js';
 import { editorView } from './editor.js';
 import { composeView, hijriView, messagesView, switchesView } from './app.js';
 import { reviewView } from './review.js';
+import { inboxView } from './inbox.js';
+import { shelfView } from './shelf.js';
+import { popularView, recitersView } from './extras.js';
 
 const root = document.getElementById('app');
 export const state = { username: null, role: null, needsSetup: false, leave: null, cleanup: null };
@@ -64,7 +67,7 @@ function gate() {
 const tabs = [
   ['', 'house', 'home'],
   ['items', 'images', 'library'],
-  ['new', 'plus', 'add'],
+  ['inbox', 'download-simple', 'inboxShort'],
   ['categories', 'folders', 'sections'],
   ['review', 'check-circle', 'review'],
   ['messages', 'device-mobile', 'theApp'],
@@ -82,9 +85,9 @@ export async function render() {
   let [page, id] = path.split('/');
   const reviewer = state.role === 'reviewer';
   // The pages of the manager. The server refuses a reviewer whatever this does.
-  if (reviewer && ['stats', 'history', 'messages', 'compose', 'switches', 'hijri'].includes(page)) page = '';
+  if (reviewer && ['stats', 'history', 'messages', 'compose', 'switches', 'hijri', 'popular', 'reciters'].includes(page)) page = '';
   const params = new URLSearchParams(query);
-  const sections = { item: 'items', edit: 'items', history: 'more', stats: '', compose: 'messages', switches: 'messages', hijri: 'messages' };
+  const sections = { item: 'items', edit: 'items', history: 'more', stats: '', compose: 'messages', switches: 'messages', hijri: 'messages', popular: 'messages', reciters: 'messages', new: 'items', shelf: 'items' };
   const current = sections[page] ?? page;
   const main = h('main', {}, h('p', { class: 'boot' }, '…'));
   const nav = h(
@@ -94,7 +97,11 @@ export async function render() {
     ...tabs.filter(([to]) => !(reviewer && to === 'messages')).map(([to, iconName, label]) => h('a', { href: `#/${to}`, 'aria-current': current === to ? 'page' : null }, icon(iconName), h('span', {}, t(label)))),
   );
   root.replaceChildren(h('div', { class: 'shell' }, nav, main));
-  const views = { '': overviewView, items: listView, new: newView, categories: categoriesView, more: moreView, history: historyView, stats: statsView, messages: messagesView, compose: composeView, switches: switchesView, hijri: hijriView, review: reviewView, item: editorView, edit: editorView };
+  // How many wait for a decision, on its tab.
+  api('overview').then((data) => {
+    if (data.submissions) nav.querySelector('a[href="#/inbox"]')?.append(h('b', { class: 'badge' }, number(data.submissions)));
+  }).catch(() => {});
+  const views = { '': overviewView, items: listView, new: newView, categories: categoriesView, more: moreView, history: historyView, stats: statsView, messages: messagesView, compose: composeView, switches: switchesView, hijri: hijriView, review: reviewView, inbox: inboxView, shelf: shelfView, popular: popularView, reciters: recitersView, item: editorView, edit: editorView };
   try {
     const view = await (views[page] ?? overviewView)({ id, params, page });
     if (mine === turn) {

@@ -154,7 +154,7 @@ test.describe.serial('the whole dashboard', () => {
 
   test('an article: blocks, autosave, move, preview, conflict', async ({ page, browser }) => {
     await signIn(page);
-    await nav(page, 'إضافة');
+    await page.goto('/#/new');
     await look(page, '10-new');
     await page.getByRole('link', { name: 'مقال جديد' }).click();
     await page.getByLabel('العنوان', { exact: true }).fill('مقال من الاختبار');
@@ -358,6 +358,100 @@ test.describe.serial('the whole dashboard', () => {
     }
   });
 
+  test('what people send: approve words and a picture, answer a report', async ({ page }) => {
+    // As the app sends: no Origin, and the header of its own. Plain test words only.
+    const send = async (options: Parameters<typeof page.request.post>[1]) => {
+      const answer = await page.request.post('/v1/submissions', { ...options, headers: { 'X-Adhkari': '1' } });
+      expect(answer.status(), await answer.text()).toBe(201);
+    };
+    const words = { schema: 1, agree: true, source: 'مصدر تجريبي', name: 'اسم تجريبي' };
+    await send({ data: { ...words, kind: 'text', type: 'saying', title: 'مشاركة تجريبية', text: 'كلام تجريبي من مستخدم.' } });
+    await send({ multipart: { fields: JSON.stringify({ ...words, kind: 'image', title: 'صورة من مستخدم' }), picture: { name: 'p.png', mimeType: 'image/png', buffer: png(600, 800) } } });
+    const live = (await api(page, '/v1/library')).items[0];
+    await send({ data: { schema: 1, kind: 'report', itemId: live.id, reason: 'other', note: 'ملاحظة تجريبية' } });
+
+    await signIn(page);
+    await expect(page.locator('nav.dock .badge')).toHaveText('٣');
+    await nav(page, 'الوارد');
+    await expect(page.getByRole('heading', { name: 'مشاركة تجريبية' })).toBeVisible();
+    await look(page, '40-inbox');
+
+    // A religious text is not published without its source and who checked it.
+    await page.locator('li', { hasText: 'مشاركة تجريبية' }).getByRole('link', { name: 'راجع وانشر' }).click();
+    await page.getByRole('button', { name: 'انشر', exact: true }).click();
+    await expect(page.getByText('ناقص قبل النشر')).toBeVisible();
+    await page.getByLabel('فيه نص ديني').uncheck();
+    await look(page, '41-inbox-check');
+    await page.getByRole('button', { name: 'انشر', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'مشاركات الناس' })).toBeVisible();
+
+    await page.locator('li', { hasText: 'صورة من مستخدم' }).getByRole('link', { name: 'راجع وانشر' }).click();
+    await page.getByLabel('فيه نص ديني').uncheck();
+    await page.getByRole('button', { name: 'انشر', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'مشاركات الناس' })).toBeVisible();
+    const titles = (await api(page, '/v1/library')).items.map((i: any) => i.title);
+    expect(titles).toEqual(expect.arrayContaining(['مشاركة تجريبية', 'صورة من مستخدم']));
+
+    await page.getByRole('button', { name: 'البلاغ مش صحيح' }).click();
+    await expect(page.getByText('مفيش حاجة مستنية.')).toBeVisible();
+    await page.getByRole('button', { name: 'اللي اتقرر' }).click();
+    await look(page, '42-inbox-decided');
+  });
+
+  test('order and preview, several at once, and a planned publishing', async ({ page }) => {
+    await signIn(page);
+    await page.goto('/#/shelf');
+    await expect(page.locator('.screen figure').first()).toBeVisible();
+    const titles = async () => (await api(page, '/v1/library')).items.map((i: any) => i.title);
+    const before = await titles();
+    await page.getByRole('button', { name: `لأول القايمة` }).last().click();
+    await expect.poll(titles).not.toEqual(before);
+    await look(page, '43-shelf');
+
+    await page.goto('/#/items?state=published');
+    await page.getByRole('button', { name: 'اختار أكتر من واحد' }).click();
+    await page.locator('.pick').first().check();
+    await expect(page.getByText('متحدد: ١')).toBeVisible();
+    await look(page, '44-bulk');
+    await page.getByRole('button', { name: 'ثبّت', exact: true }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'أيوه' }).click();
+    await expect(page.getByText('اتعمل على ١')).toBeVisible();
+
+    await page.goto('/#/items?state=draft');
+    await page.getByRole('link', { name: /مسودة مقال تجريبي/ }).click();
+    await page.getByRole('button', { name: 'ميعاد للنشر' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'احفظ' }).click();
+    await expect(page.getByText('ناقص قبل النشر').or(page.getByText('هيتنشر لوحده'))).toBeVisible();
+    await look(page, '45-schedule');
+  });
+
+  test('the most shared, reciter pictures and the connection check', async ({ page }) => {
+    await signIn(page);
+    await page.goto('/#/popular');
+    await expect(page.getByRole('heading', { name: 'الأكثر مشاركة' })).toBeVisible();
+    await page.getByRole('button', { name: 'ثبّت' }).first().click();
+    await expect(page.getByRole('button', { name: 'شيل', exact: true })).toBeVisible();
+    expect((await api(page, '/v1/popular')).pinned).toHaveLength(1);
+    await look(page, '46-popular');
+
+    await page.goto('/#/reciters');
+    await expect(page.getByRole('heading', { name: 'القراء' })).toBeVisible();
+    const chooser = page.waitForEvent('filechooser');
+    await page.getByRole('button', { name: 'حط صورة' }).first().click();
+    await (await chooser).setFiles({ name: 'face.png', mimeType: 'image/png', buffer: png(700, 900) });
+    await page.getByRole('dialog').getByLabel('المصدر أو الإذن').fill('إذن تجريبي');
+    await look(page, '47-reciter-dialog', false);
+    await page.getByRole('dialog').getByRole('button', { name: 'احفظ' }).click();
+    await expect(page.getByText('إذن تجريبي')).toBeVisible();
+    expect(Object.keys((await api(page, '/v1/app')).reciters)).toHaveLength(1);
+    await look(page, '48-reciters', false);
+
+    await page.goto('/#/messages');
+    await page.getByRole('button', { name: 'فحص الاتصال' }).click();
+    await expect(page.getByText('ضيف السر')).toBeVisible();
+    await look(page, '49-push-check');
+  });
+
   test('a reviewer: the review page, and nothing of the app', async ({ page }) => {
     await signIn(page);
     // As the dashboard's own requests: the server refuses a change without its origin.
@@ -396,5 +490,15 @@ test.describe.serial('the whole dashboard', () => {
     await nav(page, 'المراجعة');
     await expect(page.getByText('نص تجريبي a-1').first()).toBeVisible();
     await look(page, '35-reviewer-review');
+    // One record at a time: a key moves on, and a number only chooses a decision.
+    await page.keyboard.press('j');
+    await expect(page.getByRole('heading', { name: 'a-2' })).toBeVisible();
+    await page.keyboard.press('1');
+    await expect(page.getByRole('button', { name: 'معتمد' })).toBeFocused();
+    await page.keyboard.press('k');
+    await expect(page.getByRole('heading', { name: 'a-1' })).toBeVisible();
+    await page.getByRole('link', { name: 'القايمة والملفات' }).click();
+    await expect(page.getByRole('link', { name: 'ابدأ المراجعة' })).toBeVisible();
+    await look(page, '36-reviewer-list');
   });
 });

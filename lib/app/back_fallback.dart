@@ -8,12 +8,14 @@ class BackFallback extends StatelessWidget {
     required this.location,
     required this.title,
     required this.body,
+    this.actions,
     super.key,
   });
 
   final String location;
   final String title;
   final Widget body;
+  final List<Widget>? actions;
 
   @override
   Widget build(BuildContext context) {
@@ -29,6 +31,7 @@ class BackFallback extends StatelessWidget {
               ? null
               : BackButton(onPressed: () => context.go(location)),
           title: Text(title),
+          actions: actions,
         ),
         body: body,
       ),

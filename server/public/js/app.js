@@ -5,15 +5,15 @@ import { render } from './main.js';
 import { ask, button, fail, field, h, icon, notice, toast } from './ui.js';
 
 const CAIRO = 'Africa/Cairo';
-const FEATURES = ['recitations', 'library', 'adhan'];
+const FEATURES = ['recitations', 'library', 'adhan', 'submissions'];
 const SCREENS = ['home', 'adhkar', 'saved', 'memorize', 'prayer', 'qibla', 'tasbih', 'myWird', 'reminders', 'settings', 'progress', 'onlineLibrary'];
 const COUNTRIES = ['EGY', 'SAU', 'ARE', 'KWT', 'QAT', 'BHR', 'OMN', 'JOR', 'PSX', 'LBN', 'SYR', 'IRQ', 'YEM', 'SDN', 'LBY', 'TUN', 'DZA', 'MAR', 'TUR', 'USA', 'CAN', 'GBR', 'FRA', 'DEU'];
 
 const locale = () => (lang === 'ar' ? 'ar-EG' : 'en-GB');
-const cairoTime = (iso) => new Intl.DateTimeFormat(locale(), { dateStyle: 'medium', timeStyle: 'short', timeZone: CAIRO }).format(new Date(iso));
+export const cairoTime = (iso) => new Intl.DateTimeFormat(locale(), { dateStyle: 'medium', timeStyle: 'short', timeZone: CAIRO }).format(new Date(iso));
 
 /** "2027-02-01T09:30" of a moment, on a clock in Cairo. */
-function cairoInput(ms) {
+export function cairoInput(ms) {
   const parts = Object.fromEntries(
     new Intl.DateTimeFormat('en-CA', { timeZone: CAIRO, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
       .formatToParts(ms)
@@ -23,15 +23,28 @@ function cairoInput(ms) {
 }
 
 /** The moment at which a clock in Cairo shows [value]; '' stays ''. */
-function fromCairo(value) {
+export function fromCairo(value) {
   if (!value) return '';
   const wall = Date.parse(`${value}Z`);
   const offset = (ms) => Date.parse(`${cairoInput(ms)}Z`) - Math.floor(ms / 60000) * 60000;
   return new Date(wall - offset(wall - offset(wall))).toISOString();
 }
 
-const tabs = (current) =>
-  h('div', { class: 'chips' }, [['messages', 'messages'], ['switches', 'switches'], ['hijri', 'hijri']].map(([to, label]) =>
+/** 23:00 to 07:00 in Cairo: the server sends then too, the dashboard only asks. */
+const isQuiet = (ms) => {
+  const hour = Number(cairoInput(ms).slice(11, 13));
+  return hour >= 23 || hour < 7;
+};
+
+/** The first 07:00 in Cairo after [ms]. */
+function morningAfter(ms) {
+  const wall = cairoInput(ms);
+  const day = Number(wall.slice(11, 13)) >= 7 ? cairoInput(ms + 86400_000).slice(0, 10) : wall.slice(0, 10);
+  return fromCairo(`${day}T07:00`);
+}
+
+export const tabs = (current) =>
+  h('div', { class: 'chips' }, [['messages', 'messages'], ['switches', 'switches'], ['hijri', 'hijri'], ['popular', 'popular'], ['reciters', 'reciters']].map(([to, label]) =>
     h('a', { class: 'chip link', href: `#/${to}`, 'aria-current': current === to ? 'page' : null }, t(label))));
 
 const heading = (text, ...actions) => h('div', { class: 'row spread' }, h('h1', {}, text), ...actions);
@@ -47,13 +60,25 @@ const audience = (m) =>
     .filter(Boolean)
     .join(' · ');
 
+/** The status of Google or of the server in plain words, with the code for who wants it. */
+function reason(code) {
+  const known = { not_set_up: 'why_not_set_up', bad_key: 'why_bad_key', network: 'why_network', no_older_version: 'why_no_older_version', quiet_hours: 'why_quiet_hours' }[code];
+  if (known) return t(known);
+  const key = /^auth /.test(code) ? 'why_auth' : /^fcm (401|403|404)/.test(code) ? 'why_refused' : /^fcm (429|5)/.test(code) ? 'why_busy' : null;
+  return key ? `${t(key)} [${code}]` : code;
+}
+
+const canSendAgain = (m) =>
+  m.notify && !m.stoppedAt && Date.parse(m.endsAt) > Date.now() &&
+  (m.pushState === 'off' || m.pushState === 'failed' || (m.pushState === 'sent' && Boolean(m.pushError)));
+
 /** What came of the notification, as far as anyone can know. */
 function pushLine(m) {
   if (!m.notify && !m.pushState) return null;
   const state = m.pushState;
-  if (state === 'sent' && m.pushError) return t('push_partial', { at: cairoTime(m.pushAt), why: m.pushError });
+  if (state === 'sent' && m.pushError) return t('push_partial', { at: cairoTime(m.pushAt), why: reason(m.pushError) });
   if (state === 'sent') return t('push_sent', { at: cairoTime(m.pushAt) });
-  if (state === 'failed') return t('push_failed', { why: m.pushError });
+  if (state === 'failed') return t('push_failed', { why: reason(m.pushError) });
   return t(`push_${state || 'none'}`);
 }
 
@@ -67,9 +92,41 @@ export function messageRow(m, actions = []) {
         h('span', { class: 'tag' }, t(`kind_${m.kind}`)),
         m.notify && h('span', { class: 'tag' }, t('withNotification')))),
     h('p', { class: 'muted' }, `${audience(m)} · ${cairoTime(m.startsAt)} ← ${cairoTime(m.endsAt)}`),
-    pushLine(m) && h('p', { class: 'muted' }, pushLine(m)),
+    pushLine(m) && h('p', { class: m.pushState === 'failed' || m.pushState === 'off' || m.pushError ? 'result bad' : m.pushState === 'sent' ? 'result' : 'muted' }, pushLine(m)),
+    (m.sends > 0 || m.tests > 0) && h('p', { class: 'muted' }, t('sentCounts', { s: number(m.sends), t: number(m.tests) })),
     h('p', { class: 'muted' }, t('madeBy', { a: m.createdBy, e: m.updatedBy }), m.stoppedBy && ` · ${t('stoppedBy', { a: m.stoppedBy })}`),
     actions.length > 0 && h('div', { class: 'row' }, actions));
+}
+
+function showResult(m) {
+  if (m.pushState === 'failed') return toast(t('push_failed', { why: reason(m.pushError) }), true);
+  if (m.pushState === 'sent') {
+    return toast(m.pushError ? t('push_partial', { at: cairoTime(m.pushAt), why: reason(m.pushError) }) : t('push_justSent', { at: cairoTime(m.pushAt) }), Boolean(m.pushError));
+  }
+  return toast(m.notify ? t(`push_${m.pushState || 'none'}`) : t('done'), m.pushState === 'off');
+}
+
+/** The button that tries the key with Google, and what it found. */
+function connection(push) {
+  const found = h('div', { class: 'stack', role: 'status' });
+  const check = async () => {
+    found.replaceChildren(h('p', { class: 'muted' }, t('working')));
+    try {
+      const result = await api('push-check', { method: 'POST', json: {} });
+      const bad = result.steps.find((s) => !s.ok);
+      found.replaceChildren(
+        h('ol', { class: 'steps' }, result.steps.map((s) =>
+          h('li', { class: s.ok ? 'ok' : 'bad' }, icon(s.ok ? 'check-circle' : 'warning'), h('span', {}, t(`ck_${s.id}`), s.detail && !s.ok ? ` [${s.detail}]` : '')))),
+        notice(bad ? t(`fix_${bad.id}`, { p: bad.detail }) : t('checkOk'), { danger: Boolean(bad) }));
+    } catch (e) {
+      found.replaceChildren();
+      fail(e);
+    }
+  };
+  return h('section', { class: 'card stack' },
+    !push.ready && notice(t(push.problem === 'missing' ? 'pushProblem_missing' : 'pushProblem_broken'), { danger: true }),
+    button(t('checkPush'), check, { iconName: 'check-circle' }),
+    found);
 }
 
 export async function messagesView() {
@@ -88,7 +145,26 @@ export async function messagesView() {
       }
       render();
     };
+    const again = async () => {
+      const partial = m.pushState === 'sent';
+      const quiet = Date.parse(m.startsAt) <= Date.now() && isQuiet(Date.now());
+      const question = t(partial ? 'sendRestConfirm' : 'sendAgainConfirm', { title: m.titleAr });
+      const yes = await ask(question, {
+        ok: t(quiet ? 'sendNow' : 'sendIt'),
+        alt: quiet ? t('waitMorning') : undefined,
+        fields: [...(quiet ? [notice(t('quietNow'), { danger: true })] : []), h('p', { class: 'muted' }, t('whoGets'))],
+      });
+      // Waiting for the morning is not pressing now.
+      if (!yes || yes.alt) return;
+      try {
+        showResult((await api(`messages/${m.id}/push`, { method: 'POST', json: {} })).message);
+      } catch (e) {
+        fail(e);
+      }
+      render();
+    };
     return messageRow(m, [
+      canSendAgain(m) && button(t('sendAgain'), again, { kind: 'primary', iconName: 'device-mobile' }),
       open && h('a', { class: 'button', href: `#/compose?id=${m.id}` }, t('edit')),
       open && button(t('stopNow'), stop, { kind: 'danger' }),
       h('a', { class: 'button quiet', href: `#/compose?from=${m.id}` }, t('copyAsNew')),
@@ -97,7 +173,7 @@ export async function messagesView() {
   return [
     heading(t('messages'), h('a', { class: 'button primary', href: '#/compose' }, icon('plus'), h('span', {}, t('newMessage')))),
     tabs('messages'),
-    !data.push.ready && notice(t('pushNotReady'), { danger: true }),
+    connection(data.push),
     rows.length ? h('ul', { class: 'list' }, rows) : h('div', { class: 'empty' }, icon('device-mobile'), h('p', {}, t('noMessages'))),
   ];
 }
@@ -151,6 +227,9 @@ export async function composeView({ params }) {
   const error = h('div', { role: 'alert' });
   const preview = h('div', { class: 'stack' });
 
+  const night = h('div', {});
+  let tested = 0;
+
   const values = () => ({
     kind: kind.value,
     titleAr: titleAr.value.trim(),
@@ -177,6 +256,8 @@ export async function composeView({ params }) {
     screenField.hidden = actionType.value !== 'screen';
     itemField.hidden = actionType.value !== 'item';
     religiousFields.hidden = !religious.checked;
+    const due = Math.max(v.startsAt ? Date.parse(v.startsAt) : Date.now(), Date.now());
+    night.replaceChildren(...(v.notify && isQuiet(due) ? [notice(t(due > Date.now() + 60_000 ? 'quietThen' : 'quietNow'), { danger: true })] : []));
     const words = (cls, dir) => [
       h('b', { dir }, v.titleAr || t('title')),
       h('p', { class: cls, dir }, v.bodyAr || t('messageBody')),
@@ -201,7 +282,20 @@ export async function composeView({ params }) {
   const submit = async (e) => {
     e.preventDefault();
     error.replaceChildren();
-    const v = values();
+    let v = values();
+    // A message that was already sent sends nothing again when it is saved.
+    const sends = v.notify && !['sent', 'failed', 'sending'].includes(editing?.pushState ?? '');
+    const due = Math.max(Date.parse(v.startsAt || editing?.startsAt || new Date().toISOString()), Date.now());
+    if (sends && isQuiet(due)) {
+      const later = due > Date.now() + 60_000;
+      const choice = await ask(t(later ? 'quietThen' : 'quietNow'), { ok: t(later ? 'sendThen' : 'sendNow'), alt: t('waitMorning') });
+      if (!choice) return;
+      if (choice.alt) {
+        starts.value = cairoInput(Date.parse(morningAfter(due)));
+        draw();
+        v = values();
+      }
+    }
     if (v.notify) {
       const when = v.startsAt || (editing && keptStart) ? cairoTime(v.startsAt || editing.startsAt) : t('atOnce');
       const yes = await ask(t('confirmNotification'), {
@@ -210,6 +304,7 @@ export async function composeView({ params }) {
           h('p', {}, h('b', {}, t('title')), `: ${v.titleAr}`),
           h('p', {}, h('b', {}, t('audience')), `: ${audience(v)}`),
           h('p', {}, h('b', {}, t('timeCairo')), `: ${when}`),
+          h('p', { class: 'muted' }, t('whoGets')),
           h('p', { class: 'muted' }, t('deliveryNote')),
         ],
       });
@@ -219,8 +314,8 @@ export async function composeView({ params }) {
     try {
       const done = editing
         ? await api(`messages/${editing.id}`, { method: 'PUT', json: { ...v, baseUpdatedAt: editing.updatedAt } })
-        : await api('messages', { method: 'POST', json: v });
-      toast(done.message.pushState === 'failed' ? t('push_failed', { why: done.message.pushError }) : t('done'), done.message.pushState === 'failed');
+        : await api('messages', { method: 'POST', json: { ...v, tested } });
+      showResult(done.message);
       location.hash = '#/messages';
     } catch (err) {
       failed(err);
@@ -230,7 +325,8 @@ export async function composeView({ params }) {
   const test = async () => {
     error.replaceChildren();
     try {
-      await api('messages/test', { method: 'POST', json: values() });
+      await api('messages/test', { method: 'POST', json: { ...values(), id: editing?.id } });
+      tested++;
       toast(t('testAccepted'));
     } catch (err) {
       failed(err);
@@ -259,9 +355,10 @@ export async function composeView({ params }) {
       check(notify, t('alsoNotify')),
       h('p', { class: 'muted' }, t('deliveryNote')),
       !data.push.ready && notice(t('pushNotReady'), { danger: true }),
-      h('p', { class: 'muted' }, t('oneADayNote')),
+      night,
       config.latest.android && h('p', { class: 'muted' }, t('latestNow', { a: config.latest.android, i: config.latest.ios || '-' })),
       error,
+      h('p', { class: 'muted' }, t('whoGets')),
       button(editing ? t('save') : t('sendMessage'), null, { kind: 'primary wide', type: 'submit' }),
       data.push.ready && button(t('sendTest'), test, { kind: 'wide', iconName: 'device-mobile' })));
   draw();

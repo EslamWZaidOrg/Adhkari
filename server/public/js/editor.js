@@ -1,4 +1,5 @@
 import { api, upload } from './api.js';
+import { cairoInput, cairoTime, fromCairo } from './app.js';
 import { errorText, t } from './i18n.js';
 import { decode, cropRect, draw, process, RATIOS } from './images.js';
 import { render, rename, state } from './main.js';
@@ -147,6 +148,28 @@ export async function editorView({ id, params, page }) {
     }
   }
 
+  async function schedule(publishAt) {
+    if (!(await pictureReady())) return;
+    try {
+      if (dirty() || !item) await save();
+      item = (await api(`items/${item.id}/schedule`, { method: 'POST', json: { publishAt, baseUpdatedAt: item.updatedAt } })).item;
+      warnings.replaceChildren();
+      drawActions();
+      status(t('saved'));
+      toast(t('done'));
+    } catch (e) {
+      report(e);
+    }
+  }
+
+  async function askWhen() {
+    const values = await ask(t('schedule'), {
+      ok: t('save'),
+      fields: [field(t('publishAt'), h('input', { type: 'datetime-local', name: 'at', required: true, dir: 'ltr', value: cairoInput(Date.now() + 86400_000) }))],
+    });
+    if (values) await schedule(new Date(fromCairo(values.at)).toISOString());
+  }
+
   function drawActions() {
     const s = item?.state ?? 'draft';
     if (item?.deletedAt) {
@@ -173,13 +196,15 @@ export async function editorView({ id, params, page }) {
     );
     extras.replaceChildren(...[
       s === 'hidden' && button(t('save'), () => save().catch(() => {}), { iconName: 'check' }),
+      !live && !item?.publishAt && button(t('schedule'), askWhen, { iconName: 'clock-counter-clockwise' }),
+      !live && item?.publishAt && button(t('unschedule'), () => schedule(null), { iconName: 'x' }),
       live && button(t('hide'), () => setState('hidden', 'doneHide'), { iconName: 'eye-slash' }),
       s !== 'draft' && button(t('unpublish'), () => setState('draft', 'doneDraft')),
       item && button(t(item.pinned ? 'unpin' : 'pin'), togglePin, { iconName: 'push-pin' }),
       item && button(t('toTrash'), () => remove(false), { kind: 'danger', iconName: 'trash' }),
     ].filter(Boolean));
-    note.replaceChildren(h('span', {}, t(live ? 'liveNote' : autosaves() ? 'autosaveOn' : 'unsaved')));
-    note.hidden = !live && !autosaves();
+    note.replaceChildren(...[item?.publishAt && h('b', {}, t('scheduledFor', { at: cairoTime(item.publishAt) })), h('span', {}, t(live ? 'liveNote' : autosaves() ? 'autosaveOn' : 'unsaved'))].filter(Boolean));
+    note.hidden = !live && !autosaves() && !item?.publishAt;
   }
 
   // Inputs.

@@ -6,7 +6,7 @@ beforeEach(async () => {
   const e = env as unknown as { DB: D1Database; MEDIA_KV: KVNamespace; MIGRATIONS: Parameters<typeof applyD1Migrations>[1] };
   await applyD1Migrations(e.DB, e.MIGRATIONS);
   await e.DB.batch(
-    ['messages', 'review_rows', 'counts', 'history', 'items', 'media', 'categories', 'sessions', 'admins', 'attempts', 'meta'].map((t) =>
+    ['submissions', 'submit_attempts', 'messages', 'review_rows', 'counts', 'history', 'items', 'media', 'categories', 'sessions', 'admins', 'attempts', 'meta'].map((t) =>
       e.DB.prepare(`DELETE FROM ${t}`),
     ),
   );

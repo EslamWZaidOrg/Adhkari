@@ -4,8 +4,9 @@ import type { Admin, Env } from './env';
 import { history } from './history';
 import { HttpError, json, now, readJson } from './http';
 import { cached } from './public';
-import { account, PushError, send, type Push } from './push';
-import { cairoDay } from './stats';
+import { accessToken, account, assertion, forgetToken, PROJECT_ID, PushError, readKey, send, validate, type Push } from './push';
+import { reciterPictures, restorePictures } from './reciters';
+import { cairoDay, parsePopularEdit, popularEdit } from './stats';
 
 export const KINDS = ['news', 'update', 'season'] as const;
 export const PLATFORMS = ['all', 'android', 'ios'] as const;
@@ -14,7 +15,7 @@ export const SCREENS = [
   'home', 'adhkar', 'saved', 'memorize', 'prayer', 'qibla', 'tasbih', 'myWird', 'reminders', 'settings',
   'progress', 'onlineLibrary',
 ] as const;
-export const FEATURES = ['recitations', 'library', 'adhan'] as const;
+export const FEATURES = ['recitations', 'library', 'adhan', 'submissions'] as const;
 export const LIMITS = { title: 60, body: 300, reason: 120, source: 300, reviewedBy: 100, days: 90, live: 10, versions: 60 };
 
 const VERSION = /^\d{1,3}\.\d{1,3}\.\d{1,3}$/;
@@ -55,16 +56,13 @@ export function cairoHour(at: number): number {
   return Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Cairo', hour: '2-digit', hourCycle: 'h23' }).format(at));
 }
 
-/** One planned just before the quiet hours, and picked up a run or two later, still goes. */
-export const QUIET_GRACE_MS = 10 * 60_000;
-
 /**
  * Released with push, so that "lower than" reaches them although they were never saved as the
  * newest. 1.10.1 had no push. Add every release here.
  */
 export const RELEASED = { android: ['2.0.0'], ios: ['2.0.0'] };
 
-/** No notification from 23:00 to 07:00 in Cairo. */
+/** 23:00 to 07:00 in Cairo, when people sleep. The dashboard warns; nothing is refused. */
 export function isQuiet(at: number): boolean {
   const hour = cairoHour(at);
   return hour >= 23 || hour < 7;
@@ -198,6 +196,10 @@ export interface MessageRow {
   created_by: string;
   updated_at: string;
   updated_by: string;
+  /** The targets that the last send did not reach, as JSON; empty when none. */
+  push_failed: string;
+  sends: number;
+  tests: number;
 }
 
 export const adminMessage = (r: MessageRow) => ({
@@ -222,6 +224,8 @@ export const adminMessage = (r: MessageRow) => ({
   pushState: r.push_state,
   pushAt: r.push_at,
   pushError: r.push_error,
+  sends: r.sends,
+  tests: r.tests,
   stoppedAt: r.stopped_at,
   stoppedBy: r.stopped_by,
   createdAt: r.created_at,
@@ -250,15 +254,9 @@ function schedule(env: Env, d: Draft, row: MessageRow | null, at: number) {
   if (sent) return { notifyAt: row.notify_at, day: row.notify_day, state: row.push_state };
   if (!d.notify) return { notifyAt: null, day: null, state: '' };
   const due = Math.max(Date.parse(d.startsAt), at);
-  if (isQuiet(due)) throw new HttpError(422, 'quiet_hours', { field: 'startsAt' });
   // Bounds by version have no topics; "lower than" has (see targets()).
   const state = d.minVersion || d.maxVersion ? 'unsupported' : account(env) ? 'pending' : 'off';
   return { notifyAt: new Date(due).toISOString(), day: cairoDay(due), state };
-}
-
-function oneADay(e: unknown): never {
-  if (String(e).includes('notify_day')) throw new HttpError(409, 'one_a_day', { field: 'startsAt' });
-  throw e;
 }
 
 export async function createMessage(env: Env, request: Request, admin: Admin, at = Date.now()) {
@@ -269,13 +267,14 @@ export async function createMessage(env: Env, request: Request, admin: Admin, at
   const s = schedule(env, d, null, at);
   const id = crypto.randomUUID();
   const time = new Date(at).toISOString();
+  // Tries on the test phones made while this was being written.
+  const tests = Number.isInteger(input.tested) ? Math.max(0, Math.min(99, input.tested as number)) : 0;
   await env.DB.prepare(
-    `INSERT INTO messages (id, ${NAMES}, notify_at, notify_day, push_state, created_at, created_by, updated_at, updated_by)
-     VALUES (${Array(25).fill('?').join(', ')})`,
+    `INSERT INTO messages (id, ${NAMES}, notify_at, notify_day, push_state, created_at, created_by, updated_at, updated_by, tests)
+     VALUES (${Array(26).fill('?').join(', ')})`,
   )
-    .bind(id, ...columns(d), s.notifyAt, s.day, s.state, time, admin.username, time, admin.username)
-    .run()
-    .catch(oneADay);
+    .bind(id, ...columns(d), s.notifyAt, s.day, s.state, time, admin.username, time, admin.username, tests)
+    .run();
   await history(env, admin.username, 'msg_create', null, d.titleAr);
   await pushDue(env, at);
   return json({ message: adminMessage(await find(env, id)) }, 201);
@@ -296,8 +295,7 @@ export async function updateMessage(env: Env, request: Request, admin: Admin, id
        (${Array(22).fill('?').join(', ')}) WHERE id = ? AND push_state = ?`,
   )
     .bind(...columns(d), s.notifyAt, s.day, s.state, now(), admin.username, id, row.push_state)
-    .run()
-    .catch(oneADay);
+    .run();
   if (!done.meta.changes) throw new HttpError(409, 'conflict_message');
   await history(env, admin.username, 'msg_edit', null, d.titleAr);
   await pushDue(env, at);
@@ -325,12 +323,59 @@ export async function listMessages(env: Env) {
   return json({
     now: now(),
     today: cairoDay(),
-    push: { ready: account(env) !== null },
+    push: pushState(env),
     messages: (results as unknown as MessageRow[]).map(adminMessage),
   });
 }
 
 // Push.
+
+function pushState(env: Env) {
+  const key = readKey(env);
+  return 'account' in key ? { ready: true } : { ready: false, problem: key.problem };
+}
+
+export interface CheckStep {
+  id: 'secret' | 'json' | 'key' | 'project' | 'sign' | 'auth' | 'send';
+  ok: boolean;
+  /** A status of Google or a project name; never a secret. */
+  detail?: string;
+}
+
+/**
+ * Tries the key one step at a time, up to a message that Google only checks: nothing is delivered
+ * to any phone. The first step that fails is the last of the list.
+ */
+export async function pushCheck(env: Env, at = Date.now()) {
+  const steps: CheckStep[] = [];
+  const done = () => json({ ok: steps.every((s) => s.ok), project: PROJECT_ID, steps });
+  const key = readKey(env);
+  const order = [['secret', 'missing'], ['json', 'not_json'], ['key', 'not_a_key'], ['project', 'wrong_project']] as const;
+  for (const [id, failure] of order) {
+    const ok = !('problem' in key) || key.problem !== failure;
+    steps.push({ id, ok, ...(!ok && 'problem' in key && key.project && { detail: key.project }) });
+    if (!ok) return done();
+  }
+  const a = (key as Extract<typeof key, { account: unknown }>).account;
+  try {
+    await assertion(a, at);
+  } catch {
+    steps.push({ id: 'sign', ok: false });
+    return done();
+  }
+  steps.push({ id: 'sign', ok: true });
+  // A token kept from before would hide a key that was since revoked.
+  forgetToken();
+  try {
+    await accessToken(a, at);
+    steps.push({ id: 'auth', ok: true });
+    await validate(a, at);
+    steps.push({ id: 'send', ok: true });
+  } catch (e) {
+    steps.push({ id: steps.at(-1)!.id === 'auth' ? 'send' : 'auth', ok: false, detail: why(e) });
+  }
+  return done();
+}
 
 /** The topics a message goes to, one send each: the app subscribes to the same names (push_topics.dart). */
 export function targets(d: {
@@ -362,23 +407,24 @@ const actionText = (type: string, value: string) => (type ? `${type}:${value}` :
 // Only the words of PushError are kept: anything else could repeat a request.
 const why = (e: unknown) => (e instanceof PushError ? e.message : 'network');
 
+type Target = ReturnType<typeof targets>[number];
+
 /**
- * Throws when nothing went out. Returns '' or, when only some sends went through, what the first
- * failure was: the phones of the others have the notification, so it counts as sent.
+ * Sends to every target of [row], or to those in [only]. Throws when nothing went out. Returns the
+ * targets that failed: when some went through, those phones have the notification.
  */
-async function deliver(env: Env, row: MessageRow, at: number): Promise<string> {
+async function deliver(env: Env, row: MessageRow, at: number, only?: Target[]): Promise<{ error: string; failed: Target[] }> {
   const a = account(env);
   if (!a) throw new PushError('not_set_up');
-  if (isQuiet(at) && at - Date.parse(row.notify_at ?? '') > QUIET_GRACE_MS) throw new PushError('quiet_hours');
-  const list = targets(
+  const list = only ?? targets(
     { platform: row.platform, belowVersion: row.below_version, english: row.title_en !== '' },
     (await config(env)).versions,
   );
   if (!list.length) throw new PushError('no_older_version');
-  let sent = 0;
+  const failed: Target[] = [];
   let error = '';
   for (const target of list) {
-    const en = target.lang === 'en';
+    const en = target.lang === 'en' && row.title_en !== '';
     const push: Push = {
       condition: target.condition,
       title: en ? row.title_en : row.title_ar,
@@ -389,18 +435,44 @@ async function deliver(env: Env, row: MessageRow, at: number): Promise<string> {
     };
     try {
       await send(a, push, at);
-      sent++;
     } catch (e) {
       error ||= why(e);
+      failed.push(target);
     }
   }
-  if (!sent) throw new PushError(error);
-  return error;
+  if (failed.length === list.length) throw new PushError(error);
+  return { error, failed };
+}
+
+const failedOf = (row: MessageRow): Target[] | undefined => {
+  if (!row.push_failed) return undefined;
+  return JSON.parse(row.push_failed) as Target[];
+};
+
+/** Sends one claimed row and writes down what came of it. */
+async function sendClaimed(env: Env, row: MessageRow, at: number, by: string) {
+  let state = 'sent';
+  let error = '';
+  let failed: Target[] = [];
+  const only = failedOf(row);
+  try {
+    ({ error, failed } = await deliver(env, row, at, only));
+  } catch (e) {
+    state = 'failed';
+    error = why(e);
+    failed = only ?? [];
+  }
+  await env.DB.prepare(
+    'UPDATE messages SET push_state = ?, push_at = ?, push_error = ?, push_failed = ?, sends = sends + ? WHERE id = ?',
+  )
+    .bind(state, new Date(at).toISOString(), error, failed.length ? JSON.stringify(failed) : '', state === 'sent' ? 1 : 0, row.id)
+    .run();
+  await history(env, by, state === 'sent' ? 'msg_push' : 'msg_push_failed', null, row.title_ar);
 }
 
 /**
  * Sends what is due. Each row is claimed first, so that two runs never send it twice, and a failed
- * one is not tried again: the card still reaches the app, which may then notify by itself.
+ * one is not tried again by itself: the card still reaches the app, which may then notify.
  */
 export async function pushDue(env: Env, at = Date.now()) {
   const due = await env.DB.prepare(
@@ -410,20 +482,39 @@ export async function pushDue(env: Env, at = Date.now()) {
   )
     .bind(new Date(at).toISOString(), new Date(at).toISOString())
     .all<MessageRow>();
-  for (const row of due.results) {
-    let state = 'sent';
-    let error = '';
-    try {
-      error = await deliver(env, row, at);
-    } catch (e) {
-      state = 'failed';
-      error = why(e);
-    }
-    await env.DB.prepare('UPDATE messages SET push_state = ?, push_at = ?, push_error = ? WHERE id = ?')
-      .bind(state, new Date(at).toISOString(), error, row.id)
-      .run();
-    await history(env, row.updated_by, state === 'sent' ? 'msg_push' : 'msg_push_failed', null, row.title_ar);
-  }
+  for (const row of due.results) await sendClaimed(env, row, at, row.updated_by);
+}
+
+/** A send that never reported back may be tried again after this long. */
+const STUCK_MS = 10 * 60_000;
+
+/**
+ * "Send the notification again": for one that was not sent because the key was missing, that
+ * failed, or that reached only part of its targets (then only the rest). Claimed like pushDue, so
+ * that two presses send once. One that has not started yet is put back to wait for its time.
+ */
+export async function pushAgain(env: Env, admin: Admin, id: string, at = Date.now()) {
+  const row = await find(env, id);
+  if (row.stopped_at) throw new HttpError(409, 'stopped');
+  if (Date.parse(row.ends_at) <= at) throw new HttpError(409, 'ended');
+  const stuck = row.push_state === 'sending' && at - Date.parse(row.push_at ?? row.updated_at) > STUCK_MS;
+  const again = row.push_state === 'off' || row.push_state === 'failed' ||
+    (row.push_state === 'sent' && row.push_failed !== '') || stuck;
+  if (row.notify !== 1 || !again) throw new HttpError(409, 'nothing_to_send');
+  if (!account(env)) throw new HttpError(409, 'push_not_set_up');
+  const later = Date.parse(row.starts_at) > at;
+  const claimed = await env.DB.prepare(
+    `UPDATE messages SET push_state = ?1, push_at = ?2, notify_at = ?3, notify_day = ?4
+     WHERE id = ?5 AND push_state = ?6 AND push_at IS ?7 AND stopped_at IS NULL`,
+  )
+    .bind(
+      later ? 'pending' : 'sending', new Date(at).toISOString(), later ? row.starts_at : new Date(at).toISOString(),
+      cairoDay(later ? Date.parse(row.starts_at) : at), id, row.push_state, row.push_at,
+    )
+    .run();
+  if (!claimed.meta.changes) throw new HttpError(409, 'conflict_message');
+  if (!later) await sendClaimed(env, row, at, admin.username);
+  return json({ message: adminMessage(await find(env, id)) });
 }
 
 /** To the phones of the test only (the "dev" app). Nothing is kept and it counts for nothing. */
@@ -447,6 +538,7 @@ export async function testMessage(env: Env, request: Request, admin: Admin, at =
   } catch (e) {
     throw new HttpError(502, 'push_failed', { reason: e instanceof PushError ? e.message : 'network' });
   }
+  if (typeof input.id === 'string') await env.DB.prepare('UPDATE messages SET tests = tests + 1 WHERE id = ?').bind(input.id).run();
   await history(env, admin.username, 'msg_test', null, d.titleAr);
   return json({ accepted: true });
 }
@@ -578,6 +670,8 @@ export async function appDocument(env: Env, request: Request, at = Date.now()) {
         : [],
     );
   const ready = account(env) !== null;
+  const pictures = await reciterPictures(env);
+  const origin = new URL(request.url).origin;
   const both = (ar: string, en: string) => ({ ar, ...(en && { en }) });
   return cached(request, {
     schema: 1,
@@ -604,6 +698,9 @@ export async function appDocument(env: Env, request: Request, at = Date.now()) {
     ),
     hijri,
     latest: { ...(latest.android && { android: latest.android }), ...(latest.ios && { ios: latest.ios }) },
+    ...(Object.keys(pictures).length && {
+      reciters: Object.fromEntries(Object.entries(pictures).map(([id, p]) => [id, `${origin}/media/${p.image}`])),
+    }),
   });
 }
 
@@ -611,7 +708,12 @@ export async function appDocument(env: Env, request: Request, at = Date.now()) {
 
 export async function exportApp(env: Env) {
   const { results } = await env.DB.prepare('SELECT * FROM messages ORDER BY created_at, id').all();
-  return { ...(await config(env)), messages: (results as unknown as MessageRow[]).map(adminMessage) };
+  return {
+    ...(await config(env)),
+    messages: (results as unknown as MessageRow[]).map(adminMessage),
+    popular: await popularEdit(env),
+    reciters: await reciterPictures(env),
+  };
 }
 
 /**
@@ -621,7 +723,9 @@ export async function exportApp(env: Env) {
 export async function importApp(env: Env, admin: Admin, input: unknown, overwrite: boolean) {
   const data = (input ?? {}) as Record<string, unknown>;
   const result = { messages: 0, skipped: 0 };
-  const current = await env.DB.prepare("SELECT k FROM meta WHERE k IN ('app_switches', 'app_hijri', 'app_latest')").all<{ k: string }>();
+  const current = await env.DB.prepare(
+    "SELECT k FROM meta WHERE k IN ('app_switches', 'app_hijri', 'app_latest', 'popular_edit', 'reciter_pictures')",
+  ).all<{ k: string }>();
   const has = new Set(current.results.map((r) => r.k));
   const restore = async (k: string, parse: () => unknown) => {
     if (has.has(k) && !overwrite) return;
@@ -631,6 +735,9 @@ export async function importApp(env: Env, admin: Admin, input: unknown, overwrit
       if (!(e instanceof HttpError)) throw e;
     }
   };
+  if (data.popular) await restore('popular_edit', () => parsePopularEdit(data.popular as Record<string, unknown>));
+  // The pictures were uploaded first; one that is missing is left out.
+  if (data.reciters && (overwrite || !has.has('reciter_pictures'))) await restorePictures(env, data.reciters);
   if (data.switches) await restore('app_switches', () => parseSwitches(data.switches));
   if (data.hijri) await restore('app_hijri', () => parseHijri(data.hijri));
   if (data.latest) {
