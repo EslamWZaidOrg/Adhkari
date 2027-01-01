@@ -5,9 +5,9 @@ import android.content.Intent
 import android.os.Bundle
 
 /**
- * Receives a wird link or a shared text, and hands it to MainActivity. It draws
- * nothing. The text is untrusted: it is cut short here and only read for a wird
- * code by lib/core/wird_code.dart.
+ * Receives a wird or khatma link or a shared text, and hands it to MainActivity.
+ * It draws nothing. The text is untrusted: it is cut short here and only read
+ * for a code by lib/core/wird_code.dart and khatma_code.dart.
  */
 class IncomingActivity : Activity() {
     companion object {

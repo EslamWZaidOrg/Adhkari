@@ -37,6 +37,7 @@ class WirdWidgetProvider : HomeWidgetProvider() {
         setTextViewText(R.id.widget_title, context.getString(R.string.widget_empty))
         setViewVisibility(R.id.widget_progress, View.GONE)
         setViewVisibility(R.id.widget_action, View.GONE)
+        setViewVisibility(R.id.widget_khatma, View.GONE)
         setOnClickPendingIntent(
             R.id.widget_root,
             HomeWidgetLaunchIntent.getActivity(context, MainActivity::class.java),
@@ -68,6 +69,10 @@ class WirdWidgetProvider : HomeWidgetProvider() {
         val completed = progress?.optBoolean("completed") == true && (done == 0 || done == total)
         val started = progress?.optBoolean("started") == true && !completed
 
+        // Today's part of the khatma, or a general word on a day the app has not seen.
+        val khatma = data.optJSONObject("khatma")?.takeIf { today >= it.getString("from") }
+        val khatmaLine = khatma?.getString(if (khatma.getString("day") == today) "text" else "later")
+
         fun number(value: Int): String {
             val text = value.toString()
             return if (data.getBoolean("eastern_digits")) text.map { '٠' + (it - '0') }.joinToString("") else text
@@ -83,6 +88,8 @@ class WirdWidgetProvider : HomeWidgetProvider() {
             setViewVisibility(R.id.widget_progress, if (completed) View.GONE else View.VISIBLE)
             setTextViewText(R.id.widget_action, data.getString(if (started) "resume" else "start"))
             setViewVisibility(R.id.widget_action, if (completed) View.GONE else View.VISIBLE)
+            setTextViewText(R.id.widget_khatma, khatmaLine.orEmpty())
+            setViewVisibility(R.id.widget_khatma, if (khatmaLine == null) View.GONE else View.VISIBLE)
             setOnClickPendingIntent(
                 R.id.widget_root,
                 HomeWidgetLaunchIntent.getActivity(
