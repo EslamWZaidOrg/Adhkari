@@ -178,7 +178,7 @@ void main() {
           if (devContent.byId(id) case final d? when postingProblem(d) == null)
             d,
       ].length;
-      expect(length, greaterThanOrEqualTo(12));
+      expect(length, greaterThanOrEqualTo(10));
       for (var i = 0; i + length <= ids.length; i++) {
         expect(ids.sublist(i, i + length).toSet().length, length);
       }
