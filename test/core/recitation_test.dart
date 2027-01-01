@@ -195,8 +195,6 @@ void main() {
           // The switch of the control panel is kept in the database.
           recitationsEnabledProvider.overrideWithValue(true),
           recitationTransportProvider.overrideWithValue(transport),
-          // The switch of the control panel is read from the database.
-          recitationsEnabledProvider.overrideWithValue(true),
           recitationStoreProvider.overrideWith(
             (ref) => RecitationStore(folder),
           ),

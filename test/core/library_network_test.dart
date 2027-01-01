@@ -23,6 +23,8 @@ void main() {
       unorderedEquals([
         'lib/core/library_api.dart',
         'lib/core/recitation_net.dart',
+        // What a person sends to the library on purpose, to the same server.
+        'lib/features/online_library/submissions.dart',
       ]),
     );
     expect(recitationHosts, {'www.mp3quran.net', 'cdn.mp3quran.net'});

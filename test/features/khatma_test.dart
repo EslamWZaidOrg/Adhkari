@@ -461,10 +461,8 @@ void main() {
           await _go(tester, route);
           await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
           await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
-          // A short label on the wide gradient of the reading card there is
-          // measured as gradient on gradient. accessibility_test has the tab.
-          if (route == AppRoutes.quran) continue;
-          await expectLater(tester, meetsGuideline(textContrastGuideline));
+          // Contrast is in khatma_contrast_test: with real fonts the soft
+          // edges of the letters are measured.
         }
         semantics.dispose();
       });
