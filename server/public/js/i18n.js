@@ -153,6 +153,7 @@ const S = {
   push_pending: ['الإشعار مستني ميعاده.', 'The notification is waiting for its time.'],
   push_sending: ['بيتبعت…', 'Sending…'],
   push_sent: ['Google قبلت الإشعار {at}.', 'Google accepted the notification {at}.'],
+  push_partial: ['Google قبلت جزء من الإشعار {at}، والباقي ما اتبعتش: {why}', 'Google accepted only part of the notification {at}; the rest failed: {why}'],
   push_failed: ['الإشعار الفوري ما اتبعتش: {why}', 'The push failed: {why}'],
   push_off: ['ما اتبعتش فوري: الإرسال مش متظبط.', 'Not pushed: sending is not set up.'],
   push_unsupported: ['من غير فوري بسبب تحديد الإصدارات.', 'Not pushed: bounded by version.'],

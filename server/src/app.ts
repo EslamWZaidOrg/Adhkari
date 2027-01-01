@@ -55,6 +55,15 @@ export function cairoHour(at: number): number {
   return Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Cairo', hour: '2-digit', hourCycle: 'h23' }).format(at));
 }
 
+/** One planned just before the quiet hours, and picked up a run or two later, still goes. */
+export const QUIET_GRACE_MS = 10 * 60_000;
+
+/**
+ * Released with push, so that "lower than" reaches them although they were never saved as the
+ * newest. 1.10.1 had no push. Add every release here.
+ */
+export const RELEASED = { android: ['2.0.0'], ios: ['2.0.0'] };
+
 /** No notification from 23:00 to 07:00 in Cairo. */
 export function isQuiet(at: number): boolean {
   const hour = cairoHour(at);
@@ -350,15 +359,24 @@ export function targets(d: {
 
 const actionText = (type: string, value: string) => (type ? `${type}:${value}` : '');
 
-async function deliver(env: Env, row: MessageRow, at: number): Promise<void> {
+// Only the words of PushError are kept: anything else could repeat a request.
+const why = (e: unknown) => (e instanceof PushError ? e.message : 'network');
+
+/**
+ * Throws when nothing went out. Returns '' or, when only some sends went through, what the first
+ * failure was: the phones of the others have the notification, so it counts as sent.
+ */
+async function deliver(env: Env, row: MessageRow, at: number): Promise<string> {
   const a = account(env);
   if (!a) throw new PushError('not_set_up');
-  if (isQuiet(at)) throw new PushError('quiet_hours');
+  if (isQuiet(at) && at - Date.parse(row.notify_at ?? '') > QUIET_GRACE_MS) throw new PushError('quiet_hours');
   const list = targets(
     { platform: row.platform, belowVersion: row.below_version, english: row.title_en !== '' },
     (await config(env)).versions,
   );
   if (!list.length) throw new PushError('no_older_version');
+  let sent = 0;
+  let error = '';
   for (const target of list) {
     const en = target.lang === 'en';
     const push: Push = {
@@ -369,8 +387,15 @@ async function deliver(env: Env, row: MessageRow, at: number): Promise<void> {
       action: actionText(row.action_type, row.action_value),
       until: Date.parse(row.ends_at),
     };
-    await send(a, push, at);
+    try {
+      await send(a, push, at);
+      sent++;
+    } catch (e) {
+      error ||= why(e);
+    }
   }
+  if (!sent) throw new PushError(error);
+  return error;
 }
 
 /**
@@ -386,17 +411,18 @@ export async function pushDue(env: Env, at = Date.now()) {
     .bind(new Date(at).toISOString(), new Date(at).toISOString())
     .all<MessageRow>();
   for (const row of due.results) {
+    let state = 'sent';
     let error = '';
     try {
-      await deliver(env, row, at);
+      error = await deliver(env, row, at);
     } catch (e) {
-      // Only the words of PushError are kept: anything else could repeat a request.
-      error = e instanceof PushError ? e.message : 'network';
+      state = 'failed';
+      error = why(e);
     }
     await env.DB.prepare('UPDATE messages SET push_state = ?, push_at = ?, push_error = ? WHERE id = ?')
-      .bind(error ? 'failed' : 'sent', new Date(at).toISOString(), error, row.id)
+      .bind(state, new Date(at).toISOString(), error, row.id)
       .run();
-    await history(env, row.updated_by, error ? 'msg_push_failed' : 'msg_push', null, row.title_ar);
+    await history(env, row.updated_by, state === 'sent' ? 'msg_push' : 'msg_push_failed', null, row.title_ar);
   }
 }
 
@@ -442,7 +468,7 @@ export interface Config {
   switches: Partial<Record<(typeof FEATURES)[number], Switch>>;
   hijri: Correction[];
   latest: { android: string; ios: string };
-  /** Every version ever named as the newest: "lower than X" is sent to these. */
+  /** RELEASED and every version ever named as the newest: "lower than X" is sent to these. */
   versions: { android: string[]; ios: string[] };
 }
 
@@ -477,6 +503,8 @@ export function parseHijri(input: unknown): Correction[] {
   });
 }
 
+const merged = (a: string[], b: string[] = []) => [...new Set([...a, ...b])].sort(compareVersions);
+
 export async function config(env: Env): Promise<Config> {
   const { results } = await env.DB.prepare("SELECT k, v FROM meta WHERE k IN ('app_switches', 'app_hijri', 'app_latest', 'app_versions')")
     .all<{ k: string; v: string }>();
@@ -485,7 +513,10 @@ export async function config(env: Env): Promise<Config> {
     switches: kept.app_switches ?? {},
     hijri: kept.app_hijri ?? [],
     latest: { android: '', ios: '', ...kept.app_latest },
-    versions: { android: [], ios: [], ...kept.app_versions },
+    versions: {
+      android: merged(RELEASED.android, kept.app_versions?.android),
+      ios: merged(RELEASED.ios, kept.app_versions?.ios),
+    },
   };
 }
 
@@ -538,7 +569,14 @@ export async function appDocument(env: Env, request: Request, at = Date.now()) {
   )
     .bind(time)
     .all();
-  const { switches, hijri, latest } = await config(env);
+  const { switches, hijri, latest, versions } = await config(env);
+  // Which versions a "lower than" reaches by push: any other may notify of it by itself.
+  const pushedTo = (r: MessageRow) =>
+    (['android', 'ios'] as const).flatMap((p) =>
+      r.platform === 'all' || r.platform === p
+        ? versions[p].filter((v) => compareVersions(v, r.below_version) < 0).map((v) => `${p}-${v}`)
+        : [],
+    );
   const ready = account(env) !== null;
   const both = (ar: string, en: string) => ({ ar, ...(en && { en }) });
   return cached(request, {
@@ -557,6 +595,7 @@ export async function appDocument(env: Env, request: Request, at = Date.now()) {
       notify: r.notify === 1,
       // Sent by push, so that a phone that gets pushes does not notify a second time.
       push: ready && ['pending', 'sending', 'sent'].includes(r.push_state),
+      ...(r.below_version && { pushTo: pushedTo(r) }),
       ...(r.action_type && { action: { type: r.action_type, ...(r.action_value && { value: r.action_value }) } }),
       ...(r.religious === 1 && { source: r.source }),
     })),

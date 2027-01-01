@@ -94,6 +94,7 @@ class RemoteMessage {
     this.belowVersion,
     this.notify = false,
     this.push = false,
+    this.pushTo,
     this.action,
     this.source = '',
   });
@@ -121,6 +122,10 @@ class RemoteMessage {
   /// The server sends it as a push, so a phone that gets those must not notify
   /// of it again.
   final bool push;
+
+  /// With [belowVersion]: the only ones the push goes to, as "android-2.0.0".
+  /// Null for all that the message is for.
+  final Set<String>? pushTo;
   final RemoteAction? action;
 
   /// Where religious words come from.
@@ -310,6 +315,10 @@ RemoteMessage? _message(Object? json) {
     endsAt: ends,
     notify: json['notify'] == true,
     push: json['push'] == true,
+    pushTo: switch (json['pushTo']) {
+      final List<Object?> list => list.whereType<String>().toSet(),
+      _ => null,
+    },
     action: action is Map
         ? RemoteAction.parse('${action['type']}:${action['value'] ?? ''}')
         : null,
@@ -442,7 +451,9 @@ RemoteMessage? messageToNotify(
     messages: [
       for (final m in app.messages)
         if (m.notify &&
-            !(pushed && m.push) &&
+            !(pushed &&
+                m.push &&
+                (m.pushTo?.contains('$platform-$version') ?? true)) &&
             now.difference(m.startsAt) < remoteNewsAge)
           m,
     ],

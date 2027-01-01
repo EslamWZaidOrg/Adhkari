@@ -369,6 +369,34 @@ void main() {
   });
 
   group('push', () {
+    test('a version the push does not reach notifies by itself', () {
+      final app = parseRemoteApp(
+        appJson(
+          messages: [
+            messageJson(
+              'a',
+              extra: {
+                'notify': true,
+                'push': true,
+                'belowVersion': '2.2.0',
+                'pushTo': ['android-2.0.0'],
+              },
+            ),
+          ],
+        ),
+      )!;
+      RemoteMessage? notified(String version) => messageToNotify(
+        app,
+        platform: 'android',
+        version: version,
+        now: _now,
+        done: const {},
+        pushed: true,
+      );
+      expect(notified('2.0.0'), isNull);
+      expect(notified('2.1.0')?.id, 'a');
+    });
+
     test('the trial app listens to the test topics only', () {
       expect(
         pushTopics(ios: false, dev: true, language: 'ar', version: '2.0.0'),
