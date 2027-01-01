@@ -154,6 +154,27 @@
   "versionInfo": "Version {app}, content {content}",
   "sourceQuran": "Quran text",
   "sourceQuranBody": "Tanzil Project, Uthmani text, version 1.1, without any change. A supplication from the Quran can show part of a verse, and says so.",
+  "tafsirName": "Al-Tafsir al-Muyassar",
+  "tafsirTitle": "{surah}, verse {ayah}",
+  "@tafsirTitle": {
+    "placeholders": {
+      "surah": {"type": "String"},
+      "ayah": {"type": "String"}
+    }
+  },
+  "tafsirPrevious": "Previous verse",
+  "tafsirNext": "Next verse",
+  "tafsirShare": "Send the tafsir",
+  "tafsirSource": "Al-Tafsir al-Muyassar from {site}, version {version}",
+  "@tafsirSource": {
+    "placeholders": {
+      "site": {"type": "String"},
+      "version": {"type": "String"}
+    }
+  },
+  "tafsirFailed": "We could not open the tafsir. Close this and try again.",
+  "tafsirSourceTitle": "Quran tafsir",
+  "tafsirSourceBody": "Al-Tafsir al-Muyassar (in Arabic) as published by QuranEnc.com, version 1.0.1 (2026-11-09), without any change.",
   "sourceAdhkar": "Morning and evening adhkar",
   "sourceAdhkarBody": "Morning and Evening Adhkar DB by Seen-Arabic, MIT license. The text and its English translation come from there.",
   "sourceFonts": "Fonts",

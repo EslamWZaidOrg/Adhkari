@@ -337,6 +337,27 @@
   },
   "sourceQuran": "نص القرآن",
   "sourceQuranBody": "مشروع تنزيل، النص العثماني، الإصدار 1.1، من غير أي تعديل. في أدعية من القرآن ممكن يظهر جزء من الآية، ومكتوب عليه كده.",
+  "tafsirName": "التفسير الميسر",
+  "tafsirTitle": "{surah}، آية {ayah}",
+  "@tafsirTitle": {
+    "placeholders": {
+      "surah": {"type": "String"},
+      "ayah": {"type": "String"}
+    }
+  },
+  "tafsirPrevious": "الآية اللي قبلها",
+  "tafsirNext": "الآية اللي بعدها",
+  "tafsirShare": "ابعت التفسير",
+  "tafsirSource": "التفسير الميسر من {site}، الإصدار {version}",
+  "@tafsirSource": {
+    "placeholders": {
+      "site": {"type": "String"},
+      "version": {"type": "String"}
+    }
+  },
+  "tafsirFailed": "معرفناش نفتح التفسير. اقفل وجرّب تاني.",
+  "tafsirSourceTitle": "تفسير القرآن",
+  "tafsirSourceBody": "التفسير الميسر كما ينشره QuranEnc.com، الإصدار 1.0.1 (2026-11-09)، من غير أي تعديل.",
   "sourceAdhkar": "أذكار الصباح والمساء",
   "sourceAdhkarBody": "قاعدة بيانات أذكار الصباح والمساء من Seen-Arabic، رخصة MIT. منها النص والترجمة الإنجليزية.",
   "sourceFonts": "الخطوط",
