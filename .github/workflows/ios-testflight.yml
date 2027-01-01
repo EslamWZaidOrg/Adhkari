@@ -21,15 +21,23 @@ jobs:
         with:
           flutter-version: 3.50.4
           cache: true
-      - run: brew install librsvg
-      - run: bash tool/ios_setup.sh
-      - run: flutter pub get
+      - run: flutter pub get --enforce-lockfile
       - run: dart run tool/bundle_content.dart prod
       - name: Build the archive, unsigned
         run: >
-          flutter build ipa --release --no-codesign
+          flutter build ipa --release --no-codesign --flavor prod
           --build-number=${{ github.run_number }}
           --dart-define=SUPPORT_EMAIL=ahmedsaeed2515@gmail.com
+      # An unsigned archive carries no entitlements, and the export keeps only
+      # what the archive has: without this the app and widget lose their group.
+      - name: Put the entitlements into the archive
+        run: |
+          app=build/ios/archive/Runner.xcarchive/Products/Applications/Runner.app
+          codesign --force --sign - \
+            --entitlements ios/WirdWidget/WirdWidget.entitlements \
+            "$app/PlugIns/WirdWidget.appex"
+          codesign --force --sign - \
+            --entitlements ios/Runner/Runner.entitlements "$app"
       # Apple signs in the cloud with the API key. No certificate is stored
       # here, and no IPA is kept as an artifact of this public repository.
       - name: Sign and upload to App Store Connect

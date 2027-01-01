@@ -2,6 +2,8 @@ name: CI
 
 on:
   pull_request:
+  push:
+    branches: [ios/app-store]
 
 permissions:
   contents: read
@@ -63,4 +65,35 @@ jobs:
           name: adhkari-trial-apk
           path: build/app/outputs/flutter-apk/app-dev-release.apk
           if-no-files-found: error
+          retention-days: 14
+
+  ios:
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+      - run: flutter pub get --enforce-lockfile
+      - run: dart run tool/bundle_content.dart prod
+      - run: flutter build ios --release --no-codesign --flavor prod
+      - name: Check what is inside the app
+        run: |
+          app=build/ios/iphoneos/Runner.app
+          test -d "$app/PlugIns/WirdWidget.appex"
+          test -f "$app/PrivacyInfo.xcprivacy"
+          test -f "$app/PlugIns/WirdWidget.appex/PrivacyInfo.xcprivacy"
+          test -f "$app/adhkar_tone.wav"
+          test -f "$app/prayer_tone.wav"
+          test -f "$app/Frameworks/App.framework/flutter_assets/assets/content/prod/adhkar.json"
+          plutil -p "$app/Info.plist"
+      - name: Walk through the screens on a simulator
+        run: tool/ios_screenshots.sh screenshots
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: ios-screenshots
+          path: screenshots
           retention-days: 14

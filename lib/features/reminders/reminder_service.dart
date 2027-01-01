@@ -45,6 +45,7 @@ const _oldChannels = [
   'dhikr_dua',
   'library_news',
 ];
+
 /// The same sounds in the app bundle of the iPhone.
 const _adhkarSoundFile = 'adhkar_tone.wav';
 const _prayerSoundFile = 'prayer_tone.wav';
@@ -127,9 +128,7 @@ class ReminderService {
         requestAlertPermission: false,
         requestBadgePermission: false,
         requestSoundPermission: false,
-        notificationCategories: l10n == null
-            ? const []
-            : _categoriesOf(l10n),
+        notificationCategories: l10n == null ? const [] : _categoriesOf(l10n),
       ),
     ),
     onDidReceiveNotificationResponse: (response) {
@@ -586,10 +585,7 @@ class ReminderService {
       ),
       payload: NotificationTarget.prayerPayload,
       details: NotificationDetails(
-        iOS: _darwin(
-          _prayerSoundFile,
-          level: InterruptionLevel.timeSensitive,
-        ),
+        iOS: _darwin(_prayerSoundFile, level: InterruptionLevel.timeSensitive),
         android: AndroidNotificationDetails(
           'prayer_times_v2',
           l10n.prayerChannel,

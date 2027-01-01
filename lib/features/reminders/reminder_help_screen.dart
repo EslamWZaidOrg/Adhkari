@@ -114,7 +114,9 @@ class _ReminderHelpScreenState extends ConsumerState<ReminderHelpScreen> {
                 const SizedBox(height: AppSpacing.unit * 2),
                 OutlinedButton(
                   onPressed: () async {
-                    if (!await ref.read(platformProvider).openBatterySettings()) {
+                    if (!await ref
+                        .read(platformProvider)
+                        .openBatterySettings()) {
                       _tell(l10n.batteryUnavailable);
                     }
                   },
@@ -144,7 +146,9 @@ class _ReminderHelpScreenState extends ConsumerState<ReminderHelpScreen> {
                 ])
                   ExpansionTile(
                     tilePadding: EdgeInsetsDirectional.zero,
-                    childrenPadding: const EdgeInsetsDirectional.only(bottom: 12),
+                    childrenPadding: const EdgeInsetsDirectional.only(
+                      bottom: 12,
+                    ),
                     expandedAlignment: AlignmentDirectional.centerStart,
                     expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
                     shape: const Border(),
