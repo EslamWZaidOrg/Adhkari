@@ -925,8 +925,6 @@
   "@seasonRamadanNight": {"placeholders": {"day": {"type": "String"}}},
   "seasonIftarAt": "الإفطار مع المغرب",
   "seasonImsakAt": "الإمساك مع الفجر",
-  "seasonNoCity": "اختار مدينتك علشان يظهر العد للمغرب والفجر.",
-  "seasonChooseCity": "اختار مدينتك",
   "seasonFastingAdhkar": "أذكار وأحاديث الصيام",
   "seasonFriday": "يوم الجمعة",
   "seasonFridayNight": "ليلة الجمعة",

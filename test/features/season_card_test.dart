@@ -199,12 +199,12 @@ void main() {
     expect(stored.hijriAdjustment, 1);
   });
 
-  testWidgets('without a city Ramadan invites to choose one', (tester) async {
+  testWidgets('without a city Ramadan asks for one only once', (tester) async {
     _tall(tester);
     await TestApp(now: _ramadan).pump(tester);
-    expect(find.text(_ar.seasonNoCity), findsOneWidget);
     expect(find.text(_ar.seasonRamadanOffer), findsNothing);
-    await _tap(tester, find.text(_ar.seasonChooseCity));
+    expect(find.text(_ar.chooseCity), findsOneWidget);
+    await _tap(tester, find.text(_ar.chooseCity));
     expect(find.byType(TextField), findsOneWidget);
   });
 
