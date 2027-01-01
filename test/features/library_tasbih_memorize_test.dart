@@ -382,6 +382,11 @@ void main() {
     await _open(tester, app, AppRoutes.tasbih);
     expect(tester.takeException(), isNull);
     expect(find.byTooltip('شيل الذكر'), findsOneWidget);
+    await tester.tap(find.byType(OutlinedButton));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    await tester.tapAt(const Offset(10, 4));
+    await tester.pumpAndSettle();
     for (final sheet in ['السجل', 'أذكار جاهزة']) {
       await tester.tap(find.byTooltip(sheet));
       await tester.pumpAndSettle();

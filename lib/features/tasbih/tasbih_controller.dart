@@ -19,8 +19,9 @@ const tasbihButtonIds = [
   'hadith-10948-3',
   'hadith-3567',
   'hadith-10947-1',
-  'hadith-65086',
   'hadith-5516',
+  // The longest, last: alone it has a whole line.
+  'hadith-65086',
 ];
 
 enum TasbihMode { rounds, target, open }
