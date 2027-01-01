@@ -10,21 +10,33 @@ permissions:
 jobs:
   generate:
     runs-on: macos-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: 3.50.4
           cache: true
-      - run: flutter create --platforms=ios --org app.adhkari .
+      - run: brew install librsvg && sudo gem install xcodeproj
+      - name: Finish the project
+        run: |
+          ruby .github/gen/ios_project.rb
+          icons=ios/Runner/Assets.xcassets/AppIcon.appiconset
+          for file in "$icons"/*.png; do
+            size=$(sips -g pixelWidth "$file" | awk '/pixelWidth/ {print $2}')
+            rsvg-convert -w "$size" -h "$size" store/icon.svg -o "$file"
+            sips -s format jpeg -s formatOptions 100 "$file" --out "$file.jpg" >/dev/null
+            sips -s format png "$file.jpg" --out "$file" >/dev/null
+            rm "$file.jpg"
+          done
       - run: flutter pub get
-      - run: dart run tool/bundle_content.dart dev
-      - run: flutter build ios --config-only --no-codesign --flavor dev || flutter build ios --config-only --no-codesign || true
-      - run: |
-          git status --short
-          tar -czf ios-project.tgz --exclude=ios/Pods --exclude=ios/Flutter/ephemeral ios .metadata
+      - run: dart format lib test tool store && git diff --stat
+      - run: flutter analyze
+        continue-on-error: true
+      - run: flutter build ios --config-only --no-codesign --flavor prod
+      - run: tar -czf ios-project.tgz --exclude=ios/Pods --exclude=ios/Flutter/ephemeral ios lib test tool
       - uses: actions/upload-artifact@v7
         with:
           name: ios-project
           path: ios-project.tgz
+      - run: flutter build ios --release --no-codesign --flavor prod
