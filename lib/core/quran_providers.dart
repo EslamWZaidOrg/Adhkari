@@ -12,6 +12,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 QuranText _decode(Uint8List bytes) => decodeQuran(utf8.decode(bytes));
 
+List<String> _lines(Uint8List bytes) => utf8.decode(bytes).split('\n');
+
 /// The text, decoded away from the UI thread. Once for each run of the app,
 /// or of its work in the background.
 Future<QuranText> loadQuranText() => _text ??= () async {
@@ -25,10 +27,12 @@ Future<QuranText>? _text;
 /// unless a khatma is running. Tests override it.
 final quranProvider = FutureProvider<QuranText>((ref) => loadQuranText());
 
-/// Every verse folded for search, once.
+/// The search, over the verses that the build folded.
 final quranSearchProvider = FutureProvider<QuranSearch>((ref) async {
   final quran = await ref.watch(quranProvider.future);
-  return compute(QuranSearch.new, quran);
+  final data = await rootBundle.load(quranSearchAsset);
+  final folded = await compute(_lines, Uint8List.sublistView(data));
+  return QuranSearch(quran, folded: folded);
 });
 
 /// Where the user last read. The name of the surah is kept with it, so that the

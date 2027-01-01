@@ -1,25 +1,27 @@
 import 'dart:async';
 import 'dart:math';
 
-import 'package:adhkari/features/stats/usage_counts.dart';
-import 'package:adhkari/features/online_library/library_repository.dart';
-import 'package:adhkari/core/library_api.dart';
-import 'package:adhkari/core/database.dart';
 import 'package:adhkari/app/router.dart';
 import 'package:adhkari/app/theme.dart';
 import 'package:adhkari/core/clock.dart';
+import 'package:adhkari/core/database.dart';
+import 'package:adhkari/core/library_api.dart';
+import 'package:adhkari/core/quran_follow.dart';
 import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/core/sync.dart';
 import 'package:adhkari/features/khatma/khatma_providers.dart';
+import 'package:adhkari/features/listen/recitation_controller.dart';
 import 'package:adhkari/features/my_wird/incoming_wird.dart';
+import 'package:adhkari/features/online_library/library_repository.dart';
 import 'package:adhkari/features/prayer/locate.dart';
+import 'package:adhkari/features/push/push_providers.dart';
 import 'package:adhkari/features/reminders/link_opener.dart';
+import 'package:adhkari/features/reminders/notification_target.dart';
 import 'package:adhkari/features/reminders/on_time.dart';
 import 'package:adhkari/features/reminders/reminder_ask.dart';
 import 'package:adhkari/features/reminders/reminder_editor.dart';
-import 'package:adhkari/features/reminders/notification_target.dart';
-import 'package:adhkari/features/push/push_providers.dart';
 import 'package:adhkari/features/remote/remote_state.dart';
+import 'package:adhkari/features/stats/usage_counts.dart';
 import 'package:adhkari/features/suggestions/welcome_presenter.dart';
 import 'package:adhkari/features/suggestions/welcome_rules.dart';
 import 'package:adhkari/l10n/generated/app_localizations.dart';
@@ -72,6 +74,11 @@ class _AdhkariAppState extends ConsumerState<AdhkariApp> {
     ref.listenManual(khatmasProvider, (before, after) {
       if (before?.value != null && after.value != null) _sync();
     });
+    // The reader follows the recitation.
+    ref.listenManual(
+      playingVerseProvider,
+      (_, verse) => ref.read(followedVerseProvider.notifier).follow(verse),
+    );
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _sync();
       _relocate();

@@ -4,8 +4,6 @@ import 'package:adhkari/core/content.dart';
 import 'package:adhkari/core/day_logic.dart';
 import 'package:adhkari/core/library_api.dart';
 import 'package:adhkari/core/quran.dart';
-import 'package:adhkari/features/quran/quran_home_screen.dart';
-import 'package:adhkari/features/quran/quran_reader_screen.dart';
 import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/features/dhikr/dhikr_screen.dart';
 import 'package:adhkari/features/home/home_screen.dart';
@@ -15,12 +13,12 @@ import 'package:adhkari/features/khatma/khatma_received_screen.dart';
 import 'package:adhkari/features/khatma/khatma_screen.dart';
 import 'package:adhkari/features/khatma/khatma_start_screen.dart';
 import 'package:adhkari/features/library/library_screen.dart';
+import 'package:adhkari/features/library/saved_screen.dart';
 import 'package:adhkari/features/listen/downloads_screen.dart';
 import 'package:adhkari/features/listen/listen_data.dart';
 import 'package:adhkari/features/listen/listen_screen.dart';
 import 'package:adhkari/features/listen/mini_player.dart';
 import 'package:adhkari/features/listen/reciters_screen.dart';
-import 'package:adhkari/features/library/saved_screen.dart';
 import 'package:adhkari/features/memorize/memorize_dhikr_screen.dart';
 import 'package:adhkari/features/my_wird/add_adhkar_screen.dart';
 import 'package:adhkari/features/my_wird/incoming_wird.dart';
@@ -34,6 +32,8 @@ import 'package:adhkari/features/prayer/month_screen.dart';
 import 'package:adhkari/features/prayer/prayer_times_screen.dart';
 import 'package:adhkari/features/progress/progress_screen.dart';
 import 'package:adhkari/features/qibla/qibla_screen.dart';
+import 'package:adhkari/features/quran/quran_home_screen.dart';
+import 'package:adhkari/features/quran/quran_reader_screen.dart';
 import 'package:adhkari/features/reminders/adhan_screen.dart';
 import 'package:adhkari/features/reminders/reminder_help_screen.dart';
 import 'package:adhkari/features/reminders/reminders_screen.dart';
@@ -58,8 +58,10 @@ abstract final class AppRoutes {
 
   /// The Quran tab, and the reader opened at a verse.
   static const quran = '/quran';
-  static String quranRead(VerseRef ref) =>
-      '$quran/read/${ref.surah}?ayah=${ref.ayah}';
+
+  /// With [visit], the verse is only looked up: see QuranReaderScreen.visit.
+  static String quranRead(VerseRef ref, {bool visit = false}) =>
+      '$quran/read/${ref.surah}?ayah=${ref.ayah}${visit ? '&visit=1' : ''}';
 
   static const listen = '/listen';
   static const listenReciters = '/listen/reciters';
@@ -191,6 +193,7 @@ final routerProvider = Provider<GoRouter>((ref) {
             key: ValueKey(state.uri.toString()),
             surah: int.parse(state.pathParameters['surah']!),
             ayah: int.tryParse(state.uri.queryParameters['ayah'] ?? '') ?? 1,
+            visit: state.uri.queryParameters['visit'] == '1',
           ),
         ),
         redirect: (_, state) =>

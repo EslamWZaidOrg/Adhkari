@@ -1,5 +1,4 @@
-/// Search in the Quran. Build it once, off the UI thread: folding every verse
-/// takes a moment.
+/// Search in the Quran.
 library;
 
 import 'package:adhkari/core/arabic_text.dart';
@@ -31,10 +30,12 @@ VerseRef? parseVerseRef(String query) {
 }
 
 class QuranSearch {
-  QuranSearch(this.quran)
-    : _verses = foldUthmaniLines([
-        for (final surah in quran.surahs) ...surah.verses,
-      ]),
+  /// [folded] is the verses as [foldUthmaniLines] gives them, which the app
+  /// bundles. Without it they are folded here, which takes a moment.
+  QuranSearch(this.quran, {List<String>? folded})
+    : _verses =
+          folded ??
+          foldUthmaniLines([for (final surah in quran.surahs) ...surah.verses]),
       _names = [
         for (final surah in quran.surahs)
           (

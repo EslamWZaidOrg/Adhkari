@@ -8,6 +8,9 @@ library;
 
 const quranAsset = 'assets/content/quran.txt';
 
+/// Every verse folded for search, one a line, made at build time.
+const quranSearchAsset = 'assets/content/quran_search.txt';
+
 const surahCount = 114;
 const verseCount = 6236;
 
@@ -75,6 +78,28 @@ class Surah {
   VerseRef ref(int ayah) => VerseRef(number, ayah);
 }
 
+/// Verses [from] to [to] of one surah, shown as one paragraph.
+class VerseRun {
+  const VerseRun(this.surah, this.from, this.to);
+
+  final int surah;
+  final int from;
+  final int to;
+
+  @override
+  bool operator ==(Object other) =>
+      other is VerseRun &&
+      other.surah == surah &&
+      other.from == from &&
+      other.to == to;
+
+  @override
+  int get hashCode => Object.hash(surah, from, to);
+
+  @override
+  String toString() => '$surah:$from-$to';
+}
+
 /// Where the parts of the Madinah mushaf begin. All numbers start at 1.
 class QuranMeta {
   QuranMeta({
@@ -133,6 +158,37 @@ class QuranText {
       ref.ayah <= surah(ref.surah).length;
 
   String verse(VerseRef ref) => surah(ref.surah).verses[ref.ayah - 1];
+
+  /// The verses of [page] of the Madinah mushaf, from 1, cut at the surahs.
+  /// Needs the metadata.
+  List<VerseRun> runsOfPage(int page) {
+    final starts = meta!.pageStarts;
+    final last = page < starts.length
+        ? refAt(indexOf(starts[page]) - 1)
+        : refAt(length - 1);
+    final first = starts[page - 1];
+    return [
+      for (var s = first.surah; s <= last.surah; s++)
+        VerseRun(
+          s,
+          s == first.surah ? first.ayah : 1,
+          s == last.surah ? last.ayah : surah(s).length,
+        ),
+    ];
+  }
+
+  /// The whole text in paragraphs: cut where a page of the mushaf starts, or
+  /// every so many characters without the metadata.
+  late final List<VerseRun> paragraphs = meta == null
+      ? [
+          for (final s in surahs)
+            for (final (from, to) in chunkVerses(s, 1, s.length))
+              VerseRun(s.number, from, to),
+        ]
+      : [
+          for (var page = 1; page <= meta!.pageStarts.length; page++)
+            ...runsOfPage(page),
+        ];
 
   /// The place of [ref] among all verses, from 0.
   int indexOf(VerseRef ref) => surah(ref.surah).start + ref.ayah - 1;

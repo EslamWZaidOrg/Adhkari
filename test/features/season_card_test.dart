@@ -133,8 +133,7 @@ void main() {
     app.reminders.allowed = true;
     await app.pump(tester);
     expect(find.text(_ar.seasonFriday), findsOneWidget);
-    // There is no reader of the Quran yet.
-    expect(find.text(_ar.seasonKahf), findsNothing);
+    expect(find.text(_ar.seasonKahf), findsOneWidget);
 
     await _tap(tester, find.text(_ar.seasonFridayOffer));
     var stored = await AppSettings.load(app.db);

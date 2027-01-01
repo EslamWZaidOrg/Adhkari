@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:adhkari/core/arabic_text.dart';
 import 'package:adhkari/core/quran.dart';
 
 const _text = 'content/raw/tanzil/quran-uthmani.xml';
@@ -33,15 +34,26 @@ QuranText readTanzil({String text = _text, String data = _data}) {
   return quran;
 }
 
-/// Writes [quranAsset], the same for both flavors and both platforms.
+/// The folded verses that search reads, so that a phone need not fold them.
+/// They are no copy of the text to be read: letters are dropped and merged.
+String encodeQuranSearch(QuranText quran) =>
+    foldUthmaniLines([for (final s in quran.surahs) ...s.verses]).join('\n');
+
+/// Writes [quranAsset] and [quranSearchAsset], the same for both flavors and
+/// both platforms.
 void writeQuranAsset() {
-  final asset = encodeQuran(
-    readTanzil(),
-    notice: tanzilNotice(File(_text).readAsStringSync()),
+  final quran = readTanzil();
+  _write(
+    quranAsset,
+    encodeQuran(quran, notice: tanzilNotice(File(_text).readAsStringSync())),
   );
-  final output = File(quranAsset);
+  _write(quranSearchAsset, encodeQuranSearch(quran));
+}
+
+void _write(String path, String content) {
+  final output = File(path);
   // Gradle runs this for each flavor: leave an asset that is up to date alone.
-  if (output.existsSync() && output.readAsStringSync() == asset) return;
+  if (output.existsSync() && output.readAsStringSync() == content) return;
   output.parent.createSync(recursive: true);
-  output.writeAsStringSync(asset);
+  output.writeAsStringSync(content);
 }
