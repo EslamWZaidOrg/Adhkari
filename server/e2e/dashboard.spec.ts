@@ -120,6 +120,8 @@ test.describe.serial('the whole dashboard', () => {
     await page.locator('input[type="file"]').setInputFiles({ name: 'a.png', mimeType: 'image/png', buffer: png(1600, 2000, true) });
     await expect(page.getByText('اتحفظ', { exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'ستوري 9:16' }).click();
+    // The new crop is encoded and uploaded; publishing before that keeps the old one.
+    await expect(page.getByText('بيجهّز الصورة…')).toHaveCount(0);
     await expect.poll(async () => (await api(page, '/admin/api/items?q=' + encodeURIComponent('من الاختبار'))).total).toBeDefined();
     await page.getByLabel('العنوان', { exact: true }).fill('صورة من الاختبار');
     await page.getByLabel('القسم').selectOption({ label: 'قسم الاختبار' });
@@ -231,7 +233,7 @@ test.describe.serial('the whole dashboard', () => {
 
   test('statistics: empty, then with numbers', async ({ page }) => {
     await signIn(page);
-    await nav(page, 'الإحصائيات');
+    await page.goto('/#/stats');
     await expect(page.getByText('لسه مفيش أرقام')).toBeVisible();
     await look(page, '17a-stats-empty');
     const shares = { app: 2, 'hadith-65906@whatsapp': 4, 'hadith-65906@copy': 2, 'hadith-4201@text': 3, 'quran-20-25@save': 1, [`lib:${'0'.repeat(36)}`]: 3 };
@@ -247,6 +249,58 @@ test.describe.serial('the whole dashboard', () => {
     await look(page, '17c-stats-360');
   });
 
+  test('messages, switches and the Hijri correction', async ({ page }) => {
+    await signIn(page);
+    await nav(page, 'التطبيق');
+    await page.getByRole('link', { name: 'رسالة جديدة' }).click();
+    await page.getByLabel('العنوان', { exact: true }).fill(`رسالة تجريبية ${test.info().project.name}`);
+    await page.getByLabel('النص', { exact: true }).fill('نص تجريبي للرسالة.');
+    await page.getByLabel('فيه نص ديني').uncheck();
+    await look(page, '28-compose');
+    await expect(page.getByText(/^(false|0)$/)).toHaveCount(0);
+    await page.getByRole('button', { name: 'ابعت الرسالة' }).click();
+    await expect(page.getByText('ظاهرة دلوقتي')).toBeVisible();
+    await look(page, '29-messages');
+    await expect(page.getByText(/^(false|0)$/)).toHaveCount(0);
+
+    // A notification asks a second time, and says what it will send.
+    await page.getByRole('link', { name: 'انسخها رسالة جديدة' }).click();
+    await page.getByLabel('ابعتها إشعار كمان').check();
+    await page.getByLabel('فيه نص ديني').uncheck();
+    const day = new Date(Date.now() + 2 * 86400_000).toISOString().slice(0, 10);
+    await page.getByLabel('تبدأ').fill(`${day}T12:00`);
+    await page.getByLabel('تنتهي').fill(`${day}T20:00`);
+    await page.getByRole('button', { name: 'ابعت الرسالة' }).click();
+    await expect(page.getByRole('dialog')).toContainText('رسالة تجريبية');
+    await look(page, '30-confirm-notification', false);
+    await page.getByRole('dialog').getByRole('button', { name: 'ابعت' }).click();
+    await expect(page.getByText('مجدولة')).toBeVisible();
+    const sent = (await api(page, '/admin/api/messages')).messages.find((m: any) => m.notify);
+    expect(sent.startsAt).toBe(`${day}T10:00:00.000Z`);
+
+    await page.goto('/#/switches');
+    await page.getByLabel('شغالة').nth(1).uncheck();
+    await page.getByLabel('السبب اللي هيظهر للمستخدم').nth(1).fill('صيانة تجريبية');
+    await page.getByRole('button', { name: 'احفظ المفاتيح' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'أيوه' }).click();
+    await expect.poll(async () => (await api(page, '/v1/app')).switches.library?.on).toBe(false);
+    await look(page, '31-switches');
+    await page.getByLabel('Android', { exact: true }).fill('1.11.0');
+    await page.getByRole('button', { name: 'أعلن إصدار أندرويد' }).click();
+    await expect(page.getByLabel('أقدم من إصدار')).toHaveValue('1.11.0');
+
+    await page.goto('/#/hijri');
+    await page.getByLabel('التصحيح بالأيام').selectOption('-1');
+    await page.getByRole('button', { name: 'احفظ' }).click();
+    await expect(page.getByRole('button', { name: 'شيل' })).toBeVisible();
+    await look(page, '32-hijri');
+
+    await page.goto('/#/');
+    await expect(page.getByRole('heading', { name: 'على التطبيق دلوقتي' })).toBeVisible();
+    await look(page, '33-overview-app');
+    await expect(page.getByText(/^(false|0)$/)).toHaveCount(0);
+  });
+
   test('backup, history, admins, English and dark', async ({ page }) => {
     await signIn(page);
     await nav(page, 'المزيد');
@@ -255,9 +309,14 @@ test.describe.serial('the whole dashboard', () => {
     const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'نزّل نسخة كاملة بالصور' }).click()]);
     const zip = readFileSync((await download.path())!);
     expect(zip.subarray(0, 4).toString('binary')).toBe('PK\x03\x04');
+    const messages = async () => (await api(page, '/admin/api/messages')).messages.length;
+    const before = await messages();
+    expect(before).toBeGreaterThan(0);
     await page.getByLabel('استبدل العناصر').check();
     await page.getByLabel('استرجاع من نسخة').setInputFiles({ name: 'backup.zip', mimeType: 'application/zip', buffer: zip });
     await expect(page.getByText('الاستيراد خلص')).toContainText('٠ فيه مشكلة');
+    // The messages that are here already are not doubled.
+    expect(await messages()).toBe(before);
 
     await page.getByRole('button', { name: 'ضيف مدير' }).click();
     await page.getByLabel('اسم المستخدم').fill('second');
@@ -291,5 +350,45 @@ test.describe.serial('the whole dashboard', () => {
       await expect(page.locator('main h1')).toBeVisible();
       await look(page, name);
     }
+  });
+
+  test('a reviewer: the review page, and nothing of the app', async ({ page }) => {
+    await signIn(page);
+    // As the dashboard's own requests: the server refuses a change without its origin.
+    const headers = { 'X-Adhkari': '1', Origin: new URL(page.url()).origin };
+    const row = (id: string) => ({
+      'المعرّف': id, 'الوقت': 'صباح', 'النص': `نص تجريبي ${id}`, 'الآيات': '', 'التخريج': 'مصدر تجريبي',
+      'نص الحديث في المصدر': 'كلام تجريبي كامل', 'القرار': '', 'اسم المراجع': '', 'الحكم': '', 'من حكم به': '', 'بصمة (لا تغيّرها)': `hash-${id}`,
+    });
+    const sheet = { sheet: 'adhkar', columns: Object.keys(row('x')), rows: ['a-1', 'a-2'].map((id, ord) => ({ ord, data: row(id), level: 'A', note: 'ملاحظة' })) };
+    const uploaded = await page.request.post('/admin/api/review', { headers, data: sheet });
+    expect(uploaded.ok(), await uploaded.text()).toBe(true);
+    const added = await page.request.post('/admin/api/admins', { headers, data: { username: 'reader', password: 'reader password 1', role: 'reviewer', current: PASSWORD } });
+    expect(added.ok()).toBe(true);
+
+    await nav(page, 'المزيد');
+    await page.getByRole('button', { name: 'خروج', exact: true }).click();
+    await page.getByLabel('اسم المستخدم').fill('reader');
+    await page.getByLabel('كلمة السر').fill('reader password 1');
+    await page.getByRole('button', { name: 'دخول' }).click();
+    await expect(page.locator('nav.dock')).toBeVisible();
+    await expect(page.locator('nav.dock').getByRole('link', { name: 'التطبيق' })).toHaveCount(0);
+    await look(page, '34-reviewer-home');
+    for (const hash of ['#/messages', '#/compose', '#/switches', '#/hijri', '#/stats']) {
+      await page.goto(`/${hash}`);
+      await expect(page.locator('main h1')).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'رسالة جديدة' })).toHaveCount(0);
+      await expect(page.getByRole('heading', { name: 'المفاتيح والإصدار' })).toHaveCount(0);
+    }
+    for (const path of ['messages', 'app', 'stats?days=30']) expect((await page.request.get(`/admin/api/${path}`)).status()).toBe(403);
+    for (const [path, data] of [['messages', {}], ['messages/test', {}], ['messages/x/stop', {}]] as const) {
+      expect((await page.request.post(`/admin/api/${path}`, { headers, data })).status()).toBe(403);
+    }
+    for (const path of ['app/switches', 'app/hijri', 'app/latest']) {
+      expect((await page.request.put(`/admin/api/${path}`, { headers, data: {} })).status()).toBe(403);
+    }
+    await nav(page, 'المراجعة');
+    await expect(page.getByText('نص تجريبي a-1').first()).toBeVisible();
+    await look(page, '35-reviewer-review');
   });
 });
