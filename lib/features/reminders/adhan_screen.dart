@@ -311,8 +311,11 @@ class _AdhanScreenState extends ConsumerState<AdhanScreen> {
                   contentPadding: tilePadding,
                   title: Text(l10n.adhanOverSilent),
                   value: alerts.overSilent,
-                  onChanged: (value) =>
-                      unawaited(_change((a) => a.copyWith(overSilent: value))),
+                  // A silent phone matters only with this off.
+                  onChanged: (value) async {
+                    await _change((a) => a.copyWith(overSilent: value));
+                    if (mounted) await _check();
+                  },
                 ),
             ],
           ),

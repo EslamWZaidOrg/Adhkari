@@ -22,6 +22,7 @@ void main() {
   final played = <MethodCall>[];
   final asked = <MethodCall>[];
   var alarmVolume = 5;
+  var silent = false;
   final adhan = PrayerSound.recordings.first;
 
   setUpAll(loadAppFonts);
@@ -33,13 +34,14 @@ void main() {
     });
     asked.clear();
     alarmVolume = 5;
+    silent = false;
     messenger.setMockMethodCallHandler(phone, (call) async {
       asked.add(call);
       return switch (call.method) {
         'preview' || 'test' => true,
         'state' => {
           'alarmVolume': alarmVolume,
-          'silent': false,
+          'silent': silent,
           'blocked': false,
         },
         _ => null,
@@ -200,6 +202,28 @@ void main() {
     expect(now().adhanOn, isFalse);
     expect(now().heardAt(PrayerTime.fajr), PrayerSound.tone);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a silent phone is said once the adhan keeps to it', (
+    tester,
+  ) async {
+    silent = true;
+    final l10n = lookupAppLocalizations(const Locale('ar'));
+    final app = TestApp(
+      settings: AppSettings(
+        onboarded: true,
+        prayer: cairo,
+        prayerAlerts: const PrayerAlerts().withAdhan(true),
+      ),
+    )..reminders.allowed = true;
+    await open(tester, app);
+    expect(find.text(l10n.adhanSilentNow), findsNothing);
+    await tester.tap(find.text(l10n.adhanOverSilent));
+    await tester.pumpAndSettle();
+    expect(find.text(l10n.adhanSilentNow), findsOneWidget);
+    await tester.tap(find.text(l10n.adhanLetOverSilent));
+    await tester.pumpAndSettle();
+    expect(find.text(l10n.adhanSilentNow), findsNothing);
   });
 
   testWidgets('an alarm volume of zero is said and put right', (tester) async {
