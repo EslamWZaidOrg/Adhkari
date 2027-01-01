@@ -64,6 +64,8 @@ Future<void> main() async {
     null => null,
     // The notification of the adhan of Android.
     Uri(host: 'prayer') => const PrayerTarget(),
+    // The spoken dhikr of Android.
+    Uri(host: 'dhikr', pathSegments: [final id]) => DhikrTarget(id),
     _ => switch (kindFromWidgetUri(uri)) {
       final kind? => WirdTarget(kind),
       null => const HomeTarget(),

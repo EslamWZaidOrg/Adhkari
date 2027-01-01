@@ -462,4 +462,34 @@ void main() {
     await sync(service, const AppSettings());
     expect(pending, {991});
   });
+
+  test('a spoken prayer on Android is no notification and still a prayer '
+      'of the inbox', () async {
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, (call) async {
+          calls.add(call);
+          return switch (call.method) {
+            'areNotificationsEnabled' => true,
+            'pendingNotificationRequests' => <Object>[],
+            'getActiveNotifications' => <Object>[],
+            _ => null,
+          };
+        });
+    final alerts = const PrayerAlerts(
+      enabled: true,
+      early: false,
+      prayers: {PrayerTime.asr},
+    ).withSound(PrayerTime.asr, PrayerSound.voice);
+    await sync(
+      ReminderService(),
+      AppSettings(
+        prayer: cairo,
+        prayerAlerts: alerts,
+        message: const AppMessage(enabled: false),
+      ),
+    );
+    expect(scheduled().where((n) => n['payload'] == 'prayer'), isEmpty);
+    final kept = parseInboxPlan(await db.readValue(inboxPlanKey));
+    expect(kept.where((e) => e.kind == InboxKind.prayer), isNotEmpty);
+  });
 }

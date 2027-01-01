@@ -42,7 +42,8 @@ class PlannedPrayer {
   /// The time of the prayer itself.
   final DateTime time;
 
-  /// What is heard with it: the short tone, or at the time an adhan.
+  /// What is heard with it: the short tone, the spoken words, or at the time
+  /// an adhan.
   final PrayerSound sound;
 
   /// Whether it comes ahead of the prayer.
@@ -72,6 +73,9 @@ Iterable<PlannedPrayer> allPrayerAlerts(
           prayer,
           time.subtract(Duration(minutes: alerts.before)),
           time,
+          sound: alerts.spokenEarly.contains(prayer)
+              ? PrayerSound.voice
+              : PrayerSound.tone,
         );
       }
       var sound = alerts.heardAt(prayer);

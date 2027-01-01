@@ -24,6 +24,9 @@ import 'package:adhkari/features/reminders/season_planner.dart';
 import 'package:adhkari/features/remote/remote_app.dart';
 import 'package:adhkari/features/reminders/share_planner.dart';
 import 'package:adhkari/features/suggestions/suggestion_labels.dart';
+import 'package:adhkari/features/reminders/voice/voice_channel.dart';
+import 'package:adhkari/features/reminders/voice/voice_config.dart';
+import 'package:adhkari/features/reminders/voice/voice_plan.dart';
 import 'package:adhkari/l10n/generated/app_localizations.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -36,6 +39,7 @@ const _startAction = 'start';
 const _testId = 990;
 const _laterTestId = 991;
 const _libraryNewsId = 980;
+const _voiceTryId = 992;
 
 /// The channel of news, also of those that come by push (server/src/push.ts
 /// and the manifest name it too).
@@ -105,6 +109,8 @@ class ReminderService {
   final _alarms = const PlannedAlarms();
 
   final _popups = const PopupChannel();
+
+  final _voice = const VoiceChannel();
 
   /// What is scheduled, with a mark of its time and words. Null until the marks
   /// of the last start are read: those whose alarm is gone, as after a force
@@ -263,11 +269,17 @@ class ReminderService {
       content: content,
       facts: facts,
     );
-    // On Android an adhan is not a notification: the app plays it itself.
-    final plan = soonest([
+    // On Android an adhan and a spoken prayer time are not notifications: the
+    // app plays them itself.
+    final due = [
       for (final item in upcoming(all, now))
-        if (isIOS || !isAdhan(item)) item,
-    ], isIOS ? iosPlanLimit : null);
+        if (isIOS || !(isAdhan(item) || isSpoken(item))) item,
+    ];
+    final plan = soonest(due, isIOS ? iosPlanLimit : null);
+    // The sound files of an iPhone notification have to be there beforehand.
+    final sounds = isIOS
+        ? await _voice.prepare(_spokenIn(plan, settings))
+        : const <String, String>{};
     final late = lateIds(all, now);
     // For the page of notifications: what is about to ring, and what was due.
     await _attempt('the inbox', () async {
@@ -276,7 +288,11 @@ class ReminderService {
         [
           for (final item in [
             ...plan,
-            if (!isIOS) ...upcoming(all, now).where(isAdhan),
+            if (!isIOS)
+              ...upcoming(
+                all,
+                now,
+              ).where((item) => isAdhan(item) || isSpoken(item)),
           ])
             if (isInboxNotification(item.id))
               _inboxEntry(item, _noticeOf(item, settings, l10n)),
@@ -311,10 +327,23 @@ class ReminderService {
         await _attempt('dismiss', () => _dismissShown(kind));
       }
     }
+    if (isIOS) {
+      // A new spoken dhikr takes the place of the old ones: no pile.
+      await _attempt('dismiss the spoken', () async {
+        for (final n in await _plugin.getActiveNotifications()) {
+          final id = n.id;
+          if (id == null || id < voiceIdBase || id >= voiceIdBase + 100) {
+            continue;
+          }
+          scheduled.remove(id);
+          await _plugin.cancel(id: id);
+        }
+      });
+    }
     var added = 0;
     for (final item in plan) {
       await _attempt('${item.id}', () async {
-        final notice = _noticeOf(item, settings, l10n);
+        final notice = _noticeOf(item, settings, l10n, sounds);
         final mark = markOf(
           [
             appVersion,
@@ -323,6 +352,7 @@ class ReminderService {
             notice.title,
             notice.body,
             notice.payload,
+            ?notice.sound,
           ].join('|'),
         );
         if (scheduled[item.id] == mark) return;
@@ -343,6 +373,18 @@ class ReminderService {
           for (final item in dueAdhans(all, now))
             adhanItem(item, settings, l10n),
         ]),
+      );
+      await _attempt(
+        'the spoken',
+        () => _voice.plan(
+          voiceConfig(
+            all: all,
+            now: now,
+            settings: settings,
+            content: content,
+            l10n: l10n,
+          ),
+        ),
       );
       await _attempt(
         'the lock screen',
@@ -380,6 +422,56 @@ class ReminderService {
     body: notice.body,
     payload: notice.payload,
   );
+
+  /// Shows and says one spoken dhikr now. "ok", "quiet", "noVoice" or
+  /// "blocked", as [VoiceChannel.tryNow] says.
+  Future<String> tryVoice(
+    AppSettings settings,
+    ContentLibrary content,
+    AppLocalizations l10n,
+  ) async {
+    final phrases = chosenPhrases(content, settings.voice);
+    if (phrases.isEmpty) return 'blocked';
+    final dhikr = phrases.first;
+    if (!isIOS) {
+      return _voice.tryNow({
+        ...voicePhraseItem(dhikr, l10n),
+        'speak': settings.voice.speak,
+        'volume': settings.voice.volume / 100,
+        'channel': l10n.voiceChannel,
+      });
+    }
+    final item = Planned(_voiceTryId, DateTime.now(), VoiceDue(dhikr));
+    final sounds = await _voice.prepare(_spokenIn([item], settings));
+    final notice = _noticeOf(item, settings, l10n, sounds);
+    await _plugin.show(
+      id: _voiceTryId,
+      title: notice.title,
+      body: notice.body,
+      payload: notice.payload,
+      notificationDetails: notice.details,
+    );
+    return settings.voice.speak && notice.sound == null ? 'noVoice' : 'ok';
+  }
+
+  /// The phrases that [plan] says aloud.
+  List<VoicePhrase> _spokenIn(List<Planned> plan, AppSettings settings) {
+    final phrases = <String, String>{};
+    for (final item in plan) {
+      switch (item.source) {
+        case VoiceDue(:final dhikr) when settings.voice.speak:
+          phrases[voiceKey(dhikr.id)] = dhikr.text;
+        case final PlannedPrayer prayer when prayer.sound == PrayerSound.voice:
+          final spoken = spokenPrayer(prayer);
+          phrases[spoken.key] = spoken.text;
+        case _:
+      }
+    }
+    return [
+      for (final MapEntry(:key, :value) in phrases.entries)
+        (key: key, text: value),
+    ];
+  }
 
   /// A dhikr that stays in the shade, changing a few times a day.
   Future<void> _pin(
@@ -552,7 +644,12 @@ class ReminderService {
         ),
       );
 
-  _Notice _noticeOf(Planned item, AppSettings settings, AppLocalizations l10n) {
+  _Notice _noticeOf(
+    Planned item,
+    AppSettings settings,
+    AppLocalizations l10n, [
+    Map<String, String> sounds = const {},
+  ]) {
     final day = _dayNumber(item.at);
     switch (item.source) {
       case final PlannedReminder reminder:
@@ -626,7 +723,23 @@ class ReminderService {
           details: _details(l10n, withSnooze: false, withStart: false),
         );
       case final PlannedPrayer prayer:
-        return _prayerNotice(prayer, settings, l10n);
+        return _prayerNotice(prayer, settings, l10n, sounds);
+      case VoiceDue(:final dhikr):
+        final sound = settings.voice.speak ? sounds[voiceKey(dhikr.id)] : null;
+        return _Notice(
+          title: l10n.voiceNotifyTitle,
+          body: dhikr.text,
+          payload: NotificationTarget.dhikrPayload(dhikr.id),
+          sound: sound,
+          // Only an iPhone plans these here. Without a file it comes silently.
+          details: NotificationDetails(
+            iOS: DarwinNotificationDetails(
+              sound: sound,
+              presentSound: sound != null,
+              threadIdentifier: 'voice',
+            ),
+          ),
+        );
       case final PlannedSeason season:
         return _seasonNotice(season, settings, l10n);
       case final PlannedShare share:
@@ -737,7 +850,12 @@ class ReminderService {
     PlannedPrayer prayer,
     AppSettings settings,
     AppLocalizations l10n,
+    Map<String, String> sounds,
   ) {
+    // Without an Arabic voice the tone is heard instead.
+    final spoken = prayer.sound == PrayerSound.voice
+        ? sounds[spokenPrayer(prayer).key]
+        : null;
     final before = prayer.time.difference(prayer.at);
     final name = l10n.prayerName(prayer.prayer);
     // Long enough to be seen, and gone before it is old news.
@@ -757,12 +875,15 @@ class ReminderService {
       ),
       // Only an iPhone gets here with an adhan: its notification holds the
       // beginning, and a tap plays the whole of it.
+      sound: spoken,
       payload: prayer.sound.isAdhan
           ? NotificationTarget.adhanPayload(prayer.sound)
           : NotificationTarget.prayerPayload,
       details: NotificationDetails(
         iOS: _darwin(
-          prayer.sound.isAdhan ? '${prayer.sound.file}.caf' : _prayerSoundFile,
+          prayer.sound.isAdhan
+              ? '${prayer.sound.file}.caf'
+              : spoken ?? _prayerSoundFile,
           level: InterruptionLevel.timeSensitive,
         ),
         android: AndroidNotificationDetails(
@@ -947,7 +1068,11 @@ class _Notice {
     required this.body,
     required this.payload,
     required this.details,
+    this.sound,
   });
+
+  /// The rendered voice of an iPhone, which can change while the words do not.
+  final String? sound;
 
   final String title;
   final String body;

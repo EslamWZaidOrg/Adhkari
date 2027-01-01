@@ -16,6 +16,7 @@ import 'package:adhkari/features/reminders/adhan_plan.dart';
 import 'package:adhkari/features/reminders/on_time.dart';
 import 'package:adhkari/features/reminders/reminder_editor.dart';
 import 'package:adhkari/features/reminders/reminder_service.dart';
+import 'package:adhkari/features/reminders/voice/voice_screen.dart';
 import 'package:adhkari/l10n/generated/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -164,11 +165,30 @@ class _AdhanScreenState extends ConsumerState<AdhanScreen> {
   Future<void> _choose(PrayerTime prayer, PrayerSound sound) async {
     if (sound != PrayerSound.none && (!await _ready() || !mounted)) return;
     await _change((alerts) => alerts.withSound(prayer, sound));
+    if (sound == PrayerSound.voice && mounted && !isIOS) {
+      await askExactAlarms(context, ref);
+    }
+  }
+
+  /// The alert before [prayer]: the short tone, or its words said aloud.
+  Future<void> _chooseEarly(PrayerTime prayer, bool spoken) async {
+    if (spoken && (!await _ready() || !mounted)) return;
+    await _change(
+      (alerts) => alerts.copyWith(
+        spokenEarly: spoken
+            ? {...alerts.spokenEarly, prayer}
+            : alerts.spokenEarly.difference({prayer}),
+      ),
+    );
+    if (spoken && mounted && !isIOS) await askExactAlarms(context, ref);
   }
 
   Future<void> _pick(PrayerTime prayer, PrayerSound current) async {
     final l10n = AppLocalizations.of(context);
-    final picked = await showDialog<PrayerSound>(
+    final alerts = ref.read(settingsProvider).prayerAlerts;
+    final early = alerts.spokenEarly.contains(prayer);
+    // A sound for the time, or the choice for the alert before it.
+    final picked = await showDialog<(PrayerSound?, bool?)>(
       context: context,
       builder: (context) => SimpleDialog(
         title: Text(l10n.prayerName(prayer)),
@@ -178,12 +198,22 @@ class _AdhanScreenState extends ConsumerState<AdhanScreen> {
               title: Text(soundName(l10n, sound)),
               selected: sound == current,
               trailing: sound == current ? const Icon(AppIcons.check) : null,
-              onTap: () => Navigator.of(context).pop(sound),
+              onTap: () => Navigator.of(context).pop((sound, null)),
+            ),
+          if (alerts.earlyOn && alerts.prayers.contains(prayer))
+            SwitchListTile(
+              title: Text(l10n.voiceEarlySpoken),
+              subtitle: Text(l10n.voiceEarlyTitle),
+              value: early,
+              onChanged: (value) => Navigator.of(context).pop((null, value)),
             ),
         ],
       ),
     );
-    if (picked != null && mounted) await _choose(prayer, picked);
+    if (picked == null || !mounted) return;
+    final (sound, spoken) = picked;
+    if (sound != null) await _choose(prayer, sound);
+    if (spoken != null) await _chooseEarly(prayer, spoken);
   }
 
   /// The next prayer with the full adhan, and its time.
@@ -426,7 +456,15 @@ class _AdhanScreenState extends ConsumerState<AdhanScreen> {
                               '${l10n.timeOf(times[prayer]!, settings)}',
                     style: theme.titleMedium,
                   ),
-                  subtitle: Text(soundName(l10n, alerts.heardAt(prayer))),
+                  subtitle: Text(
+                    [
+                      soundName(l10n, alerts.heardAt(prayer)),
+                      if (alerts.earlyOn &&
+                          alerts.prayers.contains(prayer) &&
+                          alerts.spokenEarly.contains(prayer))
+                        l10n.voiceEarlySpoken,
+                    ].join(' · '),
+                  ),
                   trailing: const Icon(
                     AppIcons.expand,
                     size: AppIconSize.inline,
@@ -435,6 +473,12 @@ class _AdhanScreenState extends ConsumerState<AdhanScreen> {
                 ),
             ],
           ),
+          if (PrayerAlerts.allPrayers.any(
+            (p) =>
+                alerts.heardAt(p) == PrayerSound.voice ||
+                alerts.spokenEarly.contains(p),
+          ))
+            const VoiceStatus(),
           // Battery saving and the habits of some makers: advice, not a fault.
           if (!isIOS) ...[
             gap,

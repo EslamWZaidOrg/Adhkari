@@ -46,6 +46,7 @@ import 'package:adhkari/features/quran/quran_reader_screen.dart';
 import 'package:adhkari/features/reminders/adhan_screen.dart';
 import 'package:adhkari/features/reminders/reminder_help_screen.dart';
 import 'package:adhkari/features/reminders/reminders_screen.dart';
+import 'package:adhkari/features/reminders/voice/voice_screen.dart';
 import 'package:adhkari/features/remote/feature_gate.dart';
 import 'package:adhkari/features/remote/remote_app.dart';
 import 'package:adhkari/features/session/session_screen.dart';
@@ -103,6 +104,7 @@ abstract final class AppRoutes {
   static String prayerGuide(PrayerTime prayer) =>
       '/prayer-guide/${prayer.name}';
   static const adhan = '/adhan';
+  static const voiceDhikr = '/voice-dhikr';
   static const cities = '/cities';
   static const qibla = '/qibla';
   static const prayerMonth = '/prayer-month';
@@ -336,6 +338,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       _page(AppRoutes.reminderHelp, (_) => const ReminderHelpScreen()),
       _page(AppRoutes.prayerTimes, (_) => const PrayerTimesScreen()),
       _page(AppRoutes.adhan, (_) => const AdhanScreen()),
+      _page(AppRoutes.voiceDhikr, (_) => const VoiceScreen()),
       _page(
         '/prayer-guide/:prayer',
         (state) => PrayerGuideScreen(

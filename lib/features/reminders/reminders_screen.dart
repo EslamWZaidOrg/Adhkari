@@ -15,6 +15,7 @@ import 'package:adhkari/features/reminders/prayer_editor.dart';
 import 'package:adhkari/features/reminders/reminder_editor.dart';
 import 'package:adhkari/features/reminders/share_pictures_editor.dart';
 import 'package:adhkari/features/reminders/shown_editor.dart';
+import 'package:adhkari/features/reminders/voice/voice_screen.dart';
 import 'package:adhkari/features/season/season_settings.dart';
 import 'package:adhkari/features/share_today/share_pick.dart';
 import 'package:adhkari/l10n/generated/app_localizations.dart';
@@ -132,13 +133,10 @@ class _RemindersScreenState extends ConsumerState<RemindersScreen> {
           // Beside the other Friday one, so that the two are told apart.
           const OccasionReminders(),
           gap,
-          SectionHeader(l10n.notifGroupShare),
-          const AppEntrance(index: 2, child: MessageEditor()),
+          // The three dhikr that come through the day, told apart in one place.
+          SectionHeader(l10n.voiceGroup),
+          const AppEntrance(index: 2, child: VoiceEntry()),
           gap,
-          if (hasPictures) ...[
-            const AppEntrance(index: 2, child: SharePicturesEditor()),
-            gap,
-          ],
           AppEntrance(
             index: 3,
             child: NudgeEditor(
@@ -147,6 +145,14 @@ class _RemindersScreenState extends ConsumerState<RemindersScreen> {
             ),
           ),
           gap,
+          if (!isIOS) ...[const ShownEditor(popupOnly: true), gap],
+          SectionHeader(l10n.notifGroupShare),
+          const AppEntrance(index: 2, child: MessageEditor()),
+          gap,
+          if (hasPictures) ...[
+            const AppEntrance(index: 2, child: SharePicturesEditor()),
+            gap,
+          ],
           ListGroup(
             children: [
               SwitchListTile(

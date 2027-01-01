@@ -3,11 +3,14 @@
 /// and the wirds at the times of the user. Pure but for [loadReminderFacts].
 library;
 
+import 'dart:math';
+
 import 'package:adhkari/features/remote/remote_store.dart';
 import 'package:adhkari/features/remote/remote_app.dart';
 import 'package:adhkari/core/content.dart';
 import 'package:adhkari/core/database.dart';
 import 'package:adhkari/core/day_logic.dart';
+import 'package:adhkari/core/host.dart';
 import 'package:adhkari/core/my_wird.dart';
 import 'package:adhkari/core/quran.dart';
 import 'package:adhkari/core/quran_providers.dart';
@@ -20,6 +23,7 @@ import 'package:adhkari/features/reminders/prayer_planner.dart';
 import 'package:adhkari/features/reminders/reminder_planner.dart';
 import 'package:adhkari/features/reminders/season_planner.dart';
 import 'package:adhkari/features/reminders/share_planner.dart';
+import 'package:adhkari/features/reminders/voice/voice_plan.dart';
 import 'package:adhkari/features/suggestions/rotation.dart';
 import 'package:adhkari/features/suggestions/suggestion_controller.dart';
 
@@ -179,7 +183,7 @@ class Planned {
   /// A [PlannedPrayer], [PlannedSeason], [PlannedFasting], [PlannedReminder],
   /// [PlannedAgain], [AfterPrayerDue],
   /// [MyWirdDue], [ReviewsDue], [KhatmaDue], [QuranDue], [PlannedShare],
-  /// [PlannedMessage] or [PlannedNudge].
+  /// [PlannedMessage], [PlannedNudge] or, on an iPhone, [VoiceDue].
   final Object source;
 }
 
@@ -271,8 +275,21 @@ List<Planned> planAll({
     ))
       Planned(n.id, n.at, n),
   ];
+  final spaced = _spaced(items);
   return [
-    for (final item in _spaced(items))
+    // An iPhone says the dhikr by notifications of this plan; Android has an
+    // alarm of its own. It gives way to all the others and moves none of them.
+    if (isIOS)
+      for (final item in planVoice(
+        now: now,
+        settings: settings,
+        content: content,
+      ))
+        if (spaced.every(
+          (o) => o.at.difference(item.at).abs() >= notificationGap,
+        ))
+          item,
+    for (final item in spaced)
       // Dropped only now, so that finishing a wird moves nothing else.
       if (switch (item.source) {
         final PlannedReminder r => !doneToday(r.kind, item.at),
@@ -290,10 +307,37 @@ const iosPendingLimit = 64;
 /// test and one to spare.
 const iosPlanLimit = iosPendingLimit - 8;
 
+/// Everything else of so long comes before a spoken dhikr.
+const _beforeVoice = Duration(days: 2);
+
 /// The soonest [limit] of [plan], which is sorted soonest first. The rest is
 /// planned when the app is next opened.
-List<Planned> soonest(List<Planned> plan, int? limit) =>
-    limit == null || plan.length <= limit ? plan : plan.sublist(0, limit);
+///
+/// A spoken dhikr is ranked last: it takes what the others of the next two days
+/// leave, and no more than a third while there are others further ahead.
+List<Planned> soonest(List<Planned> plan, int? limit) {
+  if (limit == null || plan.length <= limit) return plan;
+  final voice = [
+    for (final item in plan)
+      if (item.source is VoiceDue) item,
+  ];
+  if (voice.isEmpty) return plan.sublist(0, limit);
+  final until = plan.first.at.add(_beforeVoice);
+  final near = <Planned>[];
+  final later = <Planned>[];
+  for (final item in plan) {
+    if (item.source is! VoiceDue) {
+      (item.at.isBefore(until) ? near : later).add(item);
+    }
+  }
+  final first = near.take(limit).toList();
+  final room = limit - first.length;
+  final said = voice
+      .take(min(room, max(limit ~/ 3, room - later.length)))
+      .toList();
+  return [...first, ...later.take(room - said.length), ...said]
+    ..sort((a, b) => a.at.compareTo(b.at));
+}
 
 /// The ones still to come.
 List<Planned> upcoming(List<Planned> plan, DateTime now) => [

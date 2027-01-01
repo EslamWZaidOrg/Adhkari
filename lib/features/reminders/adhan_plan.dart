@@ -31,6 +31,7 @@ List<Planned> dueAdhans(List<Planned> all, DateTime now) => [
 String soundName(AppLocalizations l10n, PrayerSound sound) => switch (sound) {
   PrayerSound.none => l10n.adhanNone,
   PrayerSound.tone => l10n.adhanTone,
+  PrayerSound.voice => l10n.voicePrayerSound,
   _ when PrayerSound.recordings.length == 1 => l10n.adhanFull,
   _ => recordingName(l10n, sound),
 };

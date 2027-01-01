@@ -386,6 +386,10 @@ class AdhanService : Service() {
 
         private var awake: PowerManager.WakeLock? = null
 
+        /** Also read by [Voice], which keeps quiet meanwhile. */
+        var isPlaying = false
+            private set
+
         fun hold(context: Context) {
             release()
             awake = context.getSystemService(PowerManager::class.java)
@@ -446,8 +450,9 @@ class AdhanService : Service() {
             return
         }
         Adhan.showSummary(this, next)
-        // The adhan wins over a recitation.
+        // The adhan wins over a recitation, and over a dhikr being said.
         Audio.interrupt()
+        VoicePlayer.stop()
         if (!play(next)) finish()
     }
 
@@ -501,6 +506,7 @@ class AdhanService : Service() {
             listen()
             media.start()
             player = media
+            isPlaying = true
             true
         } catch (_: Exception) {
             media.release()
@@ -576,6 +582,7 @@ class AdhanService : Service() {
         session = null
         player?.release()
         player = null
+        isPlaying = false
         val audio = getSystemService(AudioManager::class.java) ?: return
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             focus?.let(audio::abandonAudioFocusRequest)
