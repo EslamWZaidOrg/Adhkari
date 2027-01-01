@@ -35,8 +35,7 @@ void main() {
       final read = decodeKhatmaCode(code) as KhatmaPartCode;
       expect((read.kind, read.part, read.endDay), (kind, 30, null));
     }
-    final read =
-        decodeKhatmaCode(encodeKhatmaCode(_invite)!) as KhatmaPartCode;
+    final read = decodeKhatmaCode(encodeKhatmaCode(_invite)!) as KhatmaPartCode;
     expect(read.id, _invite.id);
     expect(read.title, _invite.title);
     expect(read.name, _invite.name);
@@ -110,10 +109,7 @@ void main() {
     expect(findKhatmaCode(wird), isNull);
     // What an app from before the khatma says of the new code.
     final seen = findWirdCode('ADHKARI-KHATMA:${encodeKhatmaCode(_invite)}');
-    expect(
-      (seen as WirdCodeFailure).problem,
-      WirdCodeProblem.newerVersion,
-    );
+    expect((seen as WirdCodeFailure).problem, WirdCodeProblem.newerVersion);
   });
 
   test('the juz are divided whole and evenly', () {
@@ -123,10 +119,7 @@ void main() {
       expect(parts.first.fromJuz, 1);
       expect(parts.last.toJuz, 30);
       final sizes = [for (final p in parts) p.toJuz - p.fromJuz + 1];
-      expect(
-        sizes.reduce(max) - sizes.reduce(min),
-        lessThanOrEqualTo(1),
-      );
+      expect(sizes.reduce(max) - sizes.reduce(min), lessThanOrEqualTo(1));
       for (var i = 1; i < parts.length; i++) {
         expect(parts[i].fromJuz, parts[i - 1].toJuz + 1);
       }

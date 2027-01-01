@@ -63,7 +63,10 @@ void main() {
     expect(_text.pageOf(_quran.length - 1), 604);
     expect(_text.pages(0, _quran.length - 1), closeTo(604, 1e-6));
     for (var page = 1; page <= 604; page++) {
-      expect(_text.firstOfPage(page), lessThanOrEqualTo(_text.lastOfPage(page)));
+      expect(
+        _text.firstOfPage(page),
+        lessThanOrEqualTo(_text.lastOfPage(page)),
+      );
       expect(_text.pageOf(_text.firstOfPage(page)), page);
       expect(_text.pageOf(_text.lastOfPage(page)), page);
     }
@@ -186,10 +189,7 @@ void main() {
     expect(ramadanPlan(dayOf(10, 2)!), isNull);
     final before = ramadanPlan(dayOf(8, 20)!)!;
     expect(before.start, dayOf(9, 1));
-    expect(
-      daysBetween(before.start, before.end) + 1,
-      inInclusiveRange(29, 30),
-    );
+    expect(daysBetween(before.start, before.end) + 1, inInclusiveRange(29, 30));
     final within = dayOf(9, 10)!;
     expect(ramadanPlan(within), (start: within, end: before.end));
   });
