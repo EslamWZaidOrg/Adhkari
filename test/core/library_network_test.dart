@@ -1,9 +1,10 @@
 import 'dart:io';
 
+import 'package:adhkari/core/recitation.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  test('only the library client opens connections', () {
+  test('only the library and the recitations open connections', () {
     final network = RegExp(
       r'HttpClient|\b(Raw|Secure|RawSecure|Server)?Socket\b|WebSocket|'
       r'RawDatagramSocket|NetworkImage|Image\.network|package:http/|'
@@ -16,7 +17,15 @@ void main() {
             network.hasMatch(file.readAsStringSync()))
           file.path.replaceAll(r'\', '/'),
     ];
-    expect(users, ['lib/core/library_api.dart']);
+    // Each of them names its own hosts. Nothing else may be added quietly.
+    expect(
+      users,
+      unorderedEquals([
+        'lib/core/library_api.dart',
+        'lib/core/recitation_net.dart',
+      ]),
+    );
+    expect(recitationHosts, {'www.mp3quran.net', 'cdn.mp3quran.net'});
   });
 
   test('the manifest asks for internet and forbids cleartext', () {
