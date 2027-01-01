@@ -179,6 +179,13 @@ void main() {
   test(
     'a download stops without a connection and goes on when asked',
     () async {
+      // Files are written for real, which takes as long as it takes.
+      Future<void> until(bool Function() done) async {
+        for (var i = 0; i < 500 && !done(); i++) {
+          await Future<void>.delayed(const Duration(milliseconds: 10));
+        }
+      }
+
       final folder = Directory.systemTemp.createTempSync('recitations');
       addTearDown(() => folder.deleteSync(recursive: true));
       final transport = FakeRecitations()..timings = sampleTimings;
@@ -198,14 +205,14 @@ void main() {
       expect(await downloads.sizeOf(reading, [112, 113]), 2000);
       transport.offline = true;
       await downloads.add(reading, [112, 113]);
-      await pumpEventQueue();
+      await until(() => container.read(downloadsProvider).problem != null);
       var state = container.read(downloadsProvider);
       expect(state.problem, RecitationProblem.offline);
       expect(state.queue.length, 2);
 
       transport.offline = false;
       await downloads.retry();
-      await pumpEventQueue();
+      await until(() => container.read(downloadsProvider).queue.isEmpty);
       state = container.read(downloadsProvider);
       expect(state.queue, isEmpty);
       final store = await container.read(recitationStoreProvider.future);

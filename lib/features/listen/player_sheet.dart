@@ -206,10 +206,13 @@ final _chosenReadingProvider = FutureProvider.autoDispose<Reading>((ref) async {
 
 /// From verse to verse, how often each and how often all of it.
 class RepeatPanel extends ConsumerStatefulWidget {
-  const RepeatPanel(this.surah, {this.from = 1, super.key});
+  const RepeatPanel(this.surah, {this.from = 1, this.to, super.key});
 
   final Surah surah;
   final int from;
+
+  /// Five verses from [from] without it.
+  final int? to;
 
   @override
   ConsumerState<RepeatPanel> createState() => _RepeatPanelState();
@@ -217,7 +220,7 @@ class RepeatPanel extends ConsumerStatefulWidget {
 
 class _RepeatPanelState extends ConsumerState<RepeatPanel> {
   late int _from = widget.from.clamp(1, widget.surah.length);
-  late int _to = (_from + 4).clamp(1, widget.surah.length);
+  late int _to = (widget.to ?? _from + 4).clamp(_from, widget.surah.length);
   int _verseTimes = 3;
   int _rangeTimes = 1;
   bool _pause = true;

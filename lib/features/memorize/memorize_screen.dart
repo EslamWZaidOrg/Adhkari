@@ -7,9 +7,13 @@ import 'package:adhkari/core/clock.dart';
 import 'package:adhkari/core/content.dart';
 import 'package:adhkari/core/database.dart';
 import 'package:adhkari/core/day_logic.dart';
+import 'package:adhkari/core/quran.dart';
+import 'package:adhkari/core/quran_providers.dart';
 import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/features/library/library_screen.dart';
+import 'package:adhkari/features/memorize/memorize_range.dart';
 import 'package:adhkari/features/memorize/review_steps.dart';
+import 'package:adhkari/features/quran/quran_labels.dart';
 import 'package:adhkari/l10n/generated/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -19,17 +23,39 @@ final memoCardsProvider = StreamProvider<List<MemoCard>>(
   (ref) => ref.watch(databaseProvider).watchMemoCards(),
 );
 
+/// The passages of the Quran that are being memorized.
+final quranMemoCardsProvider = StreamProvider<List<QuranMemoCard>>(
+  (ref) => ref.watch(databaseProvider).watchQuranMemoCards(),
+);
+
+/// Where the reviews of [day] are made, adhkar and verses together, the one
+/// that has waited longest first.
+List<String> dueReviews(
+  List<MemoCard> adhkar,
+  List<QuranMemoCard> verses,
+  ContentLibrary content,
+  String day,
+) {
+  final due = [
+    for (final c in adhkar)
+      if (c.dueDay.compareTo(day) <= 0 && content.byId(c.dhikrId) != null)
+        (c.dueDay, AppRoutes.memorizeDhikr(c.dhikrId)),
+    for (final c in verses)
+      if (c.dueDay.compareTo(day) <= 0)
+        (c.dueDay, AppRoutes.memorizeVerses(c.surah, c.fromAyah, c.toAyah)),
+  ]..sort((a, b) => a.$1.compareTo(b.$1));
+  return [for (final (_, route) in due) route];
+}
+
 /// How many reviews are waiting today. Senior mode does not press.
 final dueCountProvider = Provider<int>((ref) {
   if (ref.watch(settingsProvider.select((s) => s.seniorMode))) return 0;
-  final content = ref.watch(contentProvider);
-  final today = ref.watch(todayProvider);
-  return (ref.watch(memoCardsProvider).value ?? const <MemoCard>[])
-      .where(
-        (c) =>
-            content.byId(c.dhikrId) != null && c.dueDay.compareTo(today) <= 0,
-      )
-      .length;
+  return dueReviews(
+    ref.watch(memoCardsProvider).value ?? const [],
+    ref.watch(quranMemoCardsProvider).value ?? const [],
+    ref.watch(contentProvider),
+    ref.watch(todayProvider),
+  ).length;
 });
 
 /// What is being memorized: today's reviews, then what waits for its day.
@@ -46,25 +72,40 @@ class MemorizeView extends ConsumerWidget {
       for (final c in ref.watch(memoCardsProvider).value ?? <MemoCard>[])
         if (content.byId(c.dhikrId) case final dhikr?) (c, dhikr),
     ];
-    final due = cards.where((c) => c.$1.dueDay.compareTo(today) <= 0);
-    final later = cards.where((c) => c.$1.dueDay.compareTo(today) > 0);
+    final verses = ref.watch(quranMemoCardsProvider).value ?? const [];
+    // Only for the names of the surahs, so not before there is a passage.
+    final quran = verses.isEmpty ? null : ref.watch(quranProvider).value;
+    bool isDue(String day) => day.compareTo(today) <= 0;
+    final due = cards.where((c) => isDue(c.$1.dueDay));
+    final later = cards.where((c) => !isDue(c.$1.dueDay));
+    final dueVerses = verses.where((c) => isDue(c.dueDay));
+    final laterVerses = verses.where((c) => !isDue(c.dueDay));
 
+    String dueOn(String day) =>
+        l10n.dueOn(l10n.date(parseDayKey(day), settings));
     Widget tile((MemoCard, Dhikr) entry, {bool showDate = false}) => Padding(
       padding: const EdgeInsetsDirectional.only(bottom: 12),
       child: DhikrTile(
         entry.$2,
         compact: true,
-        subtitle: showDate
-            ? l10n.dueOn(l10n.date(parseDayKey(entry.$1.dueDay), settings))
-            : null,
+        subtitle: showDate ? dueOn(entry.$1.dueDay) : null,
         trailing: ReviewSteps(entry.$1.step),
         onTap: () => context.push(AppRoutes.memorizeDhikr(entry.$2.id)),
       ),
     );
+    Widget passage(QuranMemoCard card, {bool showDate = false}) => Padding(
+      padding: const EdgeInsetsDirectional.only(bottom: 12),
+      child: _PassageTile(
+        card,
+        quran: quran!,
+        date: showDate ? dueOn(card.dueDay) : null,
+      ),
+    );
     void openLibrary() => context.go(AppRoutes.library);
     final bottomRoom = MediaQuery.paddingOf(context).bottom;
+    final dueCount = due.length + dueVerses.length;
 
-    return cards.isEmpty
+    return cards.isEmpty && verses.isEmpty
         ? _Welcome(onChoose: openLibrary)
         : ListView(
             padding: EdgeInsetsDirectional.fromSTEB(
@@ -76,17 +117,21 @@ class MemorizeView extends ConsumerWidget {
             children: [
               AppEntrance(
                 child: _DueCard(
-                  count: due.length,
-                  number: settings.number(due.length),
+                  count: dueCount,
+                  number: settings.number(dueCount),
                 ),
               ),
               const SizedBox(height: 16),
               for (final entry in due) tile(entry),
-              if (later.isNotEmpty) ...[
+              if (quran != null)
+                for (final card in dueVerses) passage(card),
+              if (later.isNotEmpty || laterVerses.isNotEmpty) ...[
                 const SizedBox(height: 20),
                 SectionHeader(l10n.learning),
                 const SizedBox(height: AppSpacing.unit),
                 for (final entry in later) tile(entry, showDate: true),
+                if (quran != null)
+                  for (final card in laterVerses) passage(card, showDate: true),
               ],
               const SizedBox(height: AppSpacing.unit),
               OutlinedButton(
@@ -95,6 +140,48 @@ class MemorizeView extends ConsumerWidget {
               ),
             ],
           );
+  }
+}
+
+class _PassageTile extends ConsumerWidget {
+  const _PassageTile(this.card, {required this.quran, this.date});
+
+  final QuranMemoCard card;
+  final QuranText quran;
+  final String? date;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context).textTheme;
+    final settings = ref.watch(settingsProvider);
+    final surah = quran.surah(card.surah);
+    return AppCard(
+      onTap: () => context.push(
+        AppRoutes.memorizeVerses(card.surah, card.fromAyah, card.toAyah),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            l10n.quranSurahName(
+              surahTitle(settings, surah.name, surah.latinName),
+            ),
+            style: theme.titleMedium,
+          ),
+          Text(
+            l10n.versesOf(settings, card.fromAyah, card.toAyah),
+            style: theme.bodyMedium,
+          ),
+          if (date != null) Text(date!, style: theme.bodySmall),
+          const SizedBox(height: AppSpacing.unit),
+          Align(
+            alignment: AlignmentDirectional.centerEnd,
+            child: ReviewSteps(card.step),
+          ),
+        ],
+      ),
+    );
   }
 }
 

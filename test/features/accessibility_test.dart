@@ -48,6 +48,8 @@ final _routes = {
   ),
   'after prayer': AppRoutes.session(WirdKind.afterPrayer),
   'memorize dhikr': AppRoutes.memorizeDhikr(devContent.adhkar.last.id),
+  'memorize verses': AppRoutes.memorizeVerses(112, 1, 4),
+  'memorize one verse': AppRoutes.memorizeVerses(2, 255, 255),
   'quran': AppRoutes.quran,
   'listening': AppRoutes.listen,
   'reciters': AppRoutes.listenReciters,

@@ -11,6 +11,7 @@ import 'package:adhkari/features/library/library_screen.dart' show EmptyNote;
 import 'package:adhkari/features/listen/listen_data.dart';
 import 'package:adhkari/features/quran/quran_labels.dart';
 import 'package:adhkari/features/quran/quran_reader_screen.dart';
+import 'package:adhkari/features/quran/quran_time.dart';
 import 'package:adhkari/features/settings/choice_bar.dart';
 import 'package:adhkari/l10n/generated/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -83,7 +84,11 @@ class _QuranHomeScreenState extends ConsumerState<QuranHomeScreen> {
                     ? const SizedBox.shrink()
                     : const Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [_ContinueCard(), KhatmaSection()],
+                        children: [
+                          _ContinueCard(),
+                          KhatmaSection(),
+                          QuranTimeChoices(),
+                        ],
                       ),
               ),
             ),
