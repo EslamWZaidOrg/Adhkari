@@ -217,7 +217,7 @@ List<Planned> planAll({
           facts.firstReviewDay != null &&
           facts.firstReviewDay!.compareTo(key) <= 0,
     ),
-    ..._khatma(now, settings, facts),
+    ..._khatma(now, settings, facts.khatmaFrom, facts.khatmaDone),
     for (final s in allShares(now, settings, content)) Planned(s.id, s.at, s),
     for (final m in allMessages(
       now,
@@ -298,14 +298,26 @@ Iterable<Planned> _afterPrayers(
   }
 }
 
+/// When the reminder of the khatma comes next, if it is on. [from] and [done]
+/// are as in [ReminderFacts].
+DateTime? nextKhatmaReminder(
+  DateTime now,
+  AppSettings settings, {
+  required String from,
+  required bool done,
+}) => [
+  for (final item in _khatma(now, settings, from, done))
+    if (item.at.isAfter(now)) item.at,
+].firstOrNull;
+
 /// The one reminder a day of the khatma, at its time or after its prayer.
 Iterable<Planned> _khatma(
   DateTime now,
   AppSettings settings,
-  ReminderFacts facts,
+  String? from,
+  bool done,
 ) sync* {
   final reminder = settings.khatmaReminder;
-  final from = facts.khatmaFrom;
   if (!reminder.enabled || from == null) return;
   final today = settings.dayKeyAt(now);
   final city = settings.prayer;
@@ -322,7 +334,7 @@ Iterable<Planned> _khatma(
             reminder.minute % 60,
           );
     final key = settings.dayKeyAt(at);
-    if (key.compareTo(from) < 0 || facts.khatmaDone && key == today) continue;
+    if (key.compareTo(from) < 0 || done && key == today) continue;
     final id = _khatmaBase + daysBetween('2000-01-01', dayKey(date)) % _idDays;
     yield Planned(id, at, const KhatmaDue());
   }

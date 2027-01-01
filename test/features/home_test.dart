@@ -6,6 +6,7 @@ import 'package:adhkari/core/prayer_times.dart';
 import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/features/dhikr/dhikr_screen.dart';
 import 'package:adhkari/features/dhikr/dhikr_text.dart';
+import 'package:adhkari/features/home/next_prayer_card.dart';
 import 'package:adhkari/features/home/hero_card.dart';
 import 'package:adhkari/features/home/today_card.dart';
 import 'package:adhkari/features/library/library_screen.dart';
@@ -102,6 +103,32 @@ void main() {
       findsOneWidget,
     );
   });
+
+  for (final (scale, rows) in [(1.0, 1), (2.0, 2)]) {
+    testWidgets('the six times stand in $rows even rows', (tester) async {
+      tester.view.physicalSize = const Size(360, 2000);
+      tester.view.devicePixelRatio = 1;
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      addTearDown(tester.view.reset);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await TestApp(settings: _withCity).pump(tester);
+      final times = [
+        for (final time in PrayerTime.values)
+          tester.getTopLeft(
+            find
+                .descendant(
+                  of: find.byType(NextPrayerCard),
+                  matching: find.text(_l10n.prayerName(time)),
+                )
+                .last,
+          ),
+      ];
+      // Tops differ by a little where a name was made smaller.
+      final lines = {for (final at in times) (at.dy / 20).round()};
+      expect(lines, hasLength(rows));
+      expect(tester.takeException(), isNull);
+    });
+  }
 
   testWidgets('rings and the suggested dhikr lead on', (tester) async {
     _tall(tester);

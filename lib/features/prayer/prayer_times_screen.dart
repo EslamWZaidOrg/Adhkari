@@ -15,6 +15,7 @@ import 'package:adhkari/features/prayer/countdown.dart';
 import 'package:adhkari/features/prayer/locate.dart';
 import 'package:adhkari/features/prayer/qibla_card.dart';
 import 'package:adhkari/features/prayer/time_zones.dart';
+import 'package:adhkari/features/reminders/adhan_button.dart';
 import 'package:adhkari/features/reminders/on_time.dart';
 import 'package:adhkari/features/reminders/prayer_editor.dart';
 import 'package:adhkari/l10n/generated/app_localizations.dart';
@@ -36,13 +37,17 @@ class PrayerTimesScreen extends ConsumerWidget {
     final body = prayer == null ? const _NoCity() : _Times(prayer);
     if (tab) {
       return Scaffold(
-        appBar: AppBar(title: Text(l10n.tabPrayer)),
+        appBar: AppBar(
+          title: Text(l10n.tabPrayer),
+          actions: const [AdhanButton()],
+        ),
         body: body,
       );
     }
     return BackFallback(
       location: AppRoutes.home,
       title: l10n.prayerTimes,
+      actions: const [AdhanButton()],
       body: body,
     );
   }
@@ -233,16 +238,18 @@ class _Times extends ConsumerWidget {
                   if (picked != null) change((p) => p.copyWith(method: picked));
                 },
               ),
-              SwitchListTile(
-                contentPadding: _rowPadding,
-                secondary: large
-                    ? null
-                    : const IconTile(AppIcons.sun, size: 40),
-                title: Text(l10n.hanafiAsr),
-                subtitle: Text(l10n.hanafiAsrNote),
-                value: prayer.hanafi,
-                onChanged: (on) => change((p) => p.copyWith(hanafi: on)),
-              ),
+              // Only for who switched it on, so that it can be switched off.
+              if (prayer.hanafi)
+                SwitchListTile(
+                  contentPadding: _rowPadding,
+                  secondary: large
+                      ? null
+                      : const IconTile(AppIcons.sun, size: 40),
+                  title: Text(l10n.hanafiAsr),
+                  subtitle: Text(l10n.hanafiAsrNote),
+                  value: prayer.hanafi,
+                  onChanged: (on) => change((p) => p.copyWith(hanafi: on)),
+                ),
               ExpansionTile(
                 tilePadding: _rowPadding,
                 leading: large ? null : const IconTile(AppIcons.tune, size: 40),

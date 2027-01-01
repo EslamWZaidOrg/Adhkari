@@ -12,6 +12,7 @@ import 'package:adhkari/core/quran.dart';
 import 'package:adhkari/core/quran_providers.dart';
 import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/features/khatma/khatma_providers.dart';
+import 'package:adhkari/features/khatma/khatma_reminder.dart';
 import 'package:adhkari/features/settings/choice_bar.dart';
 import 'package:adhkari/l10n/generated/app_localizations.dart';
 import 'package:drift/drift.dart' show Value;
@@ -72,6 +73,7 @@ class _KhatmaStartScreenState extends ConsumerState<KhatmaStartScreen> {
           toIndex: quran.length - 1,
         ),
       );
+      if (mounted) await offerKhatmaReminder(context, ref);
     }
     if (!mounted) return;
     router.canPop() ? router.pop() : router.go(AppRoutes.home);

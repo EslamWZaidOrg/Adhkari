@@ -8,6 +8,7 @@ import 'package:adhkari/app/widgets/widgets.dart';
 import 'package:adhkari/core/audio.dart';
 import 'package:adhkari/core/clock.dart';
 import 'package:adhkari/core/host.dart';
+import 'package:adhkari/core/platform.dart';
 import 'package:adhkari/core/prayer_times.dart';
 import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/features/remote/remote_app.dart';
@@ -15,6 +16,7 @@ import 'package:adhkari/features/remote/remote_state.dart';
 import 'package:adhkari/features/reminders/adhan_plan.dart';
 import 'package:adhkari/features/reminders/on_time.dart';
 import 'package:adhkari/features/reminders/reminder_editor.dart';
+import 'package:adhkari/features/reminders/reminder_service.dart';
 import 'package:adhkari/l10n/generated/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -41,44 +43,135 @@ class AdhanScreen extends ConsumerStatefulWidget {
 }
 
 class _AdhanScreenState extends ConsumerState<AdhanScreen> {
+  static const _phoneChannel = AdhanChannel();
   late final AudioPlayerBridge _audio = ref.read(audioProvider);
   late final AppLifecycleListener _lifecycle;
 
   /// The slider while it is dragged.
   double? _volume;
 
+  /// What an Android phone plays now as a preview.
+  PrayerSound? _previewing;
+
+  AdhanPhone? _phone;
+  bool _batteryLimited = false;
+
   @override
   void initState() {
     super.initState();
     _audio;
-    // A preview does not play on behind another app.
     _lifecycle = AppLifecycleListener(
-      onHide: () => unawaited(_stopAdhan(_audio)),
+      // A preview does not play on behind another app.
+      onHide: () => unawaited(_stopPreview()),
+      // Something may have been allowed in the settings of the system.
+      onResume: () {
+        ref.invalidate(notificationsAllowedProvider);
+        ref.invalidate(exactAlarmsAllowedProvider);
+        unawaited(_check());
+      },
     );
+    if (!isIOS) {
+      _phoneChannel.onPreviewDone(() {
+        if (mounted) setState(() => _previewing = null);
+      });
+      unawaited(_check());
+    }
   }
 
   @override
   void dispose() {
     _lifecycle.dispose();
+    if (!isIOS) {
+      _phoneChannel.onPreviewDone(null);
+      if (_previewing != null) unawaited(_phoneChannel.stopPreview());
+    }
     // Not while the tree is being taken down.
     Future.microtask(() => _stopAdhan(_audio));
     super.dispose();
   }
 
-  Future<void> _choose(PrayerTime prayer, PrayerSound sound) async {
-    final controller = ref.read(settingsProvider.notifier);
-    if (sound != PrayerSound.none) {
-      final why = AppLocalizations.of(context).permissionWhyPrayer;
-      if (!await ensureNotificationsAllowed(context, ref, why: why)) return;
-      if (!mounted) return;
-      if (ref.read(settingsProvider).prayer == null) {
-        await context.push<void>(AppRoutes.cities);
-        if (!mounted || ref.read(settingsProvider).prayer == null) return;
-      }
-    }
-    await controller.change(
-      (s) => s.copyWith(prayerAlerts: s.prayerAlerts.withSound(prayer, sound)),
+  Future<void> _check() async {
+    if (isIOS) return;
+    final platform = ref.read(platformProvider);
+    final phone = await _phoneChannel.phone();
+    final unrestricted = await platform.ignoresBatteryLimits();
+    if (!mounted) return;
+    setState(() {
+      _phone = phone;
+      _batteryLimited = unrestricted == false;
+    });
+  }
+
+  Future<void> _stopPreview() async {
+    if (isIOS) return _stopAdhan(_audio);
+    if (_previewing == null) return;
+    setState(() => _previewing = null);
+    await _phoneChannel.stopPreview();
+  }
+
+  Future<void> _preview(PrayerSound sound, PrayerAlerts alerts) async {
+    await _phoneChannel.stopPreview();
+    final started = await _phoneChannel.preview(
+      sound,
+      volume: (_volume ?? alerts.volume) / PrayerAlerts.maxVolume,
+      alarm: alerts.overSilent,
     );
+    if (mounted) setState(() => _previewing = started ? sound : null);
+    await _check();
+  }
+
+  Future<void> _change(PrayerAlerts Function(PrayerAlerts) change) => ref
+      .read(settingsProvider.notifier)
+      .change((s) => s.copyWith(prayerAlerts: change(s.prayerAlerts)));
+
+  /// What a sound needs: notifications, then a city.
+  Future<bool> _ready() async {
+    final why = AppLocalizations.of(context).permissionWhyPrayer;
+    if (!await ensureNotificationsAllowed(context, ref, why: why)) return false;
+    if (!mounted) return false;
+    if (ref.read(settingsProvider).prayer == null) {
+      await context.push<void>(AppRoutes.cities);
+      if (!mounted || ref.read(settingsProvider).prayer == null) return false;
+    }
+    return true;
+  }
+
+  /// The one switch: everything the adhan needs, then all five prayers.
+  Future<void> _turn(bool on) async {
+    if (!on) return _change((alerts) => alerts.withAdhan(false));
+    if (!await _ready() || !mounted) return;
+    await ref
+        .read(settingsProvider.notifier)
+        .change(
+          (s) => s.copyWith(
+            muted: false,
+            prayerAlerts: s.prayerAlerts.withAdhan(true),
+          ),
+        );
+    if (mounted && !isIOS) await askExactAlarms(context, ref);
+  }
+
+  Future<void> _test() async {
+    await _stopPreview();
+    if (!mounted || !await _ready() || !mounted) return;
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    if (!await ref.read(reminderServiceProvider).isExactAllowed()) {
+      if (!mounted) return;
+      await allowExactAlarms(ref);
+      if (!mounted) return;
+    }
+    final set = await _phoneChannel.test(
+      adhanTestItem(ref.read(settingsProvider), l10n),
+    );
+    messenger.showSnackBar(
+      SnackBar(content: Text(set ? l10n.adhanTestSoon : l10n.adhanNoExact)),
+    );
+  }
+
+  Future<void> _choose(PrayerTime prayer, PrayerSound sound) async {
+    if (sound != PrayerSound.none && (!await _ready() || !mounted)) return;
+    await _change((alerts) => alerts.withSound(prayer, sound));
   }
 
   Future<void> _pick(PrayerTime prayer, PrayerSound current) async {
@@ -101,6 +194,71 @@ class _AdhanScreenState extends ConsumerState<AdhanScreen> {
     if (picked != null && mounted) await _choose(prayer, picked);
   }
 
+  /// Only what is missing, each with the button that puts it right.
+  List<({String text, String action, Future<void> Function() fix})> _missing(
+    AppLocalizations l10n,
+    AppSettings settings,
+  ) {
+    final service = ref.read(reminderServiceProvider);
+    final allowed = ref.watch(notificationsAllowedProvider).value ?? true;
+    final exact = ref.watch(exactAlarmsAllowedProvider).value ?? true;
+    final alerts = settings.prayerAlerts;
+    final phone = _phone;
+    return [
+      if (!allowed)
+        (
+          text: l10n.adhanNoNotifications,
+          action: l10n.allow,
+          fix: () async {
+            if (!await service.requestPermission()) {
+              await service.openSettings();
+            }
+            ref.invalidate(notificationsAllowedProvider);
+          },
+        ),
+      if (settings.muted)
+        (
+          text: l10n.allMuted,
+          action: l10n.adhanUnmute,
+          fix: () => ref
+              .read(settingsProvider.notifier)
+              .change((s) => s.copyWith(muted: false)),
+        ),
+      if (!isIOS && !exact)
+        (
+          text: l10n.adhanNoExact,
+          action: l10n.adhanFixExact,
+          fix: () => allowExactAlarms(ref),
+        ),
+      if (phone != null && alerts.overSilent && phone.alarmVolume == 0)
+        (
+          text: l10n.adhanVolumeZero,
+          action: l10n.adhanRaiseVolume,
+          fix: _phoneChannel.raiseVolume,
+        ),
+      if (phone != null && !alerts.overSilent && phone.silent)
+        (
+          text: l10n.adhanSilentNow,
+          action: l10n.adhanLetOverSilent,
+          fix: () => _change((a) => a.copyWith(overSilent: true)),
+        ),
+      if (phone != null && phone.blocked)
+        (
+          text: l10n.adhanBlocked,
+          action: l10n.openSettings,
+          fix: service.openSettings,
+        ),
+      if (_batteryLimited)
+        (
+          text: l10n.adhanBattery,
+          action: l10n.batteryOpen,
+          fix: () async {
+            await ref.read(platformProvider).openBatterySettings();
+          },
+        ),
+    ];
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -109,11 +267,15 @@ class _AdhanScreenState extends ConsumerState<AdhanScreen> {
     final recorded = ref.watch(remoteSwitchProvider(RemoteFeature.adhan));
     final times = settings.prayer?.timesOn(ref.watch(nowProvider));
     final theme = Theme.of(context).textTheme;
-    final note = theme.bodyMedium?.copyWith(
-      color: context.colors.textSecondary,
-    );
+    final colors = context.colors;
+    final note = theme.bodyMedium?.copyWith(color: colors.textSecondary);
     final percent = _volume ?? alerts.volume.toDouble();
+    final on = alerts.adhanOn && settings.prayer != null;
+    final missing = on
+        ? _missing(l10n, settings)
+        : const <({String text, String action, Future<void> Function() fix})>[];
     const gap = SizedBox(height: AppSpacing.unit * 2);
+    const tilePadding = EdgeInsetsDirectional.fromSTEB(16, 4, 12, 4);
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.adhanTitle)),
@@ -125,9 +287,7 @@ class _AdhanScreenState extends ConsumerState<AdhanScreen> {
           AppSpacing.unit * 4,
         ),
         children: [
-          Text(l10n.adhanIntro, style: note),
           if (!recorded.on) ...[
-            gap,
             Text(
               [
                 l10n.remoteAdhanOff,
@@ -135,15 +295,96 @@ class _AdhanScreenState extends ConsumerState<AdhanScreen> {
               ].where((line) => line.isNotEmpty).join('\n'),
               style: note,
             ),
-          ],
-          if (settings.muted) ...[
             gap,
-            Semantics(
-              liveRegion: true,
-              child: Text(l10n.allMuted, style: note),
+          ],
+          ListGroup(
+            children: [
+              SwitchListTile(
+                contentPadding: tilePadding,
+                title: Text(l10n.adhanSwitch, style: theme.titleMedium),
+                subtitle: Text(l10n.adhanSwitchNote),
+                value: on,
+                onChanged: (value) => unawaited(_turn(value)),
+              ),
+              if (!isIOS)
+                SwitchListTile(
+                  contentPadding: tilePadding,
+                  title: Text(l10n.adhanOverSilent),
+                  value: alerts.overSilent,
+                  onChanged: (value) =>
+                      unawaited(_change((a) => a.copyWith(overSilent: value))),
+                ),
+            ],
+          ),
+          if (on) ...[
+            gap,
+            AppCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (missing.isEmpty)
+                    Row(
+                      children: [
+                        Icon(
+                          AppIcons.checkCircle,
+                          color: colors.gold,
+                          size: AppIconSize.inline,
+                        ),
+                        const SizedBox(width: AppSpacing.unit),
+                        Expanded(child: Text(l10n.adhanStatusOk)),
+                      ],
+                    ),
+                  for (final (i, item) in missing.indexed) ...[
+                    if (i > 0) const Divider(height: AppSpacing.unit * 3),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Icon(
+                          AppIcons.warning,
+                          color: colors.gold,
+                          size: AppIconSize.inline,
+                        ),
+                        const SizedBox(width: AppSpacing.unit),
+                        Expanded(child: Text(item.text)),
+                      ],
+                    ),
+                    Align(
+                      alignment: AlignmentDirectional.centerEnd,
+                      child: TextButton(
+                        onPressed: () async {
+                          await item.fix();
+                          if (mounted) await _check();
+                        },
+                        child: Text(item.action),
+                      ),
+                    ),
+                  ],
+                  if (!isIOS) ...[
+                    const Divider(height: AppSpacing.unit * 3),
+                    Text(l10n.adhanBrands, style: theme.bodySmall),
+                    Align(
+                      alignment: AlignmentDirectional.centerEnd,
+                      child: TextButton(
+                        onPressed: () => context.push(AppRoutes.reminderHelp),
+                        child: Text(l10n.adhanBrandsMore),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
+          if (!isIOS) ...[
+            gap,
+            FilledButton.icon(
+              onPressed: () => unawaited(_test()),
+              icon: const Icon(AppIcons.bellActive, size: AppIconSize.inline),
+              label: Text(l10n.adhanTest, textAlign: TextAlign.center),
             ),
           ],
           gap,
+          SectionHeader(l10n.adhanPerPrayer),
+          const SizedBox(height: AppSpacing.unit),
           ListGroup(
             children: [
               if (times == null)
@@ -155,10 +396,7 @@ class _AdhanScreenState extends ConsumerState<AdhanScreen> {
                 ),
               for (final prayer in PrayerAlerts.allPrayers)
                 ListTile(
-                  contentPadding: const EdgeInsetsDirectional.symmetric(
-                    horizontal: 16,
-                    vertical: 4,
-                  ),
+                  contentPadding: tilePadding,
                   title: Text(
                     times == null
                         ? l10n.prayerName(prayer)
@@ -175,7 +413,7 @@ class _AdhanScreenState extends ConsumerState<AdhanScreen> {
                 ),
             ],
           ),
-          const OnTimeCard(),
+          if (!on) const OnTimeCard(),
           gap,
           SectionHeader(l10n.adhanListenHeader),
           const SizedBox(height: AppSpacing.unit),
@@ -186,16 +424,15 @@ class _AdhanScreenState extends ConsumerState<AdhanScreen> {
                 for (final sound in PrayerSound.recordings)
                   _Preview(
                     name: recordingName(l10n, sound),
-                    playing: status.isPlaying(adhanSource(sound)),
+                    playing: isIOS
+                        ? status.isPlaying(adhanSource(sound))
+                        : _previewing == sound,
                     onPressed: (playing) => unawaited(
                       playing
-                          ? _audio.stop()
-                          : _audio.play(
-                              adhanSource(sound),
-                              volume: isIOS
-                                  ? 1
-                                  : percent / PrayerAlerts.maxVolume,
-                            ),
+                          ? (isIOS ? _audio.stop() : _stopPreview())
+                          : (isIOS
+                                ? _audio.play(adhanSource(sound), volume: 1)
+                                : _preview(sound, alerts)),
                     ),
                   ),
               ],
@@ -214,15 +451,7 @@ class _AdhanScreenState extends ConsumerState<AdhanScreen> {
                   '${l10n.adhanVolume} ${settings.number(value.round())}%',
               onChanged: (value) => setState(() => _volume = value),
               onChangeEnd: (value) async {
-                await ref
-                    .read(settingsProvider.notifier)
-                    .change(
-                      (s) => s.copyWith(
-                        prayerAlerts: s.prayerAlerts.copyWith(
-                          volume: value.round(),
-                        ),
-                      ),
-                    );
+                await _change((a) => a.copyWith(volume: value.round()));
                 if (mounted) setState(() => _volume = null);
               },
             ),

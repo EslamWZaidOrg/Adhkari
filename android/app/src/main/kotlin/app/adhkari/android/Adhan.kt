@@ -33,8 +33,11 @@ import org.json.JSONObject
 
 /**
  * The adhan at the time of a prayer. The times and words are planned in Dart
- * (lib/features/reminders/adhan_plan.dart). Here they are kept, one exact alarm is set for the next
+ * (lib/features/reminders/adhan_plan.dart). Here they are kept, one alarm clock is set for the next
  * one, and it starts a short foreground service that plays the whole recording.
+ *
+ * It sounds as an alarm does, so that a silent or vibrating phone does not hide it. With that
+ * switched off in the app it sounds as a notification does.
  *
  * Why a service and not a notification sound: the system cuts a notification sound when another
  * notification arrives or the shade is opened, some phones shorten long ones, and volume keys do not
@@ -45,6 +48,10 @@ object Adhan {
     private const val STORE = "adhan"
     private const val KEY = "planned"
     private const val DONE = "doneUpTo"
+    private const val TEST = "test"
+
+    /** How far ahead the button to try the adhan sets its alarm. */
+    private const val TEST_MS = 10_000L
 
     /** Later than this the adhan is not played: the time of the prayer has passed. */
     private const val LATE_MS = 10 * 60_000L
@@ -59,18 +66,64 @@ object Adhan {
     private const val SUMMARY = 974
     private const val PLAYING_CHANNEL = "adhan_playing_v2"
     private const val GROUP = "adhan"
+    private val PRAYER_LINK: Uri get() = Uri.parse("adhkari://prayer")
 
     fun attach(context: Context, messenger: BinaryMessenger) {
-        MethodChannel(messenger, "adhkari/adhan").setMethodCallHandler { call, result ->
+        val channel = MethodChannel(messenger, "adhkari/adhan")
+        val preview = AdhanPreview(context) { channel.invokeMethod("previewDone", null) }
+        channel.setMethodCallHandler { call, result ->
             when (call.method) {
                 "plan" -> {
                     plan(context, call.arguments<List<Map<String, Any>>>().orEmpty())
+                    result.success(null)
+                }
+                "test" -> result.success(setTest(context, call.arguments<Map<String, Any>>().orEmpty()))
+                "preview" -> result.success(
+                    preview.start(
+                        call.argument<String>("sound").orEmpty(),
+                        call.argument<Double>("volume")?.toFloat() ?: 1f,
+                        call.argument<Boolean>("alarm") ?: true,
+                    ),
+                )
+                "stopPreview" -> {
+                    preview.stop()
+                    result.success(null)
+                }
+                "state" -> result.success(state(context))
+                "raiseVolume" -> {
+                    raiseVolume(context)
                     result.success(null)
                 }
                 else -> result.notImplemented()
             }
         }
     }
+
+    /** What the screen of the adhan says is missing on this phone. */
+    private fun state(context: Context): Map<String, Any> {
+        val audio = context.getSystemService(AudioManager::class.java)
+        return mapOf(
+            "alarmVolume" to (audio?.getStreamVolume(AudioManager.STREAM_ALARM) ?: 1),
+            "silent" to (audio != null && audio.ringerMode != AudioManager.RINGER_MODE_NORMAL),
+            "blocked" to isBlocked(context),
+        )
+    }
+
+    /** Most of the way up, with the slider of the system on screen. */
+    private fun raiseVolume(context: Context) {
+        val audio = context.getSystemService(AudioManager::class.java) ?: return
+        val wanted = (audio.getStreamMaxVolume(AudioManager.STREAM_ALARM) * 7 + 9) / 10
+        try {
+            audio.setStreamVolume(AudioManager.STREAM_ALARM, wanted, AudioManager.FLAG_SHOW_UI)
+        } catch (_: SecurityException) {
+            // Do not disturb guards it on some phones.
+        }
+    }
+
+    fun attributes(alarm: Boolean): AudioAttributes = AudioAttributes.Builder()
+        .setUsage(if (alarm) AudioAttributes.USAGE_ALARM else AudioAttributes.USAGE_NOTIFICATION)
+        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+        .build()
 
     private fun store(context: Context) = context.getSharedPreferences(STORE, Context.MODE_PRIVATE)
 
@@ -100,30 +153,55 @@ object Adhan {
         return planned(context).filter { it.getLong("at") > done && now - it.getLong("at") < SHOWN_MS }
     }
 
-    /** One alarm, for the soonest one still to come. */
-    fun scheduleNext(context: Context) {
+    private fun intent(context: Context, test: Boolean): PendingIntent = PendingIntent.getBroadcast(
+        context,
+        if (test) 1 else 0,
+        Intent(context, AdhanReceiver::class.java).putExtra(TEST, test),
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+    )
+
+    private fun canBeExact(alarms: AlarmManager): Boolean =
+        Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarms.canScheduleExactAlarms()
+
+    /**
+     * An alarm clock: Android never delays or limits it, and wakes from doze for it. The phone shows
+     * its time as the next alarm. Without the permission it can be late.
+     */
+    private fun setAlarm(context: Context, at: Long, intent: PendingIntent) {
         val alarms = context.getSystemService(AlarmManager::class.java) ?: return
-        val intent = PendingIntent.getBroadcast(
-            context,
-            0,
-            Intent(context, AdhanReceiver::class.java),
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-        )
-        val next = waiting(context).minOfOrNull { it.getLong("at") }
-        if (next == null) {
-            alarms.cancel(intent)
-            return
-        }
-        val exact = Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarms.canScheduleExactAlarms()
         try {
-            if (exact) {
-                alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next, intent)
+            if (canBeExact(alarms)) {
+                val show = HomeWidgetLaunchIntent.getActivity(context, MainActivity::class.java, PRAYER_LINK)
+                alarms.setAlarmClock(AlarmManager.AlarmClockInfo(at, show), intent)
                 return
             }
         } catch (_: SecurityException) {
             // Taken back just now.
         }
-        alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next, intent)
+        alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, intent)
+    }
+
+    /** One alarm, for the soonest one still to come. */
+    fun scheduleNext(context: Context) {
+        val next = waiting(context).minOfOrNull { it.getLong("at") }
+        if (next == null) {
+            context.getSystemService(AlarmManager::class.java)?.cancel(intent(context, false))
+            return
+        }
+        setAlarm(context, next, intent(context, false))
+    }
+
+    /**
+     * An adhan a few seconds from now, by the same way as a real one. False when the alarm cannot be
+     * exact: it would come at a moment nobody waits for.
+     */
+    private fun setTest(context: Context, item: Map<String, Any>): Boolean {
+        val alarms = context.getSystemService(AlarmManager::class.java) ?: return false
+        if (!canBeExact(alarms)) return false
+        val at = System.currentTimeMillis() + TEST_MS
+        store(context).edit().putString(TEST, JSONObject(item).put("at", at).toString()).apply()
+        setAlarm(context, at, intent(context, true))
+        return true
     }
 
     /** The one that is due now, marked as handled. */
@@ -144,6 +222,19 @@ object Adhan {
             show(context, quiet(context, item))
             return
         }
+        sound(context, item)
+    }
+
+    /** The alarm of the button to try it: everything as for a prayer. */
+    fun ringTest(context: Context) {
+        val item = runCatching { JSONObject(store(context).getString(TEST, null)!!) }.getOrNull()
+        store(context).edit().remove(TEST).apply()
+        if (item != null && NotificationManagerCompat.from(context).areNotificationsEnabled()) {
+            sound(context, item)
+        }
+    }
+
+    private fun sound(context: Context, item: JSONObject) {
         // Held until the service ends: the alarm only keeps the phone awake during this call.
         AdhanService.hold(context)
         try {
@@ -192,15 +283,16 @@ object Adhan {
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(item.getString("title"))
             .setContentText(item.getString("body"))
-            .setCategory(NotificationCompat.CATEGORY_REMINDER)
-            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-            .setContentIntent(
-                HomeWidgetLaunchIntent.getActivity(
-                    context,
-                    MainActivity::class.java,
-                    Uri.parse("adhkari://prayer"),
-                ),
+            .setCategory(
+                // Do not disturb that lets alarms through shows this one too.
+                if (item.optBoolean("alarm", true)) {
+                    NotificationCompat.CATEGORY_ALARM
+                } else {
+                    NotificationCompat.CATEGORY_REMINDER
+                },
             )
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setContentIntent(HomeWidgetLaunchIntent.getActivity(context, MainActivity::class.java, PRAYER_LINK))
 
     /**
      * The channel of the notification that stands while the service plays. High, so that it drops
@@ -244,21 +336,20 @@ object Adhan {
         val sound = item.getString("sound")
         // By name: the numbers of resources change from build to build, and a channel keeps this.
         val uri = Uri.parse("android.resource://${context.packageName}/raw/$sound")
-        val id = "${sound}_v1"
+        // A channel keeps how it sounds, so each way has its own.
+        val alarm = item.optBoolean("alarm", true)
+        val id = if (alarm) "${sound}_alarm_v1" else "${sound}_v1"
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(
                 id,
                 "${item.getString("channel")} · ${item.getString("recording")}",
                 NotificationManager.IMPORTANCE_HIGH,
             )
-            channel.setSound(
-                uri,
-                AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION).build(),
-            )
+            channel.setSound(uri, attributes(alarm))
             context.getSystemService(NotificationManager::class.java)?.createNotificationChannel(channel)
         }
         return builder(context, item, id)
-            .setSound(uri, AudioManager.STREAM_NOTIFICATION)
+            .setSound(uri, if (alarm) AudioManager.STREAM_ALARM else AudioManager.STREAM_NOTIFICATION)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setAutoCancel(true)
             .setTimeoutAfter(SHOWN_MS)
@@ -271,6 +362,8 @@ class AdhanReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != null) {
             Adhan.scheduleNext(context)
+        } else if (intent.getBooleanExtra("test", false)) {
+            Adhan.ringTest(context.applicationContext)
         } else {
             Adhan.ring(context.applicationContext)
         }
@@ -312,11 +405,8 @@ class AdhanService : Service() {
     private var item: JSONObject? = null
     private var silenced: BroadcastReceiver? = null
 
-    private val attributes: AudioAttributes = AudioAttributes.Builder()
-        // The stream of notifications: silent, vibrate and do-not-disturb hold for it.
-        .setUsage(AudioAttributes.USAGE_NOTIFICATION)
-        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-        .build()
+    /** Sounds as an alarm does: silent and vibrate do not hold for it. */
+    private val alarm get() = item?.optBoolean("alarm", true) ?: true
 
     private val onFocus = AudioManager.OnAudioFocusChangeListener { change ->
         if (change == AudioManager.AUDIOFOCUS_LOSS || change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT) finish()
@@ -368,20 +458,24 @@ class AdhanService : Service() {
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
     )
 
-    /** Not on a silent phone, not in do-not-disturb and not over a call. */
+    /**
+     * Never over a call. As an alarm it follows what do-not-disturb does with alarms: only total
+     * silence is sure to hold them back, and in its other settings Android mutes them itself when
+     * they are not let through. As a notification: not on a silent phone and not in do-not-disturb.
+     */
     private fun maySound(): Boolean {
         val audio = getSystemService(AudioManager::class.java) ?: return false
-        if (audio.ringerMode != AudioManager.RINGER_MODE_NORMAL || audio.mode != AudioManager.MODE_NORMAL) {
-            return false
-        }
-        if (Adhan.isBlocked(this)) return false
+        if (audio.mode != AudioManager.MODE_NORMAL || Adhan.isBlocked(this)) return false
+        if (!alarm && audio.ringerMode != AudioManager.RINGER_MODE_NORMAL) return false
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
             val filter = getSystemService(NotificationManager::class.java)?.currentInterruptionFilter
-            if (filter != null && filter != NotificationManager.INTERRUPTION_FILTER_ALL &&
-                filter != NotificationManager.INTERRUPTION_FILTER_UNKNOWN
-            ) {
-                return false
+            val held = if (alarm) {
+                filter == NotificationManager.INTERRUPTION_FILTER_NONE
+            } else {
+                filter != null && filter != NotificationManager.INTERRUPTION_FILTER_ALL &&
+                    filter != NotificationManager.INTERRUPTION_FILTER_UNKNOWN
             }
+            if (held) return false
         }
         return true
     }
@@ -390,7 +484,7 @@ class AdhanService : Service() {
         val recording = recordingOf(this, next.optString("sound")) ?: return false
         val media = MediaPlayer()
         return try {
-            media.setAudioAttributes(attributes)
+            media.setAudioAttributes(Adhan.attributes(alarm))
             resources.openRawResourceFd(recording).use {
                 media.setDataSource(it.fileDescriptor, it.startOffset, it.length)
             }
@@ -444,7 +538,10 @@ class AdhanService : Service() {
         }
         val receiver = object : BroadcastReceiver() {
             override fun onReceive(context: Context, intent: Intent) {
-                if (!isInitialStickyBroadcast && !maySound()) finish()
+                if (isInitialStickyBroadcast) return
+                // Making the phone silent while it plays means: stop.
+                val mode = intent.getIntExtra(AudioManager.EXTRA_RINGER_MODE, AudioManager.RINGER_MODE_NORMAL)
+                if (mode != AudioManager.RINGER_MODE_NORMAL || !maySound()) finish()
             }
         }
         val changes = IntentFilter(AudioManager.RINGER_MODE_CHANGED_ACTION)
@@ -460,14 +557,15 @@ class AdhanService : Service() {
         val audio = getSystemService(AudioManager::class.java) ?: return
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val request = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
-                .setAudioAttributes(attributes)
+                .setAudioAttributes(Adhan.attributes(alarm))
                 .setOnAudioFocusChangeListener(onFocus)
                 .build()
             focus = request
             audio.requestAudioFocus(request)
         } else {
             @Suppress("DEPRECATION")
-            audio.requestAudioFocus(onFocus, AudioManager.STREAM_NOTIFICATION, AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
+            val stream = if (alarm) AudioManager.STREAM_ALARM else AudioManager.STREAM_NOTIFICATION
+            audio.requestAudioFocus(onFocus, stream, AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
         }
     }
 

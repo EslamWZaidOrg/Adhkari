@@ -76,6 +76,33 @@ void main() {
       expect(early.rings(PrayerTime.asr), isTrue);
     });
 
+    test('one switch gives all five the adhan, and takes it back', () {
+      final before = const PrayerAlerts(
+        enabled: true,
+        prayers: {dhuhr},
+        early: false,
+      );
+      expect(before.adhanOn, isFalse);
+      final on = before.withAdhan(true);
+      expect(on.adhanOn, isTrue);
+      expect(on.early, isFalse);
+      for (final prayer in PrayerAlerts.allPrayers) {
+        expect(on.heardAt(prayer), adhan);
+      }
+      final off = on.withAdhan(false);
+      expect(off.adhanOn, isFalse);
+      expect(off.heardAt(PrayerTime.fajr), PrayerSound.tone);
+    });
+
+    test('the adhan passes a silent phone unless that is switched off', () {
+      expect(PrayerAlerts.fromJson({'enabled': true}).overSilent, isTrue);
+      final off = const PrayerAlerts().copyWith(overSilent: false);
+      expect(
+        PrayerAlerts.fromJson(jsonDecode(jsonEncode(off.toJson()))).overSilent,
+        isFalse,
+      );
+    });
+
     test('a bell or the switch turned on again is heard', () {
       final silent = const PrayerAlerts(
         enabled: true,
@@ -129,6 +156,7 @@ void main() {
       expect(item['at'], time.millisecondsSinceEpoch);
       expect(item['sound'], adhan.file);
       expect(item['volume'], 0.6);
+      expect(item['alarm'], isTrue);
     });
 
     test('muted plans no adhan', () {
@@ -150,6 +178,25 @@ void main() {
         (NotificationTarget.parse('adhan:gone')! as PrayerTarget).adhan,
         isNull,
       );
+    });
+  });
+
+  group('the reminder of the khatma', () {
+    const reminder = ReminderSetting(minute: 20 * 60, enabled: true);
+    final chosen = settings(const PrayerAlerts())
+        .copyWith(khatmaReminder: reminder);
+    final today = chosen.dayKeyAt(DateTime(2026, 3, 10, 12));
+
+    DateTime? next(DateTime now, {bool done = false}) =>
+        nextKhatmaReminder(now, chosen, from: today, done: done);
+
+    test('comes today until its time or its part is done', () {
+      expect(next(DateTime(2026, 3, 10, 12)), DateTime(2026, 3, 10, 20));
+      expect(
+        next(DateTime(2026, 3, 10, 12), done: true),
+        DateTime(2026, 3, 11, 20),
+      );
+      expect(next(DateTime(2026, 3, 10, 21)), DateTime(2026, 3, 11, 20));
     });
   });
 
