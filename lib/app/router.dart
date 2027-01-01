@@ -14,6 +14,7 @@ import 'package:adhkari/features/khatma/khatma_received_screen.dart';
 import 'package:adhkari/features/khatma/khatma_screen.dart';
 import 'package:adhkari/features/khatma/khatma_start_screen.dart';
 import 'package:adhkari/features/library/library_screen.dart';
+import 'package:adhkari/features/inbox/inbox_screen.dart';
 import 'package:adhkari/features/library/saved_screen.dart';
 import 'package:adhkari/features/listen/downloads_screen.dart';
 import 'package:adhkari/features/listen/listen_data.dart';
@@ -108,6 +109,7 @@ abstract final class AppRoutes {
   static const qibla = '/qibla';
   static const prayerMonth = '/prayer-month';
   static const progress = '/progress';
+  static const inbox = '/inbox';
   static const sources = '/sources';
   static const reciterPictures = '/reciter-pictures';
   static const privacy = '/privacy';
@@ -356,6 +358,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       _page(AppRoutes.qibla, (_) => const QiblaScreen()),
       _page(AppRoutes.prayerMonth, (_) => const PrayerMonthScreen()),
       _page(AppRoutes.progress, (_) => const ProgressScreen()),
+      _page(AppRoutes.inbox, (_) => const InboxScreen()),
       _page(AppRoutes.sources, (_) => const SourcesScreen()),
       _page(AppRoutes.reciterPictures, (_) => const ReciterCreditsScreen()),
       _page(AppRoutes.privacy, (_) => const PrivacyScreen()),

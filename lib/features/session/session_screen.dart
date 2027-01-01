@@ -138,6 +138,8 @@ class _ReadingScreenState extends ConsumerState<ReadingScreen> {
   void _takeKeys(bool take) {
     if (take == _keys || _latest != this) return;
     _keys = take;
+    // Another screen may have taken them since: they are its own then.
+    if (!take && _platform.onVolumeKey != _count) return;
     _platform
       ..onVolumeKey = take ? _count : null
       ..captureVolumeKeys(take).ignore();

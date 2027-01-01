@@ -7,7 +7,6 @@ import 'package:adhkari/core/library_api.dart';
 import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/core/sync.dart';
 import 'package:adhkari/features/khatma/khatma_card.dart';
-import 'package:adhkari/features/quran/quran_home_card.dart';
 import 'package:adhkari/features/reminders/notification_plan.dart';
 import 'package:adhkari/features/widget/home_widget_sync.dart';
 import 'package:drift/drift.dart' show Value;
@@ -158,25 +157,25 @@ void main() {
     expect(find.text('هيفكرك النهاردة ٨:٠٠ م'), findsWidgets);
   });
 
-  testWidgets('the home card takes the place of the continue card', (
+  testWidgets('the home screen has one row for the khatma of today', (
     tester,
   ) async {
     final app = TestApp();
     await _add(app.db);
     await app.pump(tester);
+    final row = find.byKey(const ValueKey('summary-quran'));
     await tester.scrollUntilVisible(
-      find.byType(KhatmaCard),
+      row,
       200,
       scrollable: find.byType(Scrollable).hitTestable().first,
     );
+    await tester.ensureVisible(row);
+    await tester.pumpAndSettle();
     expect(
-      find.descendant(
-        of: find.byType(QuranHomeCard),
-        matching: find.byType(KhatmaCard),
-      ),
+      find.descendant(of: row, matching: find.text('جزء النهارده')),
       findsOneWidget,
     );
-    expect(find.text('اقرأ'), findsOneWidget);
+    expect(find.byType(KhatmaCard), findsNothing);
   });
 
   testWidgets('marks by hand, undoes, and reads up to a page', (tester) async {

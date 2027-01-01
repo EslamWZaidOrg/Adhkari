@@ -64,7 +64,7 @@ function google(answer = 200) {
 describe('the document of the app', () => {
   it('is empty, cached by its tag and the same for everybody', async () => {
     const first = await call('/v1/app');
-    expect(await first.clone().json()).toEqual({ schema: 1, messages: [], switches: {}, hijri: [], latest: {} });
+    expect(await first.clone().json()).toEqual({ schema: 1, messages: [], switches: {}, hijri: [], latest: {}, past: [] });
     const etag = first.headers.get('ETag')!;
     expect(first.headers.get('Cache-Control')).toContain('public');
     expect((await call('/v1/app', { headers: { 'If-None-Match': etag } })).status).toBe(304);
@@ -83,6 +83,40 @@ describe('the document of the app', () => {
     const { messages } = await admin.api('GET', 'messages');
     expect(messages.find((m: any) => m.id === message.id)).toMatchObject({ stoppedBy: 'owner', createdBy: 'owner' });
     await admin.api('PUT', `messages/${message.id}`, draft(), 409);
+  });
+});
+
+describe('the messages that ended', () => {
+  const at = (days: number) => new Date(Date.parse(noon(1)) + days * 86400_000).toISOString();
+  const shown = async (time: string) => (await (await appDocument(testEnv, new Request('https://test/v1/app'), Date.parse(time))).json()) as any;
+
+  it('stay for thirty days in the shape of the live ones, unless they were stopped', async () => {
+    const { message } = await admin.api('POST', 'messages', draft({ startsAt: noon(1), endsAt: noon(2) }));
+    const other = (await admin.api('POST', 'messages', draft({ startsAt: noon(1), endsAt: noon(2) }))).message;
+    const live = await shown(at(0.5));
+    expect([live.messages.length, live.past]).toEqual([2, []]);
+    await admin.api('POST', `messages/${other.id}/stop`, {});
+    const after = await shown(at(2));
+    expect(after.messages).toEqual([]);
+    expect(after.past).toEqual([live.messages.find((m: any) => m.id === message.id)]);
+    expect(after.pastCut).toBeUndefined();
+    expect((await shown(new Date(Date.parse(noon(2)) + 31 * 86400_000).toISOString())).past).toEqual([]);
+  });
+
+  it('are cut to what an app accepts, and the cut is named', async () => {
+    const long = 'ا'.repeat(300);
+    for (let i = 0; i < 40; i++) {
+      await admin.api('POST', 'messages', draft({ startsAt: noon(1), endsAt: at(1 + i / 100), bodyAr: long, titleEn: 't', bodyEn: 'b'.repeat(300) }));
+    }
+    const response = await appDocument(testEnv, new Request('https://test/v1/app'), Date.parse(at(3)));
+    const text = await response.text();
+    expect(new TextEncoder().encode(text).length).toBeLessThan(64 * 1024);
+    const data = JSON.parse(text);
+    expect(data.past.length).toBeGreaterThan(10);
+    expect(data.past.length).toBeLessThanOrEqual(30);
+    // Everything that ends after the cut is there.
+    expect(data.past.every((m: any) => m.endsAt >= data.pastCut)).toBe(true);
+    expect(data.pastCut).toBeTruthy();
   });
 });
 

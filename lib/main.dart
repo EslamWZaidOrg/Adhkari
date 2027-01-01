@@ -6,6 +6,7 @@ import 'package:adhkari/core/content.dart';
 import 'package:adhkari/core/app_info.dart';
 import 'package:adhkari/core/database.dart';
 import 'package:adhkari/core/host.dart';
+import 'package:adhkari/features/inbox/inbox_store.dart';
 import 'package:adhkari/features/push/firebase_gateway.dart';
 import 'package:adhkari/features/push/push_config.dart';
 import 'package:adhkari/features/push/push_providers.dart';
@@ -244,12 +245,24 @@ Future<void> _tellLibraryNews(
       LibraryCache(null),
     ),
     now: now,
-    show: (news, picture) => reminders.showLibraryNews(
-      news,
-      picture,
-      settings,
-      lookupAppLocalizations(settings.language.locale),
-    ),
+    show: (news, picture) async {
+      final l10n = lookupAppLocalizations(settings.language.locale);
+      await reminders.showLibraryNews(news, picture, settings, l10n);
+      await storeLibraryNews(
+        db,
+        id: news.first.id,
+        title: news.length == 1
+            ? news.first.title
+            : l10n.libraryNewsMany(news.length, settings.number(news.length)),
+        body: news.length == 1
+            ? l10n.libraryNewsOne
+            : news.take(3).map((item) => item.title).join('\n'),
+        payload: NotificationTarget.libraryPayload(
+          news.length == 1 ? news.first.id : '',
+        ),
+        now: now,
+      );
+    },
   );
 }
 

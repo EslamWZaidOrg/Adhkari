@@ -3,7 +3,6 @@ import 'package:adhkari/core/quran.dart';
 import 'package:adhkari/core/quran_follow.dart';
 import 'package:adhkari/core/quran_providers.dart';
 import 'package:adhkari/core/settings.dart';
-import 'package:adhkari/features/quran/quran_home_card.dart';
 import 'package:adhkari/features/quran/quran_pages.dart';
 import 'package:adhkari/features/quran/quran_reader_screen.dart';
 import 'package:adhkari/features/quran/quran_scroll.dart';
@@ -582,7 +581,7 @@ void main() {
       scrollable: list,
     );
     expect(find.text('سورة الكهف · آية ١٠'), findsOneWidget);
-    await tester.tap(find.byType(QuranHomeCard));
+    await tester.tap(find.byKey(const ValueKey('summary-quran')));
     await tester.pumpAndSettle();
     expect(_page(testQuran.meta!.pageOf(const VerseRef(18, 10))), findsWidgets);
   });

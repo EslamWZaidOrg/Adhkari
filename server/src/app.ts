@@ -18,6 +18,9 @@ export const SCREENS = [
 export const FEATURES = ['recitations', 'library', 'adhan', 'submissions'] as const;
 export const LIMITS = { title: 60, body: 300, reason: 120, source: 300, reviewedBy: 100, days: 90, live: 10, versions: 60 };
 
+/** Ended messages the app still lists among its notifications. */
+export const PAST = { days: 30, count: 30, bytes: 60_000 };
+
 const VERSION = /^\d{1,3}\.\d{1,3}\.\d{1,3}$/;
 const MARKS = /[\ufd3e\ufd3f\ufdfa\ufdfb]/;
 
@@ -673,9 +676,7 @@ export async function appDocument(env: Env, request: Request, at = Date.now()) {
   const pictures = await reciterPictures(env);
   const origin = new URL(request.url).origin;
   const both = (ar: string, en: string) => ({ ar, ...(en && { en }) });
-  return cached(request, {
-    schema: 1,
-    messages: (results as unknown as MessageRow[]).map((r) => ({
+  const message = (r: MessageRow) => ({
       id: r.id,
       kind: r.kind,
       title: both(r.title_ar, r.title_en),
@@ -692,7 +693,11 @@ export async function appDocument(env: Env, request: Request, at = Date.now()) {
       ...(r.below_version && { pushTo: pushedTo(r) }),
       ...(r.action_type && { action: { type: r.action_type, ...(r.action_value && { value: r.action_value }) } }),
       ...(r.religious === 1 && { source: r.source }),
-    })),
+  });
+  const messages = (results as unknown as MessageRow[]).map(message);
+  const doc = {
+    schema: 1,
+    messages,
     switches: Object.fromEntries(
       Object.entries(switches).map(([k, s]) => [k, { on: s.on, ...(!s.on && { reason: both(s.reasonAr, s.reasonEn) }) }]),
     ),
@@ -701,7 +706,41 @@ export async function appDocument(env: Env, request: Request, at = Date.now()) {
     ...(Object.keys(pictures).length && {
       reciters: Object.fromEntries(Object.entries(pictures).map(([id, p]) => [id, `${origin}/media/${p.image}`])),
     }),
-  });
+  };
+  return cached(request, { ...doc, ...(await pastMessages(env, time, doc, message)) });
+}
+
+/**
+ * The messages that ended lately and were not stopped: the app keeps them in its list, and takes
+ * out one that is neither here nor live, which was withdrawn. Released apps refuse a document over
+ * 64 KiB, so the oldest are left out to fit, and `pastCut` says from when the list is whole.
+ */
+async function pastMessages(
+  env: Env,
+  time: string,
+  doc: { messages: { id: string }[] },
+  message: (r: MessageRow) => { id: string },
+) {
+  const since = new Date(Date.parse(time) - PAST.days * 86400_000).toISOString();
+  // With any live one that was over the limit of the live ones, so that it is not taken as withdrawn.
+  const { results } = await env.DB.prepare(
+    `SELECT * FROM messages WHERE stopped_at IS NULL AND starts_at <= ?1 AND ends_at > ?2
+     ORDER BY ends_at DESC, id LIMIT ${PAST.count + LIMITS.live + 1}`,
+  )
+    .bind(time, since)
+    .all();
+  const live = new Set(doc.messages.map((m) => m.id));
+  const past: { id: string }[] = [];
+  const size = (v: unknown) => new TextEncoder().encode(JSON.stringify(v)).length;
+  let bytes = size(doc);
+  for (const row of results as unknown as MessageRow[]) {
+    if (live.has(row.id)) continue;
+    const next = message(row);
+    bytes += size(next) + 1;
+    if (past.length === PAST.count || bytes > PAST.bytes) return { past, pastCut: row.ends_at };
+    past.push(next);
+  }
+  return { past };
 }
 
 // Backup.
