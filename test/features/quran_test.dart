@@ -550,7 +550,7 @@ void main() {
     expect(await _place(app), testQuran.meta!.quarterStarts[1]);
   });
 
-  testWidgets('the home screen offers the Quran, then the way back', (
+  testWidgets('the home screen leads back to the Quran once it was read', (
     tester,
   ) async {
     final app = TestApp();
@@ -558,8 +558,16 @@ void main() {
     final list = find.byType(Scrollable).first;
     expect(find.text('كمّل قراءة القرآن'), findsNothing);
     await tester.scrollUntilVisible(find.text('أيامك'), 300, scrollable: list);
+    // Before that the tab is the one way: no second one in the list.
     expect(
       find.descendant(of: find.byType(ListView), matching: find.text('القرآن')),
+      findsNothing,
+    );
+    expect(
+      find.descendant(
+        of: find.byType(NavigationBar),
+        matching: find.text('القرآن'),
+      ),
       findsOneWidget,
     );
 
@@ -568,10 +576,6 @@ void main() {
       QuranPlace(const VerseRef(18, 10), testQuran.surah(18).name),
     );
     await tester.pumpAndSettle();
-    expect(
-      find.descendant(of: find.byType(ListView), matching: find.text('القرآن')),
-      findsNothing,
-    );
     await tester.scrollUntilVisible(
       find.text('كمّل قراءة القرآن'),
       -300,

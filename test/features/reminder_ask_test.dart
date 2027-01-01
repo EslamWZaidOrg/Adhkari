@@ -386,7 +386,8 @@ void main() {
         ..reminders.allowed = true;
       await app.pump(tester);
       await _go(tester, AppRoutes.prayerTimes);
-      expect(find.byIcon(AppIcons.bellOff), findsNWidgets(5));
+      // One for each prayer, and the way to the adhan at the top.
+      expect(find.byIcon(AppIcons.bellOff), findsNWidgets(6));
       await _tap(
         tester,
         find.byTooltip(_l10n.prayerAlertOff(_l10n.prayerMaghrib)),
