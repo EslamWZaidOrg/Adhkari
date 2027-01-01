@@ -160,6 +160,34 @@ void main() {
     expect(seasonAt(_at(_day(day, 1), 12)).eid, isNull);
   });
 
+  test('Ramadan is near on the 29th and 30th of Shaban', () {
+    for (var back = 2; back <= 5; back++) {
+      final moment = seasonAt(_at(_day(_first, -back), 12));
+      final day = moment.hijri.day;
+      expect(moment.nearRamadan, day >= 29, reason: '$day');
+    }
+    expect(
+      seasonAt(_at(_day(_first, -1), 12)).card,
+      SeasonCardKind.nearRamadan,
+    );
+    expect(
+      seasonAt(_at(_day(_first, -1), 12), adjustment: 1).card,
+      SeasonCardKind.ramadan,
+    );
+  });
+
+  test('al-Fitr has its card for three days', () {
+    for (var i = 1; i <= 3; i++) {
+      expect(seasonAt(_at(_day(_last, i), 12)).card, SeasonCardKind.eid);
+    }
+    expect(seasonAt(_at(_day(_last, 4), 12)).eid, isNull);
+    // One day late by the moon: the Eid goes back to Ramadan.
+    expect(
+      seasonAt(_at(_day(_last, 1), 12), adjustment: -1).card,
+      SeasonCardKind.ramadan,
+    );
+  });
+
   group('reminders', () {
     final now = _at(_first, 0);
     final settings = AppSettings(prayer: cairo, seasons: _all);

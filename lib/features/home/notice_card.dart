@@ -5,6 +5,7 @@ import 'package:adhkari/app/widgets/widgets.dart';
 import 'package:adhkari/core/clock.dart';
 import 'package:adhkari/core/content.dart';
 import 'package:adhkari/core/day_logic.dart';
+import 'package:adhkari/core/season.dart';
 import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/core/sync.dart';
 import 'package:adhkari/features/home/home_notice.dart';
@@ -74,6 +75,14 @@ class HomeNoticeCard extends ConsumerWidget {
         remindersOff: !settings.muted && !anyReminderOn(settings, content),
         noCity: settings.prayer == null,
         slot: ref.watch(shareMomentProvider).slot,
+        fridayCard:
+            settings.seasons.enabled &&
+            seasonAt(
+                  ref.watch(nowProvider),
+                  prayer: settings.prayer,
+                  adjustment: settings.hijriAdjustment,
+                ).card ==
+                SeasonCardKind.friday,
         canShare: dhikr != null,
         sharedToday: settings.shareStats.on(day),
         sharedInAll: settings.shareStats.total,
