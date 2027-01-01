@@ -304,6 +304,7 @@ const S = {
   s_hadith: ['حديث', 'Hadith'], s_dua: ['دعاء', 'Supplication'], s_saying: ['حكمة أو كلمة', 'Saying'],
   s_from: ['من: {name}', 'From: {name}'], s_credit: ['مشاركة من {name}', 'Shared by {name}'],
   s_theirSource: ['المصدر اللي كتبه', 'Source given'],
+  s_cut: ['الكلام اللي مع الصورة أطول من الملخص (300 حرف). ده الكلام كله:', 'The words sent with the picture are longer than the summary takes (300). All of them:'],
   s_review: ['راجع وانشر', 'Check and publish'], s_reject: ['مش هتتنشر', 'Reject'], s_why: ['السبب (بيظهر للي بعتها)', 'Reason (the sender sees it)'],
   s_rejected: ['اترفضت واتمسحت.', 'Rejected and deleted.'],
   why_source: ['المصدر مش واضح أو مقدرناش نتأكد منه', 'Source unclear or could not be checked'],

@@ -15,7 +15,7 @@ async function shown(category) {
     const page = await response.json();
     items.push(...page.items);
     categories = page.categories ?? categories;
-    cursor = page.nextCursor ?? '';
+    cursor = page.next ?? '';
   } while (cursor && items.length < 100);
   return { items, categories };
 }

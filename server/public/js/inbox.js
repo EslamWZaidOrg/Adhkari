@@ -158,6 +158,8 @@ async function check(id) {
         text && field(t('s_blockType'), shape),
         text && field(t('s_text'), text),
         field(t('summary'), summary),
+        // Only the start fits; the rest must not be lost without a word.
+        image && oneLine(s.text).length > 300 && notice(t('s_cut'), { danger: true }, h('p', { dir: 'auto' }, s.text)),
         field(t('section'), category)),
       h('section', { class: 'card stack' },
         h('label', { class: 'check' }, religious, h('span', {}, t('religious'))),
