@@ -27,7 +27,7 @@ final _thursday = DateTime(2026, 3, 12, 17, 5);
 final _friday = DateTime(2026, 3, 13, 9);
 
 void _tall(WidgetTester tester) {
-  tester.view.physicalSize = const Size(412, 2400);
+  tester.view.physicalSize = const Size(412, 4000);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
 }
