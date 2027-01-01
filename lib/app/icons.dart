@@ -295,6 +295,16 @@ abstract final class AppIcons {
   /// Phosphor `bell-ringing`.
   static const IconData bellActive = IconData(0xe5e8, fontFamily: _regular);
 
+  /// Phosphor `tray`: the notifications that passed. Not a bell, which is of
+  /// the adhan.
+  static const IconData inbox = IconData(0xe4aa, fontFamily: _regular);
+
+  /// Phosphor `envelope-open`.
+  static const IconData ownerMessage = IconData(0xe216, fontFamily: _regular);
+
+  /// Phosphor `newspaper`.
+  static const IconData libraryNews = IconData(0xe344, fontFamily: _regular);
+
   /// Phosphor `bell-slash`.
   static const IconData bellOff = IconData(0xe0d4, fontFamily: _regular);
 

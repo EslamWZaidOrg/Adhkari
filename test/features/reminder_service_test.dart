@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'package:adhkari/core/inbox.dart';
+import 'package:adhkari/features/inbox/inbox_store.dart';
 import 'package:adhkari/app/labels.dart';
 import 'package:adhkari/core/database.dart';
 import 'package:adhkari/core/day_logic.dart';
@@ -29,6 +31,7 @@ void main() {
   final calls = <MethodCall>[];
   final pending = <int>{};
   var exactAllowed = false;
+  var allowed = false;
   late AppDatabase db;
 
   setUp(() {
@@ -36,6 +39,7 @@ void main() {
     calls.clear();
     pending.clear();
     exactAllowed = false;
+    allowed = false;
     db = memoryDatabase();
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(channel, (call) async {
@@ -54,6 +58,8 @@ void main() {
               return true;
             case 'getActiveNotifications':
               return <Object>[];
+            case 'areNotificationsEnabled':
+              return allowed;
             case 'canScheduleExactNotifications':
               return exactAllowed;
           }
@@ -92,6 +98,24 @@ void main() {
     expect(fridays.length, 2);
     expect(fridays.first['title'], l10n.seasonFridayTitle);
     expect(NotificationTarget.parse('season'), isA<HomeTarget>());
+  });
+
+  test('keeps for the page of notifications what it plans to ring', () async {
+    const on = AppSettings(
+      message: AppMessage(enabled: false),
+      nudges: NudgeSettings(enabled: true, perDay: 2, friday: true),
+    );
+    final service = ReminderService();
+    await sync(service, on);
+    // Without the permission nothing will be shown.
+    expect(parseInboxPlan(await db.readValue(inboxPlanKey)), isEmpty);
+    allowed = true;
+    await sync(service, on);
+    final plan = parseInboxPlan(await db.readValue(inboxPlanKey));
+    expect(plan, hasLength(2 * nudgeDays + 1));
+    expect(plan.every((e) => e.kind == InboxKind.dhikr), isTrue);
+    await sync(service, on.copyWith(muted: true));
+    expect(parseInboxPlan(await db.readValue(inboxPlanKey)), isEmpty);
   });
 
   test('schedules whole texts, then cancels them when muted', () async {
