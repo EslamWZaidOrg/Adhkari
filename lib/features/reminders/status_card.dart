@@ -265,6 +265,8 @@ class _Next extends ConsumerWidget {
           );
     final name = switch (item.source) {
       final PlannedReminder r => l10n.wirdName(r.kind),
+      PlannedAgain(:final kind) => l10n.wirdName(kind),
+      PlannedFasting() => l10n.remFastTitle,
       final PlannedPrayer p =>
         p.early
             ? l10n.notifNextBefore(l10n.prayerName(p.prayer))
@@ -276,6 +278,7 @@ class _Next extends ConsumerWidget {
         SeasonReminder.suhoor => l10n.seasonSuhoorSwitch,
         SeasonReminder.iftar => l10n.seasonIftarSwitch,
         SeasonReminder.friday => l10n.seasonFridaySwitch,
+        SeasonReminder.imsak => l10n.remImsakSwitch,
       },
       MyWirdDue() => l10n.notifMyWirdRow,
       ReviewsDue() => l10n.notifMemoRow,

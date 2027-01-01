@@ -16,6 +16,7 @@ class ReminderSetting {
     this.enabled = false,
     this.prayer,
     this.offset = defaultOffset,
+    this.again = 0,
   });
 
   /// The prayer times each reminder can follow.
@@ -26,6 +27,7 @@ class ReminderSetting {
   };
   static const defaultOffset = 15;
   static const maxOffset = 180;
+  static const againChoices = [15, 30, 60];
 
   final bool enabled;
 
@@ -36,21 +38,32 @@ class ReminderSetting {
   final PrayerTime? prayer;
   final int offset;
 
-  ReminderSetting copyWith({bool? enabled, int? offset}) => ReminderSetting(
-    enabled: enabled ?? this.enabled,
-    minute: minute,
-    prayer: prayer,
-    offset: offset ?? this.offset,
-  );
+  /// Minutes after which a wird that is still unread is said once more, or 0.
+  /// Only the wird reminders use it.
+  final int again;
 
-  ReminderSetting atMinute(int minute) =>
-      ReminderSetting(enabled: enabled, minute: minute, offset: offset);
+  ReminderSetting copyWith({bool? enabled, int? offset, int? again}) =>
+      ReminderSetting(
+        enabled: enabled ?? this.enabled,
+        minute: minute,
+        prayer: prayer,
+        offset: offset ?? this.offset,
+        again: again ?? this.again,
+      );
+
+  ReminderSetting atMinute(int minute) => ReminderSetting(
+    enabled: enabled,
+    minute: minute,
+    offset: offset,
+    again: again,
+  );
 
   ReminderSetting after(PrayerTime prayer) => ReminderSetting(
     enabled: enabled,
     minute: minute,
     prayer: prayer,
     offset: offset,
+    again: again,
   );
 
   Map<String, dynamic> toJson() => {
@@ -58,6 +71,7 @@ class ReminderSetting {
     'minute': minute,
     'prayer': prayer?.name,
     'offset': offset,
+    if (again != 0) 'again': again,
   };
 
   /// For a reminder that may follow any of the five prayers. A damaged value
@@ -186,8 +200,8 @@ class NudgeSettings {
   };
 }
 
-/// The cards of Friday and Ramadan and their reminders, which are off until the
-/// user turns them on.
+/// The cards of Friday and Ramadan and their reminders, and those of the days
+/// of fasting. The reminders are off until the user turns them on.
 @immutable
 class SeasonSettings {
   const SeasonSettings({
@@ -200,6 +214,11 @@ class SeasonSettings {
     this.fridayBefore = 60,
     this.ramadanAsked = false,
     this.fridayAsked = false,
+    this.imsak = false,
+    this.imsakBefore = 10,
+    this.mondayThursday = false,
+    this.whiteDays = false,
+    this.fastingMinute = 20 * 60,
   });
 
   /// Damaged values fall back to the defaults.
@@ -233,12 +252,21 @@ class SeasonSettings {
       ),
       ramadanAsked: flag('ramadanAsked', defaults.ramadanAsked),
       fridayAsked: flag('fridayAsked', defaults.fridayAsked),
+      imsak: flag('imsak', defaults.imsak),
+      imsakBefore: minutes('imsakBefore', imsakChoices, defaults.imsakBefore),
+      mondayThursday: flag('mondayThursday', defaults.mondayThursday),
+      whiteDays: flag('whiteDays', defaults.whiteDays),
+      fastingMinute: switch (json['fastingMinute']) {
+        final int m when m >= 0 && m < 24 * 60 => m,
+        _ => defaults.fastingMinute,
+      },
     );
   }
 
   static const suhoorChoices = [15, 30, 45, 60, 90];
   static const iftarChoices = [5, 10, 15, 20, 30];
   static const fridayChoices = [30, 60, 90, 120];
+  static const imsakChoices = [10, 20, 30];
 
   /// The whole of it: the cards and the reminders.
   final bool enabled;
@@ -259,7 +287,18 @@ class SeasonSettings {
   final bool ramadanAsked;
   final bool fridayAsked;
 
-  bool get anyReminder => enabled && (suhoor || iftar || friday);
+  /// Minutes before fajr in Ramadan, to stop eating.
+  final bool imsak;
+  final int imsakBefore;
+
+  /// The evening before, at [fastingMinute]. [enabled] does not stop these:
+  /// they have no card.
+  final bool mondayThursday;
+  final bool whiteDays;
+  final int fastingMinute;
+
+  bool get anyReminder => enabled && (suhoor || iftar || friday || imsak);
+  bool get anyFasting => mondayThursday || whiteDays;
 
   SeasonSettings copyWith({
     bool? enabled,
@@ -271,6 +310,11 @@ class SeasonSettings {
     int? fridayBefore,
     bool? ramadanAsked,
     bool? fridayAsked,
+    bool? imsak,
+    int? imsakBefore,
+    bool? mondayThursday,
+    bool? whiteDays,
+    int? fastingMinute,
   }) => SeasonSettings(
     enabled: enabled ?? this.enabled,
     suhoor: suhoor ?? this.suhoor,
@@ -281,6 +325,11 @@ class SeasonSettings {
     fridayBefore: fridayBefore ?? this.fridayBefore,
     ramadanAsked: ramadanAsked ?? this.ramadanAsked,
     fridayAsked: fridayAsked ?? this.fridayAsked,
+    imsak: imsak ?? this.imsak,
+    imsakBefore: imsakBefore ?? this.imsakBefore,
+    mondayThursday: mondayThursday ?? this.mondayThursday,
+    whiteDays: whiteDays ?? this.whiteDays,
+    fastingMinute: fastingMinute ?? this.fastingMinute,
   );
 
   Map<String, dynamic> toJson() => {
@@ -293,6 +342,11 @@ class SeasonSettings {
     'fridayBefore': fridayBefore,
     'ramadanAsked': ramadanAsked,
     'fridayAsked': fridayAsked,
+    'imsak': imsak,
+    'imsakBefore': imsakBefore,
+    'mondayThursday': mondayThursday,
+    'whiteDays': whiteDays,
+    'fastingMinute': fastingMinute,
   };
 }
 
@@ -1122,6 +1176,11 @@ class AppSettings {
                   final int o when o >= 0 && o <= ReminderSetting.maxOffset =>
                     o,
                   _ => ReminderSetting.defaultOffset,
+                },
+                again: switch (r['again']) {
+                  final int a when ReminderSetting.againChoices.contains(a) =>
+                    a,
+                  _ => 0,
                 },
               ),
             _ => fallback,

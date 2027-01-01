@@ -77,7 +77,10 @@ class ReminderEditor extends ConsumerWidget {
             ],
           ),
         ),
-        for (final kind in kinds) row(kind),
+        for (final kind in kinds) ...[
+          row(kind),
+          if (settings.reminders[kind]!.enabled) _AgainRow(kind),
+        ],
       ],
     );
   }
@@ -98,6 +101,61 @@ class ReminderEditor extends ConsumerWidget {
       return;
     }
     await _save(ref, kind, (r) => r.copyWith(enabled: on));
+  }
+}
+
+/// The offer of a second reminder under an enabled one, and what was chosen.
+class _AgainRow extends ConsumerWidget {
+  const _AgainRow(this.kind);
+
+  final WirdKind kind;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final settings = ref.watch(settingsProvider);
+    final again = settings.reminders[kind]!.again;
+    String minutes(int n) => l10n.remMinutes(n, settings.number(n));
+
+    Future<void> pick() async {
+      final picked = await showDialog<int>(
+        context: context,
+        builder: (context) => SimpleDialog(
+          title: Text(l10n.remAgainRow),
+          children: [
+            for (final n in [...ReminderSetting.againChoices, 0])
+              ListTile(
+                title: Text(
+                  n == 0 ? l10n.remAgainNone : l10n.remAgainAfter(minutes(n)),
+                ),
+                selected: n == again,
+                trailing: n == again ? const Icon(AppIcons.check) : null,
+                onTap: () => Navigator.of(context).pop(n),
+              ),
+          ],
+        ),
+      );
+      if (picked != null) {
+        await _save(ref, kind, (r) => r.copyWith(again: picked));
+      }
+    }
+
+    return Align(
+      alignment: AlignmentDirectional.centerStart,
+      child: Padding(
+        padding: const EdgeInsetsDirectional.fromSTEB(8, 0, 8, 4),
+        child: TextButton(
+          onPressed: pick,
+          child: Text(
+            again == 0 ? l10n.remAgainRow : l10n.remAgainSet(minutes(again)),
+            // Three rows have the same words: a screen reader needs the wird.
+            semanticsLabel:
+                '${l10n.wirdName(kind)}: '
+                '${again == 0 ? l10n.remAgainRow : l10n.remAgainSet(minutes(again))}',
+          ),
+        ),
+      ),
+    );
   }
 }
 

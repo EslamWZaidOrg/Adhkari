@@ -14,6 +14,40 @@ class PlannedReminder {
   final DateTime at;
 }
 
+/// The second reminder of an unread wird.
+class PlannedAgain {
+  const PlannedAgain(this.id, this.kind, this.at);
+
+  final int id;
+  final WirdKind kind;
+
+  /// Local time.
+  final DateTime at;
+}
+
+/// Ids from 2000 to 2059: one for each wird of each of twenty days.
+const _againBase = 2000;
+const _againDays = 20;
+
+/// The second reminder that follows [first], if the user asked for one. Its id
+/// comes from that of [first]: 20 divides 40, so the days stay apart.
+PlannedAgain? againAfter(PlannedReminder first, AppSettings settings) {
+  final minutes = settings.reminders[first.kind]!.again;
+  if (minutes == 0) return null;
+  final day = first.id % 100 % _againDays;
+  return PlannedAgain(
+    _againBase + day * WirdKind.timed.length + first.kind.index,
+    first.kind,
+    first.at.add(Duration(minutes: minutes)),
+  );
+}
+
+/// Every id of a second reminder of [kind].
+Iterable<int> againIds(WirdKind kind) => Iterable.generate(
+  _againDays,
+  (day) => _againBase + day * WirdKind.timed.length + kind.index,
+);
+
 /// Reminders are planned this far ahead and renewed on every app start.
 const reminderDays = 14;
 
