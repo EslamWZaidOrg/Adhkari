@@ -52,7 +52,8 @@ class _Gateway implements PushGateway {
   @override
   void listen({
     required void Function(String action) onOpen,
-    required void Function() onForeground,
+    required void Function(PushedMessage message) onForeground,
+    required void Function() onNewNumber,
   }) {}
 }
 
@@ -311,40 +312,41 @@ void main() {
       expect(after.at(_now).messages, hasLength(1));
     });
 
-    test('a notification: once, one a day, only when wanted', () async {
-      final shown = <String>[];
-      final app = parseRemoteApp(
-        appJson(
-          messages: [
-            messageJson('a', extra: {'notify': true, 'startsAt': _since}),
-            messageJson('b', extra: {'notify': true, 'startsAt': _since}),
-          ],
-        ),
-      )!;
-      Future<void> check({
-        AppSettings settings = const AppSettings(),
-        DateTime? now,
-      }) => checkRemoteNews(
-        db: db,
-        settings: settings,
-        app: app,
-        platform: 'android',
-        version: '2.0.0',
-        now: now ?? DateTime(2026, 3, 10, 12),
-        show: (m) async => shown.add(m.id),
-      );
-      await check(settings: const AppSettings(libraryNews: false));
-      await check(settings: const AppSettings(muted: true));
-      await check(now: DateTime(2026, 3, 10, 2));
-      expect(shown, isEmpty);
-      await check();
-      await check();
-      expect(shown, hasLength(1));
-      await check(now: DateTime(2026, 3, 11, 12));
-      await check(now: DateTime(2026, 3, 12, 12));
-      expect(shown.toSet(), {'a', 'b'});
-      expect(shown, hasLength(2));
-    });
+    test(
+      'a notification: each once, also two a day, only when wanted',
+      () async {
+        final shown = <String>[];
+        final app = parseRemoteApp(
+          appJson(
+            messages: [
+              messageJson('a', extra: {'notify': true, 'startsAt': _since}),
+              messageJson('b', extra: {'notify': true, 'startsAt': _since}),
+            ],
+          ),
+        )!;
+        Future<void> check({
+          AppSettings settings = const AppSettings(),
+          DateTime? now,
+        }) => checkRemoteNews(
+          db: db,
+          settings: settings,
+          app: app,
+          platform: 'android',
+          version: '2.0.0',
+          now: now ?? DateTime(2026, 3, 10, 12),
+          show: (m) async => shown.add(m.id),
+        );
+        await check(settings: const AppSettings(libraryNews: false));
+        await check(settings: const AppSettings(muted: true));
+        await check(now: DateTime(2026, 3, 10, 2));
+        expect(shown, isEmpty);
+        await check();
+        expect(shown.toSet(), {'a', 'b'});
+        await check();
+        await check(now: DateTime(2026, 3, 11, 12));
+        expect(shown, hasLength(2));
+      },
+    );
 
     test('what push brings is not notified twice', () async {
       await db.writeValue(pushTopicsKey, jsonEncode(['all']));

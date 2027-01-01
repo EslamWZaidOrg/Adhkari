@@ -126,16 +126,8 @@ void markAppOfferDone(WidgetRef ref) {
 
 /// The invitation text in the language of the app. It speaks of getting the
 /// app only when there is a [link] to it.
-/// An Android phone names both stores, as the other one may have an iPhone.
-/// An iPhone names its own only: Apple does not allow the other.
-String inviteText(AppLocalizations l10n, String? link) {
-  if (link == null) return l10n.inviteTextPlain;
-  return l10n.inviteTextLink(
-    link == playStoreUrl
-        ? l10n.inviteStoreLinks(playStoreUrl, appStoreUrl)
-        : link,
-  );
-}
+String inviteText(AppLocalizations l10n, String? link) =>
+    link == null ? l10n.inviteTextPlain : l10n.inviteTextLink(link);
 
 class AppShareSheet extends ConsumerStatefulWidget {
   const AppShareSheet({super.key});

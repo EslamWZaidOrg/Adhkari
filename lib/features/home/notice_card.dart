@@ -78,7 +78,7 @@ class HomeNoticeCard extends ConsumerWidget {
     final notice = homeNotice(
       HomeFacts(
         hasMessage: message != null,
-        hasUpdate: newer != null && ref.watch(appLinkProvider) != null,
+        hasUpdate: newer != null && ref.watch(storeLinkProvider) != null,
         day: day,
         hour: hour,
         blocked: shouldShowBlockedNotice(

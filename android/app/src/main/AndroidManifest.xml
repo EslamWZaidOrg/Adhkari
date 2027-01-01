@@ -232,6 +232,8 @@
              list is also in lib/features/share/share_targets.dart. -->
         <package android:name="com.whatsapp"/>
         <package android:name="com.whatsapp.w4b"/>
+        <!-- Without Google's services no push arrives: the settings say so. -->
+        <package android:name="com.google.android.gms"/>
         <package android:name="org.telegram.messenger"/>
         <package android:name="org.telegram.messenger.web"/>
         <package android:name="com.facebook.katana"/>

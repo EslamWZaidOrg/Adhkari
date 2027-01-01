@@ -49,7 +49,7 @@ class LinkOpener {
     final hasLibrary = _ref.read(libraryBaseProvider) != null;
     switch (action) {
       case OpenStore():
-        final store = _ref.read(appLinkProvider);
+        final store = _ref.read(storeLinkProvider);
         if (store != null) {
           unawaited(_ref.read(platformProvider).openLink(store));
         }

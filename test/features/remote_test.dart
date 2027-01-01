@@ -28,7 +28,8 @@ class _Gateway implements PushGateway {
   @override
   void listen({
     required void Function(String action) onOpen,
-    required void Function() onForeground,
+    required void Function(PushedMessage message) onForeground,
+    required void Function() onNewNumber,
   }) {}
 }
 

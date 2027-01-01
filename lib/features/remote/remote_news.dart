@@ -9,9 +9,8 @@ import 'package:adhkari/features/reminders/notification_plan.dart';
 import 'package:adhkari/features/remote/remote_app.dart';
 import 'package:adhkari/features/remote/remote_store.dart';
 
-const remoteNotifiedDayKey = 'remoteNotifiedDay';
-
-/// At most one a day, and only while the user wants news.
+/// Each message once, however many came that day, and only while the user
+/// wants news.
 Future<void> checkRemoteNews({
   required AppDatabase db,
   required AppSettings settings,
@@ -22,21 +21,23 @@ Future<void> checkRemoteNews({
   required Future<void> Function(RemoteMessage message) show,
 }) async {
   if (settings.muted || !settings.libraryNews || isQuietTime(now)) return;
-  final day = settings.dayKeyAt(now);
-  if (await db.readValue(remoteNotifiedDayKey) == day) return;
-  final message = messageToNotify(
-    app,
-    platform: platform,
-    version: version,
-    now: now,
-    done: {
-      ...await readIds(db, remoteNotifiedKey),
-      ...await readIds(db, remoteHandledKey),
-    },
-    pushed: await readPushed(db),
-  );
-  if (message == null) return;
-  await show(message);
-  await addId(db, remoteNotifiedKey, message.id);
-  await db.writeValue(remoteNotifiedDayKey, day);
+  final done = {
+    ...await readIds(db, remoteNotifiedKey),
+    ...await readIds(db, remoteHandledKey),
+  };
+  final pushed = await readPushed(db);
+  while (true) {
+    final message = messageToNotify(
+      app,
+      platform: platform,
+      version: version,
+      now: now,
+      done: done,
+      pushed: pushed,
+    );
+    if (message == null) return;
+    await show(message);
+    done.add(message.id);
+    await addId(db, remoteNotifiedKey, message.id);
+  }
 }

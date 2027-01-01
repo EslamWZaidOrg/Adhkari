@@ -34,6 +34,12 @@ class FirebaseGateway implements PushGateway {
     // Off in the manifest and Info.plist: on only once the user wants news.
     await messaging.setAutoInitEnabled(true);
     if (!isIOS) return;
+    // An iPhone shows nothing of a push while the app is open unless asked to.
+    // Android never does: there the app shows it itself.
+    await messaging.setForegroundNotificationPresentationOptions(
+      alert: true,
+      sound: true,
+    );
     // Apple answers a moment later, and nothing can be subscribed before.
     for (var i = 0; i < 10 && await messaging.getAPNSToken() == null; i++) {
       await Future<void>.delayed(const Duration(milliseconds: 500));
@@ -61,7 +67,8 @@ class FirebaseGateway implements PushGateway {
   @override
   void listen({
     required void Function(String action) onOpen,
-    required void Function() onForeground,
+    required void Function(PushedMessage message) onForeground,
+    required void Function() onNewNumber,
   }) {
     if (_listening || Firebase.apps.isEmpty) return;
     _listening = true;
@@ -71,7 +78,22 @@ class FirebaseGateway implements PushGateway {
     }
 
     FirebaseMessaging.onMessageOpenedApp.listen(open);
-    FirebaseMessaging.onMessage.listen((_) => onForeground());
+    FirebaseMessaging.onMessage.listen((message) {
+      final id = message.data['id'];
+      final action = message.data['action'];
+      onForeground(
+        PushedMessage(
+          id: id is String ? id : '',
+          title: message.notification?.title ?? '',
+          body: message.notification?.body ?? '',
+          action: action is String ? action : '',
+        ),
+      );
+    });
+    // onRegistered, its replacement, is for sending to one phone by its id;
+    // topics hang on the token.
+    // ignore: deprecated_member_use
+    FirebaseMessaging.instance.onTokenRefresh.listen((_) => onNewNumber());
     unawaited(
       FirebaseMessaging.instance.getInitialMessage().then(
         open,

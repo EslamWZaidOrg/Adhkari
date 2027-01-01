@@ -85,6 +85,73 @@ void main() {
     });
   });
 
+  group('what may be posted', () {
+    PostingProblem? of(String id) => postingProblem(devContent.byId(id)!);
+
+    test('is checked, sourced, short and understood alone', () {
+      Dhikr record({
+        String text = 'نص قصير',
+        String? source = 'مصدر',
+        bool reviewed = true,
+      }) => Dhikr(
+        id: 'x',
+        kinds: const {},
+        order: 0,
+        text: text,
+        repeat: 1,
+        reviewed: reviewed,
+        source: source,
+      );
+      expect(postingProblem(record()), isNull);
+      expect(
+        postingProblem(record(reviewed: false)),
+        PostingProblem.unreviewed,
+      );
+      expect(postingProblem(record(source: ' ')), PostingProblem.noSource);
+      expect(
+        postingProblem(record(text: 'ا' * (maxPictureLetters + 1))),
+        PostingProblem.tooLong,
+      );
+      expect(postingProblem(record(text: 'أ -ب- ج')), PostingProblem.aside);
+      expect(
+        postingProblem(record(text: 'قلها مِائَةَ مَرَّةٍ')),
+        PostingProblem.count,
+      );
+    });
+
+    test('leaves out of the hand-picked lists only these', () {
+      final left = {
+        for (final id in [...dailyShareIds, ...weeklyShareIds])
+          if (devContent.byId(id) != null && of(id) != null) id: of(id),
+      };
+      expect(left, {
+        'morning-evening-004': PostingProblem.unreviewed,
+        'hadith-65923': PostingProblem.unreviewed,
+        'hadith-5502': PostingProblem.unreviewed,
+        'hadith-65910': PostingProblem.unreviewed,
+        'hadith-65755': PostingProblem.aside,
+        'hadith-5433': PostingProblem.needsExplanation,
+        'hadith-3350': PostingProblem.needsExplanation,
+      });
+    });
+
+    test('nothing else is ever offered', () {
+      for (final d in dailySharePool(devContent)) {
+        expect(postingProblem(d), isNull, reason: d.id);
+      }
+      for (var week = 0; week < weeklyShareIds.length; week++) {
+        for (final slot in ShareSlot.values) {
+          final d = weeklyShare(
+            devContent,
+            slot,
+            _friday.add(Duration(days: 7 * week)),
+          )!;
+          expect(postingProblem(d), isNull, reason: d.id);
+        }
+      }
+    });
+  });
+
   group('the weekly records', () {
     test('every id is in the content', () {
       // The source of the content, which also has what is withheld from builds.
@@ -360,7 +427,11 @@ void main() {
 
   test('the picked records are there, sourced, and mostly remembrance', () {
     final pool = dailySharePool(devContent);
-    expect(pool.map((d) => d.id).toSet(), dailyShareIds.toSet());
+    // Those that wait for the reviewer are left out until approved.
+    expect(pool.map((d) => d.id).toSet(), {
+      for (final id in dailyShareIds)
+        if (devContent.byId(id)!.reviewed) id,
+    });
     for (final d in pool) {
       expect(d.isQuran || (d.source != null && d.grade != null), isTrue);
     }

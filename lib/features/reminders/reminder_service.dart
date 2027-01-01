@@ -34,7 +34,6 @@ const _startAction = 'start';
 const _testId = 990;
 const _laterTestId = 991;
 const _libraryNewsId = 980;
-const _messageId = 981;
 
 /// The channel of news, also of those that come by push (server/src/push.ts
 /// and the manifest name it too).
@@ -462,24 +461,47 @@ class ReminderService {
     AppLocalizations l10n,
   ) {
     final language = settings.language.code;
-    final body = message.body(language);
-    return _plugin.show(
-      id: _messageId,
+    return showNews(
+      id: message.id,
       title: message.title(language),
-      body: body,
-      payload: NotificationTarget.messagePayload(message.action),
-      notificationDetails: NotificationDetails(
-        iOS: _darwin(_adhkarSoundFile),
-        android: AndroidNotificationDetails(
-          newsChannel,
-          l10n.libraryNewsSwitch,
-          sound: _adhkarSound,
-          category: AndroidNotificationCategory.recommendation,
-          styleInformation: BigTextStyleInformation(body),
-        ),
-      ),
+      body: message.body(language),
+      action: message.action,
+      l10n: l10n,
     );
   }
+
+  /// One news of the owner. [id] is its tag, and the number is 0, as Android
+  /// shows a push: so that the two replace each other and are never both there.
+  Future<void> showNews({
+    required String id,
+    required String title,
+    required String body,
+    required RemoteAction? action,
+    required AppLocalizations l10n,
+  }) => _plugin.show(
+    id: 0,
+    title: title,
+    body: body,
+    payload: NotificationTarget.messagePayload(action),
+    notificationDetails: NotificationDetails(
+      iOS: _darwin(_adhkarSoundFile),
+      android: AndroidNotificationDetails(
+        newsChannel,
+        l10n.libraryNewsSwitch,
+        tag: id,
+        sound: _adhkarSound,
+        category: AndroidNotificationCategory.recommendation,
+        styleInformation: BigTextStyleInformation(body),
+      ),
+    ),
+  );
+
+  /// Whether the user switched the channel of news off in the system settings.
+  Future<bool> isNewsBlocked() async =>
+      (await _android?.getNotificationChannels())?.any(
+        (c) => c.id == newsChannel && c.importance == Importance.none,
+      ) ??
+      false;
 
   /// Made ahead, so that a push finds it while the app is closed.
   Future<void> createNewsChannel(AppLocalizations l10n) async =>

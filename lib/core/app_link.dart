@@ -10,18 +10,27 @@ const String appStoreUrl = 'https://apps.apple.com/app/id6854863574';
 /// someone else, which a store page cannot do.
 const String appPageUrl = 'https://adhkariapp.pages.dev/';
 
-/// What is shared: the store of this phone. Null in a build without one: no
+/// The one link the app is shared with (site/get): it sends each device to its
+/// own store, whichever phone it was sent from.
+const String getAppUrl = '${appPageUrl}get/';
+
+/// What is shared, written and in the QR code. Null in a build without one: no
 /// link and no QR code is then shown.
-final appLinkProvider = Provider<String?>(
-  (_) => isIOS ? appStoreUrl : playStoreUrl,
-);
+final appLinkProvider = Provider<String?>((_) => getAppUrl);
+
+/// Where this phone updates the app: its own store, not the shared link.
+final storeLinkProvider = Provider<String?>((ref) {
+  final link = ref.watch(appLinkProvider);
+  if (link != getAppUrl) return link;
+  return isIOS ? appStoreUrl : playStoreUrl;
+});
 
 /// The page that opens a wird of someone else, or null when there is none and
 /// the code travels by itself.
 final wirdPageProvider = Provider<String?>((ref) {
   final link = ref.watch(appLinkProvider);
   if (link == null) return null;
-  return link == playStoreUrl || link == appStoreUrl ? appPageUrl : link;
+  return link == getAppUrl ? appPageUrl : link;
 });
 
 /// Opens the wird of [code] in the app through the page of the app. The part

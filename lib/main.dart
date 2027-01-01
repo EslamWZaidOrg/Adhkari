@@ -208,6 +208,8 @@ Future<void> _tellLibraryNews(
       db,
       push,
       wanted: allowed && settings.instantNews && !settings.muted,
+      // Heals a phone that lost its subscriptions, though the app stays shut.
+      again: true,
       topics: pushTopics(
         ios: isIOS,
         dev: !_isProduction,
