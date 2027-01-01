@@ -5,6 +5,7 @@ import type { Admin, Env } from './env';
 import { listHistory } from './history';
 import { HttpError, json } from './http';
 import * as pub from './public';
+import * as reciters from './reciters';
 import * as review from './review';
 import * as counts from './stats';
 import * as inbox from './submissions';
@@ -36,6 +37,14 @@ const routes: [string, string, Handler][] = [
   ['GET', 'overview', (c) => admin.overview(c.env, c.admin)],
   ['GET', 'history', (c) => listHistory(c.env)],
   ['GET', 'stats', (c) => counts.stats(c.env)],
+  ['GET', 'popular', (c) => counts.popularAdmin(c.env)],
+  ['GET', 'popular/choices', (c) => counts.popularChoices(c.env, c.url)],
+  ['PUT', 'popular', (c) => counts.setPopular(c.env, c.request, c.admin)],
+  ['GET', 'reciters', (c) => reciters.list(c.env, c.url)],
+  ['PUT', 'reciters/:id', (c) => reciters.set(c.env, c.request, c.admin, c.id)],
+  ['DELETE', 'reciters/:id', (c) => reciters.remove(c.env, c.admin, c.id)],
+  ['POST', 'push-check', (c) => app.pushCheck(c.env)],
+  ['POST', 'messages/:id/push', (c) => app.pushAgain(c.env, c.admin, c.id)],
   ['GET', 'messages', (c) => app.listMessages(c.env)],
   ['POST', 'messages', (c) => app.createMessage(c.env, c.request, c.admin)],
   ['POST', 'messages/test', (c) => app.testMessage(c.env, c.request, c.admin)],
