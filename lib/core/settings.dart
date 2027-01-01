@@ -612,7 +612,7 @@ class SharePrefs {
     this.grade = true,
     this.verses = true,
     this.translation = true,
-    this.withText = false,
+    this.withText = true,
     this.qr = true,
     this.senderName = '',
   });
@@ -643,7 +643,9 @@ class SharePrefs {
       grade: flag('grade', defaults.grade),
       verses: flag('verses', defaults.verses),
       translation: flag('translation', defaults.translation),
-      withText: flag('withText', defaults.withText),
+      // A new name: the words now go with the picture until switched off, and
+      // the "no" that every phone stored before was never chosen.
+      withText: flag('sendWords', defaults.withText),
       qr: flag('qr', defaults.qr),
       senderName: switch (json['senderName']) {
         final String name => cleanWirdName(name),
@@ -720,7 +722,7 @@ class SharePrefs {
     'grade': grade,
     'verses': verses,
     'translation': translation,
-    'withText': withText,
+    'sendWords': withText,
     'qr': qr,
     'senderName': senderName,
   };

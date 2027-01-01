@@ -230,19 +230,28 @@ void main() {
     ]);
   });
 
-  testWidgets('the text goes with the picture when asked for', (tester) async {
+  testWidgets('the words go with the picture, until switched off', (
+    tester,
+  ) async {
     _phone(tester);
+    final copied = _clipboard(tester);
     final app = TestApp();
     await _open(tester, app);
-    await _tap(tester, 'اللي يظهر');
-    await _tap(tester, 'ابعت النص مع الصورة');
     await _send(tester, app, 'تطبيقات تانية');
     expect(
       app.platform.images.last.text,
       '${_dhikr.occasion}\n'
       '${composeShareText(_dhikr, appName: 'تطبيق أذكاري', source: _dhikr.source)}',
     );
-    expect((await AppSettings.load(app.db)).share.withText, isTrue);
+    // Another app may drop them, so they wait in the clipboard too.
+    expect(copied.last, app.platform.images.last.text);
+    expect(find.textContaining('نسخنا الكلام'), findsOneWidget);
+
+    await _tap(tester, 'اللي يظهر');
+    await _tap(tester, 'ابعت النص مع الصورة');
+    await _send(tester, app, 'تطبيقات تانية');
+    expect(app.platform.images.last.text, isNull);
+    expect((await AppSettings.load(app.db)).share.withText, isFalse);
   });
 
   testWidgets('a switch takes a line off the picture', (tester) async {

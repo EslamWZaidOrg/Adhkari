@@ -275,7 +275,7 @@ void main() {
       expect(loaded.virtue, isNull);
       expect(
         (loaded.times, loaded.occasion, loaded.withText),
-        (true, true, false),
+        (true, true, true),
       );
       final damaged = AppSettings.fromJson({
         'share': {'look': 3, 'format': 'poster', 'times': 'yes'},
