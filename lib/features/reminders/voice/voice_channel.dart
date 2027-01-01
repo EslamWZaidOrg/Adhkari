@@ -63,6 +63,15 @@ class VoiceChannel {
 
   Future<void> stopPreview() => _call('stopPreview');
 
+  /// Told when a preview ends by itself.
+  void onPreviewDone(VoidCallback? done) => _channel.setMethodCallHandler(
+    done == null
+        ? null
+        : (call) async {
+            if (call.method == 'previewDone') done();
+          },
+  );
+
   /// Shows and says one as a planned one would, on Android: "ok", "quiet" on a
   /// phone that may not make a sound now, "noVoice" or "blocked".
   Future<String> tryNow(Map<String, Object> item) async =>

@@ -20,6 +20,7 @@ import 'package:adhkari/features/reminders/reminder_planner.dart';
 import 'package:adhkari/features/reminders/reminder_service.dart';
 import 'package:adhkari/features/reminders/share_planner.dart';
 import 'package:adhkari/features/reminders/season_planner.dart';
+import 'package:adhkari/features/reminders/voice/voice_plan.dart';
 import 'package:adhkari/l10n/generated/app_localizations.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -286,6 +287,7 @@ class _Next extends ConsumerWidget {
       PlannedShare() => l10n.notifNextPicture,
       PlannedMessage() => l10n.msgSwitch,
       PlannedNudge(dhikr: null) => l10n.fridayTitle,
+      VoiceDue() => l10n.voiceChannel,
       _ => l10n.notifNextDhikr,
     };
     return Padding(

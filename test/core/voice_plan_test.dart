@@ -9,6 +9,7 @@ import 'package:adhkari/features/reminders/prayer_planner.dart';
 import 'package:adhkari/features/reminders/voice/voice_config.dart';
 import 'package:adhkari/features/reminders/voice/voice_plan.dart';
 import 'package:adhkari/l10n/generated/app_localizations.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' show Locale;
 
@@ -108,44 +109,60 @@ void main() {
     expect(items.every((i) => i.at.minute == 0 && i.at.hour >= 9), isTrue);
   });
 
-  group('the limit of an iPhone', () {
-    List<Planned> all(AppSettings settings) => upcoming(
-      planAll(
+  group('on an iPhone', () {
+    final settings = AppSettings(
+      prayer: cairo,
+      prayerAlerts: const PrayerAlerts(enabled: true),
+      nudges: const NudgeSettings(enabled: true, perDay: 8),
+      voice: on.copyWith(every: 5),
+    );
+    List<Planned> all() {
+      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      final result = upcoming(
+        planAll(
+          now: now,
+          settings: settings,
+          content: devContent,
+          facts: const ReminderFacts(),
+        ),
+        now,
+      );
+      debugDefaultTargetPlatformOverride = null;
+      return result;
+    }
+
+    test('the dhikr is part of the plan, and of it alone there', () {
+      expect(all().any((i) => i.source is VoiceDue), isTrue);
+      final android = planAll(
         now: now,
         settings: settings,
         content: devContent,
         facts: const ReminderFacts(),
-      ),
-      now,
-    );
-    final settings = AppSettings(
-      prayer: cairo,
-      prayerAlerts: const PrayerAlerts(enabled: true),
-      voice: on.copyWith(every: 5),
-    );
-
-    test('wirds and prayers of two days keep their places', () {
-      final others = all(settings);
-      final shared = shareLimit(others, plan(settings), iosPlanLimit, now);
-      expect(shared, hasLength(iosPlanLimit));
-      final near = others.where(
-        (i) =>
-            i.source is PlannedPrayer &&
-            i.at.isBefore(now.add(const Duration(days: 2))),
       );
-      expect(shared, containsAll(near));
-      expect(shared.any((i) => i.source is VoiceDue), isTrue);
+      expect(android.any((i) => i.source is VoiceDue), isFalse);
+    });
+
+    test('it takes no place of the others of the next two days', () {
+      final plan = all();
+      final shared = soonest(plan, iosPlanLimit);
+      expect(shared, hasLength(iosPlanLimit));
+      final until = plan.first.at.add(const Duration(days: 2));
+      final near = [
+        for (final i in plan)
+          if (i.source is! VoiceDue && i.at.isBefore(until)) i,
+      ];
+      expect(shared, containsAll(near.take(iosPlanLimit)));
+      final said = shared.where((i) => i.source is VoiceDue).length;
+      expect(said, greaterThan(0));
+      expect(said, lessThanOrEqualTo(iosPlanLimit ~/ 3));
       for (var i = 1; i < shared.length; i++) {
         expect(shared[i].at.isBefore(shared[i - 1].at), isFalse);
       }
     });
 
-    test('without a spoken dhikr nothing changes', () {
-      final others = all(settings);
-      expect(
-        shareLimit(others, const [], iosPlanLimit, now),
-        soonest(others, iosPlanLimit),
-      );
+    test('alone it has the whole of the limit', () {
+      expect(soonest(plan(settings), iosPlanLimit), hasLength(iosPlanLimit));
     });
   });
 

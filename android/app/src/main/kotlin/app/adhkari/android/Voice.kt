@@ -70,7 +70,8 @@ object Voice {
     private const val DAYS_TO_2000 = 10957L
 
     fun attach(context: Context, messenger: BinaryMessenger) {
-        MethodChannel(messenger, "adhkari/voice").setMethodCallHandler { call, result ->
+        val channel = MethodChannel(messenger, "adhkari/voice")
+        channel.setMethodCallHandler { call, result ->
             when (call.method) {
                 "state" -> VoiceFiles.hasArabic(context) { result.success(mapOf("arabic" to it)) }
                 "plan" -> {
@@ -82,7 +83,9 @@ object Voice {
                     call.argument<String>("key").orEmpty(),
                     call.argument<String>("text").orEmpty(),
                     call.argument<Double>("volume")?.toFloat() ?: 1f,
-                ) { result.success(it) }
+                    { channel.invokeMethod("previewDone", null) },
+                    { result.success(it) },
+                )
                 "stopPreview" -> {
                     VoicePlayer.stop()
                     result.success(null)
@@ -372,11 +375,18 @@ object Voice {
         }
     }
 
-    private fun preview(context: Context, key: String, text: String, volume: Float, answer: (Boolean) -> Unit) {
+    private fun preview(
+        context: Context,
+        key: String,
+        text: String,
+        volume: Float,
+        done: () -> Unit,
+        answer: (Boolean) -> Unit,
+    ) {
         VoicePlayer.stop()
         VoiceFiles.ensure(context, listOf(key to text)) {
             // Asked for by a tap: it follows the volume of media, also on a silent phone.
-            answer(VoicePlayer.play(context, key, text, volume, AudioAttributes.USAGE_MEDIA) {})
+            answer(VoicePlayer.play(context, key, text, volume, AudioAttributes.USAGE_MEDIA, done))
         }
     }
 

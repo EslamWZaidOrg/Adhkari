@@ -6,7 +6,9 @@ import UIKit
 /// of a phrase is a bundled recording of a person (voice_<key>.caf), else the
 /// Arabic voice of the phone rendered once into Library/Sounds, where the system
 /// looks for the sounds of notifications. Nothing is sent anywhere.
-final class VoicePlugin: NSObject, FlutterPlugin {
+final class VoicePlugin: NSObject, FlutterPlugin, AVAudioPlayerDelegate,
+  AVSpeechSynthesizerDelegate
+{
   /// A notification sound must be shorter than 30 seconds; no phrase comes near.
   private static let timeout: TimeInterval = 10
 
@@ -14,6 +16,7 @@ final class VoicePlugin: NSObject, FlutterPlugin {
   /// Kept while it writes, or it stops without a word.
   private var writer: AVSpeechSynthesizer?
   private var player: AVAudioPlayer?
+  private var channel: FlutterMethodChannel?
   private var queue: [() -> Void] = []
   private var busy = false
 
@@ -21,6 +24,8 @@ final class VoicePlugin: NSObject, FlutterPlugin {
     let instance = VoicePlugin()
     let channel = FlutterMethodChannel(
       name: "adhkari/voice", binaryMessenger: registrar.messenger())
+    instance.channel = channel
+    instance.speaker.delegate = instance
     registrar.addMethodCallDelegate(instance, channel: channel)
   }
 
@@ -188,6 +193,7 @@ final class VoicePlugin: NSObject, FlutterPlugin {
       guard let self else { return result(false) }
       if let file, let player = try? AVAudioPlayer(contentsOf: file.url) {
         player.volume = volume
+        player.delegate = self
         self.player = player
         return result(player.play())
       }
@@ -204,5 +210,15 @@ final class VoicePlugin: NSObject, FlutterPlugin {
     player?.stop()
     player = nil
     speaker.stopSpeaking(at: .immediate)
+  }
+
+  func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) {
+    channel?.invokeMethod("previewDone", arguments: nil)
+  }
+
+  func speechSynthesizer(
+    _ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance
+  ) {
+    channel?.invokeMethod("previewDone", arguments: nil)
   }
 }

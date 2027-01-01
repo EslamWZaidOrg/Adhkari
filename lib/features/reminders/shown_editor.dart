@@ -16,7 +16,11 @@ final popupAllowedProvider = FutureProvider<bool>(
 /// What stays or appears on the screen: the news of the library, the pinned
 /// dhikr, the card of the lock screen and the short dhikr over other apps.
 class ShownEditor extends ConsumerStatefulWidget {
-  const ShownEditor({super.key});
+  const ShownEditor({this.popupOnly = false, super.key});
+
+  /// Only the dhikr over other apps, which stands with the other dhikr of the
+  /// day; else everything but it.
+  final bool popupOnly;
 
   @override
   ConsumerState<ShownEditor> createState() => _ShownEditorState();
@@ -75,7 +79,7 @@ class _ShownEditorState extends ConsumerState<ShownEditor> {
 
     return ListGroup(
       children: [
-        if (ref.watch(pushGatewayProvider) != null) ...[
+        if (!widget.popupOnly && ref.watch(pushGatewayProvider) != null) ...[
           row(
             l10n.remotePushTitle,
             l10n.remotePushNote,
@@ -85,7 +89,7 @@ class _ShownEditorState extends ConsumerState<ShownEditor> {
           const NewsStatusRow(),
         ],
         // An iPhone does nothing in the background: its news come by push.
-        if (!isIOS) ...[
+        if (!isIOS && !widget.popupOnly) ...[
           row(
             l10n.libraryNewsSwitch,
             l10n.libraryNewsNote,
@@ -104,6 +108,8 @@ class _ShownEditorState extends ConsumerState<ShownEditor> {
             settings.lockCard,
             (s, on) => s.copyWith(lockCard: on),
           ),
+        ],
+        if (!isIOS && widget.popupOnly)
           row(
             l10n.popupSwitch,
             settings.popup && !allowed ? l10n.popupNeeds : l10n.popupNote,
@@ -114,7 +120,6 @@ class _ShownEditorState extends ConsumerState<ShownEditor> {
               if (!await channel.isAllowed()) await channel.openSettings();
             },
           ),
-        ],
       ],
     );
   }

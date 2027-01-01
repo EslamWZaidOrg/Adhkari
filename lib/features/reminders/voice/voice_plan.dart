@@ -10,8 +10,6 @@ import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/core/voice_settings.dart';
 import 'package:adhkari/features/reminders/notification_plan.dart';
 import 'package:adhkari/features/reminders/prayer_planner.dart';
-import 'package:adhkari/features/reminders/reminder_planner.dart';
-import 'package:adhkari/features/reminders/season_planner.dart';
 import 'package:adhkari/l10n/generated/app_localizations.dart';
 
 /// The approved short records that can be spoken, and the only list of them:
@@ -113,43 +111,6 @@ List<Planned> planVoice({
     }
   }
   return plan;
-}
-
-/// Wirds and prayers of these days keep their places before a spoken dhikr.
-const _firstSpan = Duration(days: 2);
-
-bool _first(Object source) => switch (source) {
-  PlannedPrayer() ||
-  PlannedSeason() ||
-  PlannedReminder() ||
-  AfterPrayerDue() ||
-  MyWirdDue() => true,
-  _ => false,
-};
-
-/// What an iPhone is given when a spoken dhikr shares its [limit]: the wirds and
-/// prayers of the next two days, then everything else by time. Both lists are
-/// sorted, and so is the result.
-List<Planned> shareLimit(
-  List<Planned> others,
-  List<Planned> voice,
-  int limit,
-  DateTime now,
-) {
-  if (voice.isEmpty) return soonest(others, limit);
-  final until = now.add(_firstSpan);
-  final first = soonest([
-    for (final item in others)
-      if (_first(item.source) && item.at.isBefore(until)) item,
-  ], limit);
-  final kept = {...first};
-  final rest = [
-    for (final item in others)
-      if (!kept.contains(item)) item,
-    ...voice,
-  ]..sort((a, b) => a.at.compareTo(b.at));
-  return [...first, ...soonest(rest, limit - first.length)]
-    ..sort((a, b) => a.at.compareTo(b.at));
 }
 
 /// The name of the recording of a phrase, and of the file rendered for it.

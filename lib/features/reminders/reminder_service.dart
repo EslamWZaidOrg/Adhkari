@@ -273,14 +273,7 @@ class ReminderService {
       for (final item in upcoming(all, now))
         if (isIOS || !(isAdhan(item) || isSpoken(item))) item,
     ];
-    final plan = isIOS
-        ? shareLimit(
-            due,
-            planVoice(now: now, settings: settings, content: content),
-            iosPlanLimit,
-            now,
-          )
-        : due;
+    final plan = soonest(due, isIOS ? iosPlanLimit : null);
     // The sound files of an iPhone notification have to be there beforehand.
     final sounds = isIOS
         ? await _voice.prepare(_spokenIn(plan, settings))
