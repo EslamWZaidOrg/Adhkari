@@ -4,6 +4,7 @@ analyzer:
   exclude:
     - build/**
     - android/**
+    - ios/**
   errors:
     # assets/content/ is generated during the build, and the build itself fails
     # when an asset is missing.

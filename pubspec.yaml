@@ -4,7 +4,7 @@ publish_to: none
 version: 1.10.1+16
 
 environment:
-  sdk: ^3.14.4
+  sdk: ^3.14.0
 
 dependencies:
   adhan_dart: ^2.0.2
