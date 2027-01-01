@@ -187,6 +187,19 @@ class _KhatmaStartScreenState extends ConsumerState<KhatmaStartScreen> {
                       ),
                   ],
                 ),
+                if (widget.editId == null) ...[
+                  gap,
+                  ListGroup(
+                    children: [
+                      NavRow(
+                        icon: AppIcons.send,
+                        title: l10n.khatmaFamily,
+                        subtitle: l10n.khatmaFamilyNote,
+                        onTap: () => context.push(AppRoutes.khatmaFamily),
+                      ),
+                    ],
+                  ),
+                ],
               ],
             ),
     );

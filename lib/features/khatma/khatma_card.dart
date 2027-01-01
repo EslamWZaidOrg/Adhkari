@@ -193,9 +193,11 @@ class KhatmaSection extends ConsumerWidget {
     final loaded = ref.watch(khatmasProvider);
     // Not the offer for a moment and then the card.
     if (loaded.isLoading) return const SizedBox.shrink();
+    final day = ref.watch(khatmaDayProvider);
+    // One that was finished today stays for the rest of the day.
     final open = [
       for (final k in loaded.value ?? const <Khatma>[])
-        if (!k.finished) k,
+        if (!k.finished || k.progressDay == day) k,
     ];
     return Padding(
       padding: const EdgeInsetsDirectional.only(top: 12),
@@ -206,7 +208,12 @@ class KhatmaSection extends ConsumerWidget {
                   icon: AppIcons.quran,
                   title: l10n.khatmaStartCard,
                   subtitle: l10n.khatmaStartCardNote,
-                  onTap: () => context.push(AppRoutes.khatma),
+                  // Straight to the choices, so that two taps start one.
+                  onTap: () => context.push(
+                    (loaded.value?.isEmpty ?? true)
+                        ? AppRoutes.khatmaNew
+                        : AppRoutes.khatma,
+                  ),
                 ),
               ],
             )
