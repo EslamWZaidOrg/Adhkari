@@ -37,6 +37,8 @@ import 'package:adhkari/features/qibla/qibla_screen.dart';
 import 'package:adhkari/features/reminders/adhan_screen.dart';
 import 'package:adhkari/features/reminders/reminder_help_screen.dart';
 import 'package:adhkari/features/reminders/reminders_screen.dart';
+import 'package:adhkari/features/remote/feature_gate.dart';
+import 'package:adhkari/features/remote/remote_app.dart';
 import 'package:adhkari/features/session/session_screen.dart';
 import 'package:adhkari/features/settings/about_screens.dart';
 import 'package:adhkari/features/settings/settings_pages.dart';
@@ -256,17 +258,23 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       _page(
         AppRoutes.onlineLibrary,
-        (_) => const OnlineLibraryScreen(),
+        (_) => const FeatureGate(
+          RemoteFeature.library,
+          child: OnlineLibraryScreen(),
+        ),
         redirect: needsLibrary,
       ),
       _page(
         '${AppRoutes.onlineLibrary}/:id',
-        (state) => LibraryItemScreen(
-          state.pathParameters['id']!,
-          known: switch (state.extra) {
-            final LibraryItem item => item,
-            _ => null,
-          },
+        (state) => FeatureGate(
+          RemoteFeature.library,
+          child: LibraryItemScreen(
+            state.pathParameters['id']!,
+            known: switch (state.extra) {
+              final LibraryItem item => item,
+              _ => null,
+            },
+          ),
         ),
         redirect: needsLibrary,
       ),

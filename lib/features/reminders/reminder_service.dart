@@ -19,6 +19,7 @@ import 'package:adhkari/features/reminders/popup_plan.dart';
 import 'package:adhkari/features/reminders/prayer_planner.dart';
 import 'package:adhkari/features/reminders/reminder_planner.dart';
 import 'package:adhkari/features/reminders/season_planner.dart';
+import 'package:adhkari/features/remote/remote_app.dart';
 import 'package:adhkari/features/reminders/share_planner.dart';
 import 'package:adhkari/features/suggestions/suggestion_labels.dart';
 import 'package:adhkari/l10n/generated/app_localizations.dart';
@@ -33,6 +34,11 @@ const _startAction = 'start';
 const _testId = 990;
 const _laterTestId = 991;
 const _libraryNewsId = 980;
+const _messageId = 981;
+
+/// The channel of news, also of those that come by push (server/src/push.ts
+/// and the manifest name it too).
+const newsChannel = 'library_news_v2';
 const _pinnedId = 970;
 
 /// Sounds of the app's own, in res/raw: one for the adhkar and another for the
@@ -436,7 +442,7 @@ class ReminderService {
       notificationDetails: NotificationDetails(
         iOS: _darwin(_adhkarSoundFile),
         android: AndroidNotificationDetails(
-          'library_news_v2',
+          newsChannel,
           l10n.libraryNewsSwitch,
           sound: _adhkarSound,
           category: AndroidNotificationCategory.recommendation,
@@ -448,6 +454,42 @@ class ReminderService {
       ),
     );
   }
+
+  /// A message of the owner, notified by the phone itself.
+  Future<void> showMessage(
+    RemoteMessage message,
+    AppSettings settings,
+    AppLocalizations l10n,
+  ) {
+    final language = settings.language.code;
+    final body = message.body(language);
+    return _plugin.show(
+      id: _messageId,
+      title: message.title(language),
+      body: body,
+      payload: NotificationTarget.messagePayload(message.action),
+      notificationDetails: NotificationDetails(
+        iOS: _darwin(_adhkarSoundFile),
+        android: AndroidNotificationDetails(
+          newsChannel,
+          l10n.libraryNewsSwitch,
+          sound: _adhkarSound,
+          category: AndroidNotificationCategory.recommendation,
+          styleInformation: BigTextStyleInformation(body),
+        ),
+      ),
+    );
+  }
+
+  /// Made ahead, so that a push finds it while the app is closed.
+  Future<void> createNewsChannel(AppLocalizations l10n) async =>
+      _android?.createNotificationChannel(
+        AndroidNotificationChannel(
+          newsChannel,
+          l10n.libraryNewsSwitch,
+          sound: _adhkarSound,
+        ),
+      );
 
   _Notice _noticeOf(Planned item, AppSettings settings, AppLocalizations l10n) {
     final day = _dayNumber(item.at);

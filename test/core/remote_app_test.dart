@@ -1,0 +1,324 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:adhkari/core/database.dart';
+import 'package:adhkari/core/settings.dart';
+import 'package:adhkari/features/push/push_config.dart';
+import 'package:adhkari/features/push/push_sync.dart';
+import 'package:adhkari/features/remote/remote_app.dart';
+import 'package:adhkari/features/remote/remote_news.dart';
+import 'package:adhkari/features/remote/remote_store.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../support/app.dart';
+import '../support/library.dart';
+import '../support/remote.dart';
+
+final _now = DateTime.utc(2026, 3, 10, 10);
+final _base = Uri.parse(testLibrary);
+const _since = '2026-03-10T09:00:00Z';
+
+class _Gateway implements PushGateway {
+  final calls = <String>[];
+  bool fail = false;
+
+  @override
+  Future<void> enable() async {
+    if (fail) throw StateError('no number yet');
+    calls.add('enable');
+  }
+
+  @override
+  Future<void> subscribe(String topic) async => calls.add('+$topic');
+  @override
+  Future<void> unsubscribe(String topic) async => calls.add('-$topic');
+  @override
+  Future<void> disable() async => calls.add('disable');
+  @override
+  void listen({
+    required void Function(String action) onOpen,
+    required void Function() onForeground,
+  }) {}
+}
+
+RemoteMessage? _card(
+  RemoteApp app, {
+  String platform = 'android',
+  String version = '2.0.0',
+  Set<String> handled = const {},
+}) => cardMessage(
+  app,
+  platform: platform,
+  version: version,
+  now: _now,
+  handled: handled,
+);
+
+void main() {
+  test('reads a message and leaves out what it does not know', () {
+    final app = parseRemoteApp(
+      appJson(
+        messages: [
+          messageJson('a', action: {'type': 'screen', 'value': 'qibla'}),
+          messageJson('b', action: {'type': 'url', 'value': 'https://x.test'}),
+          messageJson('c', extra: {'kind': 'advert'}),
+          messageJson('d', extra: {'platform': 'web'}),
+          messageJson('e', title: 'x' * 61),
+          messageJson('f', extra: {'minVersion': '2'}),
+          messageJson('g', extra: {'source': ''}),
+          messageJson('h', body: 'one\u0007two'),
+          'not a message',
+        ],
+        switches: {
+          'library': {
+            'on': false,
+            'reason': {'ar': 'سبب'},
+          },
+          'something': {'on': false},
+        },
+      ),
+    )!;
+    expect([for (final m in app.messages) m.id], ['a', 'b']);
+    expect(app.messages.first.action!.encode(), 'screen:qibla');
+    expect(app.messages.last.action, isNull);
+    expect(app.switches.keys, [RemoteFeature.library]);
+    expect(app.switches[RemoteFeature.library]!.on, isFalse);
+  });
+
+  test('a newer schema, a huge answer and garbage are ignored', () {
+    expect(parseRemoteApp(appJson(schema: 2)), isNull);
+    expect(parseRemoteApp('[1'), isNull);
+    expect(parseRemoteApp(' ' * (remoteMaxJson + 1)), isNull);
+  });
+
+  test('the platform, the version and the time decide who sees it', () {
+    RemoteApp one(Map<String, Object?> extra) =>
+        parseRemoteApp(appJson(messages: [messageJson('a', extra: extra)]))!;
+    expect(_card(one({})), isNotNull);
+    expect(_card(one({'platform': 'ios'})), isNull);
+    expect(_card(one({'platform': 'ios'}), platform: 'ios'), isNotNull);
+    expect(_card(one({'minVersion': '2.0.1'})), isNull);
+    expect(_card(one({'maxVersion': '1.9.9'})), isNull);
+    expect(_card(one({'belowVersion': '2.0.0'})), isNull);
+    expect(_card(one({'belowVersion': '2.10.0'}), version: '2.9.0'), isNotNull);
+    expect(_card(one({'endsAt': '2026-03-10T09:00:00Z'})), isNull);
+    expect(_card(one({'startsAt': '2026-03-10T11:00:00Z'})), isNull);
+    expect(_card(one({}), handled: {'a'}), isNull);
+  });
+
+  test('the update card gives way to a message that says it', () {
+    RemoteApp app({List<Object?> messages = const []}) => parseRemoteApp(
+      appJson(messages: messages, latest: {'android': '2.1.0'}),
+    )!;
+    String? newer(RemoteApp a, {Set<String> handled = const {}}) =>
+        newerVersion(
+          a,
+          platform: 'android',
+          version: '2.0.0',
+          now: _now,
+          handled: handled,
+        );
+    expect(newer(app()), '2.1.0');
+    expect(newer(app(), handled: {updateHandledId('2.1.0')}), isNull);
+    final told = messageJson(
+      'u',
+      extra: {'kind': 'update'},
+      action: {'type': 'store'},
+    );
+    expect(newer(app(messages: [told])), isNull);
+  });
+
+  test("a correction holds in its country and month only", () {
+    final corrections = parseRemoteApp(
+      appJson(
+        hijri: [
+          {'country': 'EGY', 'year': 1448, 'month': 9, 'days': 1},
+        ],
+      ),
+    )!.hijri;
+    // 8 February 2027 is 1 Ramadan 1448 by calculation.
+    final ramadan = DateTime(2027, 2, 15);
+    expect(remoteHijriDays(corrections, 'EGY', ramadan), 1);
+    expect(remoteHijriDays(corrections, 'SAU', ramadan), 0);
+    expect(remoteHijriDays(corrections, null, ramadan), 0);
+    expect(remoteHijriDays(corrections, 'EGY', DateTime(2027, 5, 1)), 0);
+  });
+
+  test("the user's own Hijri correction is remembered", () {
+    expect(const AppSettings().hijriChosen, isFalse);
+    final chosen = const AppSettings().copyWith(hijriAdjustment: 0);
+    expect(chosen.hijriChosen, isTrue);
+    expect(AppSettings.fromJson(chosen.toJson()).hijriChosen, isTrue);
+    expect(AppSettings.fromJson({'hijriAdjustment': 1}).hijriChosen, isTrue);
+    expect(AppSettings.fromJson({}).hijriChosen, isFalse);
+  });
+
+  group('the answer is kept', () {
+    late AppDatabase db;
+    late FakeLibraryTransport server;
+
+    setUp(() {
+      db = memoryDatabase();
+      server = FakeLibraryTransport()
+        ..pages['/v1/app'] = appJson(
+          messages: [messageJson('a')],
+          switches: {
+            'library': {'on': false},
+          },
+        );
+    });
+    tearDown(() => db.close());
+
+    Future<StoredRemote> fetch(DateTime now, {bool force = false}) =>
+        fetchRemote(db, server, _base, now, force: force);
+
+    test('asked with no parameter, not again too soon, then by ETag', () async {
+      await fetch(_now);
+      await fetch(_now.add(const Duration(minutes: 5)));
+      expect(server.asked.single.toString(), '$testLibrary/v1/app');
+      final later = await fetch(_now.add(const Duration(hours: 1)));
+      expect(server.asked, hasLength(2));
+      expect(later.at(_now).messages.single.id, 'a');
+    });
+
+    test('without a network what was kept holds', () async {
+      server.offline = true;
+      expect((await fetch(_now)).at(_now).switches, isEmpty);
+      server.offline = false;
+      await fetch(_now, force: true);
+      server.offline = true;
+      final kept = await fetch(_now.add(const Duration(days: 1)));
+      expect(kept.at(_now).messages, hasLength(1));
+      expect(kept.at(_now).switches, isNotEmpty);
+      // A switch the server has not confirmed for weeks is let go.
+      expect(kept.at(_now.add(const Duration(days: 20))).switches, isEmpty);
+    });
+
+    test('a bad answer leaves the good one', () async {
+      await fetch(_now);
+      server.pages['/v1/app'] = '<html>';
+      final after = await fetch(_now, force: true);
+      expect(after.at(_now).messages, hasLength(1));
+    });
+
+    test('a notification: once, one a day, only when wanted', () async {
+      final shown = <String>[];
+      final app = parseRemoteApp(
+        appJson(
+          messages: [
+            messageJson('a', extra: {'notify': true, 'startsAt': _since}),
+            messageJson('b', extra: {'notify': true, 'startsAt': _since}),
+          ],
+        ),
+      )!;
+      Future<void> check({
+        AppSettings settings = const AppSettings(),
+        DateTime? now,
+      }) => checkRemoteNews(
+        db: db,
+        settings: settings,
+        app: app,
+        platform: 'android',
+        version: '2.0.0',
+        now: now ?? DateTime(2026, 3, 10, 12),
+        show: (m) async => shown.add(m.id),
+      );
+      await check(settings: const AppSettings(libraryNews: false));
+      await check(settings: const AppSettings(muted: true));
+      await check(now: DateTime(2026, 3, 10, 2));
+      expect(shown, isEmpty);
+      await check();
+      await check();
+      expect(shown, hasLength(1));
+      await check(now: DateTime(2026, 3, 11, 12));
+      await check(now: DateTime(2026, 3, 12, 12));
+      expect(shown.toSet(), {'a', 'b'});
+      expect(shown, hasLength(2));
+    });
+
+    test('what push brings is not notified twice', () async {
+      await db.writeValue(pushTopicsKey, jsonEncode(['all']));
+      final shown = <String>[];
+      await checkRemoteNews(
+        db: db,
+        settings: const AppSettings(),
+        app: parseRemoteApp(
+          appJson(
+            messages: [
+              messageJson('a', extra: {'notify': true, 'push': true}),
+            ],
+          ),
+        )!,
+        platform: 'android',
+        version: '2.0.0',
+        now: DateTime(2026, 3, 10, 12),
+        show: (m) async => shown.add(m.id),
+      );
+      expect(shown, isEmpty);
+    });
+  });
+
+  group('push', () {
+    test('the trial app listens to the test topics only', () {
+      expect(
+        pushTopics(ios: false, dev: true, language: 'ar', version: '2.0.0'),
+        ['test', 'test-android'],
+      );
+      expect(
+        pushTopics(ios: true, dev: false, language: 'en', version: '2.0.0'),
+        ['all', 'ios', 'lang-en', 'ver-ios-en-2.0.0'],
+      );
+    });
+
+    test('nothing starts before news is wanted, and off means off', () async {
+      final db = memoryDatabase();
+      addTearDown(db.close);
+      final gateway = _Gateway();
+      Future<void> sync(bool wanted, [List<String> topics = const ['all']]) =>
+          syncPush(db, gateway, wanted: wanted, topics: topics);
+      await sync(false);
+      expect(gateway.calls, isEmpty);
+      await sync(true, ['all', 'lang-ar']);
+      await sync(true, ['all', 'lang-en']);
+      expect(gateway.calls, [
+        'enable',
+        '+all',
+        '+lang-ar',
+        'enable',
+        '-lang-ar',
+        '+lang-en',
+      ]);
+      gateway.calls.clear();
+      await sync(false);
+      expect(gateway.calls, ['-all', '-lang-en', 'disable']);
+      expect(await readPushTopics(db), isEmpty);
+    });
+
+    test('a failure is tried again', () async {
+      final db = memoryDatabase();
+      addTearDown(db.close);
+      final gateway = _Gateway()..fail = true;
+      await syncPush(db, gateway, wanted: true, topics: ['all']);
+      expect(await readPushTopics(db), isEmpty);
+      // Started without a topic: turning news off still throws the number away.
+      gateway.fail = false;
+      await syncPush(db, gateway, wanted: false, topics: ['all']);
+      expect(gateway.calls, ['disable']);
+      await syncPush(db, gateway, wanted: true, topics: ['all']);
+      expect(await readPushTopics(db), ['all']);
+    });
+
+    test('the values of the app in the repository', () {
+      final file = File(pushConfigAsset).readAsStringSync();
+      PushConfig? read({bool ios = false, bool dev = false}) =>
+          PushConfig.parse(file, ios: ios, dev: dev);
+      expect(read()!.appId, contains(':android:'));
+      expect(read(dev: true)!.appId, isNot(read()!.appId));
+      expect(read(ios: true)!.appId, contains(':ios:'));
+      expect(read(ios: true, dev: true), isNull);
+      expect(PushConfig.parse('', ios: false, dev: false), isNull);
+      // Nothing of a service account belongs here.
+      expect(file, isNot(contains('PRIVATE KEY')));
+    });
+  });
+}

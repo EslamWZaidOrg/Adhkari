@@ -30,6 +30,25 @@ android {
         versionName = flutter.versionName
     }
 
+    // The Firebase project of push, one file for the app and this build. Without
+    // values the build is the same, and the app has no push.
+    val firebase = Properties().apply {
+        val file = rootProject.projectDir.parentFile.resolve("assets/config/firebase.properties")
+        if (file.exists()) file.inputStream().use { load(it) }
+    }
+    // What the google-services plugin would make, so that a push can arrive while
+    // the app is closed.
+    fun com.android.build.api.dsl.ApplicationProductFlavor.firebaseApp(name: String) {
+        val values = mapOf(
+            "project_id" to firebase.getProperty("projectId"),
+            "gcm_defaultSenderId" to firebase.getProperty("senderId"),
+            "google_api_key" to firebase.getProperty("$name.apiKey"),
+            "google_app_id" to firebase.getProperty("$name.appId"),
+        )
+        if (values.values.any { it.isNullOrBlank() }) return
+        values.forEach { (key, value) -> resValue("string", key, value!!) }
+    }
+
     flavorDimensions += "content"
     productFlavors {
         // Shows content that is still waiting for review.
@@ -37,11 +56,13 @@ android {
             dimension = "content"
             applicationIdSuffix = ".dev"
             resValue("string", "app_name", "أذكاري")
+            firebaseApp("androidDev")
         }
         // Ships approved content only.
         create("prod") {
             dimension = "content"
             resValue("string", "app_name", "أذكاري")
+            firebaseApp("android")
         }
     }
 

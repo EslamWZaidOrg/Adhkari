@@ -34,9 +34,33 @@ void main() {
     expect(manifest, contains('android.permission.INTERNET'));
     expect(manifest, contains('android:usesCleartextTraffic="false"'));
     expect(manifest, contains('android:allowBackup="false"'));
-    expect(
-      manifest,
-      contains('android.permission.ACCESS_NETWORK_STATE" tools:node="remove"'),
-    );
+  });
+
+  test('push starts off and collects nothing else', () {
+    final manifest = File('android/app/src/main/AndroidManifest.xml')
+        .readAsStringSync();
+    for (final name in [
+      'firebase_messaging_auto_init_enabled',
+      'firebase_analytics_collection_enabled',
+      'firebase_data_collection_default_enabled',
+    ]) {
+      expect(
+        manifest,
+        matches(RegExp('$name"\\s+android:value="false"')),
+        reason: name,
+      );
+    }
+    final plist = File('ios/Runner/Info.plist').readAsStringSync();
+    for (final key in [
+      'FirebaseMessagingAutoInitEnabled',
+      'FirebaseDataCollectionDefaultEnabled',
+      'FIREBASE_ANALYTICS_COLLECTION_ENABLED',
+    ]) {
+      expect(
+        plist,
+        matches(RegExp('<key>$key</key>\\s*<false/>')),
+        reason: key,
+      );
+    }
   });
 }

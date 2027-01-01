@@ -989,6 +989,7 @@ class AppSettings {
     this.prayer,
     this.hijriAdjustment = 0,
     this.seasons = const SeasonSettings(),
+    this.hijriChosen = false,
     this.welcome = WelcomeMode.always,
     this.nudges = const NudgeSettings(),
     this.muted = false,
@@ -1105,6 +1106,8 @@ class AppSettings {
         _ => defaults.hijriAdjustment,
       },
       seasons: SeasonSettings.fromJson(json['seasons']),
+      // From before it was kept: who moved the date had chosen to.
+      hijriChosen: read('hijriChosen', (json['hijriAdjustment'] ?? 0) != 0),
       welcome:
           WelcomeMode.values.asNameMap()[json['welcome']] ?? defaults.welcome,
       nudges: nudges,
@@ -1231,6 +1234,9 @@ class AppSettings {
   final int hijriAdjustment;
 
   final SeasonSettings seasons;
+
+  /// The user set [hijriAdjustment] themselves, so no other correction counts.
+  final bool hijriChosen;
 
   final WelcomeMode welcome;
   final NudgeSettings nudges;
@@ -1397,6 +1403,7 @@ class AppSettings {
     prayer: prayer ?? this.prayer,
     hijriAdjustment: hijriAdjustment ?? this.hijriAdjustment,
     seasons: seasons ?? this.seasons,
+    hijriChosen: hijriAdjustment != null || hijriChosen,
     welcome: welcome ?? this.welcome,
     nudges: nudges ?? this.nudges,
     muted: muted ?? this.muted,
@@ -1458,6 +1465,7 @@ class AppSettings {
     'prayer': prayer?.toJson(),
     'hijriAdjustment': hijriAdjustment,
     'seasons': seasons.toJson(),
+    'hijriChosen': hijriChosen,
     'welcome': welcome.name,
     'nudges': nudges.toJson(),
     'muted': muted,

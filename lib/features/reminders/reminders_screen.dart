@@ -1,4 +1,3 @@
-import 'package:adhkari/core/host.dart';
 import 'package:adhkari/app/icons.dart';
 import 'package:adhkari/app/router.dart';
 import 'package:adhkari/app/tokens.dart';
@@ -116,7 +115,8 @@ class _RemindersScreenState extends ConsumerState<RemindersScreen> {
           gap,
           const PersonalEditor(),
           gap,
-          if (!isIOS) ...[const ShownEditor(), gap],
+          const ShownEditor(),
+          gap,
           SectionHeader(l10n.notifGroupShare),
           const AppEntrance(index: 2, child: MessageEditor()),
           gap,

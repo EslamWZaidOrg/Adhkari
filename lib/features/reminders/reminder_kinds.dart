@@ -2,7 +2,6 @@
 /// choices of how many of them. Pure, so that it can be tested.
 library;
 
-import 'package:adhkari/core/host.dart';
 import 'package:adhkari/core/content.dart';
 import 'package:adhkari/core/day_logic.dart';
 import 'package:adhkari/core/settings.dart';
@@ -49,8 +48,6 @@ Set<ReminderKind> availableKinds(ContentLibrary content) {
         ReminderKind.sleep => content.has(kind.wird!),
         ReminderKind.afterPrayer => content.has(WirdKind.afterPrayer),
         ReminderKind.dailyPicture || ReminderKind.weeklyPictures => pictures,
-        // Needs work in the background, which the iPhone app does not do.
-        ReminderKind.libraryNews => !isIOS,
         _ => true,
       })
         kind,

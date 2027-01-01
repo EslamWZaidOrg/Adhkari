@@ -38,12 +38,11 @@ void main() {
     expect(soonest(_plan(3), iosPlanLimit).length, 3);
   });
 
-  test('no library news on an iPhone', () {
-    expect(availableKinds(devContent), contains(ReminderKind.libraryNews));
+  test('an iPhone has the news switch too, for push', () {
     _onIPhone(
       () => expect(
         availableKinds(devContent),
-        isNot(contains(ReminderKind.libraryNews)),
+        contains(ReminderKind.libraryNews),
       ),
     );
   });
@@ -67,8 +66,14 @@ void main() {
           .readAsStringSync();
       expect(
         text,
-        isNot(matches(RegExp('android|google', caseSensitive: false))),
+        isNot(
+          matches(
+            RegExp('android|google (play|account)', caseSensitive: false),
+          ),
+        ),
       );
+      // Google is named as the service that brings notifications.
+      expect(text, contains('Firebase Cloud Messaging'));
       expect(text, contains('iCloud'));
     }
   });

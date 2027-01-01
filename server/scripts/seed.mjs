@@ -2,11 +2,12 @@
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { mkdirSync, writeFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { deflateSync } from 'node:zlib';
 
-process.chdir(new URL('..', import.meta.url).pathname);
+process.chdir(fileURLToPath(new URL('..', import.meta.url)));
 const persist = process.env.PERSIST ? ['--persist-to', process.env.PERSIST] : [];
-const wrangler = (...args) => execFileSync('npx', ['wrangler', ...args, '--local', ...persist], { stdio: ['ignore', 'ignore', 'inherit'], env: { ...process.env, CI: '1' } });
+const wrangler = (...args) => execFileSync(process.execPath, ['node_modules/wrangler/bin/wrangler.js', ...args, '--local', ...persist], { stdio: ['ignore', 'ignore', 'inherit'], env: { ...process.env, CI: '1' } });
 const dir = '.wrangler/seed';
 mkdirSync(dir, { recursive: true });
 

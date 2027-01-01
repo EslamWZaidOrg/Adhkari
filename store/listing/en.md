@@ -38,6 +38,7 @@ Sharing and family
 Your privacy
 • No ads, no account, no tracking.
 • Adhkar, prayer times and the qibla work without the internet. It is used for the library, and for anonymous counts (installs, opens and shares) with no name and no device identifier.
+• Instant notifications of news come only if you allow them, through Google's messaging service, and you can switch them off.
 • Your data stays on your device.
 • Location is optional, stays on your device and is not sent to anyone.
 

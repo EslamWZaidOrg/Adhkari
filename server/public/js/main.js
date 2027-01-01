@@ -3,6 +3,7 @@ import { applyLang, errorText, lang, setLang, t } from './i18n.js';
 import { applyTheme, button, fail, field, h, icon, theme } from './ui.js';
 import { categoriesView, historyView, listView, moreView, newView, overviewView, statsView } from './views.js';
 import { editorView } from './editor.js';
+import { composeView, hijriView, messagesView, switchesView } from './app.js';
 import { reviewView } from './review.js';
 
 const root = document.getElementById('app');
@@ -66,7 +67,7 @@ const tabs = [
   ['new', 'plus', 'add'],
   ['categories', 'folders', 'sections'],
   ['review', 'check-circle', 'review'],
-  ['stats', 'chart-bar', 'stats'],
+  ['messages', 'device-mobile', 'theApp'],
   ['more', 'dots-three', 'more'],
 ];
 
@@ -80,18 +81,20 @@ export async function render() {
   const [path, query] = location.hash.replace(/^#\/?/, '').split('?');
   let [page, id] = path.split('/');
   const reviewer = state.role === 'reviewer';
-  if (reviewer && (page === 'stats' || page === 'history')) page = '';
+  // The pages of the manager. The server refuses a reviewer whatever this does.
+  if (reviewer && ['stats', 'history', 'messages', 'compose', 'switches', 'hijri'].includes(page)) page = '';
   const params = new URLSearchParams(query);
-  const current = page === 'item' || page === 'edit' ? 'items' : page === 'history' ? 'more' : page;
+  const sections = { item: 'items', edit: 'items', history: 'more', stats: '', compose: 'messages', switches: 'messages', hijri: 'messages' };
+  const current = sections[page] ?? page;
   const main = h('main', {}, h('p', { class: 'boot' }, '…'));
   const nav = h(
     'nav',
     { class: 'dock', 'aria-label': t('appName') },
     brand(),
-    ...tabs.filter(([to]) => !(reviewer && to === 'stats')).map(([to, iconName, label]) => h('a', { href: `#/${to}`, 'aria-current': current === to ? 'page' : null }, icon(iconName), h('span', {}, t(label)))),
+    ...tabs.filter(([to]) => !(reviewer && to === 'messages')).map(([to, iconName, label]) => h('a', { href: `#/${to}`, 'aria-current': current === to ? 'page' : null }, icon(iconName), h('span', {}, t(label)))),
   );
   root.replaceChildren(h('div', { class: 'shell' }, nav, main));
-  const views = { '': overviewView, items: listView, new: newView, categories: categoriesView, more: moreView, history: historyView, stats: statsView, review: reviewView, item: editorView, edit: editorView };
+  const views = { '': overviewView, items: listView, new: newView, categories: categoriesView, more: moreView, history: historyView, stats: statsView, messages: messagesView, compose: composeView, switches: switchesView, hijri: hijriView, review: reviewView, item: editorView, edit: editorView };
   try {
     const view = await (views[page] ?? overviewView)({ id, params, page });
     if (mine === turn) {

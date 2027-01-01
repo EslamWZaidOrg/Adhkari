@@ -17,6 +17,9 @@ import 'package:adhkari/features/reminders/link_opener.dart';
 import 'package:adhkari/features/reminders/on_time.dart';
 import 'package:adhkari/features/reminders/reminder_ask.dart';
 import 'package:adhkari/features/reminders/reminder_editor.dart';
+import 'package:adhkari/features/reminders/notification_target.dart';
+import 'package:adhkari/features/push/push_providers.dart';
+import 'package:adhkari/features/remote/remote_state.dart';
 import 'package:adhkari/features/suggestions/welcome_presenter.dart';
 import 'package:adhkari/features/suggestions/welcome_rules.dart';
 import 'package:adhkari/l10n/generated/app_localizations.dart';
@@ -50,6 +53,7 @@ class _AdhkariAppState extends ConsumerState<AdhkariApp> {
         _sync();
         _relocate();
         _count();
+        _news();
         final hiddenAt = _hiddenAt;
         _hiddenAt = null;
         if (hiddenAt != null &&
@@ -72,6 +76,8 @@ class _AdhkariAppState extends ConsumerState<AdhkariApp> {
       _sync();
       _relocate();
       _count();
+      _news();
+      _push();
       unawaited(_start());
     });
   }
@@ -84,6 +90,26 @@ class _AdhkariAppState extends ConsumerState<AdhkariApp> {
     final received = await ref.read(wirdInboxProvider).start();
     if (mounted && target == null && !received) _welcome();
   }
+
+  /// What the owner has to say. Never waited for.
+  void _news() => unawaited(ref.read(remoteAppProvider.notifier).refresh());
+
+  /// Push follows the news switch: on, its topics; off, no number at all.
+  void _push() => unawaited(
+    syncPushNow(
+      ref,
+      onOpen: (action) {
+        if (!mounted) return;
+        ref
+            .read(linkOpenerProvider)
+            .open(NotificationTarget.parse('message:$action')!);
+      },
+      onForeground: () {
+        if (!mounted) return;
+        unawaited(ref.read(remoteAppProvider.notifier).refresh(force: true));
+      },
+    ),
+  );
 
   /// The offer of reminders, when it is due, goes first and holds the welcome
   /// card back for this time.
@@ -125,6 +151,14 @@ class _AdhkariAppState extends ConsumerState<AdhkariApp> {
   @override
   Widget build(BuildContext context) {
     final seniorMode = ref.watch(settingsProvider.select((s) => s.seniorMode));
+    ref
+      ..listen(
+        settingsProvider.select((s) => (s.libraryNews, s.muted, s.language)),
+        (_, _) => _push(),
+      )
+      ..listen(notificationsAllowedProvider.select((a) => a.value), (_, _) {
+        _push();
+      });
     return MaterialApp.router(
       debugShowCheckedModeBanner: false,
       onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,

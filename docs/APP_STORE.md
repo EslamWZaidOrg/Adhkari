@@ -72,7 +72,7 @@ Adhkari is a calm app for reading adhkar: morning, evening, sleep, waking up and
 • A tasbih counter, prayer times and the qibla, worked out on your device.
 • Search, favorites, senior mode and screen reader support.
 
-No ads, account or tracking. Reading, prayer times and the qibla work offline. The internet is used for the library and for anonymous counting, with no name or device identifier.
+No ads, account or tracking. Reading, prayer times and the qibla work offline. The internet is used for the library and for anonymous counting, with no name or device identifier. Notifications of news, if you allow them, come through Apple and Google.
 
 Quran text from Tanzil (tanzil.net). Hadith from HadeethEnc.com.
 ```
@@ -81,6 +81,9 @@ Quran text from Tanzil (tanzil.net). Hadith from HadeethEnc.com.
 
 - Data collected: **Usage Data → Product Interaction**, for Analytics, **not linked** to the user,
   **not used for tracking** (`lib/features/stats/usage_counts.dart`).
+- **Identifiers → Device ID**, for App Functionality, **not linked**, **not used for tracking**: the
+  number Apple and Google give the phone for notifications, only after the user allows them and
+  while the news switch is on. Our server never receives it (`lib/features/push/`).
 - Location is used on the device only and is not sent: not "collected".
 - No account, so no account deletion requirement.
 

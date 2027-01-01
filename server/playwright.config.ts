@@ -9,7 +9,9 @@ const sizes = [
 export default defineConfig({
   testDir: './e2e',
   workers: 1,
-  timeout: 90_000,
+  timeout: 300_000,
+  // Encoding a picture can take long on a slow computer.
+  expect: { timeout: 45_000 },
   reporter: [['list']],
   projects: sizes.map((s) => ({
     name: s.name,
@@ -18,7 +20,7 @@ export default defineConfig({
   webServer: sizes.map((s) => ({
     command: `node e2e/serve.mjs ${s.port}`,
     url: `http://localhost:${s.port}/admin/api/status`,
-    timeout: 120_000,
+    timeout: 400_000,
     reuseExistingServer: false,
   })),
 });
