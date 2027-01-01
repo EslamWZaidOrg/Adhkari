@@ -59,7 +59,7 @@ class KhatmaScreen extends ConsumerWidget {
                     NavRow(
                       icon: AppIcons.send,
                       title: l10n.khatmaFamily,
-                      subtitle: l10n.khatmaFamilyNote,
+                      subtitle: l10n.qhFamilyShort,
                       onTap: () => context.push(AppRoutes.khatmaFamily),
                     ),
                   ],

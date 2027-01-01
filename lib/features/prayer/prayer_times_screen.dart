@@ -179,10 +179,14 @@ class _Times extends ConsumerWidget {
                   bell: time == PrayerTime.sunrise
                       ? null
                       : _Bell(time, on: settings.prayerAlerts.rings(time)),
+                  onTap: time == PrayerTime.sunrise
+                      ? null
+                      : () => context.push(AppRoutes.prayerGuide(time)),
                 ),
             ],
           ),
         ),
+        _Note(l10n.guideHint),
         const SizedBox(height: 16),
         AppEntrance(
           index: 2,
@@ -455,6 +459,7 @@ class _TimeRow extends StatelessWidget {
     required this.next,
     required this.past,
     required this.bell,
+    required this.onTap,
   });
 
   final String name;
@@ -462,6 +467,7 @@ class _TimeRow extends StatelessWidget {
   final bool next;
   final bool past;
   final Widget? bell;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -492,34 +498,49 @@ class _TimeRow extends StatelessWidget {
               Expanded(
                 // The name and the time are read as one.
                 child: MergeSemantics(
-                  child: SizedBox(
-                    width: double.infinity,
-                    child: Wrap(
-                      alignment: WrapAlignment.spaceBetween,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      spacing: 16,
-                      children: [
-                        Column(
-                          mainAxisSize: MainAxisSize.min,
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(name, style: style),
-                            if (next)
-                              Text(
-                                l10n.nextLabel,
-                                style: theme.labelMedium?.copyWith(
-                                  color: colors.gold,
+                  // A button to TalkBack too, not only to a finger.
+                  child: Semantics(
+                    button: onTap != null,
+                    child: InkWell(
+                      onTap: onTap,
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(minHeight: 48),
+                        child: Align(
+                          heightFactor: 1,
+                          child: SizedBox(
+                            width: double.infinity,
+                            child: Wrap(
+                              alignment: WrapAlignment.spaceBetween,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              spacing: 16,
+                              children: [
+                                Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(name, style: style),
+                                    if (next)
+                                      Text(
+                                        l10n.nextLabel,
+                                        style: theme.labelMedium?.copyWith(
+                                          color: colors.gold,
+                                        ),
+                                      ),
+                                  ],
                                 ),
-                              ),
-                          ],
-                        ),
-                        Text(
-                          time,
-                          style: style.copyWith(
-                            fontFeatures: const [FontFeature.tabularFigures()],
+                                Text(
+                                  time,
+                                  style: style.copyWith(
+                                    fontFeatures: const [
+                                      FontFeature.tabularFigures(),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
-                      ],
+                      ),
                     ),
                   ),
                 ),

@@ -1021,6 +1021,7 @@ class AppSettings {
     this.myWirdReminder = defaultMyWirdReminder,
     this.memorizeReminder = defaultMemorizeReminder,
     this.khatmaReminder = defaultKhatmaReminder,
+    this.quranReminder = defaultQuranReminder,
   });
 
   /// Unknown or damaged values fall back to the defaults.
@@ -1176,6 +1177,10 @@ class AppSettings {
         json['khatmaReminder'],
         defaultKhatmaReminder,
       ),
+      quranReminder: ExtraReminder.fromJson(
+        json['quranReminder'],
+        defaultQuranReminder,
+      ),
     );
   }
 
@@ -1197,6 +1202,9 @@ class AppSettings {
 
   /// Off until the user asks for it.
   static const defaultKhatmaReminder = ReminderSetting(minute: 20 * 60);
+
+  /// The daily reading of the Quran, off until asked for.
+  static const defaultQuranReminder = ExtraReminder(20 * 60 + 30);
   static const defaultReminders = {
     // With a city they follow the prayers: after Fajr, when the day begins,
     // after Asr, and after Isha. The minutes are for who has no city.
@@ -1312,6 +1320,7 @@ class AppSettings {
   final ExtraReminder myWirdReminder;
   final ExtraReminder memorizeReminder;
   final ReminderSetting khatmaReminder;
+  final ExtraReminder quranReminder;
 
   /// With a city, the morning starts at Fajr and the evening at Asr of that
   /// day. The start of the sleep time is always the user's.
@@ -1406,6 +1415,7 @@ class AppSettings {
     ExtraReminder? myWirdReminder,
     ExtraReminder? memorizeReminder,
     ReminderSetting? khatmaReminder,
+    ExtraReminder? quranReminder,
   }) => AppSettings(
     fontSize: fontSize ?? this.fontSize,
     quranFontSize: quranFontSize ?? this.quranFontSize,
@@ -1452,6 +1462,7 @@ class AppSettings {
     myWirdReminder: myWirdReminder ?? this.myWirdReminder,
     memorizeReminder: memorizeReminder ?? this.memorizeReminder,
     khatmaReminder: khatmaReminder ?? this.khatmaReminder,
+    quranReminder: quranReminder ?? this.quranReminder,
   );
 
   /// English readers get the translation without having to look for it.
@@ -1516,6 +1527,7 @@ class AppSettings {
     'myWirdReminder': myWirdReminder.toJson(),
     'memorizeReminder': memorizeReminder.toJson(),
     'khatmaReminder': khatmaReminder.toJson(),
+    'quranReminder': quranReminder.toJson(),
   };
 
   static const storageKey = 'settings';
@@ -1574,6 +1586,7 @@ class SettingsController extends Notifier<AppSettings> {
         !identical(before.myWirdReminder, after.myWirdReminder) ||
         !identical(before.memorizeReminder, after.memorizeReminder) ||
         !identical(before.khatmaReminder, after.khatmaReminder) ||
+        !identical(before.quranReminder, after.quranReminder) ||
         !identical(before.seasons, after.seasons) ||
         before.hijriAdjustment != after.hijriAdjustment ||
         before.hijriChosen != after.hijriChosen ||

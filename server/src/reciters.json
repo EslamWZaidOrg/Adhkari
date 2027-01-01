@@ -1,0 +1,890 @@
+{
+ "1": {
+  "ar": "إبراهيم الأخضر",
+  "en": "Ibrahim Al-Akdar"
+ },
+ "2": {
+  "ar": "إبراهيم الجبرين",
+  "en": "Ibrahim Al-Jebreen"
+ },
+ "3": {
+  "ar": "إبراهيم العسيري",
+  "en": "Ibrahim Al-Asiri"
+ },
+ "4": {
+  "ar": "شيخ أبو بكر الشاطري",
+  "en": "Shaik Abu Bakr Al Shatri"
+ },
+ "5": {
+  "ar": "أحمد بن علي العجمي",
+  "en": "Ahmad Al-Ajmy"
+ },
+ "6": {
+  "ar": "أحمد الحواشي",
+  "en": "Ahmad Al-Hawashi"
+ },
+ "7": {
+  "ar": "أحمد سعود",
+  "en": "Ahmad Saud"
+ },
+ "8": {
+  "ar": "أحمد صابر",
+  "en": "Ahmad Saber"
+ },
+ "9": {
+  "ar": "أحمد نعينع",
+  "en": "Ahmad Nauina"
+ },
+ "10": {
+  "ar": "أكرم العلاقمي",
+  "en": "Akram Alalaqmi"
+ },
+ "11": {
+  "ar": "الحسيني العزازي",
+  "en": "Alhusayni Al-Azazi"
+ },
+ "12": {
+  "ar": "إدريس أبكر",
+  "en": "Idrees Abkr"
+ },
+ "13": {
+  "ar": "الزين محمد أحمد",
+  "en": "Alzain Mohammad Ahmad"
+ },
+ "15": {
+  "ar": "العشري عمران",
+  "en": "Alashri Omran"
+ },
+ "17": {
+  "ar": "توفيق الصايغ",
+  "en": "Tawfeeq As-Sayegh"
+ },
+ "18": {
+  "ar": "جمال شاكر عبدالله",
+  "en": "Jamal Shaker Abdullah"
+ },
+ "19": {
+  "ar": "حمد الدغريري",
+  "en": "Hamad Al Daghriri"
+ },
+ "20": {
+  "ar": "خالد الجليل",
+  "en": "Khalid Al-Jileel"
+ },
+ "21": {
+  "ar": "خالد القحطاني",
+  "en": "Khaled Al-Qahtani"
+ },
+ "22": {
+  "ar": "خالد عبدالكافي",
+  "en": "Khalid Abdulkafi"
+ },
+ "23": {
+  "ar": "خالد الوهيبي",
+  "en": "Khalid Al-Wehabi"
+ },
+ "24": {
+  "ar": "خليفة الطنيجي",
+  "en": "Khalifa Altunaiji"
+ },
+ "25": {
+  "ar": "داود حمزة",
+  "en": "Dawood Hamza"
+ },
+ "27": {
+  "ar": "رشيد بلعالية",
+  "en": "Rachid Belalya"
+ },
+ "28": {
+  "ar": "زكريا حمامة",
+  "en": "Zakaria Hamamah"
+ },
+ "29": {
+  "ar": "عبدالله بخاري",
+  "en": "Abdullah Bukhari"
+ },
+ "30": {
+  "ar": "سعد الغامدي",
+  "en": "Saad Al-Ghamdi"
+ },
+ "31": {
+  "ar": "سعود الشريم",
+  "en": "Saud Al-Shuraim"
+ },
+ "32": {
+  "ar": "سهل ياسين",
+  "en": "Sahl Yassin"
+ },
+ "33": {
+  "ar": "زكي داغستاني",
+  "en": "Zaki Daghistani"
+ },
+ "34": {
+  "ar": "سامي الحسن",
+  "en": "Sami Al-Hasn"
+ },
+ "35": {
+  "ar": "سامي الدوسري",
+  "en": "Sami Al-Dosari"
+ },
+ "36": {
+  "ar": "سيد رمضان",
+  "en": "Sayeed Ramadan"
+ },
+ "37": {
+  "ar": "شعبان الصياد",
+  "en": "Shaban Al-Sayiaad"
+ },
+ "38": {
+  "ar": "شيرزاد عبدالرحمن طاهر",
+  "en": "Shirazad Taher"
+ },
+ "39": {
+  "ar": "صابر عبدالحكم",
+  "en": "Saber Abdulhakm"
+ },
+ "40": {
+  "ar": "صالح الصاهود",
+  "en": "Saleh Alsahood"
+ },
+ "41": {
+  "ar": "صالح آل طالب",
+  "en": "Saleh Al-Talib"
+ },
+ "42": {
+  "ar": "صالح الهبدان",
+  "en": "Saleh Al-Habdan"
+ },
+ "43": {
+  "ar": "صلاح البدير",
+  "en": "Salah Albudair"
+ },
+ "44": {
+  "ar": "صلاح الهاشم",
+  "en": "Salah Alhashim"
+ },
+ "46": {
+  "ar": "صلاح بو خاطر",
+  "en": "Slaah Bukhatir"
+ },
+ "47": {
+  "ar": "مختار الحاج",
+  "en": "Mukhtar Al-Haj"
+ },
+ "48": {
+  "ar": "عادل ريان",
+  "en": "Adel Ryyan"
+ },
+ "49": {
+  "ar": "عبدالبارئ الثبيتي",
+  "en": "Abdelbari Al-Toubayti"
+ },
+ "50": {
+  "ar": "عبدالبارئ محمد",
+  "en": "Abdulbari Mohammad"
+ },
+ "51": {
+  "ar": "عبدالباسط عبدالصمد",
+  "en": "Abdulbasit Abdulsamad"
+ },
+ "54": {
+  "ar": "عبدالرحمن السديس",
+  "en": "Abdulrahman Alsudaes"
+ },
+ "55": {
+  "ar": "عبدالعزيز الأحمد",
+  "en": "Abdul Aziz Al-Ahmad"
+ },
+ "56": {
+  "ar": "عبدالعزيز الزهراني",
+  "en": "Abdulaziz Az-Zahrani"
+ },
+ "57": {
+  "ar": "عبدالله البريمي",
+  "en": "Abdullah Al-Burimi"
+ },
+ "58": {
+  "ar": "عبدالله البعيجان",
+  "en": "Abdullah Albuajan"
+ },
+ "59": {
+  "ar": "عبدالله المطرود",
+  "en": "Abdullah Al-Mattrod"
+ },
+ "60": {
+  "ar": "عبدالله بصفر",
+  "en": "Abdullah Basfer"
+ },
+ "61": {
+  "ar": "عبدالله خياط",
+  "en": "Abdullah Khayyat"
+ },
+ "62": {
+  "ar": "عبدالله عواد الجهني",
+  "en": "Abdullah Al-Johany"
+ },
+ "63": {
+  "ar": "عبدالله غيلان",
+  "en": "Abdullah Qaulan"
+ },
+ "64": {
+  "ar": "عبدالرشيد صوفي",
+  "en": "Abdulrasheed Soufi"
+ },
+ "66": {
+  "ar": "عبدالمحسن الحارثي",
+  "en": "Abdulmohsin Al-Harthy"
+ },
+ "67": {
+  "ar": "عبدالمحسن القاسم",
+  "en": "Abdulmohsen Al-Qasim"
+ },
+ "68": {
+  "ar": "عبدالمحسن العسكر",
+  "en": "Abdulmohsin Al-Askar"
+ },
+ "69": {
+  "ar": "عبدالمحسن العبيكان",
+  "en": "Abdulmohsin Al-Obaikan"
+ },
+ "70": {
+  "ar": "عبدالهادي أحمد كناكري",
+  "en": "Abdulhadi Kanakeri"
+ },
+ "71": {
+  "ar": "عبدالودود حنيف",
+  "en": "Abdulwadood Haneef"
+ },
+ "72": {
+  "ar": "عبدالولي الأركاني",
+  "en": "Abdulwali Al-Arkani"
+ },
+ "73": {
+  "ar": "علي أبو هاشم",
+  "en": "Ali Abo-Hashim"
+ },
+ "74": {
+  "ar": "علي بن عبدالرحمن الحذيفي",
+  "en": "Ali Alhuthaifi"
+ },
+ "76": {
+  "ar": "علي جابر",
+  "en": "Ali Jaber"
+ },
+ "77": {
+  "ar": "علي حجاج السويسي",
+  "en": "Ali Hajjaj Alsouasi"
+ },
+ "78": {
+  "ar": "عماد زهير حافظ",
+  "en": "Emad Hafez"
+ },
+ "79": {
+  "ar": "عبدالعزيز التركي",
+  "en": "Abdulaziz Alturki"
+ },
+ "81": {
+  "ar": "فارس عباد",
+  "en": "Fares Abbad"
+ },
+ "82": {
+  "ar": "فهد العتيبي",
+  "en": "Fahad Al-Otaibi"
+ },
+ "83": {
+  "ar": "فهد الكندري",
+  "en": "Fahad Al-Kandari"
+ },
+ "84": {
+  "ar": "فواز الكعبي",
+  "en": "Fawaz Alkabi"
+ },
+ "85": {
+  "ar": "لافي العوني",
+  "en": "Lafi Al-Oni"
+ },
+ "86": {
+  "ar": "ناصر القطامي",
+  "en": "Nasser Alqatami"
+ },
+ "87": {
+  "ar": "نبيل الرفاعي",
+  "en": "Nabil Al Rifay"
+ },
+ "88": {
+  "ar": "نعمة الحسان",
+  "en": "Neamah Al-Hassan"
+ },
+ "89": {
+  "ar": "هاني الرفاعي",
+  "en": "Hani Arrifai"
+ },
+ "90": {
+  "ar": "وليد الدليمي",
+  "en": "Walid Al-Dulaimi"
+ },
+ "92": {
+  "ar": "ياسر الدوسري",
+  "en": "Yasser Al-Dosari"
+ },
+ "93": {
+  "ar": "ياسر القرشي",
+  "en": "Yasser Al-Qurashi"
+ },
+ "94": {
+  "ar": "ياسر الفيلكاوي",
+  "en": "Yasser Al-Faylakawi"
+ },
+ "96": {
+  "ar": "يحيى حوا",
+  "en": "Yahya Hawwa"
+ },
+ "97": {
+  "ar": "يوسف الشويعي",
+  "en": "Yousef Alshoaey"
+ },
+ "98": {
+  "ar": "عبدالله عبدل",
+  "en": "Abdullah Abdal"
+ },
+ "100": {
+  "ar": "ماجد العنزي",
+  "en": "Majed Al-Enezi"
+ },
+ "102": {
+  "ar": "ماهر المعيقلي",
+  "en": "Maher Al Meaqli"
+ },
+ "105": {
+  "ar": "محمد البراك",
+  "en": "Mohammed Al-Barrak"
+ },
+ "106": {
+  "ar": "محمد الطبلاوي",
+  "en": "Mohammad Al-Tablaway"
+ },
+ "107": {
+  "ar": "محمد اللحيدان",
+  "en": "Mohammed Al-Lohaidan"
+ },
+ "108": {
+  "ar": "محمد المحيسني",
+  "en": "Mohammed Al-Muhasny"
+ },
+ "109": {
+  "ar": "محمد أيوب",
+  "en": "Mohammed Ayyub"
+ },
+ "110": {
+  "ar": "محمد صالح عالم شاه",
+  "en": "Mohammad Saleh Alim Shah"
+ },
+ "111": {
+  "ar": "محمد جبريل",
+  "en": "Mohammed Jibreel"
+ },
+ "112": {
+  "ar": "محمد صديق المنشاوي",
+  "en": "Mohammed Siddiq Al-Minshawi"
+ },
+ "115": {
+  "ar": "محمد عبدالكريم",
+  "en": "Mohammad Abdullkarem"
+ },
+ "118": {
+  "ar": "محمود خليل الحصري",
+  "en": "Mahmoud Khalil Al-Hussary"
+ },
+ "121": {
+  "ar": "محمود علي البنا",
+  "en": "Mahmoud Ali  Albanna"
+ },
+ "123": {
+  "ar": "مشاري العفاسي",
+  "en": "Mishary Alafasi"
+ },
+ "125": {
+  "ar": "مصطفى إسماعيل",
+  "en": "Mustafa Ismail"
+ },
+ "126": {
+  "ar": "مصطفى اللاهوني",
+  "en": "Mustafa Al-Lahoni"
+ },
+ "127": {
+  "ar": "مصطفى رعد العزاوي",
+  "en": "Mustafa raad Alazawy"
+ },
+ "128": {
+  "ar": "معمر الأندونيسي",
+  "en": "Muamar (From Indonesia)"
+ },
+ "129": {
+  "ar": "مفتاح السلطني",
+  "en": "Muftah Alsaltany"
+ },
+ "135": {
+  "ar": "عبدالرحمن السويّد",
+  "en": "Abdulrahman Alsuwayid"
+ },
+ "136": {
+  "ar": "عبدالإله بن عون",
+  "en": "Abdulelah bin Aoun"
+ },
+ "137": {
+  "ar": "أحمد طالب بن حميد",
+  "en": "Ahmad Talib bin Humaid"
+ },
+ "139": {
+  "ar": "ماجد الزامل",
+  "en": "Majed Al-Zamil"
+ },
+ "149": {
+  "ar": "ماهر شخاشيرو",
+  "en": "Maher Shakhashero"
+ },
+ "150": {
+  "ar": "محمد المنشد",
+  "en": "Mohammad AlMonshed"
+ },
+ "152": {
+  "ar": "ياسر سلامة",
+  "en": "Yasser Salamah"
+ },
+ "153": {
+  "ar": "أخيل عبدالحي روا",
+  "en": "Akhil Abdulhayy Rawa"
+ },
+ "154": {
+  "ar": "أستاذ زامري",
+  "en": "Ustaz Zamri"
+ },
+ "159": {
+  "ar": "خالد المهنا",
+  "en": "Khalid Almohana"
+ },
+ "160": {
+  "ar": "عادل الكلباني",
+  "en": "Adel Al-Khalbany"
+ },
+ "161": {
+  "ar": "موسى بلال",
+  "en": "Mousa Bilal"
+ },
+ "162": {
+  "ar": "حسين آل الشيخ",
+  "en": "Hussain Alshaik"
+ },
+ "163": {
+  "ar": "حاتم فريد الواعر",
+  "en": "Hatem Fareed Alwaer"
+ },
+ "164": {
+  "ar": "إبراهيم الجرمي",
+  "en": "Ibrahim Aljormy"
+ },
+ "165": {
+  "ar": "محمود الرفاعي",
+  "en": "Mahmood Al rifai"
+ },
+ "166": {
+  "ar": "ناصر العبيد",
+  "en": "Nasser Al obaid"
+ },
+ "167": {
+  "ar": "واصل المذن",
+  "en": "Wasel Almethen"
+ },
+ "178": {
+  "ar": "إبراهيم الدوسري",
+  "en": "Ibrahim Aldosari"
+ },
+ "181": {
+  "ar": "جمعان العصيمي",
+  "en": "Jamaan Alosaimi"
+ },
+ "183": {
+  "ar": "رضية عبدالرحمن",
+  "en": "Rodziah Abdulrahman"
+ },
+ "184": {
+  "ar": "رقية سولونق",
+  "en": "Rogayah Sulong"
+ },
+ "185": {
+  "ar": "سابينة مامات",
+  "en": "Sapinah Mamat"
+ },
+ "187": {
+  "ar": "سيدين عبدالرحمن",
+  "en": "Saidin Abdulrahman"
+ },
+ "188": {
+  "ar": "عبدالغني عبدالله",
+  "en": "Abdulghani Abdullah"
+ },
+ "189": {
+  "ar": "عبدالله فهمي",
+  "en": "Abdullah Fahmi"
+ },
+ "190": {
+  "ar": "محمد الحافظ",
+  "en": "Muhammad Al-Hafiz"
+ },
+ "191": {
+  "ar": "محمد حفص علي",
+  "en": "Mohammed Hafas Ali"
+ },
+ "192": {
+  "ar": "محمد خير النور",
+  "en": "Muhammed Khairul Anuar"
+ },
+ "193": {
+  "ar": "يوسف بن نوح أحمد",
+  "en": "Yousef Bin Noah Ahmad"
+ },
+ "194": {
+  "ar": "جمال الدين الزيلعي",
+  "en": "Jamal Addeen Alzailaie"
+ },
+ "197": {
+  "ar": "معيض الحارثي",
+  "en": "Moeedh Alharthi"
+ },
+ "198": {
+  "ar": "محمد رشاد الشريف",
+  "en": "Mohammad Rashad Alshareef"
+ },
+ "201": {
+  "ar": "أحمد الطرابلسي",
+  "en": "Ahmed Al-trabulsi"
+ },
+ "202": {
+  "ar": "عبدالله الكندري",
+  "en": "Abdullah Al-Kandari"
+ },
+ "203": {
+  "ar": "أحمد عامر",
+  "en": "Ahmed Amer"
+ },
+ "204": {
+  "ar": "إبراهيم السعدان",
+  "en": "Ibrahem Assadan"
+ },
+ "205": {
+  "ar": "أحمد الحذيفي",
+  "en": "Ahmad Alhuthaifi"
+ },
+ "206": {
+  "ar": "محمد عثمان خان",
+  "en": "Mohammed Osman Khan"
+ },
+ "207": {
+  "ar": "يوسف الدغوش",
+  "en": "Youssef Edghouch"
+ },
+ "209": {
+  "ar": "وشيار حيدر اربيلي",
+  "en": "Wishear Hayder Arbili"
+ },
+ "216": {
+  "ar": "عثمان الأنصاري",
+  "en": "Othman Al-Ansary"
+ },
+ "217": {
+  "ar": "بندر بليلة",
+  "en": "Bandar Balilah"
+ },
+ "218": {
+  "ar": "خالد الشريمي",
+  "en": "Khalid Al-Shoraimy"
+ },
+ "219": {
+  "ar": "وديع اليمني",
+  "en": "Wadeea Al-Yamani"
+ },
+ "221": {
+  "ar": "رعد محمد الكردي",
+  "en": "Raad Al Kurdi"
+ },
+ "225": {
+  "ar": "عبدالرحمن العوسي",
+  "en": "Abdulrahman Aloosi"
+ },
+ "226": {
+  "ar": "خالد الغامدي",
+  "en": "Khalid Algamdi"
+ },
+ "227": {
+  "ar": "رمضان شكور",
+  "en": "Ramadan Shakoor"
+ },
+ "228": {
+  "ar": "عبدالمجيد الأركاني",
+  "en": "Abdulmajeed Al-Arkani"
+ },
+ "229": {
+  "ar": "محمد خليل القارئ",
+  "en": "Mohammad Khalil Al-Qari"
+ },
+ "230": {
+  "ar": "رامي الدعيس",
+  "en": "Rami Aldeais"
+ },
+ "231": {
+  "ar": "هزاع البلوشي",
+  "en": "Hazza Al-Balushi"
+ },
+ "236": {
+  "ar": "عبدالرحمن الماجد",
+  "en": "Abdulrahman Al-Majed"
+ },
+ "240": {
+  "ar": "سلمان العتيبي",
+  "en": "Salman Alotaibi"
+ },
+ "241": {
+  "ar": "محمد رفعت",
+  "en": "Mohammad Refat"
+ },
+ "243": {
+  "ar": "عبدالله الموسى",
+  "en": "Abdullah Al-Mousa"
+ },
+ "244": {
+  "ar": "عبدالله الخلف",
+  "en": "Abdullah Al-Khalaf"
+ },
+ "245": {
+  "ar": "منصور السالمي",
+  "en": "Mansour Al-Salemi"
+ },
+ "246": {
+  "ar": "صلاح مصلي",
+  "en": "Salah Musali"
+ },
+ "247": {
+  "ar": "خالد الشارخ",
+  "en": "Khalid Alsharekh"
+ },
+ "248": {
+  "ar": "ناصر العصفور",
+  "en": "Nasser Alosfor"
+ },
+ "250": {
+  "ar": "محمد البخيت",
+  "en": "Mohammad Albukheet"
+ },
+ "251": {
+  "ar": "ناصر الماجد",
+  "en": "Nasser Almajed"
+ },
+ "252": {
+  "ar": "أحمد السويلم",
+  "en": "Ahmed Al-Swailem"
+ },
+ "253": {
+  "ar": "إسلام صبحي",
+  "en": "Islam Sobhi"
+ },
+ "254": {
+  "ar": "بدر التركي",
+  "en": "Bader Alturki"
+ },
+ "255": {
+  "ar": "هيثم الجدعاني",
+  "en": "Hitham Aljadani"
+ },
+ "256": {
+  "ar": "أحمد خليل شاهين",
+  "en": "Ahmad Shaheen"
+ },
+ "257": {
+  "ar": "سعد المقرن",
+  "en": "Saad Almqren"
+ },
+ "259": {
+  "ar": "أحمد النفيس",
+  "en": "Ahmad Al Nufais"
+ },
+ "260": {
+  "ar": "عمر الدريويز",
+  "en": "Omar Al Darweez"
+ },
+ "263": {
+  "ar": "عبدالعزيز العسيري",
+  "en": "Abdulaziz Alasiri"
+ },
+ "265": {
+  "ar": "أحمد ديبان",
+  "en": "Ahmad Deban"
+ },
+ "267": {
+  "ar": "عبدالله كامل",
+  "en": "Abdullah Kamel"
+ },
+ "268": {
+  "ar": "بيشه وا قادر الكردي",
+  "en": "Peshawa Qadr Al-Kurdi"
+ },
+ "271": {
+  "ar": "نذير المالكي",
+  "en": "Nathier Almalki"
+ },
+ "273": {
+  "ar": "هيثم الدخين",
+  "en": "Haitham Aldukhain"
+ },
+ "277": {
+  "ar": "محمود عبدالحكم",
+  "en": "Mahmoud Abdul Hakam"
+ },
+ "278": {
+  "ar": "أحمد عيسى المعصراوي",
+  "en": "Ahmad Issa Al Maasaraawi"
+ },
+ "280": {
+  "ar": "هاشم أبو دلال",
+  "en": "Hashim Abu Dalal"
+ },
+ "281": {
+  "ar": "فؤاد الخامري",
+  "en": "Fouad Alkhamery"
+ },
+ "282": {
+  "ar": "سيد أحمد هاشمي",
+  "en": "Sayed Ahmad Hashemi"
+ },
+ "283": {
+  "ar": "خالد كريم محمدي",
+  "en": "Khalid Mohammadi"
+ },
+ "284": {
+  "ar": "مال الله عبدالرحمن الجابر",
+  "en": "Mal-Allah Abdulrhman Aljaber"
+ },
+ "285": {
+  "ar": "سلمان الصديق",
+  "en": "Salman Alsadeiq"
+ },
+ "286": {
+  "ar": "حسن صالح",
+  "en": "Hasan Saleh"
+ },
+ "287": {
+  "ar": "عبدالرحمن الشحات",
+  "en": "Abdulrahman Alshahhat"
+ },
+ "288": {
+  "ar": "عيسى عمر سناكو",
+  "en": "Issa Omar Sanankoua"
+ },
+ "289": {
+  "ar": "هارون بقائي",
+  "en": "Haroon Baqai"
+ },
+ "290": {
+  "ar": "صالح القريشي",
+  "en": "Saleh Alquraishi"
+ },
+ "300": {
+  "ar": "صالح الشمراني",
+  "en": "Saleh Alshamrani"
+ },
+ "301": {
+  "ar": "فيصل الهاجري",
+  "en": "Faisal Al-Hajry"
+ },
+ "302": {
+  "ar": "أنس العمادي",
+  "en": "Anas Alemadi"
+ },
+ "303": {
+  "ar": "عبدالملك العسكر",
+  "en": "Abdulmalik Alaskar"
+ },
+ "304": {
+  "ar": "عبدالكريم الحازمي",
+  "en": "Abdulkareem Alhazmi"
+ },
+ "306": {
+  "ar": "عبدالله المشعل",
+  "en": "Abdullah Al-Mishal"
+ },
+ "21136": {
+  "ar": "عبدالله القرافي",
+  "en": "Abdullah Alqarafi"
+ },
+ "21148": {
+  "ar": "عبدالبديع غيلان",
+  "en": "Abdulbadi Ghailan"
+ },
+ "21181": {
+  "ar": "محمد برهجي",
+  "en": "Muhammad Burhaji"
+ },
+ "21182": {
+  "ar": "يوسف العيدروس",
+  "en": "Yusuf ALaidroos"
+ },
+ "21183": {
+  "ar": "حسن الدغريري",
+  "en": "Hassan Aldaghriri"
+ },
+ "21184": {
+  "ar": "محمد الفقيه",
+  "en": "Muhammad Al Faqih"
+ },
+ "21186": {
+  "ar": "جنيد آدم عبدالله",
+  "en": "Junaid Adam Abdullah"
+ },
+ "21187": {
+  "ar": "خالد الزيادي",
+  "en": "Khalid Alziyadi"
+ },
+ "21188": {
+  "ar": "الوليد الشمسان",
+  "en": "Alwaleed Alshamsan"
+ },
+ "21191": {
+  "ar": "إبراهيم الشهري",
+  "en": "Ibrahim Al-Shahri"
+ },
+ "21193": {
+  "ar": "عبدالرحمن بن عبدالرزاق البدر",
+  "en": "Abdul Rahman bin Abdul Razzaq Al Badr"
+ },
+ "21196": {
+  "ar": "عليجان قوري حمدان",
+  "en": "Alijon Qori"
+ },
+ "21197": {
+  "ar": "محمد الزبيدي",
+  "en": "Mohammed Al-Zubaidi"
+ },
+ "21200": {
+  "ar": "محمد ديبيروف",
+  "en": "Mohammad Dibirov"
+ },
+ "21201": {
+  "ar": "عاصم اللحيدان",
+  "en": "Asim Al-Luhaidan"
+ },
+ "21202": {
+  "ar": "محمود حرفوش",
+  "en": "Mahmoud Harfoush"
+ },
+ "21203": {
+  "ar": "أيمن رشدي سويد",
+  "en": "Ayman Rushdi Swaid"
+ },
+ "21208": {
+  "ar": "أنس المالك",
+  "en": "Anas Al-Malik"
+ },
+ "21209": {
+  "ar": "إبراهيم بحول",
+  "en": "Ibrahim Bahoul"
+ }
+}

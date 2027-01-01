@@ -3,6 +3,7 @@ import 'package:adhkari/app/tokens.dart';
 import 'package:adhkari/core/content.dart';
 import 'package:adhkari/core/day_logic.dart';
 import 'package:adhkari/core/library_api.dart';
+import 'package:adhkari/core/prayer_times.dart';
 import 'package:adhkari/core/quran.dart';
 import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/features/dhikr/dhikr_screen.dart';
@@ -20,6 +21,7 @@ import 'package:adhkari/features/listen/listen_screen.dart';
 import 'package:adhkari/features/listen/mini_player.dart';
 import 'package:adhkari/features/listen/reciters_screen.dart';
 import 'package:adhkari/features/memorize/memorize_dhikr_screen.dart';
+import 'package:adhkari/features/memorize/memorize_test_screen.dart';
 import 'package:adhkari/features/memorize/memorize_verses_screen.dart';
 import 'package:adhkari/features/my_wird/add_adhkar_screen.dart';
 import 'package:adhkari/features/my_wird/incoming_wird.dart';
@@ -28,12 +30,16 @@ import 'package:adhkari/features/my_wird/received_wird_screen.dart';
 import 'package:adhkari/features/onboarding/onboarding_screen.dart';
 import 'package:adhkari/features/online_library/library_item_screen.dart';
 import 'package:adhkari/features/online_library/online_library_screen.dart';
+import 'package:adhkari/features/online_library/submit_screen.dart';
 import 'package:adhkari/features/prayer/city_screen.dart';
 import 'package:adhkari/features/prayer/month_screen.dart';
 import 'package:adhkari/features/prayer/prayer_times_screen.dart';
+import 'package:adhkari/features/prayer_guide/prayer_guide_screen.dart';
 import 'package:adhkari/features/progress/progress_screen.dart';
 import 'package:adhkari/features/qibla/qibla_screen.dart';
 import 'package:adhkari/features/quran/quran_home_screen.dart';
+import 'package:adhkari/features/quran/quran_marks_screen.dart';
+import 'package:adhkari/features/quran/quran_reminders_screen.dart';
 import 'package:adhkari/features/quran/quran_reader_screen.dart';
 import 'package:adhkari/features/reminders/adhan_screen.dart';
 import 'package:adhkari/features/reminders/reminder_help_screen.dart';
@@ -59,6 +65,8 @@ abstract final class AppRoutes {
 
   /// The Quran tab, and the reader opened at a verse.
   static const quran = '/quran';
+  static const quranMarks = '/quran-marks';
+  static const quranReminders = '/quran-reminders';
 
   /// With [visit], the verse is only looked up: see QuranReaderScreen.visit.
   static String quranRead(VerseRef ref, {bool visit = false}) =>
@@ -88,6 +96,10 @@ abstract final class AppRoutes {
   static const reminders = '/reminders';
   static const reminderHelp = '/reminder-help';
   static const prayerTimes = '/prayer-times';
+
+  /// What there is to know about one prayer.
+  static String prayerGuide(PrayerTime prayer) =>
+      '/prayer-guide/${prayer.name}';
   static const adhan = '/adhan';
   static const cities = '/cities';
   static const qibla = '/qibla';
@@ -102,6 +114,7 @@ abstract final class AppRoutes {
   /// The library of the server; [library] is the adhkar of the app.
   static const onlineLibrary = '/online-library';
   static String onlineItem(String id) => '$onlineLibrary/$id';
+  static const onlineAdd = '$onlineLibrary/add';
   static const wirdReceived = '/wird-received';
 
   /// With [at], the reading of the user's wird opens at that dhikr.
@@ -122,6 +135,8 @@ abstract final class AppRoutes {
   static String memorizeDhikr(String id) => '/memorize-dhikr/$id';
   static String memorizeVerses(int surah, int from, int to) =>
       '/memorize-verses/$surah?from=$from&to=$to';
+  static String memorizeTest(int surah, int from, int to) =>
+      '/memorize-test/$surah?from=$from&to=$to';
 }
 
 /// The navigators that a welcome card has to know about: the one of the whole
@@ -227,6 +242,8 @@ final routerProvider = Provider<GoRouter>((ref) {
         ),
         redirect: needsListening,
       ),
+      _page(AppRoutes.quranMarks, (_) => const QuranMarksScreen()),
+      _page(AppRoutes.quranReminders, (_) => const QuranRemindersScreen()),
       _page(AppRoutes.khatma, (_) => const KhatmaScreen()),
       _page(
         AppRoutes.khatmaNew,
@@ -277,6 +294,15 @@ final routerProvider = Provider<GoRouter>((ref) {
         ),
         redirect: needsLibrary,
       ),
+      // Before ":id", which would take it for an item.
+      _page(
+        AppRoutes.onlineAdd,
+        (_) => const FeatureGate(
+          RemoteFeature.library,
+          child: FeatureGate(RemoteFeature.submissions, child: SubmitScreen()),
+        ),
+        redirect: needsLibrary,
+      ),
       _page(
         '${AppRoutes.onlineLibrary}/:id',
         (state) => FeatureGate(
@@ -306,6 +332,21 @@ final routerProvider = Provider<GoRouter>((ref) {
       _page(AppRoutes.reminderHelp, (_) => const ReminderHelpScreen()),
       _page(AppRoutes.prayerTimes, (_) => const PrayerTimesScreen()),
       _page(AppRoutes.adhan, (_) => const AdhanScreen()),
+      _page(
+        '/prayer-guide/:prayer',
+        (state) => PrayerGuideScreen(
+          PrayerTime.values.byName(state.pathParameters['prayer']!),
+        ),
+        // Sunrise is not a prayer.
+        redirect: (_, state) =>
+            PrayerTime.values.any(
+              (p) =>
+                  p != PrayerTime.sunrise &&
+                  p.name == state.pathParameters['prayer'],
+            )
+            ? null
+            : AppRoutes.prayerTimes,
+      ),
       _page(AppRoutes.cities, (_) => const CityScreen()),
       _page(AppRoutes.qibla, (_) => const QiblaScreen()),
       _page(AppRoutes.prayerMonth, (_) => const PrayerMonthScreen()),
@@ -343,6 +384,20 @@ final routerProvider = Provider<GoRouter>((ref) {
         '/memorize-dhikr/:id',
         (state) => MemorizeDhikrScreen(dhikrOf(state)),
         redirect: needsDhikr,
+      ),
+      _page(
+        '/memorize-test/:surah',
+        (state) => MemorizeTestScreen(
+          key: ValueKey(state.uri.toString()),
+          surah: int.parse(state.pathParameters['surah']!),
+          from: int.tryParse(state.uri.queryParameters['from'] ?? '') ?? 1,
+          to: int.tryParse(state.uri.queryParameters['to'] ?? '') ?? 1,
+        ),
+        redirect: (_, state) =>
+            switch (int.tryParse(state.pathParameters['surah']!)) {
+              final n? when n >= 1 && n <= surahCount => null,
+              _ => AppRoutes.memorize,
+            },
       ),
       _page(
         '/memorize-verses/:surah',

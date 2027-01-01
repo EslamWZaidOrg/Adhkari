@@ -62,7 +62,13 @@ flutter:
     - path: assets/content/dev/adhkar.json
       flavors:
         - dev
+    - path: assets/content/dev/prayer_guide.json
+      flavors:
+        - dev
     - path: assets/content/prod/adhkar.json
+      flavors:
+        - prod
+    - path: assets/content/prod/prayer_guide.json
       flavors:
         - prod
   fonts:

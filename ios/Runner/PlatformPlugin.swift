@@ -1,5 +1,6 @@
 import Flutter
 import Photos
+import PhotosUI
 import UIKit
 import UniformTypeIdentifiers
 import UserNotifications
@@ -10,7 +11,7 @@ import UserNotifications
 /// What an iPhone does not allow is left unimplemented on purpose: the volume
 /// buttons, the battery settings and other apps' icons.
 final class PlatformPlugin: NSObject, FlutterPlugin, FlutterSceneLifeCycleDelegate,
-  UIDocumentPickerDelegate
+  UIDocumentPickerDelegate, PHPickerViewControllerDelegate
 {
   private static let marksKey = "planned_alarms"
   private static let maxFileBytes = 10 * 1024 * 1024
@@ -20,6 +21,7 @@ final class PlatformPlugin: NSObject, FlutterPlugin, FlutterSceneLifeCycleDelega
   private var incoming: String?
   private var fileResult: FlutterResult?
   private var picking: Picking = .open
+  private var pictureResult: FlutterResult?
 
   private enum Picking { case open, save }
 
@@ -96,9 +98,68 @@ final class PlatformPlugin: NSObject, FlutterPlugin, FlutterSceneLifeCycleDelega
       saveFile(values, result)
     case "openFile":
       openFile(result)
+    case "pickPicture":
+      pickPicture(result)
     default:
       result(FlutterMethodNotImplemented)
     }
+  }
+
+  // MARK: A picture for the library
+
+  /// The system picker: the app sees only the one picture chosen, and needs no
+  /// permission.
+  private func pickPicture(_ result: @escaping FlutterResult) {
+    guard let from = top() else { return result(nil) }
+    pictureResult?(nil)
+    pictureResult = result
+    var configuration = PHPickerConfiguration()
+    configuration.filter = .images
+    configuration.selectionLimit = 1
+    let picker = PHPickerViewController(configuration: configuration)
+    picker.delegate = self
+    from.present(picker, animated: true)
+  }
+
+  func picker(_ picker: PHPickerViewController, didFinishPicking results: [PHPickerResult]) {
+    picker.dismiss(animated: true)
+    guard let result = pictureResult else { return }
+    pictureResult = nil
+    guard let provider = results.first?.itemProvider, provider.canLoadObject(ofClass: UIImage.self)
+    else { return result(nil) }
+    provider.loadObject(ofClass: UIImage.self) { object, _ in
+      let data = (object as? UIImage).flatMap(PlatformPlugin.shrink)
+      DispatchQueue.main.async {
+        if let data {
+          result(FlutterStandardTypedData(bytes: data))
+        } else {
+          result(FlutterError(code: "picture", message: "Not a usable picture", details: nil))
+        }
+      }
+    }
+  }
+
+  /// Drawn anew: upright, smaller, and without the place and the camera.
+  private static func shrink(_ image: UIImage) -> Data? {
+    let longest = max(image.size.width, image.size.height)
+    guard longest > 0 else { return nil }
+    let scale = min(1, 1600 / longest)
+    let size = CGSize(width: image.size.width * scale, height: image.size.height * scale)
+    let format = UIGraphicsImageRendererFormat()
+    format.scale = 1
+    format.opaque = true
+    let drawn = UIGraphicsImageRenderer(size: size, format: format).image { context in
+      UIColor.white.setFill()
+      context.fill(CGRect(origin: .zero, size: size))
+      image.draw(in: CGRect(origin: .zero, size: size))
+    }
+    var quality: CGFloat = 0.88
+    var data = drawn.jpegData(compressionQuality: quality)
+    while let current = data, current.count > 1_400_000, quality > 0.48 {
+      quality -= 0.1
+      data = drawn.jpegData(compressionQuality: quality)
+    }
+    return data
   }
 
   private func open(_ url: URL?, _ result: @escaping FlutterResult) {

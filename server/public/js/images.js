@@ -48,7 +48,7 @@ async function stripJpeg(blob) {
 /** The free store is small, so pictures aim for these sizes. */
 export const TARGET = { image: 400_000, thumb: 60_000 };
 
-async function toFile(canvas, quality) {
+export async function toFile(canvas, quality) {
   const blob = await toBlob(canvas, 'image/webp', quality);
   return blob.type === 'image/webp' ? blob : stripJpeg(await toBlob(canvas, 'image/jpeg', quality));
 }

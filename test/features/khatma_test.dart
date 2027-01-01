@@ -88,7 +88,7 @@ String _link(KhatmaPartCode code) =>
 void main() {
   setUpAll(loadAppFonts);
 
-  testWidgets('starts in two taps from the Quran tab', (tester) async {
+  testWidgets('starts from the khatma door of the Quran tab', (tester) async {
     final app = TestApp();
     await app.pump(tester);
     await tester.tap(
@@ -98,7 +98,9 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('ابدأ ختمة'));
+    await tester.tap(find.text('الختمة'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('ختمة جديدة'));
     await tester.pumpAndSettle();
     // The date is in Ramadan, so it is offered too.
     expect(find.text('في رمضان'), findsOneWidget);
@@ -216,7 +218,7 @@ void main() {
     await app.pump(tester);
     expect(find.textContaining('أحمد بعتلك جزء'), findsOneWidget);
     expect(find.text('من الجزء ١١ للجزء ٢٠'), findsOneWidget);
-    await _tap(tester, find.text('ضيفه لخطتي'));
+    await _tap(tester, find.text('هقرا الجزء ده'));
     final khatma = await _only(app.db);
     expect(
       (khatma.shareId, khatma.part, khatma.parts, khatma.shared),
@@ -228,7 +230,7 @@ void main() {
     app.platform.onIncoming!();
     await tester.pumpAndSettle();
     expect(find.text('الجزء ده عندك'), findsOneWidget);
-    expect(find.text('ضيفه لخطتي'), findsNothing);
+    expect(find.text('هقرا الجزء ده'), findsNothing);
   });
 
   testWidgets('a broken link says so', (tester) async {
@@ -265,9 +267,19 @@ void main() {
     final app = TestApp(link: 'https://example.com/');
     await app.pump(tester);
     await _go(tester, AppRoutes.khatmaFamily);
-    await _tap(tester, find.text('قسّم الأجزاء'));
+    // One name is not a family.
+    await tester.enterText(find.byType(TextField).first, 'سارة');
+    await tester.testTextInput.receiveAction(TextInputAction.next);
+    await tester.pumpAndSettle();
+    expect(find.text('اكتب اسمين على الأقل.'), findsOneWidget);
+    await tester.enterText(find.byType(TextField).first, 'عمر');
+    await tester.pumpAndSettle();
+    // The division is shown before anything is sent, the typed name too.
+    expect(find.text('من الجزء ١ للجزء ١٥'), findsOneWidget);
+    expect(find.text('من الجزء ١٦ للجزء ٣٠'), findsOneWidget);
+    await _tap(tester, find.text('ابدأ وابعت للعيلة'));
     final family = (await readFamilyKhatmas(app.db)).single;
-    expect(family.members.length, 5);
+    expect([for (final m in family.members) m.name], ['سارة', 'عمر']);
 
     await _tap(tester, find.text('ابعت الجزء'));
     final sent = Uri.parse(app.platform.links.single).queryParameters['text']!;
@@ -397,6 +409,9 @@ void main() {
         final routes = [
           AppRoutes.home,
           AppRoutes.quran,
+          AppRoutes.quranMarks,
+          AppRoutes.quranReminders,
+          AppRoutes.memorizeTest(112, 1, 4),
           AppRoutes.khatma,
           AppRoutes.khatmaNew,
           AppRoutes.khatmaEdit(own),

@@ -11,8 +11,10 @@ import 'package:adhkari/core/clock.dart';
 import 'package:adhkari/core/database.dart';
 import 'package:adhkari/core/quran.dart';
 import 'package:adhkari/core/quran_memo.dart';
+import 'package:adhkari/core/quran_providers.dart';
 import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/features/memorize/memorize_screen.dart';
+import 'package:adhkari/features/quran/quran_labels.dart';
 import 'package:adhkari/features/quran/verse_actions.dart';
 import 'package:adhkari/l10n/generated/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -24,6 +26,58 @@ extension PassageLabels on AppLocalizations {
   String versesOf(AppSettings settings, int from, int to) => from == to
       ? quranVerse(settings.number(from))
       : hifzRange(settings.number(from), settings.number(to));
+}
+
+/// Until which verse of [surah], from [from].
+Future<void> showRangeSheet(BuildContext context, Surah surah, int from) =>
+    showModalBottomSheet<void>(
+      context: context,
+      useRootNavigator: true,
+      isScrollControlled: true,
+      useSafeArea: true,
+      showDragHandle: true,
+      builder: (_) => _RangeSheet(surah, from),
+    );
+
+/// A surah to memorize from its start, then until which verse.
+Future<void> chooseQuranPassage(BuildContext context) async {
+  final surah = await showModalBottomSheet<Surah>(
+    context: context,
+    useRootNavigator: true,
+    isScrollControlled: true,
+    useSafeArea: true,
+    showDragHandle: true,
+    builder: (_) => const _SurahSheet(),
+  );
+  if (surah != null && context.mounted) {
+    await showRangeSheet(context, surah, 1);
+  }
+}
+
+class _SurahSheet extends ConsumerWidget {
+  const _SurahSheet();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final settings = ref.watch(settingsProvider);
+    final surahs = ref.watch(quranProvider).value?.surahs;
+    if (surahs == null) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    // The short ones at the end of the mushaf first: they are learned first.
+    return ListView.builder(
+      itemCount: surahs.length,
+      itemBuilder: (context, i) {
+        final surah = surahs[surahs.length - 1 - i];
+        return NavRow(
+          title:
+              '${settings.number(surah.number)}. '
+              '${surahTitle(settings, surah.name, surah.latinName)}',
+          onTap: () => Navigator.pop(context, surah),
+        );
+      },
+    );
+  }
 }
 
 class MemorizeVerseAction extends StatelessWidget {
@@ -40,16 +94,7 @@ class MemorizeVerseAction extends StatelessWidget {
       // The sheet of the verse goes, and its context with it.
       final under = Navigator.of(context, rootNavigator: true).context;
       Navigator.pop(context);
-      unawaited(
-        showModalBottomSheet<void>(
-          context: under,
-          useRootNavigator: true,
-          isScrollControlled: true,
-          useSafeArea: true,
-          showDragHandle: true,
-          builder: (_) => _RangeSheet(verse.surah, verse.ref.ayah),
-        ),
-      );
+      unawaited(showRangeSheet(under, verse.surah, verse.ref.ayah));
     },
   );
 }

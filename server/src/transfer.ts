@@ -17,7 +17,9 @@ export async function exportData(env: Env, url: URL) {
   const [categories, items, media] = await env.DB.batch([
     env.DB.prepare('SELECT id, name_ar AS nameAr, name_en AS nameEn, sort FROM categories ORDER BY sort, id'),
     env.DB.prepare('SELECT * FROM items ORDER BY created_at, id LIMIT ? OFFSET ?').bind(EXPORT_ITEMS + 1, page * EXPORT_ITEMS),
-    env.DB.prepare('SELECT name, width, height, bytes FROM media ORDER BY name'),
+    // What waits in the queue is not part of the library, so its pictures stay out.
+    env.DB.prepare(`SELECT name, width, height, bytes FROM media m WHERE NOT EXISTS (SELECT 1 FROM submissions WHERE image = m.name)
+      OR EXISTS (SELECT 1 FROM items WHERE image = m.name) OR EXISTS (SELECT 1 FROM items WHERE thumb = m.name) ORDER BY name`),
   ]);
   const data = {
     schema: 1,
@@ -42,6 +44,8 @@ export async function exportData(env: Env, url: URL) {
       state: r.state,
       pinned: r.pinned === 1,
       publishedAt: r.published_at,
+      orderAt: r.order_at,
+      publishAt: r.publish_at,
       createdAt: r.created_at,
       updatedAt: r.updated_at,
       deletedAt: r.deleted_at,
@@ -103,13 +107,15 @@ export async function importData(env: Env, request: Request, admin: Admin) {
       const publishedAt = date(raw.publishedAt) ?? (state === 'published' ? time : null);
       await env.DB.prepare(
         `INSERT OR REPLACE INTO items (id, type, category, title, summary, source, source_url, reviewed_by, religious,
-           review_hash, image, thumb, body, search, state, pinned, published_at, created_at, updated_at, updated_by, deleted_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+           review_hash, image, thumb, body, search, state, pinned, published_at, created_at, updated_at, updated_by, deleted_at,
+           order_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
         .bind(
           id, type, c.category, c.title, c.summary, c.source, c.sourceUrl, c.reviewedBy, c.religious ? 1 : 0, review,
           c.image, c.thumb, JSON.stringify(c.body), searchable(`${c.title}\n${c.summary}`), state,
           raw.pinned === true ? 1 : 0, publishedAt, date(raw.createdAt) ?? time, time, admin.username, date(raw.deletedAt),
+          date(raw.orderAt),
         )
         .run();
       result[exists ? 'updated' : 'added']++;

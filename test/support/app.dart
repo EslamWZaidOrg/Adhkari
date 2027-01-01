@@ -240,6 +240,12 @@ class FakePlatform implements PlatformBridge {
 
   @override
   Future<String?> openFile() async => fileToOpen;
+
+  /// The picture the user "chooses".
+  Uint8List? picture;
+
+  @override
+  Future<Uint8List?> pickPicture() async => picture;
 }
 
 class FakeReminders extends Fake implements ReminderService {

@@ -254,6 +254,14 @@ class _MemorizeVersesScreenState extends ConsumerState<MemorizeVersesScreen> {
               revealed: _revealed,
               onReveal: (word) => setState(() => _revealed.add(word)),
             ),
+            const SizedBox(height: AppSpacing.unit * 3),
+            OutlinedButton.icon(
+              icon: const Icon(AppIcons.target, size: AppIconSize.inline),
+              label: Text(l10n.qhTestMe, textAlign: TextAlign.center),
+              onPressed: () => context.push(
+                AppRoutes.memorizeTest(surah.number, shownFrom, shownTo),
+              ),
+            ),
             if (joined)
               RecallRating(
                 step: card?.step,
@@ -261,7 +269,7 @@ class _MemorizeVersesScreenState extends ConsumerState<MemorizeVersesScreen> {
                     unawaited(_rate(from, to, card?.step ?? 0, easy: easy)),
               )
             else ...[
-              const SizedBox(height: AppSpacing.unit * 3),
+              const SizedBox(height: AppSpacing.unit),
               FilledButton(
                 onPressed: () => _show(part: part + 1),
                 child: Text(

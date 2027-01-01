@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'src/bundler.dart';
+import 'src/prayer_guide.dart';
 import 'src/quran.dart';
 import 'src/quran_bundle.dart';
 import 'src/record.dart';
@@ -42,6 +43,11 @@ void main(List<String> args) {
     // The same for both flavors: a published text, copied unchanged.
     final size = writeTafsirAssets(readTafsir(quran), 'assets/content/tafsir');
     stdout.writeln('Tafsir: ${size ~/ 1024} KB');
+    writePrayerGuideAsset(
+      'assets/content/$flavor/prayer_guide.json',
+      quran: quran,
+      approvedOnly: flavor == 'prod' && !_includeUnreviewed,
+    );
   } on FormatException catch (e) {
     stderr.writeln(e.message);
     exit(1);

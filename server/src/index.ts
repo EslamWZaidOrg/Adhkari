@@ -5,8 +5,10 @@ import type { Admin, Env } from './env';
 import { listHistory } from './history';
 import { HttpError, json } from './http';
 import * as pub from './public';
+import * as reciters from './reciters';
 import * as review from './review';
 import * as counts from './stats';
+import * as inbox from './submissions';
 import { exportData, importData } from './transfer';
 
 export { Hasher } from './hasher';
@@ -35,6 +37,14 @@ const routes: [string, string, Handler][] = [
   ['GET', 'overview', (c) => admin.overview(c.env, c.admin)],
   ['GET', 'history', (c) => listHistory(c.env)],
   ['GET', 'stats', (c) => counts.stats(c.env)],
+  ['GET', 'popular', (c) => counts.popularAdmin(c.env)],
+  ['GET', 'popular/choices', (c) => counts.popularChoices(c.env, c.url)],
+  ['PUT', 'popular', (c) => counts.setPopular(c.env, c.request, c.admin)],
+  ['GET', 'reciters', (c) => reciters.list(c.env, c.url)],
+  ['PUT', 'reciters/:id', (c) => reciters.set(c.env, c.request, c.admin, c.id)],
+  ['DELETE', 'reciters/:id', (c) => reciters.remove(c.env, c.admin, c.id)],
+  ['POST', 'push-check', (c) => app.pushCheck(c.env)],
+  ['POST', 'messages/:id/push', (c) => app.pushAgain(c.env, c.admin, c.id)],
   ['GET', 'messages', (c) => app.listMessages(c.env)],
   ['POST', 'messages', (c) => app.createMessage(c.env, c.request, c.admin)],
   ['POST', 'messages/test', (c) => app.testMessage(c.env, c.request, c.admin)],
@@ -48,6 +58,9 @@ const routes: [string, string, Handler][] = [
   ['POST', 'items', (c) => admin.createItem(c.env, c.request, c.admin)],
   ['GET', 'items/:id', (c) => admin.getItem(c.env, c.request, c.id)],
   ['PUT', 'items/:id', (c) => admin.updateItem(c.env, c.request, c.admin, c.id)],
+  ['POST', 'items/bulk', (c) => admin.bulk(c.env, c.request, c.admin)],
+  ['POST', 'items/:id/move', (c) => admin.moveItem(c.env, c.request, c.admin, c.id)],
+  ['POST', 'items/:id/schedule', (c) => admin.scheduleItem(c.env, c.request, c.admin, c.id)],
   ['POST', 'items/:id/state', (c) => admin.setState(c.env, c.request, c.admin, c.id)],
   ['POST', 'items/:id/pin', (c) => admin.setPinned(c.env, c.request, c.admin, c.id)],
   ['POST', 'items/:id/restore', (c) => admin.restoreItem(c.env, c.request, c.admin, c.id)],
@@ -58,6 +71,10 @@ const routes: [string, string, Handler][] = [
   ['PUT', 'categories/:id', (c) => admin.renameCategory(c.env, c.request, c.admin, c.id)],
   ['DELETE', 'categories/:id', (c) => admin.deleteCategory(c.env, c.admin, c.id)],
   ['POST', 'media', (c) => admin.uploadMedia(c.env, c.request)],
+  ['GET', 'submissions', (c) => inbox.list(c.env, c.url)],
+  ['POST', 'submissions/:id/approve', (c) => inbox.approve(c.env, c.request, c.admin, c.id)],
+  ['POST', 'submissions/:id/reject', (c) => inbox.reject(c.env, c.request, c.admin, c.id)],
+  ['POST', 'submissions/:id/resolve', (c) => inbox.resolve(c.env, c.request, c.admin, c.id)],
   ['GET', 'review', (c) => review.list(c.env, c.url)],
   ['POST', 'review', (c) => review.upload(c.env, c.request, c.admin)],
   ['GET', 'review-export', (c) => review.download(c.env, c.url)],
@@ -71,7 +88,8 @@ const routes: [string, string, Handler][] = [
 /** All a reviewer may ask for. Anything not listed, also anything added later, is for admins. */
 function reviewerMay(method: string, pattern: string): boolean {
   if (pattern === 'logout' || pattern === 'overview' || pattern === 'media') return true;
-  if (/^(items|categories)(\/|$)/.test(pattern)) return true;
+  // What people send is content too.
+  if (/^(items|categories|submissions)(\/|$)/.test(pattern)) return true;
   // Reading and deciding; the sheets themselves are loaded and taken out by an admin.
   if (pattern === 'review') return method === 'GET';
   return pattern === 'review/:id';
@@ -106,6 +124,12 @@ async function route(env: Env, request: Request, ctx: ExecutionContext): Promise
       if (request.method !== 'POST') return json({ error: 'method_not_allowed' }, 405, { Allow: 'POST' });
       return counts.count(env, request);
     }
+    // The other public write, with no CORS either; reading it back tells only of the ids asked for.
+    if (path === '/v1/submissions') {
+      if (request.method === 'POST') return inbox.submit(env, request);
+      if (request.method === 'GET') return inbox.states(env, url);
+      return json({ error: 'method_not_allowed' }, 405, { Allow: 'GET, POST' });
+    }
     if (request.method !== 'GET' && request.method !== 'HEAD') {
       return json({ error: 'method_not_allowed' }, 405, { Allow: 'GET' });
     }
@@ -137,7 +161,10 @@ export default {
 
   async scheduled(event: ScheduledController, env: Env): Promise<void> {
     // Every five minutes for the notifications that are due; once a day the clean-up.
-    if (event.cron === PUSH_CRON) await app.pushDue(env);
-    else await admin.maintain(env);
+    if (event.cron !== PUSH_CRON) await admin.maintain(env);
+    else {
+      await app.pushDue(env);
+      await admin.runSchedule(env);
+    }
   },
 } satisfies ExportedHandler<Env>;

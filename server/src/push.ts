@@ -10,21 +10,36 @@ interface Account {
 }
 
 const TOKEN_URL = 'https://oauth2.googleapis.com/token';
+/** The Firebase project of the app. A key of any other reaches no phone of it. */
+export const PROJECT_ID = 'adhkari-544f1';
 const SCOPE = 'https://www.googleapis.com/auth/firebase.messaging';
 /** The channel of the app that news arrive on (reminder_service.dart). */
 const CHANNEL = 'library_news_v2';
 
-export function account(env: Env): Account | null {
+/** What is wrong with the secret, before Google is asked anything. */
+export type KeyProblem = 'missing' | 'not_json' | 'not_a_key' | 'wrong_project';
+
+export function readKey(env: Env): { account: Account } | { problem: KeyProblem; project?: string } {
+  const text = (env.FCM_SERVICE_ACCOUNT ?? '').trim();
+  if (!text) return { problem: 'missing' };
+  let value: Account;
   try {
-    const value = JSON.parse(env.FCM_SERVICE_ACCOUNT ?? '') as Account;
-    const ok =
-      /^[a-z0-9-]{4,40}$/.test(value.project_id) &&
-      typeof value.client_email === 'string' && value.client_email.includes('@') &&
-      typeof value.private_key === 'string' && value.private_key.includes('PRIVATE KEY');
-    return ok ? value : null;
+    value = JSON.parse(text) as Account;
   } catch {
-    return null;
+    return { problem: 'not_json' };
   }
+  const ok =
+    /^[a-z0-9-]{4,40}$/.test(value?.project_id) &&
+    typeof value.client_email === 'string' && value.client_email.includes('@') &&
+    typeof value.private_key === 'string' && value.private_key.includes('PRIVATE KEY');
+  if (!ok) return { problem: 'not_a_key' };
+  if (value.project_id !== PROJECT_ID) return { problem: 'wrong_project', project: value.project_id };
+  return { account: value };
+}
+
+export function account(env: Env): Account | null {
+  const key = readKey(env);
+  return 'account' in key ? key.account : null;
 }
 
 const base64url = (data: Uint8Array | string) =>
@@ -56,7 +71,7 @@ async function reason(response: Response): Promise<string> {
   return `${response.status}${code && /^[A-Za-z_]{1,60}$/.test(code) ? ` ${code}` : ''}`;
 }
 
-async function accessToken(a: Account, at: number): Promise<string> {
+export async function accessToken(a: Account, at: number): Promise<string> {
   const of = `${a.client_email} ${a.private_key.length}`;
   if (cached?.of === of && at < cached.until) return cached.token;
   let jwt: string;
@@ -102,6 +117,21 @@ export function fcmMessage(p: Push, at: number) {
       },
     },
   };
+}
+
+/** Google checks the message and the right to send it, and sends nothing. */
+export async function validate(a: Account, at = Date.now()): Promise<void> {
+  const token = await accessToken(a, at);
+  const response = await fetch(`https://fcm.googleapis.com/v1/projects/${a.project_id}/messages:send`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+    // The topic of the test phones, though nothing is delivered anyway.
+    body: JSON.stringify({ validate_only: true, message: { topic: 'test', data: { id: 'check' } } }),
+  });
+  if (!response.ok) {
+    if (response.status === 401) forgetToken();
+    throw new PushError(`fcm ${await reason(response)}`);
+  }
 }
 
 /** Resolves once Google accepted it, which is not the same as a phone having shown it. */

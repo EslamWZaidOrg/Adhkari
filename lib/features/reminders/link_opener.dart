@@ -106,6 +106,7 @@ class LinkOpener {
       MyWirdTarget() => AppRoutes.myWird,
       MemorizeTarget() => AppRoutes.memorize,
       KhatmaTarget() => AppRoutes.khatma,
+      QuranTarget() => AppRoutes.quran,
       LibraryTarget(:final id) =>
         _ref.read(libraryBaseProvider) == null
             ? null
@@ -115,6 +116,8 @@ class LinkOpener {
       HomeTarget() || SharePictureTarget() || MessageTarget() => null,
     };
     router.go(AppRoutes.home);
+    // A tab, not a screen to put on top.
+    if (target is QuranTarget) return router.go(AppRoutes.quran);
     if (target case SharePictureTarget(:final id)) _share(content.byId(id));
     if (location == null) return;
     router.push(location).ignore();

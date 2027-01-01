@@ -1,12 +1,17 @@
 import type { Admin, Env } from './env';
 import { history } from './history';
-import { HttpError, json, now, randomHex, readBytes, readJson, sha256 } from './http';
+import { dropUnused, hashOf, maxStorage, removeMedia, storeImage, USED } from './files';
+import { HttpError, json, now, randomHex, readBytes, readJson } from './http';
 import { inspectImage, MAX_IMAGE_BYTES, mimeOf } from './images';
-import { mediaStore } from './media_store';
 import { mediaShape, SELECT_ITEMS, type Row } from './public';
+import { forget, waiting } from './submissions';
 import { contentHash, missingToPublish, parseContent, searchable, type Block, type Content } from './validate';
 
 export const TRASH_DAYS = 30;
+/** How far ahead a draft may be planned. */
+export const SCHEDULE_DAYS = 90;
+export const BULK = 50;
+export { HASH_HERE_BYTES } from './files';
 const ITEM_BYTES = 2_500_000;
 
 function contentOf(row: Row): Content {
@@ -39,6 +44,7 @@ async function adminItem(row: Row, origin: string, withBody: boolean) {
     thumbInfo: mediaShape(origin, row.thumb, row.tw, row.th, row.tb),
     pinned: row.pinned === 1,
     publishedAt: row.published_at,
+    publishAt: row.publish_at,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
     updatedBy: row.updated_by,
@@ -82,26 +88,41 @@ async function checkReferences(env: Env, c: Content) {
 
 const searchText = (c: Content) => searchable(`${c.title}\n${c.summary}`);
 
+const insert = (env: Env, admin: Admin, id: string, type: string, c: Content, review: string | null, state: 'draft' | 'published') => {
+  const time = now();
+  return env.DB.prepare(
+    `INSERT INTO items (id, type, category, title, summary, source, source_url, reviewed_by, religious, review_hash,
+       image, thumb, body, search, state, published_at, created_at, updated_at, updated_by)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+  )
+    .bind(
+      id, type, c.category, c.title, c.summary, c.source, c.sourceUrl, c.reviewedBy, c.religious ? 1 : 0, review,
+      c.image, c.thumb, JSON.stringify(c.body), searchText(c), state, state === 'published' ? time : null, time, time,
+      admin.username,
+    )
+    .run();
+};
+
 export async function createItem(env: Env, request: Request, admin: Admin) {
   const input = await readJson(request, ITEM_BYTES);
   if (input.type !== 'image' && input.type !== 'article') throw new HttpError(422, 'invalid', { field: 'type' });
   const c = parseContent(input, input.type);
   await checkReferences(env, c);
   const id = crypto.randomUUID();
-  const time = now();
-  await env.DB.prepare(
-    `INSERT INTO items (id, type, category, title, summary, source, source_url, reviewed_by, religious, review_hash,
-       image, thumb, body, search, created_at, updated_at, updated_by)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-  )
-    .bind(
-      id, input.type, c.category, c.title, c.summary, c.source, c.sourceUrl, c.reviewedBy, c.religious ? 1 : 0,
-      input.reviewConfirmed === true ? await contentHash(c) : null,
-      c.image, c.thumb, JSON.stringify(c.body), searchText(c), time, time, admin.username,
-    )
-    .run();
+  await insert(env, admin, id, input.type, c, input.reviewConfirmed === true ? await contentHash(c) : null, 'draft');
   await history(env, admin.username, 'create', id, c.title);
   return itemResponse(env, request, id, 201);
+}
+
+/** Checks [input] as for publishing, and returns what then makes it a published item. */
+export async function preparePublished(env: Env, admin: Admin, id: string, type: 'image' | 'article', input: Record<string, unknown>) {
+  const c = parseContent(input, type);
+  await checkReferences(env, c);
+  const reviewTick = input.reviewConfirmed === true;
+  const missing = missingToPublish(type, c, reviewTick);
+  if (missing.length) throw new HttpError(422, 'cannot_publish', { missing });
+  const hash = reviewTick ? await contentHash(c) : null;
+  return () => insert(env, admin, id, type, c, hash, 'published');
 }
 
 export async function getItem(env: Env, request: Request, id: string) {
@@ -154,7 +175,7 @@ export async function setState(env: Env, request: Request, admin: Admin, id: str
   const time = after(row.updated_at);
   // Only the version that was checked may change state, never one saved in between.
   const done = await env.DB.prepare(
-    'UPDATE items SET state = ?, published_at = ?, updated_at = ?, updated_by = ? WHERE id = ? AND updated_at = ?',
+    'UPDATE items SET state = ?, published_at = ?, publish_at = NULL, updated_at = ?, updated_by = ? WHERE id = ? AND updated_at = ?',
   )
     .bind(state, row.published_at ?? (state === 'published' ? time : null), time, admin.username, id, row.updated_at)
     .run();
@@ -183,7 +204,7 @@ export async function trashItem(env: Env, admin: Admin, id: string, forever: boo
     await env.DB.prepare('DELETE FROM items WHERE id = ?').bind(id).run();
     await dropUnused(env, [row.image, row.thumb]);
   } else {
-    await env.DB.prepare('UPDATE items SET deleted_at = ?, updated_at = ?, updated_by = ? WHERE id = ?')
+    await env.DB.prepare('UPDATE items SET deleted_at = ?, publish_at = NULL, updated_at = ?, updated_by = ? WHERE id = ?')
       .bind(now(), after(row.updated_at), admin.username, id)
       .run();
   }
@@ -200,6 +221,134 @@ export async function restoreItem(env: Env, request: Request, admin: Admin, id: 
     .run();
   await history(env, admin.username, 'restore', id, row.title);
   return itemResponse(env, request, id);
+}
+
+/**
+ * Moves a published item one place in the list of the app, or to its top. A pinned item moves among
+ * the pinned, the others among the others.
+ */
+export async function moveItem(env: Env, request: Request, admin: Admin, id: string) {
+  const { direction } = await readJson(request);
+  if (direction !== 'up' && direction !== 'down' && direction !== 'top') throw new HttpError(422, 'invalid', { field: 'direction' });
+  const row = await find(env, id);
+  if (row.deleted_at || row.state !== 'published') throw new HttpError(409, 'not_published');
+  const mine = row.order_at ?? row.published_at!;
+  const where = "state = 'published' AND deleted_at IS NULL AND pinned = ? AND id != ?";
+  const key = 'COALESCE(order_at, published_at)';
+  const set = env.DB.prepare('UPDATE items SET order_at = ? WHERE id = ?');
+  if (direction === 'top') {
+    const first = await env.DB.prepare(`SELECT MAX(${key}) AS k FROM items WHERE ${where}`).bind(row.pinned, id).first<string>('k');
+    if (first && first >= mine) await set.bind(after(first), id).run();
+  } else {
+    const [compare, sort] = direction === 'up' ? ['>', 'ASC'] : ['<', 'DESC'];
+    // The same order as the public list: the key, then the id.
+    const other = await env.DB.prepare(
+      `SELECT id, ${key} AS k FROM items WHERE ${where} AND (${key}, id) ${compare} (?, ?) ORDER BY k ${sort}, id ${sort} LIMIT 1`,
+    )
+      .bind(row.pinned, id, mine, id)
+      .first<{ id: string; k: string }>();
+    if (other) {
+      // Two with the same key would not change places by swapping it.
+      const theirs = other.k !== mine ? other.k : new Date(Date.parse(mine) + (direction === 'up' ? 1 : -1)).toISOString();
+      await env.DB.batch([set.bind(theirs, id), ...(other.k !== mine ? [set.bind(mine, other.id)] : [])]);
+    }
+  }
+  await history(env, admin.username, 'item_order', id, row.title);
+  return json({ ok: true });
+}
+
+/** A draft or hidden item that publishes itself at [publishAt]; null takes the plan back. */
+export async function scheduleItem(env: Env, request: Request, admin: Admin, id: string) {
+  const input = await readJson(request);
+  const row = await find(env, id);
+  if (row.deleted_at) throw new HttpError(409, 'in_trash');
+  await checkFresh(row, request, input.baseUpdatedAt);
+  let publishAt: string | null = null;
+  if (input.publishAt !== null) {
+    const at = typeof input.publishAt === 'string' ? Date.parse(input.publishAt) : NaN;
+    if (Number.isNaN(at) || at <= Date.now() || at > Date.now() + SCHEDULE_DAYS * 86400_000) {
+      throw new HttpError(422, 'bad_time', { field: 'publishAt' });
+    }
+    if (row.state === 'published') throw new HttpError(409, 'already_published');
+    const missing = missingToPublish(row.type, contentOf(row), await reviewed(row));
+    if (missing.length) throw new HttpError(422, 'cannot_publish', { missing });
+    publishAt = new Date(at).toISOString();
+  }
+  await env.DB.prepare('UPDATE items SET publish_at = ?, updated_at = ?, updated_by = ? WHERE id = ?')
+    .bind(publishAt, after(row.updated_at), admin.username, id)
+    .run();
+  await history(env, admin.username, publishAt ? 'schedule' : 'unschedule', id, row.title);
+  return itemResponse(env, request, id);
+}
+
+/** Publishes what is due. One that may no longer be published loses its plan and is left as it was. */
+export async function runSchedule(env: Env, at = Date.now()) {
+  const time = new Date(at).toISOString();
+  const { results } = await env.DB.prepare(`${SELECT_ITEMS} WHERE i.publish_at IS NOT NULL AND i.publish_at <= ? AND i.deleted_at IS NULL LIMIT 20`)
+    .bind(time)
+    .all<Row>();
+  for (const row of results) {
+    const fine = !missingToPublish(row.type, contentOf(row), await reviewed(row)).length;
+    // On top of the list, also when it was published once before.
+    await env.DB.prepare(
+      fine
+        ? `UPDATE items SET state = 'published', published_at = COALESCE(published_at, ?1), order_at = ?1, publish_at = NULL,
+             updated_at = ?2 WHERE id = ?3 AND updated_at = ?4`
+        : 'UPDATE items SET publish_at = NULL, updated_at = ?2 WHERE ?1 IS NOT NULL AND id = ?3 AND updated_at = ?4',
+    )
+      .bind(time, after(row.updated_at), row.id, row.updated_at)
+      .run();
+    await history(env, row.updated_by, fine ? 'publish' : 'schedule_failed', row.id, row.title);
+  }
+}
+
+/** One action on many items. Publishing keeps every rule of publishing one. */
+export async function bulk(env: Env, request: Request, admin: Admin) {
+  const { ids, action, category } = await readJson(request);
+  if (!Array.isArray(ids) || !ids.length || ids.length > BULK || ids.some((i) => typeof i !== 'string' || i.length > 64)) {
+    throw new HttpError(422, 'invalid', { field: 'ids' });
+  }
+  const actions = ['publish', 'hide', 'pin', 'unpin', 'trash', 'category'] as const;
+  if (!actions.includes(action as never)) throw new HttpError(422, 'invalid', { field: 'action' });
+  if (action === 'category' && category !== null &&
+      !(await env.DB.prepare('SELECT 1 AS x FROM categories WHERE id = ?').bind(String(category)).first())) {
+    throw new HttpError(422, 'unknown_category', { field: 'category' });
+  }
+  const failed: { id: string; title: string; missing?: string[] }[] = [];
+  let done = 0;
+  for (const id of new Set(ids as string[])) {
+    const row = await env.DB.prepare(`${SELECT_ITEMS} WHERE i.id = ?`).bind(id).first<Row>();
+    if (!row || row.deleted_at) {
+      failed.push({ id, title: row?.title ?? '' });
+      continue;
+    }
+    let change: [string, unknown[]];
+    if (action === 'publish') {
+      const missing = missingToPublish(row.type, contentOf(row), await reviewed(row));
+      if (missing.length) {
+        failed.push({ id, title: row.title, missing });
+        continue;
+      }
+      change = ["state = 'published', published_at = COALESCE(published_at, ?), publish_at = NULL", [now()]];
+    } else if (action === 'hide') {
+      // A draft was never shown: there is nothing to hide.
+      if (row.state !== 'published') {
+        failed.push({ id, title: row.title });
+        continue;
+      }
+      change = ["state = 'hidden'", []];
+    } else if (action === 'trash') change = ['deleted_at = ?, publish_at = NULL', [now()]];
+    else if (action === 'category') {
+      // The section is not part of what was reviewed.
+      change = ['category = ?', [category]];
+    } else change = ['pinned = ?', [action === 'pin' ? 1 : 0]];
+    await env.DB.prepare(`UPDATE items SET ${change[0]}, updated_at = ?, updated_by = ? WHERE id = ? AND updated_at = ?`)
+      .bind(...change[1], after(row.updated_at), admin.username, id, row.updated_at)
+      .run();
+    await history(env, admin.username, action === 'category' ? 'update' : (action as string), id, row.title);
+    done++;
+  }
+  return json({ done, failed });
 }
 
 export async function listItems(env: Env, url: URL) {
@@ -258,6 +407,7 @@ export async function overview(env: Env, admin: Admin) {
     counts,
     media: media.results[0],
     maxBytes: maxStorage(env),
+    submissions: await waiting(env),
     // What others did is for admins.
     recent: admin.role === 'admin' ? recent.results : null,
   });
@@ -337,56 +487,15 @@ export async function deleteCategory(env: Env, admin: Admin, id: string) {
 
 // Media.
 
-/** A little under the 1 GB that KV gives for free. */
-const maxStorage = (env: Env) => Number(env.MAX_STORAGE_BYTES ?? 950_000_000);
-
-/** Above this, hashing is done where there is CPU time to spare. */
-export const HASH_HERE_BYTES = 512 * 1024;
-
 export async function uploadMedia(env: Env, request: Request) {
   const bytes = await readBytes(request, MAX_IMAGE_BYTES);
   const info = inspectImage(bytes);
   if (request.headers.get('Content-Type') !== mimeOf[info.ext]) throw new HttpError(422, 'type_mismatch');
-  const sha =
-    bytes.length <= HASH_HERE_BYTES
-      ? await sha256(bytes)
-      : await env.HASHER.get(env.HASHER.idFromName('media')).digest(bytes);
+  const sha = await hashOf(env, bytes);
   if (request.headers.get('X-Content-SHA256') !== sha) throw new HttpError(422, 'bad_hash');
-  const name = `${sha}.${info.ext}`;
-  const used = await env.DB.prepare('SELECT COALESCE(SUM(bytes), 0) AS n FROM media WHERE name != ?')
-    .bind(name)
-    .first<number>('n');
-  if (used! + bytes.length > maxStorage(env)) throw new HttpError(507, 'storage_full');
-  // A file already here is not written again: the free plan counts writes.
-  if (!(await env.DB.prepare('SELECT 1 AS x FROM media WHERE name = ?').bind(name).first())) {
-    await mediaStore(env).put(name, bytes, mimeOf[info.ext]);
-  }
-  await env.DB.prepare(
-    `INSERT INTO media (name, width, height, bytes, created_at) VALUES (?, ?, ?, ?, ?)
-     ON CONFLICT (name) DO UPDATE SET created_at = excluded.created_at`,
-  )
-    .bind(name, info.width, info.height, bytes.length, now())
-    .run();
+  const name = await storeImage(env, bytes, info, sha);
   const origin = new URL(request.url).origin;
   return json({ name, ...mediaShape(origin, name, info.width, info.height, bytes.length) }, 201);
-}
-
-/** Removes those of [names] that no item uses any more. */
-async function dropUnused(env: Env, names: (string | null)[]) {
-  const unused: string[] = [];
-  for (const name of new Set(names)) {
-    if (!name) continue;
-    const used = await env.DB.prepare('SELECT 1 AS x FROM items WHERE image = ?1 OR thumb = ?1 LIMIT 1').bind(name).first();
-    if (!used) unused.push(name);
-  }
-  if (!unused.length) return;
-  await removeMedia(env, unused);
-}
-
-async function removeMedia(env: Env, names: string[]) {
-  if (!names.length) return;
-  await env.DB.batch(names.map((n) => env.DB.prepare('DELETE FROM media WHERE name = ?').bind(n)));
-  await mediaStore(env).delete(names);
 }
 
 /** The daily clean-up: the trash after 30 days, and files that were uploaded and never saved. */
@@ -395,10 +504,8 @@ export async function maintain(env: Env, at = Date.now()) {
   const { results } = await env.DB.prepare('DELETE FROM items WHERE deleted_at IS NOT NULL AND deleted_at < ? RETURNING id')
     .bind(old)
     .all();
-  const orphans = await env.DB.prepare(
-    `SELECT name FROM media m WHERE created_at < ? AND NOT EXISTS (SELECT 1 FROM items WHERE image = m.name)
-       AND NOT EXISTS (SELECT 1 FROM items WHERE thumb = m.name) LIMIT 200`,
-  )
+  await forget(env, at);
+  const orphans = await env.DB.prepare(`SELECT name FROM media m WHERE created_at < ? AND NOT ${USED} LIMIT 200`)
     .bind(new Date(at - 86400_000).toISOString())
     .all<{ name: string }>();
   await removeMedia(env, orphans.results.map((r) => r.name));

@@ -15,6 +15,7 @@ import 'package:adhkari/features/online_library/library_share.dart';
 import 'package:adhkari/features/online_library/library_state.dart';
 import 'package:adhkari/features/online_library/library_widgets.dart';
 import 'package:adhkari/features/online_library/online_library_screen.dart';
+import 'package:adhkari/features/online_library/report_sheet.dart';
 import 'package:adhkari/features/share/picture_sender.dart';
 import 'package:adhkari/features/share/share_targets.dart';
 import 'package:adhkari/l10n/generated/app_localizations.dart';
@@ -123,6 +124,17 @@ class _Source extends ConsumerWidget {
               label: Text(l10n.olibOpenSource),
             ),
           ),
+        // The stores ask for this where people's own words are shown.
+        Align(
+          alignment: center
+              ? Alignment.center
+              : AlignmentDirectional.centerStart,
+          child: TextButton.icon(
+            onPressed: () => showReportSheet(context, item.id),
+            icon: const Icon(AppIcons.report, size: AppIconSize.inline),
+            label: Text(l10n.olibReport),
+          ),
+        ),
       ],
     );
   }

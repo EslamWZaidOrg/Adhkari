@@ -1,10 +1,12 @@
 import 'package:adhkari/app/router.dart';
+import 'package:adhkari/app/widgets/widgets.dart';
 import 'package:adhkari/core/database.dart';
 import 'package:adhkari/core/quran.dart';
 import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/features/listen/listen_data.dart';
 import 'package:adhkari/features/listen/recitation_controller.dart';
 import 'package:adhkari/features/memorize/memorize_parts.dart';
+import 'package:adhkari/features/memorize/memorize_test_screen.dart';
 import 'package:adhkari/features/memorize/memorize_verses_screen.dart';
 import 'package:adhkari/features/quran/quran_pages.dart';
 import 'package:adhkari/features/quran/quran_reader_screen.dart';
@@ -125,6 +127,49 @@ void main() {
     expect(await _cards(app), isEmpty);
   });
 
+  testWidgets('a test asks, helps, and brings back what was missed', (
+    tester,
+  ) async {
+    final app = TestApp();
+    await app.db.saveQuranMemoCard(112, 1, 4, step: 2, dueDay: _today);
+    await _open(tester, app, AppRoutes.memorizeVerses(112, 1, 4));
+    await _tap(tester, find.text('اختبرني'));
+    expect(find.byType(MemorizeTestScreen), findsOneWidget);
+    await _tap(tester, find.text('أول كلمة'));
+
+    // The first answer is asked for with help, the rest are known.
+    var helped = false;
+    for (var i = 0; i < 20; i++) {
+      if (find.text('ساعدني').evaluate().isNotEmpty) {
+        if (!helped) {
+          helped = true;
+          await _tap(tester, find.text('ساعدني'));
+          await _tap(tester, find.byType(AppCard).first);
+          await _tap(tester, find.text('اللي بعده'));
+        } else {
+          await _tap(tester, find.text('عرفتها'));
+          await _tap(tester, find.text('أيوه، قلتها صح'));
+        }
+      } else if (find.byType(AppCard).evaluate().isNotEmpty) {
+        await _tap(tester, find.byType(AppCard).first);
+        await _tap(tester, find.text('اللي بعده'));
+      } else {
+        break;
+      }
+    }
+    expect(find.textContaining('عرفت'), findsOneWidget);
+    final cards = await _cards(app);
+    // The passage starts over, and each missed verse comes back tomorrow.
+    final passage = cards.firstWhere((c) => c.fromAyah == 1 && c.toAyah == 4);
+    expect((passage.step, passage.dueDay), (0, '2026-03-11'));
+    expect(
+      cards.where((c) => c.fromAyah == c.toAyah && c.dueDay == '2026-03-11'),
+      isNotEmpty,
+    );
+    await _tap(tester, find.text('خلاص'));
+    expect(find.byType(MemorizeVersesScreen), findsOneWidget);
+  });
+
   testWidgets('listening repeats what is shown', (tester) async {
     final calls = <String>[];
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
@@ -193,7 +238,7 @@ void main() {
   testWidgets('a few minutes of reading, with their end', (tester) async {
     final app = TestApp();
     await _open(tester, app, AppRoutes.quran);
-    await _tap(tester, find.widgetWithText(ActionChip, '٥ دقايق'));
+    await _tap(tester, find.widgetWithText(OutlinedButton, '٥'));
     expect(find.byType(QuranReaderScreen), findsOneWidget);
     final end = _container(tester).read(readingEndProvider)!;
     expect(testQuran.meta!.pageOf(end), greaterThan(1));
@@ -216,7 +261,7 @@ void main() {
       ),
     );
     await _open(tester, app, AppRoutes.quran);
-    await _tap(tester, find.widgetWithText(ActionChip, '٣ دقايق'));
+    await _tap(tester, find.widgetWithText(OutlinedButton, '٣'));
     final done = find.text('لحد هنا النهارده');
     expect(done, findsNothing);
     await tester.scrollUntilVisible(
@@ -251,7 +296,15 @@ void main() {
         expect(tester.takeException(), isNull);
         _container(tester).read(routerProvider).go(AppRoutes.quran);
         await tester.pumpAndSettle();
-        await _tap(tester, find.byType(ActionChip).last);
+        await _tap(
+          tester,
+          find
+              .descendant(
+                of: find.byType(QuranTimeChoices),
+                matching: find.byType(OutlinedButton),
+              )
+              .last,
+        );
         expect(tester.takeException(), isNull);
       });
     }

@@ -44,6 +44,9 @@ void main() {
         200,
         scrollable: find.byType(Scrollable).hitTestable().first,
       );
+      // Built is not yet on the screen.
+      await tester.ensureVisible(find.text(row));
+      await tester.pumpAndSettle();
       await tester.tap(find.text(row));
       await tester.pumpAndSettle();
       expect(find.byType(screen), findsOneWidget);

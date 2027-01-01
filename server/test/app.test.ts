@@ -33,7 +33,7 @@ const pair = (await crypto.subtle.generateKey(
 const der = (await crypto.subtle.exportKey('pkcs8', pair.privateKey)) as ArrayBuffer;
 // Made for this run only.
 const key = `-----BEGIN PRIVATE KEY-----\n${btoa(String.fromCharCode(...new Uint8Array(der)))}\n-----END PRIVATE KEY-----\n`;
-const secret = JSON.stringify({ project_id: 'test-project', client_email: 'push@test-project.iam.gserviceaccount.com', private_key: key });
+const secret = JSON.stringify({ project_id: 'adhkari-544f1', client_email: 'push@adhkari-544f1.iam.gserviceaccount.com', private_key: key });
 
 const doc = async () => (await (await call('/v1/app')).json()) as any;
 
@@ -47,6 +47,19 @@ afterEach(() => {
   vi.restoreAllMocks();
   vi.useRealTimers();
 });
+
+/** Google's two addresses, and the messages that reached the second. */
+function google(answer = 200) {
+  const sent: any[] = [];
+  vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+    const url = String(input instanceof Request ? input.url : input);
+    if (url === 'https://oauth2.googleapis.com/token') return Response.json({ access_token: 'test-token', expires_in: 3600 });
+    expect(url).toBe('https://fcm.googleapis.com/v1/projects/adhkari-544f1/messages:send');
+    sent.push(JSON.parse(init!.body as string).message);
+    return answer === 200 ? Response.json({ name: 'x' }) : Response.json({ error: { status: 'PERMISSION_DENIED', message: 'secret words' } }, { status: answer });
+  });
+  return sent;
+}
 
 describe('the document of the app', () => {
   it('is empty, cached by its tag and the same for everybody', async () => {
@@ -123,32 +136,29 @@ describe('a notification', () => {
     await admin.api('POST', 'messages', confirmed(d));
   });
 
-  it('is at most one a day, whoever it is for', async () => {
+  it('may be sent any number of times a day', async () => {
+    testEnv.FCM_SERVICE_ACCOUNT = secret;
+    const sent = google();
     await admin.api('POST', 'messages', later(1, { platform: 'android' }));
-    const second = await admin.api('POST', 'messages', later(1, { platform: 'ios' }), 409);
-    expect(second.error).toBe('one_a_day');
-    const { message } = await admin.api('POST', 'messages', later(2));
-    expect((await admin.api('PUT', `messages/${message.id}`, { ...later(1), baseUpdatedAt: message.updatedAt }, 409)).error).toBe('one_a_day');
-    // A card needs no day of its own.
-    await admin.api('POST', 'messages', draft({ startsAt: noon(1), endsAt: noon(2) }));
+    await admin.api('POST', 'messages', later(1, { platform: 'android' }));
+    await pushDue(testEnv, Date.parse(noon(1)));
+    expect(sent).toHaveLength(2);
+    const { messages } = await admin.api('GET', 'messages');
+    expect(messages.map((m: { sends: number }) => m.sends)).toEqual([1, 1]);
   });
 
-  it('that was stopped before it was due gives its day back', async () => {
-    const { message } = await admin.api('POST', 'messages', later(1));
-    await admin.api('POST', `messages/${message.id}/stop`, {});
-    await admin.api('POST', 'messages', later(1));
-  });
-
-  it('is never due between 23:00 and 07:00 in Cairo', async () => {
+  it('knows the night in Cairo, and refuses nothing for it', async () => {
     // Cairo is two hours ahead of UTC in winter.
     expect(isQuiet(Date.parse('2027-01-10T21:00:00Z'))).toBe(true);
     expect(isQuiet(Date.parse('2027-01-10T20:59:00Z'))).toBe(false);
     expect(isQuiet(Date.parse('2027-01-10T04:59:00Z'))).toBe(true);
     expect(isQuiet(Date.parse('2027-01-10T05:00:00Z'))).toBe(false);
+    testEnv.FCM_SERVICE_ACCOUNT = secret;
+    const sent = google();
     const night = `${noon(3).slice(0, 10)}T22:30:00.000Z`;
-    const d = confirmed(draft({ notify: true, startsAt: night, endsAt: noon(5) }));
-    expect((await admin.api('POST', 'messages', d, 422)).error).toBe('quiet_hours');
-    await admin.api('POST', 'messages', draft({ startsAt: night, endsAt: noon(5) }));
+    await admin.api('POST', 'messages', confirmed(draft({ notify: true, startsAt: night, endsAt: noon(5) })));
+    await pushDue(testEnv, Date.parse(night) + 60_000);
+    expect(sent).toHaveLength(1);
   });
 
   it('goes into the history', async () => {
@@ -161,23 +171,11 @@ describe('a notification', () => {
 
 describe('push', () => {
   /** Google, as the Worker sees it. */
-  function google(answer = 200) {
-    const sent: any[] = [];
-    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
-      const url = String(input instanceof Request ? input.url : input);
-      if (url === 'https://oauth2.googleapis.com/token') return Response.json({ access_token: 'test-token', expires_in: 3600 });
-      expect(url).toBe('https://fcm.googleapis.com/v1/projects/test-project/messages:send');
-      sent.push(JSON.parse(init!.body as string).message);
-      return answer === 200 ? Response.json({ name: 'x' }) : Response.json({ error: { status: 'PERMISSION_DENIED', message: 'secret words' } }, { status: answer });
-    });
-    return sent;
-  }
-
   it('signs a request for a token that the key can check', async () => {
     const jwt = await assertion(JSON.parse(secret), 1_000_000_000_000);
     const [, claims, signature] = jwt.split('.');
     expect(JSON.parse(atob(claims.replace(/-/g, '+').replace(/_/g, '/')))).toMatchObject({
-      iss: 'push@test-project.iam.gserviceaccount.com',
+      iss: 'push@adhkari-544f1.iam.gserviceaccount.com',
       aud: 'https://oauth2.googleapis.com/token',
       iat: 1_000_000_000,
       exp: 1_000_003_600,
@@ -254,20 +252,48 @@ describe('push', () => {
     expect((await shown.json<{ messages: { push: boolean }[] }>()).messages[0].push).toBe(true);
   });
 
-  it('still sends one planned just before the quiet hours, and not one hours late', async () => {
+  it('can be sent again once the key is there, and two presses send once', async () => {
+    const { message } = await admin.api('POST', 'messages', confirmed(draft({ notify: true })));
+    expect(message.pushState).toBe('off');
+    expect((await admin.api('POST', `messages/${message.id}/push`, {}, 409)).error).toBe('push_not_set_up');
     testEnv.FCM_SERVICE_ACCOUNT = secret;
     const sent = google();
-    // The first quiet minute of a coming evening.
-    let quiet = Date.parse(noon(1));
-    while (!isQuiet(quiet)) quiet += 60_000;
-    await admin.api('POST', 'messages', later(1, { startsAt: new Date(quiet - 120_000).toISOString() }));
-    await admin.api('POST', 'messages', later(2));
-    await pushDue(testEnv, quiet + 180_000);
+    const answers = await Promise.all(
+      [1, 2].map(() => call(`/admin/api/messages/${message.id}/push`, { method: 'POST', body: {}, cookie: admin.cookie })),
+    );
+    expect(answers.map((r) => r.status).sort()).toEqual([200, 409]);
     expect(sent).toHaveLength(1);
-    await pushDue(testEnv, Date.parse(noon(2)) + (quiet - Date.parse(noon(1))) + 60_000);
-    expect(sent).toHaveLength(1);
-    const states = (await admin.api('GET', 'messages')).messages.map((m: { pushError: string }) => m.pushError);
-    expect(states.sort()).toEqual(['', 'quiet_hours']);
+    await admin.api('POST', `messages/${message.id}/push`, {}, 409);
+    const [after] = (await admin.api('GET', 'messages')).messages;
+    expect(after).toMatchObject({ pushState: 'sent', pushError: '', sends: 1 });
+  });
+
+  it('sends again only to what failed', async () => {
+    testEnv.FCM_SERVICE_ACCOUNT = secret;
+    const conditions: string[] = [];
+    let broken = true;
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+      if (String(input).includes('oauth2')) return Response.json({ access_token: 't', expires_in: 3600 });
+      const { condition } = JSON.parse(init!.body as string).message;
+      conditions.push(condition);
+      return broken && condition.includes('lang-en') ? new Response('{}', { status: 503 }) : Response.json({});
+    });
+    const { message } = await admin.api('POST', 'messages', confirmed(draft({ notify: true, titleEn: 't', bodyEn: 'b' })));
+    expect([message.pushState, message.pushError]).toEqual(['sent', 'fcm 503']);
+    broken = false;
+    conditions.length = 0;
+    const again = await admin.api('POST', `messages/${message.id}/push`, {});
+    expect(conditions).toEqual([expect.stringContaining('lang-en')]);
+    expect(again.message).toMatchObject({ pushState: 'sent', pushError: '', sends: 2 });
+  });
+
+  it('counts the tries on the test phones', async () => {
+    testEnv.FCM_SERVICE_ACCOUNT = secret;
+    google();
+    const { message } = await admin.api('POST', 'messages', { ...draft(), tested: 2 });
+    expect(message.tests).toBe(2);
+    await admin.api('POST', 'messages/test', { ...draft(), id: message.id });
+    expect((await admin.api('GET', 'messages')).messages[0].tests).toBe(3);
   });
 
   it('reaches the released versions with "lower than" and says which', async () => {
@@ -298,6 +324,47 @@ describe('push', () => {
     testEnv.FCM_SERVICE_ACCOUNT = secret;
     const { message } = await admin.api('POST', 'messages', later(1, { minVersion: '1.11.0' }));
     expect(message.pushState).toBe('unsupported');
+  });
+});
+
+describe('checking the key', () => {
+  const check = async () => (await admin.api('POST', 'push-check', {})) as { ok: boolean; steps: { id: string; ok: boolean; detail?: string }[] };
+  const last = async () => (await check()).steps.at(-1)!;
+
+  it('names the step that fails, and another project as wrong', async () => {
+    expect(await last()).toEqual({ id: 'secret', ok: false });
+    testEnv.FCM_SERVICE_ACCOUNT = '{';
+    expect(await last()).toEqual({ id: 'json', ok: false });
+    testEnv.FCM_SERVICE_ACCOUNT = '{"project_id": "adhkari-544f1"}';
+    expect(await last()).toEqual({ id: 'key', ok: false });
+    testEnv.FCM_SERVICE_ACCOUNT = secret.replaceAll('adhkari-544f1', 'other-project');
+    expect(await last()).toEqual({ id: 'project', ok: false, detail: 'other-project' });
+    expect((await admin.api('GET', 'messages')).push).toEqual({ ready: false, problem: 'wrong_project' });
+    testEnv.FCM_SERVICE_ACCOUNT = JSON.stringify({ ...JSON.parse(secret), private_key: '-----BEGIN PRIVATE KEY-----\nAAAA\n-----END PRIVATE KEY-----' });
+    expect(await last()).toEqual({ id: 'sign', ok: false });
+  });
+
+  it('asks Google to check a message and delivers none', async () => {
+    testEnv.FCM_SERVICE_ACCOUNT = secret;
+    const bodies: any[] = [];
+    let refuse = '';
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+      const url = String(input);
+      if (url.includes('oauth2')) {
+        return refuse === 'auth' ? Response.json({ error: 'invalid_grant' }, { status: 400 }) : Response.json({ access_token: 't', expires_in: 3600 });
+      }
+      bodies.push(JSON.parse(init!.body as string));
+      return refuse ? Response.json({ error: { status: 'PERMISSION_DENIED' } }, { status: 403 }) : Response.json({});
+    });
+    const fine = await check();
+    expect([fine.ok, fine.steps.map((s) => s.id)]).toEqual([true, ['secret', 'json', 'key', 'project', 'sign', 'auth', 'send']]);
+    expect(bodies).toHaveLength(1);
+    expect(bodies[0].validate_only).toBe(true);
+    expect(JSON.stringify(fine)).not.toContain('PRIVATE');
+    refuse = 'send';
+    expect(await last()).toEqual({ id: 'send', ok: false, detail: 'fcm 403 PERMISSION_DENIED' });
+    refuse = 'auth';
+    expect(await last()).toEqual({ id: 'auth', ok: false, detail: 'auth 400 invalid_grant' });
   });
 });
 

@@ -41,11 +41,13 @@ const quietTo = 6 * 60;
 /// How far a notification is moved, at most, to keep apart from the others.
 const _reach = 120;
 
-/// Ids from 1700 (after the prayers), 1800 (my wird), 1840 (the khatma) and
-/// 1900 (reviews).
+/// Ids from 1700 (after the prayers), 1800 (my wird), 1840 (the khatma), 1880
+/// (the reading of the Quran) and 1900 (reviews).
 const _afterBase = 1700;
 const _myWirdBase = 1800;
 const _khatmaBase = 1840;
+const _quranBase = 1880;
+const _quranIdDays = 20;
 const _memoBase = 1900;
 const _afterIdDays = 20;
 const _idDays = 40;
@@ -65,6 +67,7 @@ class ReminderFacts {
     this.seed = 0,
     this.khatmaFrom,
     this.khatmaDone = false,
+    this.quranReadToday = false,
     this.hijri = const [],
     this.recordedAdhan = true,
   });
@@ -88,6 +91,9 @@ class ReminderFacts {
 
   /// Today's part of every running khatma was read.
   final bool khatmaDone;
+
+  /// Something of the Quran was read today.
+  final bool quranReadToday;
 
   /// What the server says: the Hijri correction by country, and whether the
   /// recorded adhan is on.
@@ -122,6 +128,11 @@ Future<ReminderFacts> loadReminderFacts({
     recordedAdhan: remote.switches[RemoteFeature.adhan]?.on ?? true,
     khatmaFrom: khatma?.from,
     khatmaDone: khatma?.done ?? false,
+    quranReadToday:
+        settings.quranReminder.enabled &&
+        (await (db.select(
+          db.quranReadingDays,
+        )..where((r) => r.day.equals(day))).get()).isNotEmpty,
     completed: await db.completedOn(day),
     myWirdSize: wird.length,
     myWirdFinished: wird.every((e) {
@@ -152,6 +163,11 @@ class KhatmaDue {
   const KhatmaDue();
 }
 
+/// The daily reading of the Quran.
+class QuranDue {
+  const QuranDue();
+}
+
 class Planned {
   const Planned(this.id, this.at, this.source);
 
@@ -161,7 +177,7 @@ class Planned {
   final DateTime at;
 
   /// A [PlannedPrayer], [PlannedSeason], [PlannedReminder], [AfterPrayerDue],
-  /// [MyWirdDue], [ReviewsDue], [KhatmaDue], [PlannedShare],
+  /// [MyWirdDue], [ReviewsDue], [KhatmaDue], [QuranDue], [PlannedShare],
   /// [PlannedMessage] or [PlannedNudge].
   final Object source;
 }
@@ -218,6 +234,14 @@ List<Planned> planAll({
           facts.firstReviewDay!.compareTo(key) <= 0,
     ),
     ..._khatma(now, settings, facts),
+    ..._daily(
+      now,
+      settings.quranReminder,
+      _quranBase,
+      const QuranDue(),
+      (key) => !(facts.quranReadToday && key == today),
+      ids: _quranIdDays,
+    ),
     for (final s in allShares(now, settings, content)) Planned(s.id, s.at, s),
     for (final m in allMessages(
       now,
@@ -334,8 +358,9 @@ Iterable<Planned> _daily(
   ExtraReminder reminder,
   int base,
   Object source,
-  bool Function(String day) wanted,
-) sync* {
+  bool Function(String day) wanted, {
+  int ids = _idDays,
+}) sync* {
   if (!reminder.enabled) return;
   for (var i = -1; i < extraDays; i++) {
     // Built from calendar fields, so the wall-clock time survives DST changes.
@@ -348,7 +373,7 @@ Iterable<Planned> _daily(
     );
     final key = dayKey(at);
     if (!wanted(key)) continue;
-    yield Planned(base + daysBetween('2000-01-01', key) % _idDays, at, source);
+    yield Planned(base + daysBetween('2000-01-01', key) % ids, at, source);
   }
 }
 
@@ -359,7 +384,7 @@ int _rank(Object source) => switch (source) {
   PlannedReminder() => 2,
   AfterPrayerDue() => 3,
   MyWirdDue() => 4,
-  ReviewsDue() || KhatmaDue() => 5,
+  ReviewsDue() || KhatmaDue() || QuranDue() => 5,
   PlannedShare() => 6,
   PlannedMessage() => 7,
   PlannedNudge(dhikr: null) => 8,
