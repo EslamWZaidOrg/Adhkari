@@ -343,6 +343,25 @@ void main() {
     });
   }
 
+  for (final layout in QuranLayout.values) {
+    testWidgets('one who reads elsewhere is not pulled back, ${layout.name}', (
+      tester,
+    ) async {
+      final app = TestApp(
+        settings: AppSettings(onboarded: true, quranLayout: layout),
+      );
+      await app.pump(tester);
+      final follow = ProviderScope.containerOf(
+        tester.element(find.byType(Navigator).first),
+      ).read(followedVerseProvider.notifier);
+      follow.follow(const VerseRef(112, 1));
+      await _go(tester, AppRoutes.quranRead(const VerseRef(2, 1)));
+      follow.follow(const VerseRef(112, 2));
+      await tester.pumpAndSettle();
+      expect(await _place(app), const VerseRef(2, 1));
+    });
+  }
+
   testWidgets('goes to a page of the mushaf', (tester) async {
     final app = TestApp();
     await app.pump(tester);

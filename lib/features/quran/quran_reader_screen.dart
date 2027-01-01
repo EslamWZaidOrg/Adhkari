@@ -272,6 +272,18 @@ class _QuranReaderScreenState extends ConsumerState<QuranReaderScreen> {
     _save();
   }
 
+  bool _onScreen(VerseRef verse) {
+    final quran = _quran;
+    if (quran == null) return false;
+    if (_layout == QuranLayout.pages) {
+      return quran.meta!.pageOf(verse) == quran.meta!.pageOf(_current.value);
+    }
+    final shown = _scroll.currentState?.visible();
+    if (shown == null) return false;
+    final index = quran.indexOf(verse);
+    return quran.indexOf(shown.$1) <= index && index <= quran.indexOf(shown.$2);
+  }
+
   /// Brings [verse] into view, wherever it is.
   void _show(VerseRef verse) {
     if (_quran == null) return;
@@ -357,10 +369,14 @@ class _QuranReaderScreenState extends ConsumerState<QuranReaderScreen> {
     final bars = !paged || _bars || MediaQuery.accessibleNavigationOf(context);
     // Read here: under the app bar the top of the screen counts as taken.
     _insets = MediaQuery.viewPaddingOf(context);
-    ref.listen(followedVerseProvider, (_, verse) {
+    ref.listen(followedVerseProvider, (previous, verse) {
       if (verse == null) return;
       _meter.reset();
-      _show(verse);
+      // Along with whoever reads it. One who went to read something else while
+      // listening is not pulled back at every verse.
+      if (previous == null || _onScreen(previous) || _onScreen(verse)) {
+        _show(verse);
+      }
     });
 
     return PopScope(
