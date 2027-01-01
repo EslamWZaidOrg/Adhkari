@@ -191,6 +191,8 @@ void main() {
       final transport = FakeRecitations()..timings = sampleTimings;
       final container = ProviderContainer(
         overrides: [
+          // The switch of the control panel is kept in the database.
+          recitationsEnabledProvider.overrideWithValue(true),
           recitationTransportProvider.overrideWithValue(transport),
           recitationStoreProvider.overrideWith(
             (ref) => RecitationStore(folder),
