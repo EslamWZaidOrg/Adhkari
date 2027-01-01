@@ -410,12 +410,24 @@ void main() {
 
     test('the trial app listens to the test topics only', () {
       expect(
-        pushTopics(ios: false, dev: true, language: 'ar', version: '2.0.0'),
+        pushTopics(
+          ios: false,
+          dev: true,
+          language: 'ar',
+          version: '2.0.0',
+          library: true,
+        ),
         ['test', 'test-android'],
       );
       expect(
-        pushTopics(ios: true, dev: false, language: 'en', version: '2.0.0'),
-        ['all', 'ios', 'lang-en', 'ver-ios-en-2.0.0'],
+        pushTopics(
+          ios: true,
+          dev: false,
+          language: 'en',
+          version: '2.0.0',
+          library: true,
+        ),
+        ['all', 'ios', 'lang-en', 'ver-ios-en-2.0.0', 'library'],
       );
     });
 

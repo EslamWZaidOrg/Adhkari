@@ -88,14 +88,17 @@ class _ShownEditorState extends ConsumerState<ShownEditor> {
           ),
           const NewsStatusRow(),
         ],
-        // An iPhone does nothing in the background: its news come by push.
-        if (!isIOS && !widget.popupOnly) ...[
+        // On an iPhone it is the push of the library that this turns off.
+        if (!widget.popupOnly &&
+            (!isIOS || ref.watch(pushGatewayProvider) != null))
           row(
             l10n.libraryNewsSwitch,
             l10n.libraryNewsNote,
             settings.libraryNews,
             (s, on) => s.copyWith(libraryNews: on),
           ),
+        // An iPhone does nothing in the background: its news come by push.
+        if (!isIOS && !widget.popupOnly) ...[
           row(
             l10n.pinnedSwitch,
             l10n.pinnedNote,

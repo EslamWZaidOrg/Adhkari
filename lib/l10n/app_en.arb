@@ -1584,7 +1584,7 @@
   "remoteActionScreen": "Open",
   "remoteActionItem": "See it",
   "libraryNewsSwitch": "News and what is new",
-  "libraryNewsNote": "A notification for what is new in the library and about the app. The phone asks for it every few hours.",
+  "libraryNewsNote": "A notification for what is new in the library and about the app.",
   "libraryNewsOne": "New in the library. Open it and send it to someone you love.",
   "libraryNewsMany": "{count, plural, other{{number} new things in the library}}",
   "@libraryNewsMany": {"placeholders": {"count": {"type": "int"}, "number": {"type": "String"}}},

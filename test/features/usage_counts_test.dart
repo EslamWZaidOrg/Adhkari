@@ -74,7 +74,10 @@ void main() {
   test('the source is one of a few coarse words', () {
     expect(appSourceOf('com.android.vending', ios: false), 'play');
     expect(appSourceOf(null, ios: false), 'apk');
-    expect(appSourceOf('com.google.android.packageinstaller', ios: false), 'apk');
+    expect(
+      appSourceOf('com.google.android.packageinstaller', ios: false),
+      'apk',
+    );
     expect(appSourceOf('com.android.chrome', ios: false), 'apk');
     expect(appSourceOf('com.huawei.appmarket', ios: false), 'other');
     expect(appSourceOf('sandboxReceipt', ios: true), 'testflight');

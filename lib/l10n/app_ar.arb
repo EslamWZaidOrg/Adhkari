@@ -1865,7 +1865,7 @@
   "remoteActionScreen": "افتح",
   "remoteActionItem": "شوفها",
   "libraryNewsSwitch": "الأخبار والجديد",
-  "libraryNewsNote": "إشعار بالجديد في المكتبة وبأخبار التطبيق، والموبايل بيسأل عنها كل كام ساعة.",
+  "libraryNewsNote": "إشعار بالجديد في المكتبة وبأخبار التطبيق.",
   "libraryNewsOne": "جديد في المكتبة. افتحه وابعته لحد بتحبه.",
   "libraryNewsMany": "{count, plural, =2{حاجتين جداد في المكتبة} few{{number} حاجات جديدة في المكتبة} other{{number} حاجة جديدة في المكتبة}}",
   "@libraryNewsMany": {"placeholders": {"count": {"type": "int"}, "number": {"type": "String"}}},

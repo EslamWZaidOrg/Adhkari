@@ -104,6 +104,9 @@ NewsState newsState({
 /// How long the push service may take before it is left for the next time.
 const pushTimeLimit = Duration(seconds: 20);
 
+/// The topic of the phones that want to hear of new items of the library.
+const libraryTopic = 'library';
+
 /// The trial app ("dev") listens to the test topics only, never to those of
 /// real users.
 List<String> pushTopics({
@@ -111,11 +114,18 @@ List<String> pushTopics({
   required bool dev,
   required String language,
   required String version,
+  required bool library,
 }) {
   final platform = ios ? 'ios' : 'android';
   return dev
       ? ['test', 'test-$platform']
-      : ['all', platform, 'lang-$language', 'ver-$platform-$language-$version'];
+      : [
+          'all',
+          platform,
+          'lang-$language',
+          'ver-$platform-$language-$version',
+          if (library) libraryTopic,
+        ];
 }
 
 /// The way to the push service. Tests replace it.

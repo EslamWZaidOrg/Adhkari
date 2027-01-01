@@ -218,6 +218,7 @@ Future<void> _tellLibraryNews(
         dev: !_isProduction,
         language: settings.language.code,
         version: appVersion,
+        library: settings.libraryNews,
       ),
     );
   }
@@ -239,12 +240,14 @@ Future<void> _tellLibraryNews(
   await checkLibraryNews(
     db: db,
     settings: settings,
+    pushedSince: await pushedLibrarySince(db, now),
     repository: LibraryRepository(
       base,
       HttpLibraryTransport(base),
       LibraryCache(null),
     ),
     now: now,
+    listed: (items) => storeAnnounced(db, items, now),
     show: (news, picture) async {
       final l10n = lookupAppLocalizations(settings.language.locale);
       await reminders.showLibraryNews(news, picture, settings, l10n);

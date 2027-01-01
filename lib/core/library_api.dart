@@ -117,6 +117,19 @@ class LibraryBlock {
   final String? source;
 }
 
+typedef PushedNews = ({String id, String text, DateTime at, bool one});
+
+PushedNews? _announced(Object? json) {
+  if (json is! Map) return null;
+  final id = json['id'];
+  final text = _text(json['text']);
+  final at = DateTime.tryParse(_text(json['at']));
+  if (id is! String || !isLibraryId(id) || text.isEmpty || at == null) {
+    return null;
+  }
+  return (id: id, text: text, at: at.toUtc(), one: json['one'] == true);
+}
+
 /// A picture or an article. Every text is shown exactly as the server sent it.
 class LibraryItem {
   const LibraryItem({
@@ -133,6 +146,7 @@ class LibraryItem {
     this.body = const [],
     this.pinned = false,
     this.publishedAt,
+    this.announced,
   });
 
   final String id;
@@ -148,6 +162,9 @@ class LibraryItem {
   final List<LibraryBlock> body;
   final bool pinned;
   final DateTime? publishedAt;
+
+  /// The push that told of it; [one] when it told of nothing else.
+  final PushedNews? announced;
 
   /// The small picture for a list.
   LibraryImage? get preview => thumb ?? image;
@@ -291,6 +308,7 @@ LibraryItem? _item(Object? json, Uri base) {
     ],
     pinned: json['pinned'] == true,
     publishedAt: DateTime.tryParse(_text(json['publishedAt'])),
+    announced: _announced(json['announced']),
   );
 }
 
