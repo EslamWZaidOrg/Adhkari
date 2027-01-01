@@ -79,6 +79,15 @@ void main() {
       ]) {
         router.go(route);
         await tester.pumpAndSettle();
+        // Files and pictures are read in real time.
+        await tester.runAsync(() async {
+          await Future<void>.delayed(const Duration(milliseconds: 300));
+          await tester.pump();
+          for (final image in find.byType(Image).evaluate()) {
+            await precacheImage((image.widget as Image).image, image);
+          }
+        });
+        await tester.pumpAndSettle();
         await expectLater(
           find.byType(MaterialApp),
           matchesGoldenFile('goldens/${name}_${mode.name}.png'),

@@ -59,10 +59,13 @@ class PresetChooser extends ConsumerWidget {
                   chosen == preset,
                   () => choose(preset),
                 ),
-              // Not a choice to make: it says that the switches were changed.
-              if (chosen == null) chip(l10n.notifCustom, true, () {}),
             ],
           ),
+          // No choice to make: it says that the switches were changed.
+          if (chosen == null) ...[
+            const SizedBox(height: AppSpacing.unit),
+            Text(l10n.notifCustom, style: theme.labelMedium),
+          ],
           const SizedBox(height: AppSpacing.unit),
           Text(l10n.notifQuietNote, style: theme.bodySmall),
         ],
