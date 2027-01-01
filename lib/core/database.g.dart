@@ -3564,6 +3564,39 @@ class $KhatmasTable extends Khatmas with TableInfo<$KhatmasTable, Khatma> {
     type: DriftSqlType.int,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _pausedDayMeta = const VerificationMeta(
+    'pausedDay',
+  );
+  @override
+  late final GeneratedColumn<String> pausedDay = GeneratedColumn<String>(
+    'paused_day',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _progressDayMeta = const VerificationMeta(
+    'progressDay',
+  );
+  @override
+  late final GeneratedColumn<String> progressDay = GeneratedColumn<String>(
+    'progress_day',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _dayStartMeta = const VerificationMeta(
+    'dayStart',
+  );
+  @override
+  late final GeneratedColumn<int> dayStart = GeneratedColumn<int>(
+    'day_start',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -3579,6 +3612,9 @@ class $KhatmasTable extends Khatmas with TableInfo<$KhatmasTable, Khatma> {
     shareId,
     part,
     parts,
+    pausedDay,
+    progressDay,
+    dayStart,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -3681,6 +3717,27 @@ class $KhatmasTable extends Khatmas with TableInfo<$KhatmasTable, Khatma> {
         parts.isAcceptableOrUnknown(data['parts']!, _partsMeta),
       );
     }
+    if (data.containsKey('paused_day')) {
+      context.handle(
+        _pausedDayMeta,
+        pausedDay.isAcceptableOrUnknown(data['paused_day']!, _pausedDayMeta),
+      );
+    }
+    if (data.containsKey('progress_day')) {
+      context.handle(
+        _progressDayMeta,
+        progressDay.isAcceptableOrUnknown(
+          data['progress_day']!,
+          _progressDayMeta,
+        ),
+      );
+    }
+    if (data.containsKey('day_start')) {
+      context.handle(
+        _dayStartMeta,
+        dayStart.isAcceptableOrUnknown(data['day_start']!, _dayStartMeta),
+      );
+    }
     return context;
   }
 
@@ -3742,6 +3799,18 @@ class $KhatmasTable extends Khatmas with TableInfo<$KhatmasTable, Khatma> {
         DriftSqlType.int,
         data['${effectivePrefix}parts'],
       ),
+      pausedDay: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}paused_day'],
+      ),
+      progressDay: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}progress_day'],
+      ),
+      dayStart: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}day_start'],
+      ),
     );
   }
 
@@ -3772,6 +3841,14 @@ class Khatma extends DataClass implements Insertable<Khatma> {
   final String? shareId;
   final int? part;
   final int? parts;
+
+  /// The day the plan was paused, while it is.
+  final String? pausedDay;
+
+  /// The last day on which it moved, and the first verse that was not read
+  /// when that day began.
+  final String? progressDay;
+  final int? dayStart;
   const Khatma({
     required this.id,
     required this.name,
@@ -3786,6 +3863,9 @@ class Khatma extends DataClass implements Insertable<Khatma> {
     this.shareId,
     this.part,
     this.parts,
+    this.pausedDay,
+    this.progressDay,
+    this.dayStart,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -3817,6 +3897,15 @@ class Khatma extends DataClass implements Insertable<Khatma> {
     if (!nullToAbsent || parts != null) {
       map['parts'] = Variable<int>(parts);
     }
+    if (!nullToAbsent || pausedDay != null) {
+      map['paused_day'] = Variable<String>(pausedDay);
+    }
+    if (!nullToAbsent || progressDay != null) {
+      map['progress_day'] = Variable<String>(progressDay);
+    }
+    if (!nullToAbsent || dayStart != null) {
+      map['day_start'] = Variable<int>(dayStart);
+    }
     return map;
   }
 
@@ -3847,6 +3936,15 @@ class Khatma extends DataClass implements Insertable<Khatma> {
       parts: parts == null && nullToAbsent
           ? const Value.absent()
           : Value(parts),
+      pausedDay: pausedDay == null && nullToAbsent
+          ? const Value.absent()
+          : Value(pausedDay),
+      progressDay: progressDay == null && nullToAbsent
+          ? const Value.absent()
+          : Value(progressDay),
+      dayStart: dayStart == null && nullToAbsent
+          ? const Value.absent()
+          : Value(dayStart),
     );
   }
 
@@ -3869,6 +3967,9 @@ class Khatma extends DataClass implements Insertable<Khatma> {
       shareId: serializer.fromJson<String?>(json['shareId']),
       part: serializer.fromJson<int?>(json['part']),
       parts: serializer.fromJson<int?>(json['parts']),
+      pausedDay: serializer.fromJson<String?>(json['pausedDay']),
+      progressDay: serializer.fromJson<String?>(json['progressDay']),
+      dayStart: serializer.fromJson<int?>(json['dayStart']),
     );
   }
   @override
@@ -3888,6 +3989,9 @@ class Khatma extends DataClass implements Insertable<Khatma> {
       'shareId': serializer.toJson<String?>(shareId),
       'part': serializer.toJson<int?>(part),
       'parts': serializer.toJson<int?>(parts),
+      'pausedDay': serializer.toJson<String?>(pausedDay),
+      'progressDay': serializer.toJson<String?>(progressDay),
+      'dayStart': serializer.toJson<int?>(dayStart),
     };
   }
 
@@ -3905,6 +4009,9 @@ class Khatma extends DataClass implements Insertable<Khatma> {
     Value<String?> shareId = const Value.absent(),
     Value<int?> part = const Value.absent(),
     Value<int?> parts = const Value.absent(),
+    Value<String?> pausedDay = const Value.absent(),
+    Value<String?> progressDay = const Value.absent(),
+    Value<int?> dayStart = const Value.absent(),
   }) => Khatma(
     id: id ?? this.id,
     name: name ?? this.name,
@@ -3921,6 +4028,9 @@ class Khatma extends DataClass implements Insertable<Khatma> {
     shareId: shareId.present ? shareId.value : this.shareId,
     part: part.present ? part.value : this.part,
     parts: parts.present ? parts.value : this.parts,
+    pausedDay: pausedDay.present ? pausedDay.value : this.pausedDay,
+    progressDay: progressDay.present ? progressDay.value : this.progressDay,
+    dayStart: dayStart.present ? dayStart.value : this.dayStart,
   );
   Khatma copyWithCompanion(KhatmasCompanion data) {
     return Khatma(
@@ -3943,6 +4053,11 @@ class Khatma extends DataClass implements Insertable<Khatma> {
       shareId: data.shareId.present ? data.shareId.value : this.shareId,
       part: data.part.present ? data.part.value : this.part,
       parts: data.parts.present ? data.parts.value : this.parts,
+      pausedDay: data.pausedDay.present ? data.pausedDay.value : this.pausedDay,
+      progressDay: data.progressDay.present
+          ? data.progressDay.value
+          : this.progressDay,
+      dayStart: data.dayStart.present ? data.dayStart.value : this.dayStart,
     );
   }
 
@@ -3961,7 +4076,10 @@ class Khatma extends DataClass implements Insertable<Khatma> {
           ..write('shared: $shared, ')
           ..write('shareId: $shareId, ')
           ..write('part: $part, ')
-          ..write('parts: $parts')
+          ..write('parts: $parts, ')
+          ..write('pausedDay: $pausedDay, ')
+          ..write('progressDay: $progressDay, ')
+          ..write('dayStart: $dayStart')
           ..write(')'))
         .toString();
   }
@@ -3981,6 +4099,9 @@ class Khatma extends DataClass implements Insertable<Khatma> {
     shareId,
     part,
     parts,
+    pausedDay,
+    progressDay,
+    dayStart,
   );
   @override
   bool operator ==(Object other) =>
@@ -3998,7 +4119,10 @@ class Khatma extends DataClass implements Insertable<Khatma> {
           other.shared == this.shared &&
           other.shareId == this.shareId &&
           other.part == this.part &&
-          other.parts == this.parts);
+          other.parts == this.parts &&
+          other.pausedDay == this.pausedDay &&
+          other.progressDay == this.progressDay &&
+          other.dayStart == this.dayStart);
 }
 
 class KhatmasCompanion extends UpdateCompanion<Khatma> {
@@ -4015,6 +4139,9 @@ class KhatmasCompanion extends UpdateCompanion<Khatma> {
   final Value<String?> shareId;
   final Value<int?> part;
   final Value<int?> parts;
+  final Value<String?> pausedDay;
+  final Value<String?> progressDay;
+  final Value<int?> dayStart;
   const KhatmasCompanion({
     this.id = const Value.absent(),
     this.name = const Value.absent(),
@@ -4029,6 +4156,9 @@ class KhatmasCompanion extends UpdateCompanion<Khatma> {
     this.shareId = const Value.absent(),
     this.part = const Value.absent(),
     this.parts = const Value.absent(),
+    this.pausedDay = const Value.absent(),
+    this.progressDay = const Value.absent(),
+    this.dayStart = const Value.absent(),
   });
   KhatmasCompanion.insert({
     this.id = const Value.absent(),
@@ -4044,6 +4174,9 @@ class KhatmasCompanion extends UpdateCompanion<Khatma> {
     this.shareId = const Value.absent(),
     this.part = const Value.absent(),
     this.parts = const Value.absent(),
+    this.pausedDay = const Value.absent(),
+    this.progressDay = const Value.absent(),
+    this.dayStart = const Value.absent(),
   }) : name = Value(name),
        startDay = Value(startDay),
        fromIndex = Value(fromIndex),
@@ -4062,6 +4195,9 @@ class KhatmasCompanion extends UpdateCompanion<Khatma> {
     Expression<String>? shareId,
     Expression<int>? part,
     Expression<int>? parts,
+    Expression<String>? pausedDay,
+    Expression<String>? progressDay,
+    Expression<int>? dayStart,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -4077,6 +4213,9 @@ class KhatmasCompanion extends UpdateCompanion<Khatma> {
       if (shareId != null) 'share_id': shareId,
       if (part != null) 'part': part,
       if (parts != null) 'parts': parts,
+      if (pausedDay != null) 'paused_day': pausedDay,
+      if (progressDay != null) 'progress_day': progressDay,
+      if (dayStart != null) 'day_start': dayStart,
     });
   }
 
@@ -4094,6 +4233,9 @@ class KhatmasCompanion extends UpdateCompanion<Khatma> {
     Value<String?>? shareId,
     Value<int?>? part,
     Value<int?>? parts,
+    Value<String?>? pausedDay,
+    Value<String?>? progressDay,
+    Value<int?>? dayStart,
   }) {
     return KhatmasCompanion(
       id: id ?? this.id,
@@ -4109,6 +4251,9 @@ class KhatmasCompanion extends UpdateCompanion<Khatma> {
       shareId: shareId ?? this.shareId,
       part: part ?? this.part,
       parts: parts ?? this.parts,
+      pausedDay: pausedDay ?? this.pausedDay,
+      progressDay: progressDay ?? this.progressDay,
+      dayStart: dayStart ?? this.dayStart,
     );
   }
 
@@ -4154,6 +4299,15 @@ class KhatmasCompanion extends UpdateCompanion<Khatma> {
     if (parts.present) {
       map['parts'] = Variable<int>(parts.value);
     }
+    if (pausedDay.present) {
+      map['paused_day'] = Variable<String>(pausedDay.value);
+    }
+    if (progressDay.present) {
+      map['progress_day'] = Variable<String>(progressDay.value);
+    }
+    if (dayStart.present) {
+      map['day_start'] = Variable<int>(dayStart.value);
+    }
     return map;
   }
 
@@ -4172,7 +4326,10 @@ class KhatmasCompanion extends UpdateCompanion<Khatma> {
           ..write('shared: $shared, ')
           ..write('shareId: $shareId, ')
           ..write('part: $part, ')
-          ..write('parts: $parts')
+          ..write('parts: $parts, ')
+          ..write('pausedDay: $pausedDay, ')
+          ..write('progressDay: $progressDay, ')
+          ..write('dayStart: $dayStart')
           ..write(')'))
         .toString();
   }
@@ -6629,6 +6786,9 @@ typedef $$KhatmasTableCreateCompanionBuilder = KhatmasCompanion Function({
   Value<String?> shareId,
   Value<int?> part,
   Value<int?> parts,
+  Value<String?> pausedDay,
+  Value<String?> progressDay,
+  Value<int?> dayStart,
 });
 typedef $$KhatmasTableUpdateCompanionBuilder = KhatmasCompanion Function({
   Value<int> id,
@@ -6644,6 +6804,9 @@ typedef $$KhatmasTableUpdateCompanionBuilder = KhatmasCompanion Function({
   Value<String?> shareId,
   Value<int?> part,
   Value<int?> parts,
+  Value<String?> pausedDay,
+  Value<String?> progressDay,
+  Value<int?> dayStart,
 });
 
 class $$KhatmasTableFilterComposer
@@ -6717,6 +6880,21 @@ class $$KhatmasTableFilterComposer
 
   ColumnFilters<int> get parts => $composableBuilder(
     column: $table.parts,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get pausedDay => $composableBuilder(
+    column: $table.pausedDay,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get progressDay => $composableBuilder(
+    column: $table.progressDay,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get dayStart => $composableBuilder(
+    column: $table.dayStart,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -6794,6 +6972,21 @@ class $$KhatmasTableOrderingComposer
     column: $table.parts,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get pausedDay => $composableBuilder(
+    column: $table.pausedDay,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get progressDay => $composableBuilder(
+    column: $table.progressDay,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get dayStart => $composableBuilder(
+    column: $table.dayStart,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$KhatmasTableAnnotationComposer
@@ -6849,6 +7042,17 @@ class $$KhatmasTableAnnotationComposer
 
   GeneratedColumn<int> get parts =>
       $composableBuilder(column: $table.parts, builder: (column) => column);
+
+  GeneratedColumn<String> get pausedDay =>
+      $composableBuilder(column: $table.pausedDay, builder: (column) => column);
+
+  GeneratedColumn<String> get progressDay => $composableBuilder(
+    column: $table.progressDay,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get dayStart =>
+      $composableBuilder(column: $table.dayStart, builder: (column) => column);
 }
 
 class $$KhatmasTableTableManager
@@ -6892,6 +7096,9 @@ class $$KhatmasTableTableManager
                 Value<String?> shareId = const Value.absent(),
                 Value<int?> part = const Value.absent(),
                 Value<int?> parts = const Value.absent(),
+                Value<String?> pausedDay = const Value.absent(),
+                Value<String?> progressDay = const Value.absent(),
+                Value<int?> dayStart = const Value.absent(),
               }) => KhatmasCompanion(
                 id: id,
                 name: name,
@@ -6906,6 +7113,9 @@ class $$KhatmasTableTableManager
                 shareId: shareId,
                 part: part,
                 parts: parts,
+                pausedDay: pausedDay,
+                progressDay: progressDay,
+                dayStart: dayStart,
               ),
           createCompanionCallback:
               ({
@@ -6922,6 +7132,9 @@ class $$KhatmasTableTableManager
                 Value<String?> shareId = const Value.absent(),
                 Value<int?> part = const Value.absent(),
                 Value<int?> parts = const Value.absent(),
+                Value<String?> pausedDay = const Value.absent(),
+                Value<String?> progressDay = const Value.absent(),
+                Value<int?> dayStart = const Value.absent(),
               }) => KhatmasCompanion.insert(
                 id: id,
                 name: name,
@@ -6936,6 +7149,9 @@ class $$KhatmasTableTableManager
                 shareId: shareId,
                 part: part,
                 parts: parts,
+                pausedDay: pausedDay,
+                progressDay: progressDay,
+                dayStart: dayStart,
               ),
           withReferenceMapper: (p0) => p0
               .map(

@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:adhkari/core/day_logic.dart';
+import 'package:adhkari/core/khatma.dart';
 import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -157,6 +158,14 @@ class Khatmas extends Table {
   TextColumn get shareId => text().nullable()();
   IntColumn get part => integer().nullable()();
   IntColumn get parts => integer().nullable()();
+
+  /// The day the plan was paused, while it is.
+  TextColumn get pausedDay => text().nullable()();
+
+  /// The last day on which it moved, and the first verse that was not read
+  /// when that day began.
+  TextColumn get progressDay => text().nullable()();
+  IntColumn get dayStart => integer().nullable()();
 }
 
 /// A passage that is being memorized, reviewed like [MemoCards].
@@ -268,7 +277,8 @@ class AppDatabase extends _$AppDatabase {
     quranReadingDays,
   )..orderBy([(t) => OrderingTerm(expression: t.day)])).watch();
 
-  /// Adds the verses [fromIndex] to [toIndex] to what was read on [day].
+  /// Adds the verses [fromIndex] to [toIndex] to what was read on [day], and
+  /// moves the khatmas that were at their place.
   Future<void> addQuranReading(String day, int fromIndex, int toIndex) =>
       transaction(() async {
         final read = await (select(
@@ -282,6 +292,10 @@ class AppDatabase extends _$AppDatabase {
             toIndex: toIndex,
           ),
         );
+        for (final khatma in await select(khatmas).get()) {
+          final moved = khatmaAfterReading(khatma, fromIndex, toIndex, day);
+          if (moved != null) await updateKhatma(moved);
+        }
       });
 
   /// The newest first.
@@ -290,6 +304,8 @@ class AppDatabase extends _$AppDatabase {
             (t) => OrderingTerm(expression: t.id, mode: OrderingMode.desc),
           ]))
           .watch();
+
+  Future<List<Khatma>> allKhatmas() => select(khatmas).get();
 
   /// Returns the id of the new khatma.
   Future<int> addKhatma(KhatmasCompanion khatma) =>
