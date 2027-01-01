@@ -14,6 +14,13 @@ const pushTopicsKey = 'pushTopics';
 /// also when no topic could be subscribed.
 const pushStartedKey = 'pushStarted';
 
+/// In [pushStartedKey]: push was turned off and the number is still to be
+/// thrown away.
+const pushOwed = 'off';
+
+/// How long the push service may take before it is left for the next time.
+const pushTimeLimit = Duration(seconds: 20);
+
 /// The trial app ("dev") listens to the test topics only, never to those of
 /// real users.
 List<String> pushTopics({
@@ -59,7 +66,26 @@ Future<List<String>> readPushTopics(AppDatabase db) async {
   }
 }
 
-Future<void> _queue = Future<void>.value();
+/// Whether a message sent by push reaches this phone.
+Future<bool> readPushed(AppDatabase db) async =>
+    await db.readValue(pushStartedKey) != pushOwed &&
+    (await readPushTopics(db)).isNotEmpty;
+
+/// The sync that is running, with those waiting behind it; null when none is.
+Future<void>? _queue;
+
+/// One sync at a time, in the order asked for.
+Future<void> _inTurn(Future<void> Function() sync) {
+  final before = _queue;
+  final next = before == null
+      ? sync()
+      : before.then((_) => sync(), onError: (Object _) => sync());
+  _queue = next;
+  next.whenComplete(() {
+    if (identical(_queue, next)) _queue = null;
+  }).ignore();
+  return next;
+}
 
 /// Brings the subscriptions in line: [topics] while [wanted], else none and no
 /// number. Before the user wants notifications the service is not even started.
@@ -69,32 +95,39 @@ Future<void> syncPush(
   PushGateway gateway, {
   required bool wanted,
   required List<String> topics,
-}) => _queue = _queue.then((_) async {
+  Duration limit = pushTimeLimit,
+}) => _inTurn(() async {
   final now = (await readPushTopics(db)).toSet();
   Future<void> keep() => db.writeValue(pushTopicsKey, jsonEncode([...now]));
   try {
+    final started = await db.readValue(pushStartedKey);
     if (!wanted) {
-      if (await db.readValue(pushStartedKey) != '1') return;
-      // Deleting the number ends the subscriptions too, should one fail.
-      for (final topic in now) {
-        await gateway.unsubscribe(topic);
-      }
-      await gateway.disable();
+      if (started != '1' && started != pushOwed) return;
+      // Written first: if the service cannot be reached it is still owed.
+      await db.writeValue(pushStartedKey, pushOwed);
+      // Deleting the number ends every subscription, so none is ended one by
+      // one: that would need the network once more, and a number again.
+      await gateway.disable().timeout(limit);
       now.clear();
       await keep();
       await db.writeValue(pushStartedKey, '0');
       return;
     }
+    if (started == pushOwed) {
+      // The number may or may not be gone: what is wanted is asked for again.
+      now.removeAll(topics);
+      await keep();
+    }
     await db.writeValue(pushStartedKey, '1');
-    await gateway.enable();
+    await gateway.enable().timeout(limit);
     for (final topic in {...now}.difference(topics.toSet())) {
-      await gateway.unsubscribe(topic);
+      await gateway.unsubscribe(topic).timeout(limit);
       now.remove(topic);
       await keep();
     }
     for (final topic in topics) {
       if (now.contains(topic)) continue;
-      await gateway.subscribe(topic);
+      await gateway.subscribe(topic).timeout(limit);
       now.add(topic);
       await keep();
     }

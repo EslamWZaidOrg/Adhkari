@@ -142,6 +142,28 @@ void main() {
     });
   }
 
+  testWidgets('a number still owed is thrown away on resume', (tester) async {
+    final gateway = _Gateway();
+    final app = TestApp(
+      settings: const AppSettings(onboarded: true, instantNews: false),
+      extra: [pushGatewayProvider.overrideWithValue(gateway)],
+    )..reminders.allowed = true;
+    await app.pump(tester);
+    await app.db.writeValue(pushStartedKey, pushOwed);
+    gateway.calls.clear();
+    for (final state in [
+      AppLifecycleState.inactive,
+      AppLifecycleState.hidden,
+      AppLifecycleState.inactive,
+      AppLifecycleState.resumed,
+    ]) {
+      tester.binding.handleAppLifecycleStateChanged(state);
+    }
+    await tester.pumpAndSettle();
+    expect(gateway.calls, ['disable']);
+    expect(await app.db.readValue(pushStartedKey), '0');
+  });
+
   test('the version of the app has three numbers', () {
     expect(appVersion, matches(RegExp(r'^\d+\.\d+\.\d+$')));
   });

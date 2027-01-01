@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -29,6 +30,7 @@ const _since = '2026-03-10T09:00:00Z';
 class _Gateway implements PushGateway {
   final calls = <String>[];
   bool fail = false;
+  bool hang = false;
 
   @override
   Future<void> enable() async {
@@ -41,7 +43,12 @@ class _Gateway implements PushGateway {
   @override
   Future<void> unsubscribe(String topic) async => calls.add('-$topic');
   @override
-  Future<void> disable() async => calls.add('disable');
+  Future<void> disable() async {
+    calls.add('disable');
+    if (hang) await Completer<void>().future;
+    if (fail) throw StateError('no network');
+  }
+
   @override
   void listen({
     required void Function(String action) onOpen,
@@ -393,7 +400,7 @@ void main() {
       ]);
       gateway.calls.clear();
       await sync(false);
-      expect(gateway.calls, ['-all', '-lang-en', 'disable']);
+      expect(gateway.calls, ['disable']);
       expect(await readPushTopics(db), isEmpty);
     });
 
@@ -409,6 +416,56 @@ void main() {
       expect(gateway.calls, ['disable']);
       await syncPush(db, gateway, wanted: true, topics: ['all']);
       expect(await readPushTopics(db), ['all']);
+    });
+
+    test('off without a network stays owed and holds nothing up', () async {
+      final db = memoryDatabase();
+      addTearDown(db.close);
+      final gateway = _Gateway();
+      Future<void> sync(bool wanted) => syncPush(
+        db,
+        gateway,
+        wanted: wanted,
+        topics: ['all'],
+        limit: const Duration(milliseconds: 20),
+      );
+      await sync(true);
+      gateway.calls.clear();
+
+      // The service never answers, then fails.
+      gateway.hang = true;
+      await sync(false);
+      expect(gateway.calls, ['disable']);
+      expect(await db.readValue(pushStartedKey), pushOwed);
+      expect(await readPushed(db), isFalse);
+      gateway
+        ..hang = false
+        ..fail = true;
+      await sync(false);
+      expect(await db.readValue(pushStartedKey), pushOwed);
+
+      gateway
+        ..fail = false
+        ..calls.clear();
+      await sync(false);
+      expect(gateway.calls, ['disable']);
+      expect(await db.readValue(pushStartedKey), '0');
+      expect(await readPushTopics(db), isEmpty);
+    });
+
+    test('turned on again while owed, it subscribes again', () async {
+      final db = memoryDatabase();
+      addTearDown(db.close);
+      final gateway = _Gateway();
+      await syncPush(db, gateway, wanted: true, topics: ['all', 'lang-ar']);
+      gateway.fail = true;
+      await syncPush(db, gateway, wanted: false, topics: ['all']);
+      gateway
+        ..fail = false
+        ..calls.clear();
+      await syncPush(db, gateway, wanted: true, topics: ['all', 'lang-en']);
+      expect(gateway.calls, ['enable', '-lang-ar', '+all', '+lang-en']);
+      expect(await readPushed(db), isTrue);
     });
 
     test('push waits for a yes of its own', () {

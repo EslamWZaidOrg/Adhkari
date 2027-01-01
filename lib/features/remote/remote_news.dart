@@ -33,7 +33,7 @@ Future<void> checkRemoteNews({
       ...await readIds(db, remoteNotifiedKey),
       ...await readIds(db, remoteHandledKey),
     },
-    pushed: (await readPushTopics(db)).isNotEmpty,
+    pushed: await readPushed(db),
   );
   if (message == null) return;
   await show(message);
