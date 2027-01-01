@@ -8,7 +8,6 @@ import 'package:adhkari/app/widgets/widgets.dart';
 import 'package:adhkari/core/audio.dart';
 import 'package:adhkari/core/clock.dart';
 import 'package:adhkari/core/host.dart';
-import 'package:adhkari/core/platform.dart';
 import 'package:adhkari/core/prayer_times.dart';
 import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/features/remote/remote_app.dart';
@@ -54,7 +53,6 @@ class _AdhanScreenState extends ConsumerState<AdhanScreen> {
   PrayerSound? _previewing;
 
   AdhanPhone? _phone;
-  bool _batteryLimited = false;
 
   @override
   void initState() {
@@ -92,14 +90,8 @@ class _AdhanScreenState extends ConsumerState<AdhanScreen> {
 
   Future<void> _check() async {
     if (isIOS) return;
-    final platform = ref.read(platformProvider);
     final phone = await _phoneChannel.phone();
-    final unrestricted = await platform.ignoresBatteryLimits();
-    if (!mounted) return;
-    setState(() {
-      _phone = phone;
-      _batteryLimited = unrestricted == false;
-    });
+    if (mounted) setState(() => _phone = phone);
   }
 
   Future<void> _stopPreview() async {
@@ -194,7 +186,23 @@ class _AdhanScreenState extends ConsumerState<AdhanScreen> {
     if (picked != null && mounted) await _choose(prayer, picked);
   }
 
-  /// Only what is missing, each with the button that puts it right.
+  /// The next prayer with the full adhan, and its time.
+  (PrayerTime, DateTime)? _next(AppSettings settings, DateTime now) {
+    for (var day = 0; day < 2; day++) {
+      final times = settings.prayer!.timesOn(
+        DateTime(now.year, now.month, now.day + day),
+      );
+      for (final prayer in PrayerAlerts.allPrayers) {
+        final at = times[prayer]!;
+        if (at.isAfter(now) && settings.prayerAlerts.heardAt(prayer).isAdhan) {
+          return (prayer, at);
+        }
+      }
+    }
+    return null;
+  }
+
+  /// Only what really keeps the adhan from sounding, each with the button that puts it right.
   List<({String text, String action, Future<void> Function() fix})> _missing(
     AppLocalizations l10n,
     AppSettings settings,
@@ -205,6 +213,14 @@ class _AdhanScreenState extends ConsumerState<AdhanScreen> {
     final alerts = settings.prayerAlerts;
     final phone = _phone;
     return [
+      if (settings.prayer == null)
+        (
+          text: l10n.adhanNoCity,
+          action: l10n.chooseCity,
+          fix: () async {
+            await context.push<void>(AppRoutes.cities);
+          },
+        ),
       if (!allowed)
         (
           text: l10n.adhanNoNotifications,
@@ -248,14 +264,6 @@ class _AdhanScreenState extends ConsumerState<AdhanScreen> {
           action: l10n.openSettings,
           fix: service.openSettings,
         ),
-      if (_batteryLimited)
-        (
-          text: l10n.adhanBattery,
-          action: l10n.batteryOpen,
-          fix: () async {
-            await ref.read(platformProvider).openBatterySettings();
-          },
-        ),
     ];
   }
 
@@ -265,15 +273,19 @@ class _AdhanScreenState extends ConsumerState<AdhanScreen> {
     final settings = ref.watch(settingsProvider);
     final alerts = settings.prayerAlerts;
     final recorded = ref.watch(remoteSwitchProvider(RemoteFeature.adhan));
-    final times = settings.prayer?.timesOn(ref.watch(nowProvider));
+    final now = ref.watch(nowProvider);
+    final times = settings.prayer?.timesOn(now);
     final theme = Theme.of(context).textTheme;
     final colors = context.colors;
     final note = theme.bodyMedium?.copyWith(color: colors.textSecondary);
     final percent = _volume ?? alerts.volume.toDouble();
     final on = alerts.adhanOn && settings.prayer != null;
-    final missing = on
+    final missing = alerts.adhanOn
         ? _missing(l10n, settings)
         : const <({String text, String action, Future<void> Function() fix})>[];
+    final next = on && recorded.on && missing.isEmpty
+        ? _next(settings, now)
+        : null;
     const gap = SizedBox(height: AppSpacing.unit * 2);
     const tilePadding = EdgeInsetsDirectional.fromSTEB(16, 4, 12, 4);
 
@@ -319,7 +331,7 @@ class _AdhanScreenState extends ConsumerState<AdhanScreen> {
                 ),
             ],
           ),
-          if (on) ...[
+          if (alerts.adhanOn) ...[
             gap,
             AppCard(
               child: Column(
@@ -327,6 +339,7 @@ class _AdhanScreenState extends ConsumerState<AdhanScreen> {
                 children: [
                   if (missing.isEmpty)
                     Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Icon(
                           AppIcons.checkCircle,
@@ -334,7 +347,24 @@ class _AdhanScreenState extends ConsumerState<AdhanScreen> {
                           size: AppIconSize.inline,
                         ),
                         const SizedBox(width: AppSpacing.unit),
-                        Expanded(child: Text(l10n.adhanStatusOk)),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                l10n.adhanStatusOk,
+                                style: theme.titleMedium,
+                              ),
+                              if (next != null)
+                                Text(
+                                  l10n.adhanNext(
+                                    l10n.prayerName(next.$1),
+                                    l10n.timeOf(next.$2, settings),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
                       ],
                     ),
                   for (final (i, item) in missing.indexed) ...[
@@ -359,17 +389,6 @@ class _AdhanScreenState extends ConsumerState<AdhanScreen> {
                           if (mounted) await _check();
                         },
                         child: Text(item.action),
-                      ),
-                    ),
-                  ],
-                  if (!isIOS) ...[
-                    const Divider(height: AppSpacing.unit * 3),
-                    Text(l10n.adhanBrands, style: theme.bodySmall),
-                    Align(
-                      alignment: AlignmentDirectional.centerEnd,
-                      child: TextButton(
-                        onPressed: () => context.push(AppRoutes.reminderHelp),
-                        child: Text(l10n.adhanBrandsMore),
                       ),
                     ),
                   ],
@@ -416,6 +435,18 @@ class _AdhanScreenState extends ConsumerState<AdhanScreen> {
                 ),
             ],
           ),
+          // Battery saving and the habits of some makers: advice, not a fault.
+          if (!isIOS) ...[
+            gap,
+            ListGroup(
+              children: [
+                NavRow(
+                  title: l10n.adhanTrouble,
+                  onTap: () => context.push(AppRoutes.reminderHelp),
+                ),
+              ],
+            ),
+          ],
           if (!on) const OnTimeCard(),
           gap,
           SectionHeader(l10n.adhanListenHeader),

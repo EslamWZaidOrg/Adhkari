@@ -1,3 +1,6 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:adhkari/features/reminders/adhan_button.dart';
+import 'package:adhkari/app/router.dart';
 import 'package:adhkari/app/widgets/widgets.dart';
 import 'package:adhkari/app/labels.dart';
 import 'package:adhkari/core/content.dart';
@@ -129,6 +132,50 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  testWidgets('the bell of the adhan says its state and is easy to hit', (
+    tester,
+  ) async {
+    _tall(tester);
+    for (final (alerts, label) in [
+      (const PrayerAlerts(), _l10n.adhanButtonOff),
+      (const PrayerAlerts().withAdhan(true), _l10n.adhanButtonOn),
+    ]) {
+      await TestApp(settings: _withCity.copyWith(prayerAlerts: alerts))
+          .pump(tester);
+      final bell = find.byType(AdhanButton);
+      final size = tester.getSize(bell);
+      expect(size.width >= 48 && size.height >= 48, isTrue);
+      expect(find.byTooltip(label), findsOneWidget);
+    }
+  });
+
+  testWidgets('Hanafi Asr shows only to who has it on, to switch it off', (
+    tester,
+  ) async {
+    _tall(tester);
+    final app = TestApp(
+      settings: _withCity.copyWith(prayer: cairo.copyWith(hanafi: true)),
+    );
+    await app.pump(tester);
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(NavigationBar)),
+    );
+    container.read(routerProvider).push(AppRoutes.prayerTimes).ignore();
+    await tester.pumpAndSettle();
+    final row = find.text(_l10n.hanafiAsr);
+    await tester.scrollUntilVisible(
+      row,
+      200,
+      scrollable: find.byType(Scrollable).hitTestable().first,
+    );
+    await tester.ensureVisible(row);
+    await tester.pumpAndSettle();
+    await tester.tap(row);
+    await tester.pumpAndSettle();
+    expect(container.read(settingsProvider).prayer!.hanafi, isFalse);
+    expect(row, findsNothing);
+  });
 
   testWidgets('rings and the suggested dhikr lead on', (tester) async {
     _tall(tester);
