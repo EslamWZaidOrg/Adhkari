@@ -11,12 +11,21 @@ import 'package:material_ui/material_ui.dart';
 
 /// The text of one dhikr as both reading screens show it, scrolling on its own.
 class DhikrPage extends ConsumerWidget {
-  const DhikrPage(this.dhikr, {this.times, this.footer = const [], super.key});
+  const DhikrPage(
+    this.dhikr, {
+    this.times,
+    this.header,
+    this.footer = const [],
+    super.key,
+  });
 
   final Dhikr dhikr;
 
   /// The number of times of this reading, when it is not that of the content.
   final int? times;
+
+  /// Stands over everything else.
+  final Widget? header;
 
   /// Follows the text on the screen of a single dhikr.
   final List<Widget> footer;
@@ -35,6 +44,7 @@ class DhikrPage extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          ?header,
           if (occasion != null) OccasionHeading(occasion),
           DhikrText(dhikr, fontSize: settings.readingFontSize),
           if (namesVerses(dhikr)) ...[

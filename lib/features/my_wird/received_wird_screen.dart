@@ -9,10 +9,12 @@ import 'package:adhkari/core/content.dart';
 import 'package:adhkari/core/database.dart';
 import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/core/wird_code.dart';
+import 'package:adhkari/features/dhikr/dhikr_screen.dart';
 import 'package:adhkari/features/dhikr/dhikr_text.dart';
 import 'package:adhkari/features/my_wird/incoming_wird.dart';
 import 'package:adhkari/features/my_wird/my_wird_controller.dart';
 import 'package:adhkari/features/my_wird/send_wird_sheet.dart';
+import 'package:adhkari/features/my_wird/sender.dart';
 import 'package:adhkari/l10n/generated/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -25,6 +27,24 @@ class ReceivedWirdScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final result = ref.watch(receivedWirdProvider);
+    // One dhikr is opened itself, not as a list.
+    if (result case SharedWird(entries: [final only])) {
+      if (ref.watch(contentProvider).byId(only.id) case final dhikr?) {
+        return DhikrScreen(
+          dhikr,
+          key: ObjectKey(result),
+          received: (
+            line: senderGreeting(
+              AppLocalizations.of(context),
+              name: result.name,
+              count: 1,
+              hadith: !dhikr.isCounted,
+            ),
+            times: only.times,
+          ),
+        );
+      }
+    }
     return Scaffold(
       appBar: AppBar(),
       body: switch (result) {
@@ -283,22 +303,11 @@ class _PreviewState extends ConsumerState<_Preview> {
         Semantics(
           header: true,
           child: Text(
-            l10n.familyReceived,
+            senderGreeting(l10n, name: name, count: widget.wird.entries.length),
             textAlign: TextAlign.center,
             style: theme.headlineSmall,
           ),
         ),
-        if (name.isNotEmpty) ...[
-          const SizedBox(height: AppSpacing.unit),
-          Text(
-            name,
-            textAlign: TextAlign.center,
-            textDirection: isArabic(name)
-                ? TextDirection.rtl
-                : TextDirection.ltr,
-            style: theme.titleMedium?.copyWith(color: context.colors.gold),
-          ),
-        ],
         const SizedBox(height: AppSpacing.unit),
         if (known.isNotEmpty)
           Text(

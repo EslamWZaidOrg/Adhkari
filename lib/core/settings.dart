@@ -5,6 +5,7 @@ import 'package:adhkari/core/database.dart';
 import 'package:adhkari/core/day_logic.dart';
 import 'package:adhkari/core/prayer_times.dart';
 import 'package:adhkari/core/sync.dart';
+import 'package:adhkari/core/wird_code.dart';
 import 'package:flutter/foundation.dart' show immutable;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart' show Locale, ThemeMode;
@@ -368,6 +369,7 @@ class SharePrefs {
     this.translation = true,
     this.withText = false,
     this.qr = true,
+    this.senderName = '',
   });
 
   /// Damaged values fall back to the defaults.
@@ -398,6 +400,10 @@ class SharePrefs {
       translation: flag('translation', defaults.translation),
       withText: flag('withText', defaults.withText),
       qr: flag('qr', defaults.qr),
+      senderName: switch (json['senderName']) {
+        final String name => cleanWirdName(name),
+        _ => defaults.senderName,
+      },
     );
   }
 
@@ -427,6 +433,9 @@ class SharePrefs {
   /// The download code of the app, while the app has a public link.
   final bool qr;
 
+  /// The name last typed to send with a link. It stays on the phone.
+  final String senderName;
+
   SharePrefs copyWith({
     String? look,
     ShareFormat? format,
@@ -439,6 +448,7 @@ class SharePrefs {
     bool? translation,
     bool? withText,
     bool? qr,
+    String? senderName,
   }) => SharePrefs(
     look: look ?? this.look,
     format: format ?? this.format,
@@ -451,6 +461,7 @@ class SharePrefs {
     translation: translation ?? this.translation,
     withText: withText ?? this.withText,
     qr: qr ?? this.qr,
+    senderName: senderName ?? this.senderName,
   );
 
   Map<String, dynamic> toJson() => {
@@ -466,6 +477,7 @@ class SharePrefs {
     'translation': translation,
     'withText': withText,
     'qr': qr,
+    'senderName': senderName,
   };
 }
 

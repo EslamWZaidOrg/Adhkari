@@ -1,9 +1,11 @@
 import 'dart:async';
 
 import 'package:adhkari/app/router.dart';
+import 'package:adhkari/core/content.dart';
 import 'package:adhkari/core/platform.dart';
 import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/core/wird_code.dart';
+import 'package:adhkari/features/my_wird/sender.dart';
 import 'package:adhkari/features/reminders/link_opener.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -71,6 +73,13 @@ class WirdInbox {
   /// Shows [result] on the preview screen, now or after the introduction.
   void open(WirdCodeResult result) {
     _ref.read(receivedWirdProvider.notifier).show(result);
+    if (result case SharedWird(:final entries)) {
+      final content = _ref.read(contentProvider);
+      _ref.read(replyOwedProvider.notifier).owe({
+        for (final e in entries)
+          if (content.byId(e.id) != null) e.id,
+      });
+    }
     _waiting = true;
     _deliver();
   }

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:adhkari/app/icons.dart';
 import 'package:adhkari/app/labels.dart';
 import 'package:adhkari/app/tokens.dart';
@@ -8,6 +10,7 @@ import 'package:adhkari/core/platform.dart';
 import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/core/wird_code.dart';
 import 'package:adhkari/features/my_wird/incoming_wird.dart';
+import 'package:adhkari/features/my_wird/sender.dart';
 import 'package:adhkari/features/my_wird/wird_qr.dart';
 import 'package:adhkari/features/share/share_sheet.dart';
 import 'package:adhkari/l10n/generated/app_localizations.dart';
@@ -20,12 +23,13 @@ import 'package:material_ui/material_ui.dart';
 String composeWirdMessage(
   AppLocalizations l10n, {
   required String code,
+  required int count,
   String name = '',
   String? page,
 }) {
   final clean = cleanWirdName(name);
   return [
-    if (clean.isEmpty) l10n.familyMessage else l10n.familyMessageNamed(clean),
+    senderGreeting(l10n, name: clean, count: count),
     if (page != null) ...['', l10n.familyMessageLink, wirdLink(page, code)],
     '',
     l10n.familyMessageHow,
@@ -128,7 +132,7 @@ class _Choice extends StatelessWidget {
 }
 
 /// Names the wird, shows what goes, and sends it: as a message, or as a QR code
-/// for those in the same room. The name is not kept.
+/// for those in the same room. The name is kept for the next time.
 class WirdSendSheet extends ConsumerStatefulWidget {
   const WirdSendSheet(this.wird, {super.key});
 
@@ -139,7 +143,9 @@ class WirdSendSheet extends ConsumerStatefulWidget {
 }
 
 class _WirdSendSheetState extends ConsumerState<WirdSendSheet> {
-  final _name = TextEditingController();
+  late final _name = TextEditingController(
+    text: ref.read(settingsProvider).share.senderName,
+  );
   bool _qr = false;
   String? _message;
 
@@ -158,9 +164,11 @@ class _WirdSendSheetState extends ConsumerState<WirdSendSheet> {
     final text = composeWirdMessage(
       l10n,
       code: code,
+      count: widget.wird.length,
       name: _name.text,
       page: ref.read(wirdPageProvider),
     );
+    _remember();
     var opened = false;
     try {
       opened = await ref.read(platformProvider).shareText(text);
@@ -172,7 +180,11 @@ class _WirdSendSheetState extends ConsumerState<WirdSendSheet> {
     }
   }
 
+  void _remember() =>
+      unawaited(ref.read(settingsProvider.notifier).rememberSender(_name.text));
+
   Future<void> _copy(String code) async {
+    _remember();
     final l10n = AppLocalizations.of(context);
     await Clipboard.setData(ClipboardData(text: code));
     if (mounted) setState(() => _message = l10n.familyCodeCopied);
@@ -201,12 +213,7 @@ class _WirdSendSheetState extends ConsumerState<WirdSendSheet> {
       children: [
         TextField(
           controller: _name,
-          inputFormatters: [
-            TextInputFormatter.withFunction(
-              (old, next) =>
-                  next.text.runes.length > maxWirdNameLength ? old : next,
-            ),
-          ],
+          inputFormatters: [senderNameFormatter],
           onChanged: (_) => setState(() => _message = null),
           textInputAction: TextInputAction.done,
           decoration: InputDecoration(

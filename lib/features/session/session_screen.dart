@@ -18,6 +18,8 @@ import 'package:adhkari/features/dhikr/dhikr_pager.dart';
 import 'package:adhkari/features/dhikr/documentation_sheet.dart';
 import 'package:adhkari/features/dhikr/favorite_button.dart';
 import 'package:adhkari/features/dhikr/quiet_action.dart';
+import 'package:adhkari/features/my_wird/my_wird_controller.dart';
+import 'package:adhkari/features/my_wird/sender.dart';
 import 'package:adhkari/features/session/reading_controller.dart';
 import 'package:adhkari/features/session/session_controller.dart';
 import 'package:adhkari/features/session/session_state.dart';
@@ -556,7 +558,19 @@ class _Finished extends ConsumerWidget {
               ],
             ),
             // Under everything that ends the reading, so it delays nothing.
-            if (!onlySkipped) SendOfferCard(session.items),
+            if (!onlySkipped)
+              if (controller is MyWirdController)
+                // Answering the sender comes before sending on.
+                ReplyOffer(
+                  key: const ValueKey('reply'),
+                  read: {
+                    for (final item in session.items)
+                      if (item.isComplete) item.dhikr.id,
+                  },
+                  otherwise: SendOfferCard(session.items),
+                )
+              else
+                SendOfferCard(session.items),
           ],
         ),
       ),
