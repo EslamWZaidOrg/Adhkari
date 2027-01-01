@@ -535,7 +535,10 @@ class RecitationController extends Notifier<Recitation?> {
   Future<void> _completed() async {
     final now = state!;
     if (now.plan != null) {
-      await _advance(null);
+      // The file may end just as a jump back was asked for: that step has
+      // not been heard yet.
+      final asked = _jumpedTo;
+      await (asked == null ? _advance(null) : _play(asked));
       return;
     }
     final next = now.reading.after(now.surah.number);

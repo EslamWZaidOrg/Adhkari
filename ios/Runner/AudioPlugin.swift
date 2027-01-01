@@ -39,7 +39,8 @@ final class AudioPlugin: NSObject, FlutterPlugin {
       result(nil)
     case "resume":
       activate()
-      player?.playImmediately(atRate: speed)
+      // A rate, unlike playImmediately, still waits for enough to be there.
+      player?.rate = speed
       result(nil)
     case "speed":
       speed = Float(call.arguments as? Double ?? 1)
@@ -118,7 +119,7 @@ final class AudioPlugin: NSObject, FlutterPlugin {
     // Keeps the pitch of the voice at other speeds.
     item.audioTimePitchAlgorithm = .timeDomain
     activate()
-    next.playImmediately(atRate: speed)
+    next.rate = speed
     endGap()
     return true
   }

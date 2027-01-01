@@ -183,7 +183,10 @@ class Downloads extends Notifier<DownloadsState> {
             changed: true,
           );
         } on RecitationException catch (e) {
-          if (run != _cancel) continue;
+          if (run != _cancel) {
+            store.delete(reading.id, surah);
+            continue;
+          }
           state = state.copyWith(problem: () => e.problem, changed: true);
         }
       }

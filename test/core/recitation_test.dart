@@ -48,9 +48,8 @@ void main() {
       expect(timings.fits(_ms(5000)), isFalse);
       // As one reading serves: 35 seconds of times for 110 seconds of sound.
       final other = VerseTimings.parse(
-        File(
-          'test/fixtures/mp3quran/timing_read113_surah112.json',
-        ).readAsStringSync(),
+        File('test/fixtures/mp3quran/timing_read113_surah112.json')
+            .readAsStringSync(),
         verses: 4,
       )!;
       expect(other.fits(_ms(110200)), isFalse);
@@ -134,10 +133,7 @@ void main() {
       expect(part.has(first), isTrue);
       expect(part.before(first), isNull);
       expect(part.after(part.surahs!.last), isNull);
-      expect(
-        catalog.fallback.audioUrl(2).toString(),
-        endsWith('/002.mp3'),
-      );
+      expect(catalog.fallback.audioUrl(2).toString(), endsWith('/002.mp3'));
     });
 
     test('leaves out an address outside the hosts', () {
@@ -180,41 +176,46 @@ void main() {
     );
   });
 
-  test('a download stops without a connection and goes on when asked', () async {
-    final folder = Directory.systemTemp.createTempSync('recitations');
-    addTearDown(() => folder.deleteSync(recursive: true));
-    final transport = FakeRecitations()..timings = sampleTimings;
-    final container = ProviderContainer(
-      overrides: [
-        recitationTransportProvider.overrideWithValue(transport),
-        recitationStoreProvider.overrideWith((ref) => RecitationStore(folder)),
-      ],
-    );
-    addTearDown(container.dispose);
-    container.listen(downloadsProvider, (_, _) {});
-    final downloads = container.read(downloadsProvider.notifier);
-    final reading = testReadings.fallback;
+  test(
+    'a download stops without a connection and goes on when asked',
+    () async {
+      final folder = Directory.systemTemp.createTempSync('recitations');
+      addTearDown(() => folder.deleteSync(recursive: true));
+      final transport = FakeRecitations()..timings = sampleTimings;
+      final container = ProviderContainer(
+        overrides: [
+          recitationTransportProvider.overrideWithValue(transport),
+          recitationStoreProvider.overrideWith(
+            (ref) => RecitationStore(folder),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+      container.listen(downloadsProvider, (_, _) {});
+      final downloads = container.read(downloadsProvider.notifier);
+      final reading = testReadings.fallback;
 
-    expect(await downloads.sizeOf(reading, [112, 113]), 2000);
-    transport.offline = true;
-    await downloads.add(reading, [112, 113]);
-    await pumpEventQueue();
-    var state = container.read(downloadsProvider);
-    expect(state.problem, RecitationProblem.offline);
-    expect(state.queue.length, 2);
+      expect(await downloads.sizeOf(reading, [112, 113]), 2000);
+      transport.offline = true;
+      await downloads.add(reading, [112, 113]);
+      await pumpEventQueue();
+      var state = container.read(downloadsProvider);
+      expect(state.problem, RecitationProblem.offline);
+      expect(state.queue.length, 2);
 
-    transport.offline = false;
-    await downloads.retry();
-    await pumpEventQueue();
-    state = container.read(downloadsProvider);
-    expect(state.queue, isEmpty);
-    final store = await container.read(recitationStoreProvider.future);
-    expect(store.stored().single.surahs, [112, 113]);
-    expect(store.times(reading.id, 112), sampleTimings);
+      transport.offline = false;
+      await downloads.retry();
+      await pumpEventQueue();
+      state = container.read(downloadsProvider);
+      expect(state.queue, isEmpty);
+      final store = await container.read(recitationStoreProvider.future);
+      expect(store.stored().single.surahs, [112, 113]);
+      expect(store.times(reading.id, 112), sampleTimings);
 
-    await downloads.delete(reading.id);
-    expect(store.stored(), isEmpty);
-  });
+      await downloads.delete(reading.id);
+      expect(store.stored(), isEmpty);
+    },
+  );
 
   test('the choices survive a damaged value', () {
     expect(RecitationPrefs.decode('{').reading, isNull);

@@ -89,9 +89,9 @@ Future<_Player> _open(
 
 /// Surah 112, four verses, like the recorded times.
 Future<void> _start(WidgetTester tester, {int verse = 1}) async {
-  await _container(
-    tester,
-  ).read(recitationProvider.notifier).start(surah: 112, verse: verse);
+  await _container(tester)
+      .read(recitationProvider.notifier)
+      .start(surah: 112, verse: verse);
   await tester.pumpAndSettle();
 }
 
@@ -134,7 +134,9 @@ void main() {
     expect(player.of('stop'), isNotEmpty);
   });
 
-  testWidgets('follows the verse, and the buttons outside work', (tester) async {
+  testWidgets('follows the verse, and the buttons outside work', (
+    tester,
+  ) async {
     final app = TestApp();
     final player = await _open(tester, app);
     await _start(tester, verse: 2);
@@ -164,9 +166,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(_now(tester)!.surah.number, 113);
 
-    _container(
-      tester,
-    ).read(recitationProvider.notifier).setSleep(sleepAtSurahEnd);
+    _container(tester)
+        .read(recitationProvider.notifier)
+        .setSleep(sleepAtSurahEnd);
     await player.say('state', {'token': player.token, 'state': 'completed'});
     await tester.pumpAndSettle();
     expect(_now(tester), isNull);
@@ -186,9 +188,11 @@ void main() {
     tester,
   ) async {
     final app = TestApp();
-    final player = await _open(tester, app, AppRoutes.quranRead(
-      const VerseRef(112, 1),
-    ));
+    final player = await _open(
+      tester,
+      app,
+      AppRoutes.quranRead(const VerseRef(112, 1)),
+    );
     await tester.tapOnText(
       find.textRange.ofSubstring(testQuran.verse(const VerseRef(112, 1))),
     );
@@ -304,92 +308,87 @@ void main() {
   for (final language in AppLanguage.values) {
     for (final mode in [ThemeMode.light, ThemeMode.dark]) {
       for (final senior in [false, true]) {
-        testWidgets(
-          'fits a small screen with large text: '
-          '${language.code}, ${mode.name}, senior $senior',
-          (tester) async {
-            useSmallScreen(tester, textScale: 2);
-            final folder = Directory.systemTemp.createTempSync('recitations');
-            addTearDown(() => folder.deleteSync(recursive: true));
-            File('${folder.path}/118/112.mp3')
-              ..parent.createSync(recursive: true)
-              ..writeAsBytesSync([1]);
-            File('${folder.path}/118/113.mp3.part').writeAsBytesSync([1]);
-            final app = TestApp(
-              settings: AppSettings(
-                onboarded: true,
-                language: language,
-                themeMode: mode,
-                seniorMode: senior,
-              ),
-            )..downloadsDir = folder;
-            final player = await _open(tester, app);
-            final handle = tester.ensureSemantics();
+        testWidgets('fits a small screen with large text: '
+            '${language.code}, ${mode.name}, senior $senior', (tester) async {
+          useSmallScreen(tester, textScale: 2);
+          final folder = Directory.systemTemp.createTempSync('recitations');
+          addTearDown(() => folder.deleteSync(recursive: true));
+          File('${folder.path}/118/112.mp3')
+            ..parent.createSync(recursive: true)
+            ..writeAsBytesSync([1]);
+          File('${folder.path}/118/113.mp3.part').writeAsBytesSync([1]);
+          final app = TestApp(
+            settings: AppSettings(
+              onboarded: true,
+              language: language,
+              themeMode: mode,
+              seniorMode: senior,
+            ),
+          )..downloadsDir = folder;
+          final player = await _open(tester, app);
+          final handle = tester.ensureSemantics();
 
-            Future<void> check() async {
-              expect(tester.takeException(), isNull);
-              await expectLater(
-                tester,
-                meetsGuideline(androidTapTargetGuideline),
-              );
-              await expectLater(
-                tester,
-                meetsGuideline(labeledTapTargetGuideline),
-              );
-            }
+          Future<void> check() async {
+            expect(tester.takeException(), isNull);
+            await expectLater(
+              tester,
+              meetsGuideline(androidTapTargetGuideline),
+            );
+            await expectLater(
+              tester,
+              meetsGuideline(labeledTapTargetGuideline),
+            );
+          }
 
-            await _start(tester, verse: 2);
+          await _start(tester, verse: 2);
+          await check();
+          for (final route in [
+            AppRoutes.quran,
+            AppRoutes.quranRead(const VerseRef(112, 1)),
+            AppRoutes.listenDownloads,
+            AppRoutes.listenReciters,
+            AppRoutes.listen,
+          ]) {
+            await _go(tester, route);
             await check();
-            for (final route in [
-              AppRoutes.quran,
-              AppRoutes.quranRead(const VerseRef(112, 1)),
-              AppRoutes.listenDownloads,
-              AppRoutes.listenReciters,
-              AppRoutes.listen,
-            ]) {
-              await _go(tester, route);
-              await check();
-            }
-            await _go(tester, AppRoutes.listenDownloads);
-            final surahs = find.text(
-              language == AppLanguage.arabic ? 'السور' : 'Surahs',
-            );
-            await tester.scrollUntilVisible(
-              surahs,
-              200,
-              scrollable: find.byType(Scrollable).first,
-            );
-            await tester.tap(surahs);
-            await tester.pumpAndSettle();
-            await check();
+          }
+          await _go(tester, AppRoutes.listenDownloads);
+          final surahs = find.text(
+            language == AppLanguage.arabic ? 'السور' : 'Surahs',
+          );
+          await tester.scrollUntilVisible(
+            surahs,
+            200,
+            scrollable: find.byType(Scrollable).first,
+          );
+          await tester.tap(surahs);
+          await tester.pumpAndSettle();
+          await check();
 
-            await tester.tap(
-              find
-                  .descendant(
-                    of: find.byType(MiniPlayer),
-                    matching: find.byType(InkWell),
-                  )
-                  .first,
-            );
-            await tester.pumpAndSettle();
-            expect(find.byType(PlayerPanel), findsOneWidget);
-            await check();
-            final repeat = find.text(
-              language == AppLanguage.arabic
-                  ? 'ردّد معايا'
-                  : 'Memorize with me',
-            );
-            await tester.ensureVisible(repeat);
-            await tester.pumpAndSettle();
-            await tester.tap(repeat);
-            await tester.pumpAndSettle();
-            expect(find.byType(RepeatPanel), findsOneWidget);
-            await check();
-            handle.dispose();
-            expect(player.of('play'), isNotEmpty);
-            await _stop(tester);
-          },
-        );
+          await tester.tap(
+            find
+                .descendant(
+                  of: find.byType(MiniPlayer),
+                  matching: find.byType(InkWell),
+                )
+                .first,
+          );
+          await tester.pumpAndSettle();
+          expect(find.byType(PlayerPanel), findsOneWidget);
+          await check();
+          final repeat = find.text(
+            language == AppLanguage.arabic ? 'ردّد معايا' : 'Memorize with me',
+          );
+          await tester.ensureVisible(repeat);
+          await tester.pumpAndSettle();
+          await tester.tap(repeat);
+          await tester.pumpAndSettle();
+          expect(find.byType(RepeatPanel), findsOneWidget);
+          await check();
+          handle.dispose();
+          expect(player.of('play'), isNotEmpty);
+          await _stop(tester);
+        });
       }
     }
   }
