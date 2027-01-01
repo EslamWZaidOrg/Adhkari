@@ -132,6 +132,8 @@ void main() {
     tester,
   ) async {
     _tall(tester);
+    // Its day falls in Ramadan, whose card makes the page longer still.
+    tester.view.physicalSize = const Size(412, 3600);
     await TestApp(
       settings: const AppSettings(onboarded: true, seniorMode: true),
     ).pump(tester);

@@ -412,6 +412,9 @@ void main() {
           prayer: cairo,
           prayerAlerts: const PrayerAlerts(enabled: true, before: 15),
           nudges: const NudgeSettings(enabled: true),
+          // The day of the test falls in Ramadan. Its card would be measured
+          // half under the dock; season_card_test measures it whole.
+          seasons: const SeasonSettings(enabled: false),
         );
         for (final large in [true, false]) {
           final name =
