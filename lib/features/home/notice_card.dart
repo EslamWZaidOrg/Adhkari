@@ -47,7 +47,6 @@ class HomeNoticeCard extends ConsumerWidget {
     final allowed = ref.watch(notificationsAllowedProvider).value;
     final exact = ref.watch(exactAlarmsAllowedProvider).value;
     final myWird = ref.watch(myWirdProvider);
-    final counts = ref.watch(myWirdCountsProvider);
     final cards = ref.watch(memoCardsProvider).value;
     final verses = ref.watch(quranMemoCardsProvider).value;
     final dhikr = ref.watch(suggestionProvider).value;
@@ -110,7 +109,6 @@ class HomeNoticeCard extends ConsumerWidget {
         sharedInAll: settings.shareStats.total,
         wirdFinished: finished,
         myWirdSize: myWird.length,
-        myWirdDone: myWirdDone(myWird, counts),
         reviewsDue: due.length,
         senior: settings.seniorMode,
         dismissedDay: settings.noticeDay,
@@ -190,12 +188,6 @@ class HomeNoticeCard extends ConsumerWidget {
         l10n.homeNoticeReviews,
         l10n.homeNoticeReviewsAction,
         () => push(due.first),
-      ),
-      HomeNotice.myWirdUnfinished => (
-        AppIcons.myWird,
-        l10n.homeNoticeMyWird,
-        l10n.homeNoticeMyWirdAction,
-        () => push(AppRoutes.myWird),
       ),
       HomeNotice.myWirdEmpty => (
         AppIcons.myWird,

@@ -9,9 +9,11 @@ import 'package:adhkari/app/widgets/widgets.dart';
 import 'package:adhkari/core/clock.dart';
 import 'package:adhkari/core/content.dart';
 import 'package:adhkari/core/day_logic.dart';
-import 'package:adhkari/features/quran/quran_home_card.dart';
 import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/features/home/hero_card.dart';
+import 'package:adhkari/features/home/home_summary.dart';
+import 'package:adhkari/features/home/week_card.dart';
+import 'package:adhkari/features/my_wird/my_wird_controller.dart';
 import 'package:adhkari/features/home/layout.dart';
 import 'package:adhkari/features/home/next_prayer_card.dart';
 import 'package:adhkari/features/home/notice_card.dart';
@@ -47,6 +49,8 @@ class HomeScreen extends ConsumerWidget {
         if (content.has(k)) k,
     ];
     final shared = ref.watch(suggestionProvider).value;
+    // A wird of the user has its row, so it needs no shortcut besides.
+    final hasMyWird = ref.watch(myWirdProvider)?.isNotEmpty ?? false;
 
     return Scaffold(
       body: SafeArea(
@@ -78,11 +82,12 @@ class HomeScreen extends ConsumerWidget {
                 ),
               ),
             ],
+            const AppEntrance(index: 2, child: HomeSummary()),
             _between,
             const AppEntrance(index: 2, child: NextPrayerCard()),
+            const AppEntrance(index: 3, child: WeekCard()),
             AppEntrance(index: 3, child: HomeNoticeCard(kind ?? hour)),
             const AppEntrance(index: 3, child: SeasonCard()),
-            const AppEntrance(index: 3, child: QuranHomeCard()),
             // Always as many children: a lazy list matches them by place, and
             // the picture arrives a moment after the rest.
             if (shared == null) ...const [
@@ -106,7 +111,9 @@ class HomeScreen extends ConsumerWidget {
                   const SizedBox(height: 4),
                   ShortcutGrid([
                     for (final shortcut in homeShortcuts)
-                      if (shortcut.shown?.call(content) ?? true) shortcut,
+                      if ((shortcut.shown?.call(content) ?? true) &&
+                          !(hasMyWird && shortcut.icon == AppIcons.myWird))
+                        shortcut,
                   ], large: senior),
                 ],
               ),

@@ -67,17 +67,27 @@ void main() {
     await tester.tap(find.byTooltip('أذكار جاهزة'));
     await tester.pumpAndSettle();
     await tester.tap(
-      find.text(dhikr.text.replaceAll('\n', ' '), findRichText: true),
+      find.descendant(
+        of: find.byType(BottomSheet),
+        matching: find.text(
+          dhikr.text.replaceAll('\n', ' '),
+          findRichText: true,
+        ),
+      ),
     );
     await tester.pumpAndSettle();
-    expect((await app.db.select(app.db.tasbihEntries).getSingle()).count, 2);
+    // The count of before stays with counting without a text.
+    expect(await app.db.select(app.db.tasbihEntries).get(), isEmpty);
     expect(find.byType(DhikrText), findsOneWidget);
     expect(find.text('٠'), findsOneWidget);
 
     await app.kill(tester);
     await _open(tester, app, AppRoutes.tasbih);
     expect(find.byType(DhikrText), findsOneWidget);
-    expect(await app.db.readValue('tasbih'), contains(dhikr.id));
+    expect(
+      await app.db.readValue('tasbih'),
+      contains(tasbihCountId(devContent, dhikr)),
+    );
 
     for (var i = 0; i < dhikr.repeat && i < 200; i++) {
       await tester.tap(_counter);
@@ -86,11 +96,114 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('وصلت للهدف'), findsOneWidget);
 
-    await tester.tap(find.text('شيل الذكر'));
+    await tester.tap(find.byTooltip('شيل الذكر'));
     await tester.pumpAndSettle();
     expect(find.byType(DhikrText), findsNothing);
     expect(find.text('وصلت للهدف'), findsNothing);
-    expect(find.text('حدّد الهدف'), findsOneWidget);
+    expect(find.text('دورات من ٣٣'), findsOneWidget);
+    expect(find.text('٢'), findsOneWidget);
+  });
+
+  test('a bead passes only when its share of the goal is counted', () {
+    expect(tasbihBeads(0, null), 0);
+    expect(tasbihBeads(33, null), 33);
+    expect(tasbihBeads(34, null), 1);
+    expect(tasbihBeads(66, null), 33);
+    expect(tasbihBeads(3, 100), 0);
+    expect(tasbihBeads(99, 100), 32);
+    expect(tasbihBeads(100, 100), 33);
+    expect(tasbihBeads(150, 100), 33);
+    expect(tasbihBeads(1, 3), 11);
+  });
+
+  test('the buttons are short records of the content, reviewed', () {
+    for (final id in tasbihButtonIds) {
+      final dhikr = devContent.byId(id);
+      expect(dhikr, isNotNull, reason: id);
+      expect(dhikr!.reviewed, isTrue, reason: id);
+      expect(normalizeForSearch(dhikr.text).length, lessThan(40), reason: id);
+    }
+  });
+
+  testWidgets('each dhikr keeps its own count and rounds go on', (
+    tester,
+  ) async {
+    final app = TestApp();
+    await app.db.writeValue(
+      'tasbih',
+      '{"count":0,"counts":{"${tasbihButtonIds[0]}":32},"day":"2026-03-10"}',
+    );
+    await _open(tester, app, AppRoutes.tasbih);
+    Future<void> press(Finder finder) async {
+      await tester.ensureVisible(finder);
+      await tester.pumpAndSettle();
+      await tester.tap(finder);
+      await tester.pumpAndSettle();
+    }
+
+    final first = find.byKey(ValueKey('tasbih-${tasbihButtonIds[0]}'));
+    final second = find.byKey(ValueKey('tasbih-${tasbihButtonIds[1]}'));
+    await press(first);
+    await press(_counter);
+    expect(app.platform.buzzes.last, isTrue);
+    expect(find.text('كملت الدورة ١ · المجموع ٣٣'), findsOneWidget);
+    await press(_counter);
+    expect(app.platform.buzzes.last, isFalse);
+    expect(find.text('الدورة ٢ · المجموع ٣٤'), findsOneWidget);
+
+    await press(second);
+    await press(_counter);
+    expect(find.text('الدورة ١ · المجموع ١'), findsOneWidget);
+    await press(first);
+    expect(find.text('الدورة ٢ · المجموع ٣٤'), findsOneWidget);
+
+    await press(find.text('ابدأ من جديد'));
+    expect(find.text('دوس على السبحة وابدأ'), findsOneWidget);
+    // Today's count of the dhikr stays on its button.
+    expect(
+      find.descendant(of: first, matching: find.text('النهارده: ٣٤')),
+      findsOneWidget,
+    );
+    await press(find.text('تراجع'));
+    expect(find.text('الدورة ٢ · المجموع ٣٤'), findsOneWidget);
+    expect(await app.db.select(app.db.tasbihEntries).get(), isEmpty);
+    await press(find.text('تراجع'));
+    expect(find.text('كملت الدورة ١ · المجموع ٣٣'), findsOneWidget);
+  });
+
+  testWidgets('a new day starts from zero and logs what was left', (
+    tester,
+  ) async {
+    final app = TestApp();
+    await app.db.writeValue(
+      'tasbih',
+      '{"count":5,"counts":{"":5},"done":{"":9},"day":"2026-03-08",'
+          '"at":"2026-03-08T21:00:00.000"}',
+    );
+    await _open(tester, app, AppRoutes.tasbih);
+    expect(find.text('دوس على السبحة وابدأ'), findsOneWidget);
+    final entry = await app.db.select(app.db.tasbihEntries).getSingle();
+    expect((entry.count, entry.finishedAt.day), (5, 8));
+  });
+
+  testWidgets('the volume keys count on this tab only, when asked', (
+    tester,
+  ) async {
+    final app = TestApp(
+      settings: const AppSettings(onboarded: true, volumeCount: true),
+    );
+    await _open(tester, app, AppRoutes.tasbih);
+    expect(app.platform.capturing, isTrue);
+    app.platform.onVolumeKey!();
+    await tester.pumpAndSettle();
+    expect(find.text('الدورة ١ · المجموع ١'), findsOneWidget);
+
+    ProviderScope.containerOf(tester.element(find.byType(NavigationBar)))
+        .read(routerProvider)
+        .go(AppRoutes.home);
+    await tester.pumpAndSettle();
+    expect(app.platform.capturing, isFalse);
+    expect(app.platform.onVolumeKey, isNull);
   });
 
   testWidgets('stored tasbih states, old and with a missing dhikr', (

@@ -23,7 +23,6 @@ HomeNotice? _notice({
   int sharedInAll = 0,
   bool finished = false,
   int myWird = 3,
-  int myWirdDone = 3,
   int reviews = 0,
   bool senior = false,
   String? dismissed,
@@ -42,7 +41,6 @@ HomeNotice? _notice({
     sharedInAll: sharedInAll,
     wirdFinished: finished,
     myWirdSize: myWird,
-    myWirdDone: myWirdDone,
     reviewsDue: reviews,
     senior: senior,
     dismissedDay: dismissed,
@@ -77,20 +75,8 @@ void main() {
 
   test('what the user started comes before the offers', () {
     expect(_notice(reviews: 1, offer: true), HomeNotice.reviews);
-    expect(_notice(myWirdDone: 1, offer: true), HomeNotice.myWirdUnfinished);
-    // Not yet behind in the morning.
-    expect(_notice(hour: WirdKind.morning, myWirdDone: 0), isNull);
-    expect(_notice(myWirdDone: 0), HomeNotice.myWirdUnfinished);
-  });
-
-  test('two waiting things take turns by the day', () {
-    final seen = [
-      for (var i = 0; i < 4; i++)
-        _notice(day: addDays(_day, i), reviews: 1, myWirdDone: 1),
-    ];
-    expect(seen.toSet(), {HomeNotice.reviews, HomeNotice.myWirdUnfinished});
-    expect(seen[0], isNot(seen[1]));
-    expect(seen[0], seen[2]);
+    // An unfinished wird of the user is not a notice: it has its own row.
+    expect(_notice(myWird: 3), isNull);
   });
 
   test('the rest vary from day to day, the same all day', () {
@@ -99,7 +85,6 @@ void main() {
       remindersOff: true,
       noCity: true,
       myWird: 0,
-      myWirdDone: 0,
       canShare: true,
     );
     expect(

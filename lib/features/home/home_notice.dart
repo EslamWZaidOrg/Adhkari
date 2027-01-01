@@ -18,7 +18,6 @@ enum HomeNotice {
   thursdayPicture,
   fridayPicture,
   reviews,
-  myWirdUnfinished,
 
   /// A newer version is in the store.
   update,
@@ -54,7 +53,6 @@ class HomeFacts {
     this.sharedInAll = 0,
     this.wirdFinished = false,
     this.myWirdSize = 0,
-    this.myWirdDone = 0,
     this.reviewsDue = 0,
     this.senior = false,
     this.dismissedDay,
@@ -89,7 +87,6 @@ class HomeFacts {
   /// The wird of this hour is finished.
   final bool wirdFinished;
   final int myWirdSize;
-  final int myWirdDone;
   final int reviewsDue;
 
   /// Senior mode is told less.
@@ -121,15 +118,8 @@ HomeNotice? homeNotice(HomeFacts facts) {
   HomeNotice? today(List<HomeNotice> notices) =>
       notices.isEmpty ? null : notices[turn % notices.length];
 
-  // Something the user started. In the morning their own wird is not yet
-  // behind, unless it was begun.
-  final waiting = today([
-    if (facts.reviewsDue > 0) HomeNotice.reviews,
-    if (facts.myWirdDone < facts.myWirdSize &&
-        (facts.myWirdDone > 0 || facts.hour != WirdKind.morning))
-      HomeNotice.myWirdUnfinished,
-  ]);
-  if (waiting != null) return waiting;
+  // Something the user started. Their own wird has its row under "today".
+  if (facts.reviewsDue > 0) return HomeNotice.reviews;
   if (facts.hasUpdate) return HomeNotice.update;
   if (facts.offerDailyDhikr && !facts.senior) return HomeNotice.offerDailyDhikr;
   return today([

@@ -502,7 +502,8 @@ class AppDatabase extends _$AppDatabase {
           ]))
           .watch();
 
-  Future<void> addTasbih(DateTime at, int count, int? target) =>
+  /// The id of the new entry, for a reset that is taken back.
+  Future<int> addTasbih(DateTime at, int count, int? target) =>
       into(tasbihEntries).insert(
         TasbihEntriesCompanion.insert(
           finishedAt: at,
@@ -510,6 +511,9 @@ class AppDatabase extends _$AppDatabase {
           target: Value(target),
         ),
       );
+
+  Future<void> removeTasbih(int id) =>
+      (delete(tasbihEntries)..where((t) => t.id.equals(id))).go();
 
   Future<void> clearTasbihLog() => delete(tasbihEntries).go();
 
