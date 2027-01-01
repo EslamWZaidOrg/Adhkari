@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:adhkari/app/icons.dart';
 import 'package:adhkari/app/labels.dart';
 import 'package:adhkari/app/router.dart';
@@ -133,6 +135,11 @@ class MemorizeView extends ConsumerWidget {
                 if (quran != null)
                   for (final card in laterVerses) passage(card, showDate: true),
               ],
+              const SizedBox(height: AppSpacing.unit),
+              FilledButton(
+                onPressed: () => unawaited(chooseQuranPassage(context)),
+                child: Text(l10n.qhChooseSurah, textAlign: TextAlign.center),
+              ),
               const SizedBox(height: AppSpacing.unit),
               OutlinedButton(
                 onPressed: openLibrary,
@@ -292,7 +299,15 @@ class _Welcome extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 32),
-              FilledButton(onPressed: onChoose, child: Text(l10n.chooseDhikr)),
+              FilledButton(
+                onPressed: () => unawaited(chooseQuranPassage(context)),
+                child: Text(l10n.qhChooseSurah, textAlign: TextAlign.center),
+              ),
+              const SizedBox(height: AppSpacing.unit),
+              OutlinedButton(
+                onPressed: onChoose,
+                child: Text(l10n.chooseDhikr),
+              ),
             ],
           ),
         ),

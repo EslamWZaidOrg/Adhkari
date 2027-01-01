@@ -529,6 +529,13 @@ class ReminderService {
           payload: NotificationTarget.khatmaPayload,
           details: _details(l10n, withSnooze: false, withStart: false),
         );
+      case QuranDue():
+        return _Notice(
+          title: l10n.qhNotifyTitle,
+          body: l10n.qhNotifyBody,
+          payload: NotificationTarget.quranPayload,
+          details: _details(l10n, withSnooze: false, withStart: false),
+        );
       case final PlannedPrayer prayer:
         return _prayerNotice(prayer, settings, l10n);
       case final PlannedSeason season:

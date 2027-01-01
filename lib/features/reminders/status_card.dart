@@ -279,6 +279,7 @@ class _Next extends ConsumerWidget {
       },
       MyWirdDue() => l10n.notifMyWirdRow,
       ReviewsDue() => l10n.notifMemoRow,
+      QuranDue() => l10n.qhDaily,
       PlannedShare() => l10n.notifNextPicture,
       PlannedMessage() => l10n.msgSwitch,
       PlannedNudge(dhikr: null) => l10n.fridayTitle,
