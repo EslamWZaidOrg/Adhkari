@@ -10,6 +10,9 @@ const ramadanMonth = 9;
 
 enum Eid { fitr, adha }
 
+/// The one card of the season that the home screen shows.
+enum SeasonCardKind { ramadan, eid, nearRamadan, friday }
+
 /// The fast of Ramadan counts down to [at]: to maghrib while it lasts, and to
 /// fajr through the night.
 typedef FastingTarget = ({bool iftar, DateTime at});
@@ -37,11 +40,23 @@ class SeasonMoment {
   /// The day of Ramadan, or null in other months.
   int? get ramadanDay => hijri.month == ramadanMonth ? hijri.day : null;
 
+  /// Al-Fitr for its three days, in which a country that saw the moon later
+  /// can still correct the date.
   Eid? get eid => switch ((hijri.month, hijri.day)) {
-    (10, 1) => Eid.fitr,
+    (10, <= 3) => Eid.fitr,
     (12, 10) => Eid.adha,
     _ => null,
   };
+
+  /// The 29th and 30th of Shaban, when some countries begin a day earlier.
+  bool get nearRamadan => hijri.month == ramadanMonth - 1 && hijri.day >= 29;
+
+  SeasonCardKind? get card {
+    if (ramadanDay != null) return SeasonCardKind.ramadan;
+    if (eid != null) return SeasonCardKind.eid;
+    if (nearRamadan) return SeasonCardKind.nearRamadan;
+    return friday ? SeasonCardKind.friday : null;
+  }
 }
 
 /// [adjustment] is the user's correction of the Hijri date, in days. Without a

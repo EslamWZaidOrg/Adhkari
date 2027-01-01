@@ -166,4 +166,22 @@ void main() {
       }
     }
   });
+
+  test('the card of Friday speaks for its picture', () {
+    for (final slot in ShareSlot.values) {
+      HomeNotice? notice({required bool card}) => homeNotice(
+        HomeFacts(
+          day: '2027-01-08',
+          hour: WirdKind.morning,
+          canShare: true,
+          noCity: true,
+          slot: slot,
+          fridayCard: card,
+          senior: true,
+        ),
+      );
+      expect(notice(card: true), HomeNotice.noCity);
+      expect(notice(card: false), isNot(HomeNotice.noCity));
+    }
+  });
 }

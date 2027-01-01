@@ -41,6 +41,7 @@ class HomeFacts {
     this.remindersOff = false,
     this.noCity = false,
     this.slot,
+    this.fridayCard = false,
     this.canShare = false,
     this.sharedToday = 0,
     this.sharedInAll = 0,
@@ -67,6 +68,10 @@ class HomeFacts {
   /// The weekly picture of this moment, if any.
   final ShareSlot? slot;
 
+  /// The card of Friday shows: with the picture card below, the notice about
+  /// the picture would be the third word about Friday.
+  final bool fridayCard;
+
   /// There is a dhikr to send.
   final bool canShare;
   final int sharedToday;
@@ -92,7 +97,7 @@ HomeNotice? homeNotice(HomeFacts facts) {
   if (facts.late) return HomeNotice.late;
   if (facts.dismissedDay == facts.day) return null;
   final canShare = facts.canShare && facts.sharedToday == 0;
-  if (canShare && facts.slot != null) {
+  if (canShare && facts.slot != null && !facts.fridayCard) {
     return facts.slot == ShareSlot.thursday
         ? HomeNotice.thursdayPicture
         : HomeNotice.fridayPicture;

@@ -60,6 +60,71 @@ void main() {
     expect(find.text(_ar.seasonIftarAt), findsNothing);
   });
 
+  testWidgets('before Ramadan a quiet card can start it a day sooner', (
+    tester,
+  ) async {
+    _tall(tester);
+    final app = TestApp(
+      now: DateTime(_ramadan.year, _ramadan.month, _ramadan.day - 1, 12),
+      settings: _withCity,
+    );
+    await app.pump(tester);
+    expect(find.text(_ar.seasonRamadanSoon), findsOneWidget);
+    await _tap(tester, find.text(_ar.seasonFixDate));
+    await _tap(tester, find.byTooltip(_ar.hijriLater));
+    expect(find.text(_ar.seasonIftarAt), findsOneWidget);
+    expect(find.text(_ar.seasonRamadanSoon), findsNothing);
+  });
+
+  testWidgets('the Eid after Ramadan can correct the date', (tester) async {
+    _tall(tester);
+    var day = _ramadan;
+    while (hijriDateOf(day).month == 9) {
+      day = DateTime(day.year, day.month, day.day + 1, 12);
+    }
+    await TestApp(now: day, settings: _withCity).pump(tester);
+    expect(find.text(_ar.seasonEidFitr), findsOneWidget);
+    await _tap(tester, find.text(_ar.seasonFixDate));
+    await _tap(tester, find.byTooltip(_ar.hijriEarlier));
+    expect(find.text(_ar.seasonIftarAt), findsOneWidget);
+    expect(find.text(_ar.seasonEidFitr), findsNothing);
+  });
+
+  testWidgets('the card of Friday drops the notice of its picture', (
+    tester,
+  ) async {
+    _tall(tester);
+    final quiet = _withCity.copyWith(nudgeOfferDone: true);
+    await TestApp(now: _friday, settings: quiet).pump(tester);
+    expect(find.text(_ar.homeNoticeFriday), findsNothing);
+    final off = TestApp(
+      now: _friday,
+      settings: quiet.copyWith(seasons: const SeasonSettings(enabled: false)),
+    );
+    await off.kill(tester);
+    await off.pump(tester);
+    expect(find.text(_ar.homeNoticeFriday), findsOneWidget);
+  });
+
+  testWidgets('the two Friday reminders stand together, each named', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(412, 6000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final app = TestApp(settings: _withCity);
+    app.reminders.allowed = true;
+    await app.pump(tester);
+    GoRouter.of(tester.element(find.byType(NavigationBar)))
+        .go(AppRoutes.reminders);
+    await tester.pumpAndSettle();
+    expect(find.text(_ar.fridayTitle), findsOneWidget);
+    await _tap(tester, find.text(_ar.seasonFridaySwitch));
+    final stored = await AppSettings.load(app.db);
+    expect(stored.seasons.friday, isTrue);
+    expect(stored.nudges.friday, isFalse);
+  });
+
   testWidgets('Friday opens its records and offers the reminder once', (
     tester,
   ) async {

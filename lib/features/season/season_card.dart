@@ -36,8 +36,9 @@ const fridayIds = [
 
 const _kahf = 18;
 
-/// The one card of the season, if any: Ramadan before an Eid before Friday. It
-/// stands under the notice of the home screen, which is more pressing.
+/// The one card of the season, if any: Ramadan before an Eid, before the days
+/// that lead to Ramadan, before Friday. It stands under the notice of the home
+/// screen, which is more pressing.
 class SeasonCard extends ConsumerWidget {
   const SeasonCard({super.key});
 
@@ -51,19 +52,53 @@ class SeasonCard extends ConsumerWidget {
       prayer: settings.prayer,
       adjustment: settings.hijriAdjustment,
     );
-    final Widget card;
-    if (moment.ramadanDay != null) {
-      card = _Ramadan(moment);
-    } else if (moment.eid case final eid?) {
-      card = _Eid(eid);
-    } else if (moment.friday) {
-      card = _Friday(night: moment.night);
-    } else {
-      return const SizedBox.shrink();
-    }
+    final kind = moment.card;
+    if (kind == null) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsetsDirectional.only(top: AppSpacing.unit * 2),
-      child: card,
+      child: switch (kind) {
+        SeasonCardKind.ramadan => _Ramadan(moment),
+        SeasonCardKind.eid => _Eid(moment.eid!),
+        SeasonCardKind.nearRamadan => _NearRamadan(friday: moment.friday),
+        SeasonCardKind.friday => _Friday(night: moment.night),
+      },
+    );
+  }
+}
+
+/// Opens the correction of the Hijri date, for who sees the moon another day.
+class _FixDate extends StatelessWidget {
+  const _FixDate();
+
+  @override
+  Widget build(BuildContext context) => TextButton(
+    onPressed: () => _showDateFix(context),
+    child: Text(AppLocalizations.of(context).seasonFixDate),
+  );
+}
+
+class _NearRamadan extends ConsumerWidget {
+  const _NearRamadan({required this.friday});
+
+  final bool friday;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    return _Frame(
+      icon: AppIcons.moon,
+      title: l10n.seasonRamadanSoon,
+      children: [
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          runSpacing: 4,
+          children: [
+            if (friday) ..._fridayActions(context, ref),
+            const _FixDate(),
+          ],
+        ),
+      ],
     );
   }
 }
@@ -121,6 +156,11 @@ class _Eid extends StatelessWidget {
       children: [
         const SizedBox(height: 8),
         Text(l10n.seasonEidNote, style: Theme.of(context).textTheme.bodyMedium),
+        const SizedBox(height: 4),
+        const Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: _FixDate(),
+        ),
       ],
     );
   }
@@ -272,10 +312,7 @@ class _Ramadan extends ConsumerWidget {
                 label: Text(l10n.seasonFastingAdhkar),
               ),
             if (moment.friday) ..._fridayActions(context, ref),
-            TextButton(
-              onPressed: () => _showDateFix(context),
-              child: Text(l10n.seasonFixDate),
-            ),
+            const _FixDate(),
           ],
         ),
         if (settings.prayer != null &&
