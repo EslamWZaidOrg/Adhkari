@@ -48,22 +48,27 @@ void main() {
     );
   });
 
-  test('an iPhone shares the App Store, never the page of the Android file', () {
-    _onIPhone(() {
-      final container = ProviderContainer();
-      addTearDown(container.dispose);
-      expect(container.read(appLinkProvider), appStoreUrl);
-      // A wird travels as its code: the store page cannot open it.
-      expect(container.read(wirdPageProvider), isNull);
-    });
-  });
+  test(
+    'an iPhone shares the App Store, never the page of the Android file',
+    () {
+      _onIPhone(() {
+        final container = ProviderContainer();
+        addTearDown(container.dispose);
+        expect(container.read(appLinkProvider), appStoreUrl);
+        // A wird travels as its code: the store page cannot open it.
+        expect(container.read(wirdPageProvider), isNull);
+      });
+    },
+  );
 
   test('the privacy text of the iPhone names no other platform', () {
     for (final language in ['ar', 'en']) {
-      final text = File(
-        'assets/legal/privacy_${language}_ios.txt',
-      ).readAsStringSync();
-      expect(text, isNot(matches(RegExp('android|google', caseSensitive: false))));
+      final text = File('assets/legal/privacy_${language}_ios.txt')
+          .readAsStringSync();
+      expect(
+        text,
+        isNot(matches(RegExp('android|google', caseSensitive: false))),
+      );
       expect(text, contains('iCloud'));
     }
   });
