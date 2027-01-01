@@ -1,4 +1,5 @@
 import * as admin from './admin';
+import { announceAgain, announceDue } from './announce';
 import * as app from './app';
 import * as auth from './auth';
 import type { Admin, Env } from './env';
@@ -62,6 +63,7 @@ const routes: [string, string, Handler][] = [
   ['POST', 'items/:id/move', (c) => admin.moveItem(c.env, c.request, c.admin, c.id)],
   ['POST', 'items/:id/schedule', (c) => admin.scheduleItem(c.env, c.request, c.admin, c.id)],
   ['POST', 'items/:id/state', (c) => admin.setState(c.env, c.request, c.admin, c.id)],
+  ['POST', 'items/:id/notify', (c) => announceAgain(c.env, c.admin, c.id)],
   ['POST', 'items/:id/pin', (c) => admin.setPinned(c.env, c.request, c.admin, c.id)],
   ['POST', 'items/:id/restore', (c) => admin.restoreItem(c.env, c.request, c.admin, c.id)],
   ['DELETE', 'items/:id', (c) => admin.trashItem(c.env, c.admin, c.id, c.url.searchParams.get('forever') === '1')],
@@ -88,8 +90,10 @@ const routes: [string, string, Handler][] = [
 /** All a reviewer may ask for. Anything not listed, also anything added later, is for admins. */
 function reviewerMay(method: string, pattern: string): boolean {
   if (pattern === 'logout' || pattern === 'overview' || pattern === 'media') return true;
-  // What people send is content too.
-  if (/^(items|categories|submissions)(\/|$)/.test(pattern)) return true;
+  // Telling everybody of an item is for admins, like the messages.
+  if (pattern === 'items/:id/notify') return false;
+  // What people send is decided by admins only.
+  if (/^(items|categories)(\/|$)/.test(pattern)) return true;
   // Reading and deciding; the sheets themselves are loaded and taken out by an admin.
   if (pattern === 'review') return method === 'GET';
   return pattern === 'review/:id';
@@ -165,6 +169,8 @@ export default {
     else {
       await app.pushDue(env);
       await admin.runSchedule(env);
+      // After the plan, so that what it just published is told of.
+      await announceDue(env);
     }
   },
 } satisfies ExportedHandler<Env>;

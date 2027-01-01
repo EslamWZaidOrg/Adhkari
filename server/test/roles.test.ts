@@ -25,6 +25,8 @@ describe('the reviewer role', () => {
     const { checker } = await reviewer();
     const no: [string, string, unknown?][] = [
       ['GET', 'stats'],
+      ['GET', 'submissions'],
+      ['POST', 'items/x/notify', {}],
       ['GET', 'history'],
       ['GET', 'admins'],
       ['POST', 'admins', {}],

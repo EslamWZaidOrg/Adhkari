@@ -34,10 +34,20 @@ export interface Row {
   tw: number | null;
   th: number | null;
   tb: number | null;
+  push_id: string | null;
+  push_state: 'waiting' | 'sending' | 'sent' | 'failed' | 'off' | null;
+  push_text: string | null;
+  push_at: string | null;
+  push_error: string | null;
+  /** How many items share its notification. */
+  push_items: number;
 }
 
-export const SELECT_ITEMS = `SELECT i.*, m.width AS iw, m.height AS ih, m.bytes AS ib, t.width AS tw, t.height AS th, t.bytes AS tb
-  FROM items i LEFT JOIN media m ON m.name = i.image LEFT JOIN media t ON t.name = i.thumb`;
+export const SELECT_ITEMS = `SELECT i.*, m.width AS iw, m.height AS ih, m.bytes AS ib, t.width AS tw, t.height AS th, t.bytes AS tb,
+    p.state AS push_state, p.text AS push_text, p.push_at, p.push_error,
+    (SELECT COUNT(*) FROM items x WHERE x.push_id = i.push_id) AS push_items
+  FROM items i LEFT JOIN media m ON m.name = i.image LEFT JOIN media t ON t.name = i.thumb
+  LEFT JOIN item_pushes p ON p.id = i.push_id`;
 
 export function mediaShape(origin: string, name: string | null, width: number | null, height: number | null, bytes: number | null) {
   if (!name || width === null) return null;
@@ -60,6 +70,10 @@ export function publicItem(row: Row, origin: string, withBody: boolean) {
     pinned: row.pinned === 1,
     publishedAt: row.published_at,
     updatedAt: row.updated_at,
+    // Sent by push, so that a phone that gets those does not notify of it again.
+    ...((row.push_state === 'sending' || row.push_state === 'sent') && {
+      announced: { id: row.push_id, text: row.push_text, at: row.push_at, one: row.push_items === 1 },
+    }),
   };
 }
 
