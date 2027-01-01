@@ -17,6 +17,7 @@ import 'package:adhkari/core/quran_search.dart';
 import 'package:adhkari/core/recitation.dart';
 import 'package:adhkari/core/recitation_net.dart';
 import 'package:adhkari/core/recitation_store.dart';
+import 'package:adhkari/features/always/always_providers.dart';
 import 'package:adhkari/features/listen/listen_data.dart';
 import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/features/prayer/city_screen.dart';
@@ -370,6 +371,7 @@ class TestApp {
     this.showsUnreviewed = true,
     this.welcome = false,
     this.ask = false,
+    this.always = false,
     this.launch,
     this.link,
     this.extra = const [],
@@ -389,6 +391,10 @@ class TestApp {
   /// Whether the one-time offer of reminders may appear. Off for the same
   /// reason.
   final bool ask;
+
+  /// Whether the page of the adhan and its card may appear. Off for the same
+  /// reason.
+  final bool always;
 
   /// The notification or widget tap that started the app.
   final NotificationTarget? launch;
@@ -429,6 +435,7 @@ class TestApp {
     welcomeEnabledProvider.overrideWithValue(welcome),
     launchTargetProvider.overrideWithValue(launch),
     reminderAskEnabledProvider.overrideWithValue(ask),
+    alwaysEnabledProvider.overrideWithValue(always),
     appLinkProvider.overrideWithValue(link),
     // No test reaches the real library: it is off, or brings its own.
     if (extra.isEmpty) libraryUrlProvider.overrideWithValue(null),

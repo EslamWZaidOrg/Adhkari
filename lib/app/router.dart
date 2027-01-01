@@ -1,3 +1,4 @@
+import 'package:adhkari/features/always/always_screen.dart';
 import 'package:adhkari/app/app_shell.dart';
 import 'package:adhkari/app/tokens.dart';
 import 'package:adhkari/core/content.dart';
@@ -105,6 +106,7 @@ abstract final class AppRoutes {
       '/prayer-guide/${prayer.name}';
   static const adhan = '/adhan';
   static const voiceDhikr = '/voice-dhikr';
+  static const always = '/always';
   static const cities = '/cities';
   static const qibla = '/qibla';
   static const prayerMonth = '/prayer-month';
@@ -338,6 +340,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       _page(AppRoutes.reminderHelp, (_) => const ReminderHelpScreen()),
       _page(AppRoutes.prayerTimes, (_) => const PrayerTimesScreen()),
       _page(AppRoutes.adhan, (_) => const AdhanScreen()),
+      _page(AppRoutes.always, (_) => const AlwaysScreen()),
       _page(AppRoutes.voiceDhikr, (_) => const VoiceScreen()),
       _page(
         '/prayer-guide/:prayer',

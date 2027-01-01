@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math';
 
+import 'package:adhkari/features/always/always_providers.dart';
 import 'package:adhkari/app/router.dart';
 import 'package:adhkari/app/theme.dart';
 import 'package:adhkari/core/clock.dart';
@@ -166,8 +167,10 @@ class _AdhkariAppState extends ConsumerState<AdhkariApp> {
   void _welcome() {
     final ask = ref.read(reminderAskProvider);
     final welcome = ref.read(welcomePresenterProvider);
+    final opener = ref.read(soundSetupOpenerProvider);
     unawaited(() async {
-      final asked = await ask.maybeShow();
+      // One thing at a time: the page of the adhan comes before the offer.
+      final asked = opener.maybeOpen() || await ask.maybeShow();
       if (mounted) await welcome.enter(card: !asked);
     }());
   }

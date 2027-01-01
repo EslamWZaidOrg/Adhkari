@@ -8,7 +8,7 @@ import android.content.ComponentName
 import android.content.Context
 
 /**
- * Every few hours: asks the library what is new, and plans the reminders of the coming days, so that
+ * Every few hours: sets the alarms of the adhan and the spoken dhikr again, asks the library what is new, and plans the reminders of the coming days, so that
  * they do not run out when the app is not opened. The work is in Dart: refreshInBackground in lib/main.dart.
  *
  * It does not ask Android to wait for a network, which would need another permission. Without one the
@@ -36,6 +36,8 @@ class LibraryNewsJob : JobService() {
     private var work: BackgroundDart? = null
 
     override fun onStartJob(params: JobParameters): Boolean {
+        // Also the watchdog: the next alarms are set again from what is kept.
+        KeepAlive.rearm(this)
         if (MainActivity.isVisible) {
             // The app does its own work while it is used. Tried again a little later.
             jobFinished(params, true)

@@ -2,6 +2,7 @@ import 'package:adhkari/app/router.dart';
 import 'package:adhkari/core/audio.dart';
 import 'package:adhkari/core/prayer_times.dart';
 import 'package:adhkari/core/settings.dart';
+import 'package:adhkari/features/reminders/prayer_planner.dart';
 import 'package:adhkari/features/reminders/notification_target.dart';
 import 'package:adhkari/features/reminders/reminder_service.dart';
 import 'package:adhkari/l10n/generated/app_localizations.dart';
@@ -310,29 +311,26 @@ void main() {
       });
     });
 
-    test(
-      'plays an adhan itself and leaves the rest to notifications',
-      () async {
-        final db = memoryDatabase();
-        addTearDown(db.close);
-        final today = DateTime.now();
-        await ReminderService().sync(
-          db: db,
-          settings: AppSettings(
-            prayer: cairo,
-            message: const AppMessage(enabled: false),
-            libraryNews: false,
-            prayerAlerts: const PrayerAlerts(enabled: true)
-                .withSound(PrayerTime.dhuhr, adhan),
-          ),
-          content: devContent,
-          now: DateTime(today.year, today.month, today.day + 1, 0, 1),
-        );
-        // Fourteen dhuhrs with the adhan; at the time of the other four, and
-        // before all five, a notification.
-        expect(adhans, hasLength(14));
-        expect(scheduled, hasLength(14 * 9));
-      },
-    );
+    test('plays an adhan itself and leaves the rest to notifications', () async {
+      final db = memoryDatabase();
+      addTearDown(db.close);
+      final today = DateTime.now();
+      await ReminderService().sync(
+        db: db,
+        settings: AppSettings(
+          prayer: cairo,
+          message: const AppMessage(enabled: false),
+          libraryNews: false,
+          prayerAlerts: const PrayerAlerts(enabled: true)
+              .withSound(PrayerTime.dhuhr, adhan),
+        ),
+        content: devContent,
+        now: DateTime(today.year, today.month, today.day + 1, 0, 1),
+      );
+      // Five weeks of dhuhrs with the adhan; at the time of the other four, and
+      // before all five, a notification.
+      expect(adhans, hasLength(nativePrayerDays));
+      expect(scheduled, hasLength(14 * 9));
+    });
   });
 }

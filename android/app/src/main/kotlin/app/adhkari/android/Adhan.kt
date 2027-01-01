@@ -1,6 +1,8 @@
 package app.adhkari.android
 
+import android.app.ActivityManager
 import android.app.AlarmManager
+import android.app.ApplicationExitInfo
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -22,6 +24,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.IBinder
 import android.os.PowerManager
+import android.os.SystemClock
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.ServiceCompat
@@ -49,6 +52,10 @@ object Adhan {
     private const val KEY = "planned"
     private const val DONE = "doneUpTo"
     private const val TEST = "test"
+
+    /** The last one that should have sounded, and what became of it. Read by [KeepAlive]. */
+    const val LAST_AT = "lastAt"
+    const val LAST_RESULT = "lastResult"
 
     /** How far ahead the button to try the adhan sets its alarm. */
     private const val TEST_MS = 10_000L
@@ -125,7 +132,59 @@ object Adhan {
         .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
         .build()
 
-    private fun store(context: Context) = context.getSharedPreferences(STORE, Context.MODE_PRIVATE)
+    fun store(context: Context) = context.getSharedPreferences(STORE, Context.MODE_PRIVATE)
+
+    /** "played", or why it did not: the names of AdhanTrouble in lib/features/always, and "call", "silentPhone", "dnd". */
+    fun record(context: Context, item: JSONObject, result: String) {
+        if (item.optBoolean("test")) return
+        store(context).edit().putLong(LAST_AT, item.getLong("at")).putString(LAST_RESULT, result).apply()
+    }
+
+    /** An alarm that never came: the watchdog. Called before anything drops a past one from the plan. */
+    fun noteMissed(context: Context) {
+        val now = System.currentTimeMillis()
+        val store = store(context)
+        val done = store.getLong(DONE, 0)
+        val last = store.getLong(LAST_AT, 0)
+        val missed = planned(context)
+            .filter { val at = it.getLong("at"); at > done && at > last && now - at > LATE_MS }
+            .maxByOrNull { it.getLong("at") } ?: return
+        record(context, missed, reasonOfMiss(context, missed.getLong("at")))
+    }
+
+    /** After the clock was set forward, what seems past was never waited for. */
+    fun forgetPast(context: Context) {
+        val now = System.currentTimeMillis()
+        // One that is due this very moment still comes: the network sets the clock at any time.
+        if (store(context).getLong(DONE, 0) !in (now - LATE_MS)..now) {
+            store(context).edit().putLong(DONE, now - LATE_MS).apply()
+        }
+    }
+
+    /** Why an alarm did not come, as far as the phone can tell. */
+    private fun reasonOfMiss(context: Context, at: Long): String {
+        if (at < System.currentTimeMillis() - SystemClock.elapsedRealtime()) return "off"
+        if (wasStopped(context, at)) return "stopped"
+        val alarms = context.getSystemService(AlarmManager::class.java)
+        if (alarms != null && !canBeExact(alarms)) return "exact"
+        val power = context.getSystemService(PowerManager::class.java)
+        if (power != null && !power.isIgnoringBatteryOptimizations(context.packageName)) return "battery"
+        if (!NotificationManagerCompat.from(context).areNotificationsEnabled()) return "notifications"
+        return "unknown"
+    }
+
+    /** Whether the app was stopped from outside in the day before [at]. Android 11 and later tell. */
+    private fun wasStopped(context: Context, at: Long): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return false
+        return runCatching {
+            context.getSystemService(ActivityManager::class.java)
+                .getHistoricalProcessExitReasons(context.packageName, 0, 8)
+                .any {
+                    it.reason == ApplicationExitInfo.REASON_USER_REQUESTED &&
+                        it.timestamp <= at && at - it.timestamp < 24 * 60 * 60_000L
+                }
+        }.getOrDefault(false)
+    }
 
     private fun planned(context: Context): List<JSONObject> = runCatching {
         val items = JSONArray(store(context).getString(KEY, "[]"))
@@ -133,6 +192,7 @@ object Adhan {
     }.getOrDefault(emptyList())
 
     private fun plan(context: Context, items: List<Map<String, Any>>) {
+        noteMissed(context)
         val now = System.currentTimeMillis()
         val before = planned(context).map { it.getLong("at") }.toSet()
         val kept = JSONArray()
@@ -215,10 +275,17 @@ object Adhan {
     }
 
     fun ring(context: Context) {
+        noteMissed(context)
         val item = take(context)
         scheduleNext(context)
-        if (item == null || !NotificationManagerCompat.from(context).areNotificationsEnabled()) return
+        // Nothing due: it was handled already, or it is so late that noteMissed has told of it.
+        if (item == null) return
+        if (!NotificationManagerCompat.from(context).areNotificationsEnabled()) {
+            record(context, item, "notifications")
+            return
+        }
         if (System.currentTimeMillis() - item.getLong("at") > LATE_MS) {
+            record(context, item, reasonOfMiss(context, item.getLong("at")))
             show(context, quiet(context, item))
             return
         }
@@ -230,7 +297,7 @@ object Adhan {
         val item = runCatching { JSONObject(store(context).getString(TEST, null)!!) }.getOrNull()
         store(context).edit().remove(TEST).apply()
         if (item != null && NotificationManagerCompat.from(context).areNotificationsEnabled()) {
-            sound(context, item)
+            sound(context, item.put("test", true))
         }
     }
 
@@ -249,6 +316,7 @@ object Adhan {
         } catch (_: RuntimeException) {
             // Android 12 and later refuse it after an alarm that was not exact.
             AdhanService.release()
+            record(context, item, if (isBlocked(context)) "blocked" else "played")
             show(context, fallback(context, item))
         }
     }
@@ -332,7 +400,7 @@ object Adhan {
             .build()
 
     /** The recording as the sound of a notification, which needs no service. */
-    private fun fallback(context: Context, item: JSONObject): Notification {
+    fun fallback(context: Context, item: JSONObject): Notification {
         val sound = item.getString("sound")
         // By name: the numbers of resources change from build to build, and a channel keeps this.
         val uri = Uri.parse("android.resource://${context.packageName}/raw/$sound")
@@ -361,7 +429,7 @@ object Adhan {
 class AdhanReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != null) {
-            Adhan.scheduleNext(context)
+            KeepAlive.rearm(context)
         } else if (intent.getBooleanExtra("test", false)) {
             Adhan.ringTest(context.applicationContext)
         } else {
@@ -442,10 +510,19 @@ class AdhanService : Service() {
                 startForeground(Adhan.NOTIFICATION, notification)
             }
         } catch (_: RuntimeException) {
-            finish()
+            // The notification sound then, which needs no service.
+            val held = heldBack()
+            item = null
+            Adhan.record(this, next, held ?: "played")
+            Adhan.show(this, if (held == null) Adhan.fallback(this, next) else Adhan.quiet(this, next))
+            release()
+            stopSelf()
             return
         }
-        if (!maySound()) {
+        val held = heldBack()
+        if (held != null) {
+            // The notification of the prayer stays.
+            Adhan.record(this, next, held)
             finish()
             return
         }
@@ -453,7 +530,12 @@ class AdhanService : Service() {
         // The adhan wins over a recitation, and over a dhikr being said.
         Audio.interrupt()
         VoicePlayer.stop()
-        if (!play(next)) finish()
+        if (play(next)) {
+            Adhan.record(this, next, "played")
+        } else {
+            Adhan.record(this, next, "failed")
+            finish()
+        }
     }
 
     private fun command(action: String, request: Int): PendingIntent = PendingIntent.getService(
@@ -468,10 +550,14 @@ class AdhanService : Service() {
      * silence is sure to hold them back, and in its other settings Android mutes them itself when
      * they are not let through. As a notification: not on a silent phone and not in do-not-disturb.
      */
-    private fun maySound(): Boolean {
-        val audio = getSystemService(AudioManager::class.java) ?: return false
-        if (audio.mode != AudioManager.MODE_NORMAL || Adhan.isBlocked(this)) return false
-        if (!alarm && audio.ringerMode != AudioManager.RINGER_MODE_NORMAL) return false
+    private fun maySound(): Boolean = heldBack() == null
+
+    /** Why it may not sound now, by the words of [Adhan.record]; null when it may. */
+    private fun heldBack(): String? {
+        val audio = getSystemService(AudioManager::class.java) ?: return "failed"
+        if (audio.mode != AudioManager.MODE_NORMAL) return "call"
+        if (Adhan.isBlocked(this)) return "blocked"
+        if (!alarm && audio.ringerMode != AudioManager.RINGER_MODE_NORMAL) return "silentPhone"
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
             val filter = getSystemService(NotificationManager::class.java)?.currentInterruptionFilter
             val held = if (alarm) {
@@ -480,9 +566,9 @@ class AdhanService : Service() {
                 filter != null && filter != NotificationManager.INTERRUPTION_FILTER_ALL &&
                     filter != NotificationManager.INTERRUPTION_FILTER_UNKNOWN
             }
-            if (held) return false
+            if (held) return "dnd"
         }
-        return true
+        return null
     }
 
     private fun play(next: JSONObject): Boolean {

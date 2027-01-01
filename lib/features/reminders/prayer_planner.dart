@@ -8,6 +8,10 @@ import 'package:adhkari/core/settings.dart';
 /// Planned this far ahead. They stop if the app is not opened for so long.
 const prayerDays = 14;
 
+/// What Android plays itself is handed over further ahead, so that the adhan
+/// goes on for who does not open the app for weeks.
+const nativePrayerDays = 35;
+
 /// Ids from 1300 to 1399 for the alerts at the time of a prayer, and from 1600
 /// to 1699 for the ones before it.
 const _prayerBase = 1300;
@@ -56,11 +60,12 @@ Iterable<PlannedPrayer> allPrayerAlerts(
   DateTime now,
   AppSettings settings, {
   bool recordings = true,
+  int days = prayerDays,
 }) sync* {
   final city = settings.prayer;
   final alerts = settings.prayerAlerts;
   if (settings.muted || city == null || !alerts.enabled) return;
-  for (var i = -1; i < prayerDays; i++) {
+  for (var i = -1; i < days; i++) {
     final date = DateTime(now.year, now.month, now.day + i);
     final offset = daysBetween('2000-01-01', dayKey(date)) % _idDays * 5;
     final times = city.timesOn(date);

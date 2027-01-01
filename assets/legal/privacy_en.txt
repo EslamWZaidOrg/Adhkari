@@ -32,7 +32,7 @@ Permissions:
 - Notifications: to show the reminders, adhkar and prayer time alerts you choose. Asked for when you turn them on.
 - Run after restart: to schedule the reminders again.
 - Vibration: while counting and for notifications.
-- Playing sound in the background: for the adhan at prayer time and for a recitation while the screen is off, with a notification that has the button to stop it.
+- Playing sound in the background: for the adhan at prayer time, the short spoken dhikr and a recitation while the screen is off, with a notification. The adhan and the spoken dhikr are on for a new install and you can switch each off. The words are said by a voice of the phone itself and are not sent anywhere.
 - Alarms and reminders (exact alarms): optional, so that a prayer alert arrives on time. You allow it in the settings of the phone.
 - Display over other apps: optional and off until you turn it on, for the short dhikr on the screen. The app reads nothing of what is on your screen.
 - Location (precise or approximate): optional, to work out prayer times and the qibla from where you are. Approximate is enough.

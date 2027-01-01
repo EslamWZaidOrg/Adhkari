@@ -11,6 +11,7 @@ import 'package:adhkari/core/season.dart';
 import 'package:adhkari/core/host.dart';
 import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/core/sync.dart';
+import 'package:adhkari/features/always/always_providers.dart';
 import 'package:adhkari/features/home/home_notice.dart';
 import 'package:adhkari/features/home/layout.dart';
 import 'package:adhkari/features/home/today_card.dart';
@@ -51,6 +52,8 @@ class HomeNoticeCard extends ConsumerWidget {
     final verses = ref.watch(quranMemoCardsProvider).value;
     final dhikr = ref.watch(suggestionProvider).value;
     final finished = isWirdFinished(ref.watch(wirdProgressProvider(hour)));
+    // The card of the adhan says these itself.
+    final sounds = ref.watch(soundsWaitingProvider);
     // Until everything is known, so that one notice does not replace another
     // under the finger.
     if (allowed == null || myWird == null || cards == null || verses == null) {
@@ -80,12 +83,15 @@ class HomeNoticeCard extends ConsumerWidget {
         hasUpdate: newer != null && ref.watch(storeLinkProvider) != null,
         day: day,
         hour: hour,
-        blocked: shouldShowBlockedNotice(
-          settings: settings,
-          content: content,
-          allowed: allowed,
-        ),
+        blocked:
+            !sounds &&
+            shouldShowBlockedNotice(
+              settings: settings,
+              content: content,
+              allowed: allowed,
+            ),
         late:
+            !sounds &&
             exact != null &&
             shouldShowOnTimeNotice(
               settings: settings,
@@ -94,7 +100,7 @@ class HomeNoticeCard extends ConsumerWidget {
             ),
         offerDailyDhikr: !settings.nudgeOfferDone && !settings.nudges.enabled,
         remindersOff: !settings.muted && !anyReminderOn(settings, content),
-        noCity: settings.prayer == null,
+        noCity: !sounds && settings.prayer == null,
         slot: ref.watch(shareMomentProvider).slot,
         fridayCard:
             settings.seasons.enabled &&

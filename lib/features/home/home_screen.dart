@@ -10,6 +10,7 @@ import 'package:adhkari/core/clock.dart';
 import 'package:adhkari/core/content.dart';
 import 'package:adhkari/core/day_logic.dart';
 import 'package:adhkari/core/settings.dart';
+import 'package:adhkari/features/always/sounds_card.dart';
 import 'package:adhkari/features/home/hero_card.dart';
 import 'package:adhkari/features/home/home_summary.dart';
 import 'package:adhkari/features/home/week_card.dart';
@@ -69,6 +70,7 @@ class HomeScreen extends ConsumerWidget {
             const AppEntrance(child: _Header()),
             _between,
             AppEntrance(index: 1, child: HeroCard(kind)),
+            const AppEntrance(index: 1, child: SoundsCard()),
             if (wirds.isNotEmpty) ...[
               _between,
               AppEntrance(

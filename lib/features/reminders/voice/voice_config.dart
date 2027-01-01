@@ -14,7 +14,7 @@ import 'package:adhkari/l10n/generated/app_localizations.dart';
 const voiceLateness = Duration(minutes: 10);
 
 /// How far ahead Android knows when the prayers begin, to keep quiet then.
-const _quietDays = 30;
+const _quietDays = nativePrayerDays;
 
 /// Whether [item] is said by the app itself on Android.
 bool isSpoken(Planned item) => switch (item.source) {

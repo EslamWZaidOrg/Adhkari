@@ -429,6 +429,11 @@ class PrayerSound {
   String get file => 'adhan_$name';
 }
 
+/// [ask]: somebody who updated has not seen the page of the sounds yet.
+/// [waiting]: they put it off, and nothing new sounds. [on]: what was chosen is
+/// in force, also on a new install.
+enum SoundSetup { ask, waiting, on }
+
 /// The notifications of the five prayers: one some minutes before each, and
 /// one at its time. They need a chosen city; the choice is kept until then.
 @immutable
@@ -1092,6 +1097,8 @@ class AppSettings {
     this.bounds = const DayBounds(),
     this.reminders = defaultReminders,
     this.onboarded = false,
+    this.soundSetup = SoundSetup.on,
+    this.autostartSeen = false,
     this.secondsPerWord = defaultSecondsPerWord,
     this.language = AppLanguage.arabic,
     this.showTranslation = false,
@@ -1288,12 +1295,26 @@ class AppSettings {
         defaultKhatmaReminder,
       ),
       voice: VoiceSettings.fromJson(json['voice']),
+      // From before the page of the sounds: it is shown once. Who stopped
+      // every notification keeps that and is not asked.
+      soundSetup:
+          SoundSetup.values.asNameMap()[json['soundSetup']] ??
+          (read('muted', defaults.muted) ? SoundSetup.on : SoundSetup.ask),
+      autostartSeen: read('autostartSeen', defaults.autostartSeen),
       quranReminder: ExtraReminder.fromJson(
         json['quranReminder'],
         defaultQuranReminder,
       ),
     );
   }
+
+  /// A phone that never had the app: the adhan at all five prayers and the
+  /// spoken dhikr are on. They are heard once a city is chosen and
+  /// notifications are allowed.
+  static AppSettings newInstall() => AppSettings(
+    prayerAlerts: const PrayerAlerts().withAdhan(true),
+    voice: const VoiceSettings(enabled: true),
+  );
 
   static const minFontSize = 20.0;
   static const maxFontSize = 44.0;
@@ -1352,6 +1373,13 @@ class AppSettings {
   final DayBounds bounds;
   final Map<WirdKind, ReminderSetting> reminders;
   final bool onboarded;
+
+  /// Where the page of the adhan and the spoken dhikr stands.
+  final SoundSetup soundSetup;
+
+  /// The maker's page that lets the app start by itself was opened. Nothing
+  /// tells whether the switch there was turned on.
+  final bool autostartSeen;
 
   /// Reading speed, learned on the device from the time between counts.
   final double secondsPerWord;
@@ -1496,6 +1524,8 @@ class AppSettings {
     DayBounds? bounds,
     Map<WirdKind, ReminderSetting>? reminders,
     bool? onboarded,
+    SoundSetup? soundSetup,
+    bool? autostartSeen,
     double? secondsPerWord,
     AppLanguage? language,
     bool? showTranslation,
@@ -1542,6 +1572,8 @@ class AppSettings {
     bounds: bounds ?? this.bounds,
     reminders: reminders ?? this.reminders,
     onboarded: onboarded ?? this.onboarded,
+    soundSetup: soundSetup ?? this.soundSetup,
+    autostartSeen: autostartSeen ?? this.autostartSeen,
     secondsPerWord: secondsPerWord ?? this.secondsPerWord,
     language: language ?? this.language,
     showTranslation: showTranslation ?? this.showTranslation,
@@ -1608,6 +1640,8 @@ class AppSettings {
         kind.category: setting.toJson(),
     },
     'onboarded': onboarded,
+    'soundSetup': soundSetup.name,
+    'autostartSeen': autostartSeen,
     'secondsPerWord': secondsPerWord,
     'language': language.code,
     'showTranslation': showTranslation,
@@ -1649,7 +1683,7 @@ class AppSettings {
 
   static Future<AppSettings> load(AppDatabase db) async {
     final stored = await db.readValue(storageKey);
-    if (stored == null) return const AppSettings();
+    if (stored == null) return newInstall();
     try {
       return AppSettings.fromJson(jsonDecode(stored) as Map<String, dynamic>);
     } on Object {

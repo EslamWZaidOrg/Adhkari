@@ -78,7 +78,8 @@
 
 الصلاة
 • مواقيت الصلاة واتجاه القبلة لمدينتك أو لمكانك، محسوبة على جهازك.
-• أذان كامل وقت الصلاة للصلوات التي تختارها، أو نغمة قصيرة، أو بلا تنبيه. لا يعمل الأذان والهاتف صامت أو في وضع عدم الإزعاج.
+• أذان كامل وقت كل صلاة، شغّال من البداية: يظهر بعد اختيار مدينتك والسماح بالإشعارات، ويُسمع والهاتف صامت. يمكنك اختيار نغمة قصيرة أو إيقافه.
+• ذكر قصير يُقال بصوت على مدار اليوم، شغّال من البداية ويمكنك إيقافه.
 • إشعار هادئ على شاشة القفل، إن أردت.
 
 رمضان والجمعة
@@ -148,7 +149,8 @@ Khatma
 
 Prayer
 • Prayer times and the qibla for your city or your location, worked out on your device.
-• A full adhan for the prayers you choose, or a short tone, or nothing. The adhan does not play while the phone is silent or on do not disturb.
+• A full adhan at every prayer, on from the start: it sounds once you chose your city and allowed notifications, also on a silent phone. You can choose a short tone or switch it off.
+• A short spoken dhikr through the day, on from the start; you can switch it off.
 • A quiet notification on the lock screen, if you want it.
 
 Ramadan and Friday
@@ -257,13 +259,13 @@ node store/flatten_png.mjs store/screenshots
 | الإذن | التبرير بالإنجليزي |
 |---|---|
 | `ACCESS_FINE_LOCATION` / `COARSE` | Optional. Read only in the foreground after the user taps "find my location", to compute prayer times and the qibla direction on the device. Never sent off the device. |
-| `SCHEDULE_EXACT_ALARM` | Optional. Lets prayer-time alerts and reminders chosen by the user arrive on time. The user grants it in system settings; without it alarms are inexact. |
+| `SCHEDULE_EXACT_ALARM` | Optional. Lets the adhan, prayer-time alerts, the spoken dhikr and reminders arrive on time. The first run explains it and opens the system page, where the user grants it; without it alarms are inexact. |
 | `SYSTEM_ALERT_WINDOW` | Optional and off by default. Shows a short remembrance (dhikr) card for a few seconds during the day, only if the user turns the feature on and grants the permission. It does not read or capture anything on screen. |
 | `POST_NOTIFICATIONS` | Reminders and prayer alerts the user turns on. |
 | `FOREGROUND_SERVICE` / `FOREGROUND_SERVICE_MEDIA_PLAYBACK` | Plays audio the user asked for: the adhan at the time of a prayer the user chose, Quran recitations the user started, and a short spoken dhikr or prayer time the user turned on. Each shows a notification. (التفاصيل تحت) |
 | `WAKE_LOCK` | Keeps the phone awake while the adhan or a recitation is playing (also used by Firebase Cloud Messaging). |
 
-مفيش `ACCESS_BACKGROUND_LOCATION` ولا `USE_EXACT_ALARM`. (`ACCESS_NETWORK_STATE` و`com.google.android.c2dm.permission.RECEIVE` جايين من Firebase Cloud Messaging.)
+مفيش `ACCESS_BACKGROUND_LOCATION` ولا `USE_EXACT_ALARM` ولا `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`: التطبيق بيفتح صفحة الإعدادات بتاعة النظام بس. (`ACCESS_NETWORK_STATE` و`com.google.android.c2dm.permission.RECEIVE` جايين من Firebase Cloud Messaging.)
 
 ### إعلان الخدمة الأمامية (Foreground service permissions) — جديد في 2.0.0
 
@@ -276,10 +278,10 @@ Google مش هتقبل الإصدار من غيره. الخطوات:
 5. في خانة الوصف الصق النص ده زي ما هو (إنجليزي):
 
 ```
-The app uses a media playback foreground service for three things, each turned on by the user.
-1) Adhan: the user chooses, per prayer, to hear the full call to prayer. At the prayer time an alarm starts the service, which plays the recording (about a minute or two) and shows a notification with a Stop button. It sounds as an alarm, also when the phone is on silent or vibrate unless the user turns that off in the app, and never during a call.
+The app uses a media playback foreground service for three things. The user can switch each of them off.
+1) Adhan: the full call to prayer at the five prayers. It is on for a new install and the first run shows its switch; somebody who updates is asked first. It needs the user's city and the permission for notifications, and can be changed per prayer. At the prayer time an alarm starts the service, which plays the recording (about a minute or two) and shows a notification with a Stop button. It sounds as an alarm, also when the phone is on silent or vibrate unless the user turns that off in the app, and never during a call.
 2) Quran recitation: the user taps play on a recitation. It keeps playing when the screen is off or the app is in the background, with a media notification to pause, skip or close it.
-3) Spoken reminder: the user turns on a short spoken dhikr at chosen times of the day, or a spoken prayer time. An alarm starts the service, which speaks for a few seconds with a notification and ends by itself. It is off by default and stays quiet when the phone is silent, on do not disturb or in a call.
+3) Spoken reminder: a short spoken dhikr through the day, every hour from 9 to 21 unless changed, and a spoken prayer time if chosen. An alarm starts the service, which speaks for a few seconds with a notification and ends by itself. The spoken dhikr is on for a new install, with its switch on the first-run screen, and off after an update until the user turns it on. It stays quiet when the phone is silent, on do not disturb or in a call.
 The service stops when the sound ends or the user stops it.
 ```
 
@@ -292,6 +294,7 @@ If deferred, the adhan or the spoken reminder would not be heard at its time. If
 7. **الفيديو:** Google بتطلب لينك فيديو يوري الاستخدام. صوّر شاشة الموبايل (بالصوت) وارفعه على YouTube كـ **Unlisted** وحط اللينك:
    - افتح التطبيق، شغّل تلاوة، اخرج للشاشة الرئيسية، ونزّل شريط الإشعارات ووري أزرار التشغيل والإغلاق.
    - للأذان: اختار «أذان كامل» لصلاة، وسجّل وقت ميعادها الإشعار وهو شغال، ودوس «إيقاف».
+   - للتشغيل من البداية: ثبّت التطبيق من جديد وسجّل صفحة «خلّي الأذان والذكر شغالين دايمًا» بالمفتاحين.
    - للذكر المنطوق: من إعدادات الإشعارات افتح «ذكر بصوت»، ودوس «جرّبه دلوقتي»، ووري الإشعار وهو بيتنطق.
 8. دوس **Save**، وبعدين ابعت التغييرات للمراجعة مع الإصدار.
 

@@ -49,6 +49,10 @@ object Voice {
     private const val DONE_DHIKR = "doneDhikr"
     private const val DONE_PRAYER = "donePrayer"
 
+    /** The last one that was due, and what became of it. Read by [KeepAlive]. */
+    const val LAST_AT = "lastAt"
+    const val LAST_RESULT = "lastResult"
+
     /** Also in neither of the id ranges of lib/features/reminders. One each, so a new one replaces. */
     const val DHIKR = 975
     const val PRAYER = 976
@@ -100,7 +104,12 @@ object Voice {
         }
     }
 
-    private fun store(context: Context) = context.getSharedPreferences(STORE, Context.MODE_PRIVATE)
+    fun store(context: Context) = context.getSharedPreferences(STORE, Context.MODE_PRIVATE)
+
+    /** "said", or why not: the words of voiceHeldBack in lib/features/always. */
+    fun record(context: Context, result: String) {
+        store(context).edit().putLong(LAST_AT, System.currentTimeMillis()).putString(LAST_RESULT, result).apply()
+    }
 
     private fun config(context: Context): JSONObject = runCatching {
         JSONObject(store(context).getString(KEY, "{}")!!)
@@ -232,7 +241,13 @@ object Voice {
             dhikr != null -> dhikrItem(config, dhikr.second)
             else -> null
         }
-        if (item == null || !notify(context, item)) {
+        if (item == null) {
+            pending.finish()
+            return
+        }
+        if (!notify(context, item)) {
+            val off = !NotificationManagerCompat.from(context).areNotificationsEnabled()
+            record(context, if (off) "notifications" else "busy")
             pending.finish()
             return
         }
@@ -263,27 +278,31 @@ object Voice {
     }
 
     /** As a notification sounds: not on a silent or vibrating phone and not in do-not-disturb. */
-    fun maySound(context: Context, item: JSONObject): Boolean {
-        val audio = context.getSystemService(AudioManager::class.java) ?: return false
-        if (busy(context) || audio.ringerMode != AudioManager.RINGER_MODE_NORMAL) return false
-        if (audio.getStreamVolume(AudioManager.STREAM_NOTIFICATION) == 0) return false
+    fun maySound(context: Context, item: JSONObject): Boolean = heldBack(context, item) == null
+
+    /** Why it is shown without a sound now, by the words of [record]; null when it may sound. */
+    private fun heldBack(context: Context, item: JSONObject): String? {
+        val audio = context.getSystemService(AudioManager::class.java) ?: return "failed"
+        if (busy(context)) return "busy"
+        if (audio.ringerMode != AudioManager.RINGER_MODE_NORMAL) return "silentPhone"
+        if (audio.getStreamVolume(AudioManager.STREAM_NOTIFICATION) == 0) return "volume"
         // Not over the music or the video of another app. The prayer time is worth it.
-        if (!item.optBoolean("prayer") && audio.isMusicActive) return false
+        if (!item.optBoolean("prayer") && audio.isMusicActive) return "media"
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
             val manager = context.getSystemService(NotificationManager::class.java)
             val filter = manager?.currentInterruptionFilter
             if (filter != null && filter != NotificationManager.INTERRUPTION_FILTER_ALL &&
                 filter != NotificationManager.INTERRUPTION_FILTER_UNKNOWN
             ) {
-                return false
+                return "dnd"
             }
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = context.getSystemService(NotificationManager::class.java)
                 ?.getNotificationChannel(channelId(item))
-            if (channel?.importance == NotificationManager.IMPORTANCE_NONE) return false
+            if (channel?.importance == NotificationManager.IMPORTANCE_NONE) return "blocked"
         }
-        return true
+        return null
     }
 
     private fun channelId(item: JSONObject) = if (item.optBoolean("prayer")) PRAYER_CHANNEL else DHIKR_CHANNEL
@@ -335,7 +354,14 @@ object Voice {
 
     /** Says it by a short service, or from the alarm itself when Android refuses one. */
     private fun say(context: Context, item: JSONObject, pending: BroadcastReceiver.PendingResult?) {
-        if (!item.optBoolean("speak", true) || !maySound(context, item)) {
+        // Only shown, by the user's own choice.
+        if (!item.optBoolean("speak", true)) {
+            pending?.finish()
+            return
+        }
+        val held = heldBack(context, item)
+        if (held != null) {
+            record(context, held)
             pending?.finish()
             return
         }
@@ -362,15 +388,23 @@ object Voice {
         val volume = item.optDouble("volume", 1.0).toFloat()
         VoiceFiles.ensure(context, listOf(key to text)) {
             // Rendering takes a moment, in which a call may have come.
-            if (!maySound(context, item)) {
+            val held = heldBack(context, item)
+            if (held != null) {
+                record(context, held)
                 done()
                 return@ensure
             }
-            val played = VoicePlayer.play(context, key, text, volume, AudioAttributes.USAGE_NOTIFICATION, done)
-            if (!played) {
-                // The time of a prayer must be heard: the tone of the app then.
-                val tone = if (item.optBoolean("prayer")) recordingOf(context, "prayer_tone") else null
-                if (tone == null || !VoicePlayer.playRaw(context, tone, volume, done)) done()
+            if (VoicePlayer.play(context, key, text, volume, AudioAttributes.USAGE_NOTIFICATION, done)) {
+                record(context, "said")
+                return@ensure
+            }
+            // No Arabic voice: the calm tone of the app rather than silence.
+            val tone = recordingOf(context, if (item.optBoolean("prayer")) "prayer_tone" else "adhkar_tone")
+            if (tone != null && VoicePlayer.playRaw(context, tone, volume, done)) {
+                record(context, "noVoice")
+            } else {
+                record(context, "failed")
+                done()
             }
         }
     }
@@ -690,6 +724,9 @@ class VoiceService : Service() {
                 startForeground(id, notification)
             }
         } catch (_: RuntimeException) {
+            // The notification is there already, without its words being said.
+            Voice.record(this, "failed")
+            release()
             stopSelf()
             return START_NOT_STICKY
         }

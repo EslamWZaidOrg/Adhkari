@@ -24,7 +24,9 @@ class TimeChangeReceiver : BroadcastReceiver() {
             AlarmManager.ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED,
         )
         if (intent.action !in wanted) return
-        LibraryNewsJob.schedule(context)
+        if (intent.action == Intent.ACTION_TIME_CHANGED) Adhan.forgetPast(context)
+        // The alarms first, from what is kept: Dart may not finish in time.
+        KeepAlive.rearm(context)
         val pending = goAsync()
         BackgroundDart(context, "syncInBackground", TIMEOUT_MS) { pending.finish() }
     }
