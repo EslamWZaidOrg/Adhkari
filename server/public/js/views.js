@@ -82,11 +82,48 @@ function chartCard(data) {
 
 const WAYS = new Set(['whatsapp', 'telegram', 'facebook', 'instagram', 'messenger', 'text', 'copy', 'save', 'file']);
 
+const SOURCES = new Set(['play', 'apk', 'other', 'appstore', 'testflight', 'unknown']);
+const versionName = (id) => (id === '' ? t('v_old') : id === 'other' ? t('v_other') : id);
+const sourceName = (id) => t(`src_${SOURCES.has(id) ? id : 'unknown'}`);
+
+/** Which versions the people use and where the app came from: totals only. */
+function versionCards({ phones }) {
+  if (!phones?.since) return [h('section', { class: 'card' }, h('h2', {}, t('versions')), h('p', { class: 'muted' }, t('v_none')))];
+  const rows = (list, name, newest) => h('ul', { class: 'shares' }, list.map((row) => {
+    const bar = h('i', {});
+    // Set from here: the page allows no style attribute.
+    bar.style.width = `${row.share}%`;
+    return h('li', {},
+      h('div', { class: 'row spread' },
+        h('span', { class: 'row' }, h('b', {}, h('bdi', {}, name(row.id))), row.id === newest && h('span', { class: 'tag published' }, t('v_newest'))),
+        h('b', {}, `${number(row.share)}%`)),
+      h('div', { class: 'meter', 'aria-hidden': 'true' }, bar),
+      h('p', { class: 'muted' }, t('v_counts', { today: number(row.today), week: number(row.average7) })));
+  }));
+  const day = (iso) => new Intl.DateTimeFormat(lang === 'ar' ? 'ar-EG' : 'en-GB', { day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(iso));
+  const tags = (list, name) => h('div', { class: 'ways' }, list.map((x) => h('span', { class: 'tag' }, `${name(x.id)} ${number(x.count)}`)));
+  const { old, newest } = phones;
+  return [
+    h('section', { class: 'card stack' }, h('h2', {}, t('versions')),
+      rows(phones.versions, versionName, newest),
+      (old.today > 0 || old.average7 > 0) && h('div', { class: 'stack old' },
+        h('p', {}, h('b', {}, t('v_stillOld', { today: number(old.today), week: number(old.average7) }))),
+        h('a', { class: 'button', href: `#/compose?announce=all&version=${encodeURIComponent(newest)}` }, icon('device-mobile'), h('span', {}, t('v_tell')))),
+      h('p', { class: 'muted' }, t('v_note'))),
+    h('section', { class: 'card stack' }, h('h2', {}, t('sources')), rows(phones.sources, sourceName)),
+    phones.installs.length > 0 && h('section', { class: 'card stack' }, h('h2', {}, t('v_installs')),
+      h('ul', { class: 'shares' }, phones.installs.map((row) => h('li', {},
+        h('div', { class: 'row spread' }, h('span', {}, day(row.day)), h('b', {}, number(row.total))),
+        tags(row.versions, versionName),
+        tags(row.sources, sourceName))))),
+  ];
+}
+
 export async function statsView() {
   const data = await api('stats');
   const head = [title(t('stats')), h('p', { class: 'muted' }, t('statsNote'))];
   const max = Math.max(0, ...data.days.map((d) => d.active));
-  if (!max && !data.installs.total && !data.shares.total) {
+  if (!max && !data.installs.total && !data.shares.total && !data.phones?.since) {
     return [...head, h('div', { class: 'card empty' }, icon('chart-bar'), h('p', {}, t('noStats')))];
   }
   const tiles = (heading, entries) =>
@@ -105,6 +142,7 @@ export async function statsView() {
     tiles('installs', periods(data.installs)),
     tiles('activePhones', [['activeToday', data.active.today], ['average7', data.active.average7]]),
     chartCard(data),
+    ...versionCards(data),
     tiles('shares', periods(data.shares)),
     h('section', { class: 'card' }, h('h2', {}, t('topShared')),
       data.top.length
