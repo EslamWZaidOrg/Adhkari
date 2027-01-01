@@ -1,3 +1,4 @@
+import 'package:adhkari/features/remote/remote_state.dart';
 import 'package:adhkari/core/host.dart';
 import 'package:adhkari/app/icons.dart';
 import 'package:adhkari/app/labels.dart';
@@ -116,7 +117,11 @@ class SettingsScreen extends ConsumerWidget {
           page(
             AppIcons.calendar,
             l10n.dayAndDate,
-            l10n.hijriDate(ref.watch(nowProvider), settings),
+            l10n.hijriDate(
+              ref.watch(nowProvider),
+              settings,
+              ref.watch(hijriShiftProvider),
+            ),
             AppRoutes.settingsDay,
           ),
         ],

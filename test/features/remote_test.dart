@@ -1,6 +1,8 @@
 import 'package:adhkari/app/router.dart';
 import 'package:adhkari/core/app_info.dart';
 import 'package:adhkari/core/settings.dart';
+import 'package:adhkari/features/push/push_providers.dart';
+import 'package:adhkari/features/push/push_sync.dart';
 import 'package:adhkari/features/qibla/qibla_screen.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -11,6 +13,24 @@ import '../support/library.dart';
 import '../support/remote.dart';
 
 const _link = 'https://store.example.org/app';
+
+class _Gateway implements PushGateway {
+  final calls = <String>[];
+
+  @override
+  Future<void> enable() async => calls.add('enable');
+  @override
+  Future<void> subscribe(String topic) async => calls.add('+$topic');
+  @override
+  Future<void> unsubscribe(String topic) async => calls.add('-$topic');
+  @override
+  Future<void> disable() async => calls.add('disable');
+  @override
+  void listen({
+    required void Function(String action) onOpen,
+    required void Function() onForeground,
+  }) {}
+}
 
 void main() {
   setUpAll(loadAppFonts);
@@ -97,6 +117,28 @@ void main() {
       expect(find.textContaining(english ? 'a reason' : 'سبب'), findsOneWidget);
       expect(find.byType(BackButton), findsOneWidget);
       expect(tester.takeException(), isNull);
+    });
+  }
+
+  for (final yes in [true, false]) {
+    testWidgets('instant news are asked about once: ${yes ? 'yes' : 'no'}', (
+      tester,
+    ) async {
+      useSmallScreen(tester, textScale: 2);
+      final gateway = _Gateway();
+      final app = TestApp(
+        extra: [pushGatewayProvider.overrideWithValue(gateway)],
+      )..reminders.allowed = true;
+      await app.pump(tester);
+      // Nothing of the service is touched before the answer.
+      expect(gateway.calls, isEmpty);
+      final answer = find.widgetWithText(TextButton, yes ? 'أيوه' : 'لأ');
+      await show(tester, answer);
+      expect(tester.takeException(), isNull);
+      await tester.tap(answer);
+      await tester.pumpAndSettle();
+      expect(gateway.calls.contains('enable'), yes);
+      expect(find.widgetWithText(TextButton, 'أيوه'), findsNothing);
     });
   }
 

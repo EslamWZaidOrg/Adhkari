@@ -1,3 +1,4 @@
+import 'package:adhkari/features/remote/remote_state.dart';
 import 'package:adhkari/features/stats/popular_card.dart';
 import 'package:adhkari/app/icons.dart';
 import 'package:adhkari/app/labels.dart';
@@ -176,7 +177,7 @@ class _Header extends ConsumerWidget {
         // Below the button, so that the line has the whole width.
         Text(
           [
-            l10n.hijriDate(now, settings),
+            l10n.hijriDate(now, settings, ref.watch(hijriShiftProvider)),
             l10n.date(now, settings, format: 'EEEE d MMMM'),
           ].join(hasLargeText(context) ? '\n' : '  ·  '),
           style: theme.bodySmall,

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math';
 
+import 'package:adhkari/features/remote/remote_app.dart';
 import 'package:adhkari/features/stats/usage_counts.dart';
 import 'package:adhkari/features/online_library/library_repository.dart';
 import 'package:adhkari/core/library_api.dart';
@@ -94,7 +95,7 @@ class _AdhkariAppState extends ConsumerState<AdhkariApp> {
   /// What the owner has to say. Never waited for.
   void _news() => unawaited(ref.read(remoteAppProvider.notifier).refresh());
 
-  /// Push follows the news switch: on, its topics; off, no number at all.
+  /// Push follows the user's yes: with it, its topics; without, no number at all.
   void _push() => unawaited(
     syncPushNow(
       ref,
@@ -153,8 +154,12 @@ class _AdhkariAppState extends ConsumerState<AdhkariApp> {
     final seniorMode = ref.watch(settingsProvider.select((s) => s.seniorMode));
     ref
       ..listen(
-        settingsProvider.select((s) => (s.libraryNews, s.muted, s.language)),
+        settingsProvider.select((s) => (s.instantNews, s.muted, s.language)),
         (_, _) => _push(),
+      )
+      ..listen(
+        remoteAppProvider.select((s) => scheduleMark(s.app)),
+        (_, _) => _sync(),
       )
       ..listen(notificationsAllowedProvider.select((a) => a.value), (_, _) {
         _push();

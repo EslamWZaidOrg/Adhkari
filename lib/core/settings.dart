@@ -990,6 +990,8 @@ class AppSettings {
     this.hijriAdjustment = 0,
     this.seasons = const SeasonSettings(),
     this.hijriChosen = false,
+    this.instantNews = false,
+    this.instantNewsAsked = false,
     this.welcome = WelcomeMode.always,
     this.nudges = const NudgeSettings(),
     this.muted = false,
@@ -1108,6 +1110,8 @@ class AppSettings {
       seasons: SeasonSettings.fromJson(json['seasons']),
       // From before it was kept: who moved the date had chosen to.
       hijriChosen: read('hijriChosen', (json['hijriAdjustment'] ?? 0) != 0),
+      instantNews: read('instantNews', defaults.instantNews),
+      instantNewsAsked: read('instantNewsAsked', defaults.instantNewsAsked),
       welcome:
           WelcomeMode.values.asNameMap()[json['welcome']] ?? defaults.welcome,
       nudges: nudges,
@@ -1235,6 +1239,11 @@ class AppSettings {
 
   final SeasonSettings seasons;
 
+  /// The user said yes to instant news, which starts push: until then the phone
+  /// gets no number for notifications. Asked once.
+  final bool instantNews;
+  final bool instantNewsAsked;
+
   /// The user set [hijriAdjustment] themselves, so no other correction counts.
   final bool hijriChosen;
 
@@ -1359,6 +1368,7 @@ class AppSettings {
     bool? showTransliteration,
     PrayerSettings? prayer,
     int? hijriAdjustment,
+    bool? instantNews,
     SeasonSettings? seasons,
     WelcomeMode? welcome,
     NudgeSettings? nudges,
@@ -1404,6 +1414,8 @@ class AppSettings {
     hijriAdjustment: hijriAdjustment ?? this.hijriAdjustment,
     seasons: seasons ?? this.seasons,
     hijriChosen: hijriAdjustment != null || hijriChosen,
+    instantNews: instantNews ?? this.instantNews,
+    instantNewsAsked: instantNews != null || instantNewsAsked,
     welcome: welcome ?? this.welcome,
     nudges: nudges ?? this.nudges,
     muted: muted ?? this.muted,
@@ -1466,6 +1478,8 @@ class AppSettings {
     'hijriAdjustment': hijriAdjustment,
     'seasons': seasons.toJson(),
     'hijriChosen': hijriChosen,
+    'instantNews': instantNews,
+    'instantNewsAsked': instantNewsAsked,
     'welcome': welcome.name,
     'nudges': nudges.toJson(),
     'muted': muted,

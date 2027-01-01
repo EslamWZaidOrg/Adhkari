@@ -3,6 +3,8 @@
 /// and the wirds at the times of the user. Pure but for [loadReminderFacts].
 library;
 
+import 'package:adhkari/features/remote/remote_store.dart';
+import 'package:adhkari/features/remote/remote_app.dart';
 import 'package:adhkari/core/content.dart';
 import 'package:adhkari/core/database.dart';
 import 'package:adhkari/core/day_logic.dart';
@@ -63,6 +65,8 @@ class ReminderFacts {
     this.seed = 0,
     this.khatmaFrom,
     this.khatmaDone = false,
+    this.hijri = const [],
+    this.recordedAdhan = true,
   });
 
   /// The wirds finished today.
@@ -84,6 +88,11 @@ class ReminderFacts {
 
   /// Today's part of every running khatma was read.
   final bool khatmaDone;
+
+  /// What the server says: the Hijri correction by country, and whether the
+  /// recorded adhan is on.
+  final List<RemoteCorrection> hijri;
+  final bool recordedAdhan;
 }
 
 Future<ReminderFacts> loadReminderFacts({
@@ -94,6 +103,7 @@ Future<ReminderFacts> loadReminderFacts({
   Future<QuranText> Function() quran = loadQuranText,
 }) async {
   final day = settings.dayKeyAt(now);
+  final remote = (await readRemote(db)).at(now);
   final wird = resolveMyWird(content, await db.myWird());
   final counts = {for (final c in await db.myWirdCountsOn(day)) c.dhikrId: c};
   String? firstReview;
@@ -108,6 +118,8 @@ Future<ReminderFacts> loadReminderFacts({
       ? await khatmaDue(db, settings, now, quran)
       : null;
   return ReminderFacts(
+    hijri: remote.hijri,
+    recordedAdhan: remote.switches[RemoteFeature.adhan]?.on ?? true,
     khatmaFrom: khatma?.from,
     khatmaDone: khatma?.done ?? false,
     completed: await db.completedOn(day),
@@ -168,8 +180,18 @@ List<Planned> planAll({
       facts.completed.contains(kind) && settings.dayKeyAt(at) == today;
 
   final items = <Planned>[
-    for (final p in allPrayerAlerts(now, settings)) Planned(p.id, p.at, p),
-    for (final s in allSeasonReminders(now, settings)) Planned(s.id, s.at, s),
+    for (final p in allPrayerAlerts(
+      now,
+      settings,
+      recordings: facts.recordedAdhan,
+    ))
+      Planned(p.id, p.at, p),
+    for (final s in allSeasonReminders(
+      now,
+      settings,
+      hijriShift(settings, facts.hijri),
+    ))
+      Planned(s.id, s.at, s),
     for (final r in planReminders(
       now: now,
       settings: settings,

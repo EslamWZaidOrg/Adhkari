@@ -3,13 +3,17 @@ library;
 
 import 'dart:convert';
 
+import 'package:adhkari/features/remote/remote_app.dart';
+import 'package:adhkari/features/remote/remote_state.dart';
 import 'package:adhkari/core/database.dart';
 import 'package:adhkari/core/recitation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// The switch for all of listening. The control panel of the server drives it.
-final recitationsEnabledProvider = Provider<bool>((_) => true);
+final recitationsEnabledProvider = Provider<bool>(
+  (ref) => ref.watch(remoteSwitchProvider(RemoteFeature.recitations)).on,
+);
 
 /// Read without `loadString`, which decodes a large asset on another isolate.
 final recitationCatalogProvider = FutureProvider<ReadingCatalog>((ref) async {

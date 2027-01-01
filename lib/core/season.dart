@@ -59,13 +59,15 @@ class SeasonMoment {
   }
 }
 
-/// [adjustment] is the user's correction of the Hijri date, in days. Without a
+/// [adjustment] is the correction of the Hijri date in days, or [shift] gives the
+/// one of the day that is looked at. Without a
 /// city, and where its times fall on another calendar day (the far north, or a
 /// phone in another time zone), the day is the calendar day.
 SeasonMoment seasonAt(
   DateTime now, {
   PrayerSettings? prayer,
   int adjustment = 0,
+  int Function(DateTime date)? shift,
 }) {
   final times = prayer?.timesOn(now);
   DateTime? today(PrayerTime time) {
@@ -78,7 +80,7 @@ SeasonMoment seasonAt(
   final evening = maghrib != null && !now.isBefore(maghrib);
   // Calendar arithmetic, not Duration: a day can last 23 or 25 hours.
   final date = DateTime(now.year, now.month, now.day + (evening ? 1 : 0));
-  final hijri = hijriDateOf(date, adjustment: adjustment);
+  final hijri = hijriDateOf(date, adjustment: shift?.call(date) ?? adjustment);
   final dawn = fajr != null && now.isBefore(fajr);
 
   FastingTarget? fasting;

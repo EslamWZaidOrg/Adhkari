@@ -201,17 +201,24 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       _page(
         AppRoutes.listen,
-        (_) => const ListenScreen(),
+        (_) =>
+            const FeatureGate(RemoteFeature.recitations, child: ListenScreen()),
         redirect: needsListening,
       ),
       _page(
         AppRoutes.listenReciters,
-        (_) => const RecitersScreen(),
+        (_) => const FeatureGate(
+          RemoteFeature.recitations,
+          child: RecitersScreen(),
+        ),
         redirect: needsListening,
       ),
       _page(
         AppRoutes.listenDownloads,
-        (_) => const DownloadsScreen(),
+        (_) => const FeatureGate(
+          RemoteFeature.recitations,
+          child: DownloadsScreen(),
+        ),
         redirect: needsListening,
       ),
       _page(AppRoutes.khatma, (_) => const KhatmaScreen()),

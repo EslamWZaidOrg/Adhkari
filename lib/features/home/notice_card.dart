@@ -16,6 +16,7 @@ import 'package:adhkari/features/home/layout.dart';
 import 'package:adhkari/features/home/today_card.dart';
 import 'package:adhkari/features/memorize/memorize_screen.dart';
 import 'package:adhkari/features/my_wird/my_wird_controller.dart';
+import 'package:adhkari/features/push/push_providers.dart';
 import 'package:adhkari/features/reminders/link_opener.dart';
 import 'package:adhkari/features/reminders/on_time.dart';
 import 'package:adhkari/features/reminders/reminder_editor.dart';
@@ -82,6 +83,11 @@ class HomeNoticeCard extends ConsumerWidget {
       HomeFacts(
         hasMessage: message != null,
         hasUpdate: newer != null && ref.watch(appLinkProvider) != null,
+        askPush:
+            ref.watch(pushGatewayProvider) != null &&
+            !settings.instantNewsAsked &&
+            !settings.muted &&
+            ref.watch(notificationsAllowedProvider).value == true,
         day: day,
         hour: hour,
         blocked: shouldShowBlockedNotice(
@@ -105,7 +111,7 @@ class HomeNoticeCard extends ConsumerWidget {
             seasonAt(
                   ref.watch(nowProvider),
                   prayer: settings.prayer,
-                  adjustment: settings.hijriAdjustment,
+                  shift: ref.watch(hijriShiftProvider),
                 ).card ==
                 SeasonCardKind.friday,
         canShare: dhikr != null,
@@ -152,6 +158,12 @@ class HomeNoticeCard extends ConsumerWidget {
             ref.read(remoteAppProvider.notifier).handle(message.id);
           },
         },
+      ),
+      HomeNotice.askPush => (
+        AppIcons.bell,
+        l10n.remotePushAsk,
+        l10n.remotePushYes,
+        () => change((s) => s.copyWith(instantNews: true)),
       ),
       HomeNotice.update => (
         AppIcons.sparkle,
@@ -249,6 +261,11 @@ class HomeNoticeCard extends ConsumerWidget {
 
     final shownMessage = notice == HomeNotice.message ? message : null;
     void dismiss() {
+      // Closing the question is "no": it is not asked again.
+      if (notice == HomeNotice.askPush) {
+        change((s) => s.copyWith(instantNews: false));
+        return;
+      }
       final remoteId = switch (notice) {
         HomeNotice.message => message!.id,
         HomeNotice.update => updateHandledId(newer!),
@@ -274,6 +291,7 @@ class HomeNoticeCard extends ConsumerWidget {
         icon: icon,
         title: shownMessage?.title(language),
         source: shownMessage?.source ?? '',
+        refuse: notice == HomeNotice.askPush ? l10n.remotePushNo : null,
         // The words of a message may be in the other language of the app.
         direction: shownMessage == null
             ? null
@@ -305,6 +323,7 @@ class _Notice extends StatelessWidget {
     this.title,
     this.source = '',
     this.direction,
+    this.refuse,
     super.key,
   });
 
@@ -319,6 +338,9 @@ class _Notice extends StatelessWidget {
   final String? title;
   final String source;
   final TextDirection? direction;
+
+  /// The other answer of a question: then both are buttons.
+  final String? refuse;
   final String dismissLabel;
   final VoidCallback onDismiss;
 
@@ -336,10 +358,10 @@ class _Notice extends StatelessWidget {
           Expanded(
             child: Semantics(
               container: true,
-              button: onTap != null,
+              button: onTap != null && refuse == null,
               child: InkWell(
                 borderRadius: BorderRadius.circular(AppRadius.large),
-                onTap: onTap,
+                onTap: refuse == null ? onTap : null,
                 child: Padding(
                   padding: const EdgeInsetsDirectional.fromSTEB(14, 12, 4, 12),
                   child: Row(
@@ -370,7 +392,20 @@ class _Notice extends StatelessWidget {
                                 textDirection: direction,
                                 style: theme.bodySmall,
                               ),
-                            if (action != null) ...[
+                            if (refuse != null)
+                              Wrap(
+                                children: [
+                                  TextButton(
+                                    onPressed: onTap,
+                                    child: Text(action!),
+                                  ),
+                                  TextButton(
+                                    onPressed: onDismiss,
+                                    child: Text(refuse!),
+                                  ),
+                                ],
+                              )
+                            else if (action != null) ...[
                               const SizedBox(height: 4),
                               Text(
                                 action!,

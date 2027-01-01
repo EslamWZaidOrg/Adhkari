@@ -5,6 +5,7 @@ library;
 import 'dart:async';
 import 'dart:math';
 
+import 'package:adhkari/features/remote/remote_state.dart';
 import 'package:adhkari/app/icons.dart';
 import 'package:adhkari/app/router.dart';
 import 'package:adhkari/app/tokens.dart';
@@ -105,10 +106,7 @@ class _FamilyKhatmaScreenState extends ConsumerState<FamilyKhatmaScreen> {
     final db = ref.read(databaseProvider);
     final router = GoRouter.of(context);
     final today = ref.read(khatmaDayProvider);
-    final ramadan = ramadanPlan(
-      today,
-      adjustment: ref.read(settingsProvider).hijriAdjustment,
-    );
+    final ramadan = ramadanPlan(today, shift: ref.read(hijriShiftProvider));
     final typed = _typed;
     final khatma = FamilyKhatma(
       id: newKhatmaId(),
@@ -138,7 +136,7 @@ class _FamilyKhatmaScreenState extends ConsumerState<FamilyKhatmaScreen> {
     final all = ref.watch(familyKhatmasProvider).value ?? const [];
     final ramadan = ramadanPlan(
       ref.watch(khatmaDayProvider),
-      adjustment: settings.hijriAdjustment,
+      shift: ref.watch(hijriShiftProvider),
     );
     final typed = _typed.length;
     const gap = SizedBox(height: 16);

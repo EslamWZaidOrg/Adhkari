@@ -10,6 +10,8 @@ import 'package:adhkari/core/clock.dart';
 import 'package:adhkari/core/host.dart';
 import 'package:adhkari/core/prayer_times.dart';
 import 'package:adhkari/core/settings.dart';
+import 'package:adhkari/features/remote/remote_app.dart';
+import 'package:adhkari/features/remote/remote_state.dart';
 import 'package:adhkari/features/reminders/adhan_plan.dart';
 import 'package:adhkari/features/reminders/on_time.dart';
 import 'package:adhkari/features/reminders/reminder_editor.dart';
@@ -93,6 +95,7 @@ class _AdhanScreenState extends ConsumerState<AdhanScreen> {
     final l10n = AppLocalizations.of(context);
     final settings = ref.watch(settingsProvider);
     final alerts = settings.prayerAlerts;
+    final recorded = ref.watch(remoteSwitchProvider(RemoteFeature.adhan));
     final times = settings.prayer?.timesOn(ref.watch(nowProvider));
     final theme = Theme.of(context).textTheme;
     final note = theme.bodyMedium?.copyWith(
@@ -112,6 +115,16 @@ class _AdhanScreenState extends ConsumerState<AdhanScreen> {
         ),
         children: [
           Text(l10n.adhanIntro, style: note),
+          if (!recorded.on) ...[
+            gap,
+            Text(
+              [
+                l10n.remoteAdhanOff,
+                recorded.reason(l10n.localeName),
+              ].where((line) => line.isNotEmpty).join('\n'),
+              style: note,
+            ),
+          ],
           if (settings.muted) ...[
             gap,
             Semantics(

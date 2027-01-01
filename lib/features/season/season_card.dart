@@ -1,3 +1,4 @@
+import 'package:adhkari/features/remote/remote_state.dart';
 import 'package:adhkari/app/icons.dart';
 import 'package:adhkari/app/labels.dart';
 import 'package:adhkari/app/router.dart';
@@ -50,7 +51,7 @@ class SeasonCard extends ConsumerWidget {
     final moment = seasonAt(
       now,
       prayer: settings.prayer,
-      adjustment: settings.hijriAdjustment,
+      shift: ref.watch(hijriShiftProvider),
     );
     final kind = moment.card;
     if (kind == null) return const SizedBox.shrink();

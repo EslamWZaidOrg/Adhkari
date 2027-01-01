@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:adhkari/features/remote/remote_state.dart';
 import 'package:adhkari/app/icons.dart';
 import 'package:adhkari/app/router.dart';
 import 'package:adhkari/app/tokens.dart';
@@ -99,7 +100,7 @@ class _KhatmaStartScreenState extends ConsumerState<KhatmaStartScreen> {
     final place = ref.watch(quranPlaceProvider).value;
     ref.watch(khatmasProvider);
     final editing = widget.editId == null ? null : _editing;
-    final ramadan = ramadanPlan(today, adjustment: settings.hijriAdjustment);
+    final ramadan = ramadanPlan(today, shift: ref.watch(hijriShiftProvider));
     const gap = SizedBox(height: 16);
 
     // What the minutes of a day would have to cover.

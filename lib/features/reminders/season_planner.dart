@@ -34,15 +34,19 @@ class PlannedSeason {
 /// city, whose fajr and maghrib they follow.
 Iterable<PlannedSeason> allSeasonReminders(
   DateTime now,
-  AppSettings settings,
-) sync* {
+  AppSettings settings, [
+  int Function(DateTime date)? shift,
+]) sync* {
   final city = settings.prayer;
   final seasons = settings.seasons;
   if (settings.muted || city == null || !seasons.anyReminder) return;
   for (var i = -1; i < seasonDays; i++) {
     final date = DateTime(now.year, now.month, now.day + i);
     final ramadan =
-        hijriDateOf(date, adjustment: settings.hijriAdjustment).month ==
+        hijriDateOf(
+          date,
+          adjustment: shift?.call(date) ?? settings.hijriAdjustment,
+        ).month ==
         ramadanMonth;
     final wanted = [
       if (ramadan && seasons.suhoor)
