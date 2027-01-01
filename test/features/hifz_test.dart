@@ -3,11 +3,13 @@ import 'package:adhkari/core/database.dart';
 import 'package:adhkari/core/quran.dart';
 import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/features/listen/listen_data.dart';
+import 'package:adhkari/features/listen/recitation_controller.dart';
 import 'package:adhkari/features/memorize/memorize_parts.dart';
 import 'package:adhkari/features/memorize/memorize_verses_screen.dart';
 import 'package:adhkari/features/quran/quran_reader_screen.dart';
 import 'package:adhkari/features/quran/quran_time.dart';
 import 'package:adhkari/features/quran/verse_actions.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -123,10 +125,29 @@ void main() {
   });
 
   testWidgets('listening repeats what is shown', (tester) async {
+    final calls = <String>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      const MethodChannel('adhkari/audio'),
+      (call) async {
+        calls.add(call.method);
+        return switch (call.method) {
+          'play' => true,
+          'position' => 0,
+          'duration' => 11000,
+          _ => null,
+        };
+      },
+    );
     final app = TestApp();
     app.recitations.timings = sampleTimings;
     await _open(tester, app, AppRoutes.memorizeVerses(112, 1, 4));
-    expect(find.text('اسمع وردّد'), findsOneWidget);
+    await _tap(tester, find.text('اسمع وردّد'));
+    final now = _container(tester).read(recitationProvider)!;
+    // The first verse is the one shown.
+    expect((now.plan!.from, now.plan!.to), (1, 1));
+    expect(calls, contains('play'));
+    _container(tester).read(recitationProvider.notifier).stop();
+    await tester.pumpAndSettle();
   });
 
   testWidgets('no button when listening is switched off', (tester) async {
