@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:adhkari/app/router.dart';
 import 'package:adhkari/core/quran.dart';
+import 'package:adhkari/core/recitation.dart';
 import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/features/listen/downloads.dart';
 import 'package:adhkari/features/listen/listen_data.dart';
@@ -297,6 +298,73 @@ void main() {
       tester.widget<QuranReaderScreen>(find.byType(QuranReaderScreen)).ayah,
       3,
     );
+    await _stop(tester);
+  });
+
+  testWidgets('the players show the time, and a drag goes there', (
+    tester,
+  ) async {
+    final app = TestApp();
+    final player = await _open(tester, app);
+    await _start(tester, verse: 2);
+    await player.at(4300);
+    final line = tester.widget<LinearProgressIndicator>(
+      find.descendant(
+        of: find.byType(MiniPlayer),
+        matching: find.byType(LinearProgressIndicator),
+      ),
+    );
+    expect(line.value, closeTo(4300 / 11000, 0.001));
+    // The system player is given the length the verses tell, for a file whose
+    // own length the phone cannot say.
+    final last = VerseTimings.parse(sampleTimings, verses: 4)!.endOf(4);
+    expect((player.of('media').last! as Map)['duration'], last.inMilliseconds);
+
+    await tester.tap(
+      find
+          .descendant(
+            of: find.byType(MiniPlayer),
+            matching: find.byType(InkWell),
+          )
+          .first,
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('٠:٠٤'), findsOneWidget);
+    expect(find.text('٠:١١'), findsOneWidget);
+    // Let go near the end of a bar that fills from the right.
+    final bar = tester.getRect(find.byType(Slider));
+    await tester.drag(find.byType(Slider), Offset(-bar.width, 0));
+    await tester.pumpAndSettle();
+    expect(player.of('seek').last, 11000);
+    expect(_now(tester)!.verse, 4);
+
+    // The bar of the system player.
+    await player.say('seekTo', 1000);
+    await tester.pumpAndSettle();
+    expect(player.of('seek').last, 1000);
+    expect(_now(tester)!.verse, 1);
+    await _stop(tester);
+  });
+
+  testWidgets('nothing of the time is shown before it is known', (
+    tester,
+  ) async {
+    final app = TestApp();
+    await _open(tester, app);
+    app.recitations.offline = true;
+    await _start(tester);
+    expect(find.byType(LinearProgressIndicator), findsNothing);
+    await tester.tap(
+      find
+          .descendant(
+            of: find.byType(MiniPlayer),
+            matching: find.byType(InkWell),
+          )
+          .first,
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(Slider), findsNothing);
+    expect(find.textContaining('مفيش نت'), findsWidgets);
     await _stop(tester);
   });
 

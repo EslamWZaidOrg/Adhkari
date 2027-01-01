@@ -26,6 +26,19 @@ String listenProblemText(AppLocalizations l10n, RecitationProblem? problem) =>
       _ => l10n.listenFailed,
     };
 
+/// A time of a recording, as "3:07", in the digits of the user.
+String clockText(AppSettings settings, Duration time) {
+  String two(int n) =>
+      '${n < 10 ? settings.number(0) : ''}${settings.number(n)}';
+  final hours = time.inHours;
+  final minutes = time.inMinutes % 60;
+  return [
+    if (hours > 0) settings.number(hours),
+    hours > 0 ? two(minutes) : settings.number(minutes),
+    two(time.inSeconds % 60),
+  ].join(':');
+}
+
 /// A size in the digits of the user.
 String sizeText(AppSettings settings, int bytes) {
   final text = megabytes(bytes);

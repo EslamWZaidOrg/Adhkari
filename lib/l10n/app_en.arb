@@ -197,6 +197,7 @@
   "listenGoToVerse": "Go to the verse being recited",
   "listenStopped": "Download stopped",
   "listenSearchSurah": "Search for a surah",
+  "listenPosition": "Position",
   "listenSleep": "Sleep timer",
   "listenSleepOff": "Off",
   "listenSleepMinutes": "{number} min",

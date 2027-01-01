@@ -13,6 +13,7 @@ import 'package:adhkari/features/listen/player_sheet.dart';
 import 'package:adhkari/features/listen/recitation_controller.dart';
 import 'package:adhkari/features/quran/quran_labels.dart';
 import 'package:adhkari/l10n/generated/app_localizations.dart';
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -93,72 +94,110 @@ class MiniPlayer extends ConsumerWidget {
         padding: EdgeInsetsDirectional.zero,
         child: Material(
           type: MaterialType.transparency,
-          child: Row(
-            children: [
-              Expanded(
-                child: Semantics(
-                  container: true,
-                  button: true,
-                  hint: l10n.listenOpenPlayer,
-                  child: InkWell(
-                    onTap: () => unawaited(
-                      showListenSheet<void>(context, const PlayerPanel()),
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsetsDirectional.fromSTEB(
-                        14,
-                        8,
-                        8,
-                        8,
+          child: _WithProgress(
+            controller.progress,
+            child: Row(
+              children: [
+                Expanded(
+                  child: Semantics(
+                    container: true,
+                    button: true,
+                    hint: l10n.listenOpenPlayer,
+                    child: InkWell(
+                      onTap: () => unawaited(
+                        showListenSheet<void>(context, const PlayerPanel()),
                       ),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            title,
-                            style: theme.titleSmall,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          Text(
-                            subtitle,
-                            style: theme.bodySmall,
-                            maxLines: failed ? 3 : 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ],
+                      child: Padding(
+                        padding: const EdgeInsetsDirectional.fromSTEB(
+                          14,
+                          8,
+                          8,
+                          8,
+                        ),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              title,
+                              style: theme.titleSmall,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            Text(
+                              subtitle,
+                              style: theme.bodySmall,
+                              maxLines: failed ? 3 : 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
                 ),
-              ),
-              if (now.followed && now.verse != null)
+                if (now.followed && now.verse != null)
+                  IconButton(
+                    tooltip: l10n.listenGoToVerse,
+                    icon: const Icon(AppIcons.quran),
+                    onPressed: () =>
+                        openRecitedVerse(GoRouter.of(context), now),
+                  ),
                 IconButton(
-                  tooltip: l10n.listenGoToVerse,
-                  icon: const Icon(AppIcons.quran),
-                  onPressed: () => openRecitedVerse(GoRouter.of(context), now),
+                  tooltip: failed
+                      ? l10n.listenRetry
+                      : now.playing
+                      ? l10n.listenPause
+                      : l10n.listenPlay,
+                  icon: Icon(now.playing ? AppIcons.pause : AppIcons.play),
+                  onPressed: now.phase == RecitationPhase.loading
+                      ? null
+                      : () => unawaited(controller.toggle()),
                 ),
-              IconButton(
-                tooltip: failed
-                    ? l10n.listenRetry
-                    : now.playing
-                    ? l10n.listenPause
-                    : l10n.listenPlay,
-                icon: Icon(now.playing ? AppIcons.pause : AppIcons.play),
-                onPressed: now.phase == RecitationPhase.loading
-                    ? null
-                    : () => unawaited(controller.toggle()),
-              ),
-              IconButton(
-                tooltip: l10n.listenClose,
-                icon: const Icon(AppIcons.close),
-                onPressed: controller.stop,
-              ),
-            ],
+                IconButton(
+                  tooltip: l10n.listenClose,
+                  icon: const Icon(AppIcons.close),
+                  onPressed: controller.stop,
+                ),
+              ],
+            ),
           ),
         ),
       ),
     );
   }
+}
+
+/// A thin line under the small player: how far the surah is.
+class _WithProgress extends StatelessWidget {
+  const _WithProgress(this.progress, {required this.child});
+
+  final ValueListenable<RecitationProgress> progress;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Stack(
+    children: [
+      child,
+      PositionedDirectional(
+        start: 0,
+        end: 0,
+        bottom: 0,
+        child: ValueListenableBuilder(
+          valueListenable: progress,
+          builder: (context, value, _) {
+            final (:at, :length) = value;
+            if (at == null || length == null) return const SizedBox.shrink();
+            return ExcludeSemantics(
+              child: LinearProgressIndicator(
+                value: (at.inMilliseconds / length.inMilliseconds).clamp(0, 1),
+                minHeight: 2,
+                backgroundColor: context.colors.border,
+              ),
+            );
+          },
+        ),
+      ),
+    ],
+  );
 }

@@ -352,6 +352,30 @@ class RepeatStep {
   String toString() => '$verse x$time/$round${silent ? ' silent' : ''}';
 }
 
+/// The length of what plays: what the player says, or when it cannot tell, as
+/// with some streams, the end of the last verse. Null when neither is known.
+Duration? recitationLength(Duration? reported, VerseTimings? timings) =>
+    reported != null && reported > Duration.zero
+    ? reported
+    : timings?.endOf(timings.count);
+
+/// Where a drag of the bar to [to] leads, and the verse there. While verses are
+/// repeated it leads to the start of one of them.
+({Duration at, int? verse}) seekTarget(
+  Duration to, {
+  Duration? length,
+  VerseTimings? timings,
+  RepeatPlan? plan,
+}) {
+  var at = to < Duration.zero ? Duration.zero : to;
+  if (length != null && at > length) at = length;
+  if (timings == null) return (at: at, verse: null);
+  final verse = timings.verseAt(at);
+  if (plan == null) return (at: at, verse: verse);
+  final kept = (verse ?? plan.from).clamp(plan.from, plan.to);
+  return (at: timings.startOf(kept), verse: kept);
+}
+
 /// Where a surah of a reading stands on the phone.
 enum SurahDownload { none, queued, downloading, partial, done }
 

@@ -94,6 +94,31 @@ void main() {
     ]);
   });
 
+  test('the length is what the player says, else the last verse', () {
+    final times = VerseTimings.parse(sampleTimings, verses: 4)!;
+    const said = Duration(seconds: 12);
+    expect(recitationLength(said, times), said);
+    expect(recitationLength(null, times), times.endOf(4));
+    expect(recitationLength(Duration.zero, times), times.endOf(4));
+    expect(recitationLength(null, null), isNull);
+    expect(recitationLength(Duration.zero, null), isNull);
+  });
+
+  test('a drag of the bar stays inside the file and the repeated verses', () {
+    final times = VerseTimings.parse(sampleTimings, verses: 4)!;
+    final length = times.endOf(4);
+    expect(seekTarget(_ms(-5), length: length).at, Duration.zero);
+    expect(seekTarget(_ms(99000), length: length).at, length);
+    expect(seekTarget(_ms(99000)).at, _ms(99000));
+    final free = seekTarget(times.startOf(3), timings: times);
+    expect((free.at, free.verse), (times.startOf(3), 3));
+    const plan = RepeatPlan(from: 2, to: 3);
+    final early = seekTarget(Duration.zero, timings: times, plan: plan);
+    expect((early.at, early.verse), (times.startOf(2), 2));
+    final late = seekTarget(length, timings: times, plan: plan);
+    expect((late.at, late.verse), (times.startOf(3), 3));
+  });
+
   test('only https to the two hosts is asked', () {
     bool allowed(String url) => isRecitationUrl(Uri.parse(url));
     expect(allowed('https://cdn.mp3quran.net/audio/x/001.mp3'), isTrue);

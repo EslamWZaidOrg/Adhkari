@@ -88,6 +88,13 @@ class PlayerPanel extends ConsumerWidget {
             style: theme.bodySmall,
             textAlign: TextAlign.center,
           ),
+        ValueListenableBuilder(
+          valueListenable: controller.progress,
+          builder: (context, progress, _) => _SeekBar(
+            progress,
+            onSeek: (to) => run(() => controller.seek(to)),
+          ),
+        ),
         const SizedBox(height: AppSpacing.unit),
         Wrap(
           alignment: WrapAlignment.center,
@@ -194,6 +201,68 @@ class PlayerPanel extends ConsumerWidget {
           l10n.listenCredit,
           style: theme.bodySmall,
           textAlign: TextAlign.center,
+        ),
+      ],
+    );
+  }
+}
+
+/// Where the sound is and how long it is; dragging goes there when it is let
+/// go. It runs the way of the language, as every slider of the app. Nothing is
+/// shown for what is not known yet: the line above says it in words.
+class _SeekBar extends ConsumerStatefulWidget {
+  const _SeekBar(this.progress, {required this.onSeek});
+
+  final RecitationProgress progress;
+  final ValueChanged<Duration> onSeek;
+
+  @override
+  ConsumerState<_SeekBar> createState() => _SeekBarState();
+}
+
+class _SeekBarState extends ConsumerState<_SeekBar> {
+  /// In milliseconds, while a finger is on it.
+  double? _dragged;
+
+  @override
+  Widget build(BuildContext context) {
+    final (:at, :length) = widget.progress;
+    if (at == null) return const SizedBox.shrink();
+    final l10n = AppLocalizations.of(context);
+    final settings = ref.watch(settingsProvider);
+    final style = Theme.of(context).textTheme.bodySmall
+        ?.copyWith(fontFeatures: const [FontFeature.tabularFigures()]);
+    if (length == null) {
+      return Text(
+        clockText(settings, at),
+        textAlign: TextAlign.center,
+        style: style,
+      );
+    }
+    final max = length.inMilliseconds.toDouble();
+    final value = (_dragged ?? at.inMilliseconds.toDouble()).clamp(0.0, max);
+    String text(double ms) =>
+        clockText(settings, Duration(milliseconds: ms.round()));
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Slider(
+          value: value,
+          max: max,
+          semanticFormatterCallback: (ms) =>
+              '${l10n.listenPosition} ${text(ms)}',
+          onChanged: (ms) => setState(() => _dragged = ms),
+          onChangeEnd: (ms) {
+            setState(() => _dragged = null);
+            widget.onSeek(Duration(milliseconds: ms.round()));
+          },
+        ),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(text(value), style: style),
+            Text(text(max), style: style),
+          ],
         ),
       ],
     );

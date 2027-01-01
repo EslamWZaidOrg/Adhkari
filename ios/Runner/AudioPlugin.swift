@@ -17,6 +17,7 @@ final class AudioPlugin: NSObject, FlutterPlugin {
   /// A recitation is there, with controls on the lock screen: the audio session
   /// stays between two surahs, or the app would be put to sleep in the gap.
   private var hasMedia = false
+  private var shown: [String: Any]?
   private var gap = UIBackgroundTaskIdentifier.invalid
   private var lasting: [NSObjectProtocol] = []
 
@@ -36,16 +37,19 @@ final class AudioPlugin: NSObject, FlutterPlugin {
       result(play(call.arguments as? [String: Any] ?? [:]))
     case "pause":
       player?.pause()
+      refresh()
       result(nil)
     case "resume":
       activate()
       // A rate, unlike playImmediately, still waits for enough to be there.
       player?.rate = speed
+      refresh()
       result(nil)
     case "speed":
       speed = Float(call.arguments as? Double ?? 1)
       // Setting the rate of a paused player would start it.
       if let player, player.rate != 0 { player.rate = speed }
+      refresh()
       result(nil)
     case "volume":
       player?.volume = Float(call.arguments as? Double ?? 1)
@@ -58,7 +62,8 @@ final class AudioPlugin: NSObject, FlutterPlugin {
       // Exactly there: a verse begins at its own millisecond.
       player?.seek(
         to: CMTime(value: CMTimeValue(ms), timescale: 1000),
-        toleranceBefore: .zero, toleranceAfter: .zero)
+        toleranceBefore: .zero, toleranceAfter: .zero
+      ) { [weak self] _ in DispatchQueue.main.async { self?.refresh() } }
       result(nil)
     case "stop":
       release()
@@ -145,8 +150,12 @@ final class AudioPlugin: NSObject, FlutterPlugin {
       },
     ]
     loading = item.observe(\.status) { [weak self] item, _ in
-      guard item.status == .failed else { return }
-      DispatchQueue.main.async { self?.end("failed") }
+      let status = item.status
+      DispatchQueue.main.async {
+        if status == .failed { self?.end("failed") }
+        // Only now are the position and the length known.
+        if status == .readyToPlay { self?.refresh() }
+      }
     }
   }
 
@@ -217,6 +226,14 @@ final class AudioPlugin: NSObject, FlutterPlugin {
         return .success
       }
     }
+    commands.changePlaybackPositionCommand.isEnabled = false
+    commands.changePlaybackPositionCommand.addTarget { [weak self] event in
+      guard let event = event as? MPChangePlaybackPositionCommandEvent else {
+        return .commandFailed
+      }
+      self?.channel?.invokeMethod("seekTo", arguments: Int(event.positionTime * 1000))
+      return .success
+    }
     commands.togglePlayPauseCommand.isEnabled = false
     commands.togglePlayPauseCommand.addTarget { [weak self] _ in
       self?.command((self?.player?.rate ?? 0) == 0 ? "play" : "pause")
@@ -246,24 +263,37 @@ final class AudioPlugin: NSObject, FlutterPlugin {
     ] {
       button.isEnabled = hasMedia
     }
-    let center = MPNowPlayingInfoCenter.default()
-    guard let values else {
-      center.nowPlayingInfo = nil
+    commands.changePlaybackPositionCommand.isEnabled = hasMedia
+    shown = values
+    guard values != nil else {
+      MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
       endGap()
       if player == nil { deactivate() }
       return
     }
+    refresh()
+  }
+
+  /// The system counts on from the position and the rate by itself, so this is
+  /// called only when one of them changes.
+  private func refresh() {
+    guard let values = shown else { return }
+    let ready = player?.currentItem?.status == .readyToPlay
     var info: [String: Any] = [
       MPMediaItemPropertyTitle: values["title"] as? String ?? "",
       MPMediaItemPropertyArtist: values["subtitle"] as? String ?? "",
-      MPNowPlayingInfoPropertyPlaybackRate: values["playing"] as? Bool == true ? speed : 0,
+      MPNowPlayingInfoPropertyPlaybackRate:
+        ready && values["playing"] as? Bool == true ? speed : 0,
     ]
-    if let time = milliseconds(player?.currentTime()) {
+    // Nothing is said of what is not known yet: no false 0:00.
+    if ready, let time = milliseconds(player?.currentTime()) {
       info[MPNowPlayingInfoPropertyElapsedPlaybackTime] = Double(time) / 1000
     }
-    if let length = milliseconds(player?.currentItem?.duration) {
+    var length = milliseconds(player?.currentItem?.duration)
+    if (length ?? 0) <= 0 { length = values["duration"] as? Int }
+    if let length, length > 0 {
       info[MPMediaItemPropertyPlaybackDuration] = Double(length) / 1000
     }
-    center.nowPlayingInfo = info
+    MPNowPlayingInfoCenter.default().nowPlayingInfo = info
   }
 }
