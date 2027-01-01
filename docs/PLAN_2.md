@@ -34,6 +34,7 @@ One calm place for the day of a Muslim: adhkar, prayer and the Quran know each o
 | I | Family khatma by links, without accounts | A, F |
 | J | Memorizing verses with the spaced reviews that exist; "how many minutes do you have?" for the Quran; surah al-Kahf on Friday | B, C, F |
 | K | Juz, hizb and page index | Tanzil metadata |
+| M | Control panel: messages to the app, remote switches, the Hijri correction, a live overview | - |
 | L | Review of everything: accessibility, performance, privacy texts, sources, store texts, trial APK | all |
 
 Packages without a dependency run side by side, each in its own worktree. They are merged one by one into `feature/quran`, and the whole test suite passes before the next step starts.
