@@ -6,7 +6,6 @@ import 'package:adhkari/app/widgets/widgets.dart';
 import 'package:adhkari/core/app_link.dart';
 import 'package:adhkari/core/clock.dart';
 import 'package:adhkari/core/day_logic.dart';
-import 'package:adhkari/core/platform.dart';
 import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/features/home/layout.dart';
 import 'package:adhkari/features/share/invite_card.dart';
