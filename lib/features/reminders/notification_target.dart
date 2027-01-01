@@ -3,6 +3,7 @@ library;
 
 import 'package:adhkari/core/content.dart';
 import 'package:adhkari/core/day_logic.dart';
+import 'package:adhkari/core/settings.dart';
 
 const shareActionId = 'share';
 
@@ -14,6 +15,10 @@ sealed class NotificationTarget {
   static NotificationTarget? parse(String? payload, {String? actionId}) {
     if (payload == null || payload.isEmpty) return null;
     if (payload == prayerPayload) return const PrayerTarget();
+    if (payload.startsWith('adhan:')) {
+      final sound = PrayerSound.byName(payload.substring(6));
+      return PrayerTarget(adhan: sound?.isAdhan ?? false ? sound : null);
+    }
     if (payload == myWirdPayload) return const MyWirdTarget();
     if (payload == memorizePayload) return const MemorizeTarget();
     final kind = WirdKind.fromCategory(payload);
@@ -33,6 +38,7 @@ sealed class NotificationTarget {
   }
 
   static const prayerPayload = 'prayer';
+  static String adhanPayload(PrayerSound sound) => 'adhan:${sound.name}';
   static const myWirdPayload = 'mywird';
   static const memorizePayload = 'memorize';
   static String dhikrPayload(String id) => 'dhikr:$id';
@@ -82,7 +88,11 @@ class HomeTarget extends NotificationTarget {
 
 /// The prayer times screen.
 class PrayerTarget extends NotificationTarget {
-  const PrayerTarget();
+  const PrayerTarget({this.adhan});
+
+  /// The adhan to play whole, on an iPhone, whose notification only holds its
+  /// beginning.
+  final PrayerSound? adhan;
 }
 
 /// The wird of the user.

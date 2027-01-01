@@ -14,6 +14,20 @@
 
 `adhkar_tone.wav` و`prayer_tone.wav` في `android/app/src/main/res/raw/`: نغمات جيبية مولّدة بكود اتكتب للمشروع، من غير أي تسجيل أو عيّنة من برّه.
 
+### تسجيلات الأذان
+
+| الملف في التطبيق | التسجيل الأصلي | الترخيص | sha256 للأصل |
+|---|---|---|---|
+| `adhan_aaqib` | [The Adhan - Muslim Call to Prayer - Aaqib Azeez.mp3](https://commons.wikimedia.org/wiki/File:The_Adhan_-_Muslim_Call_to_Prayer_-_Aaqib_Azeez.mp3) (86 ث) | CC0 1.0 | `0faa59e2028bbb2f60a670b53ec89ffcf628f3c195b43fb41d9bdbc99000c1b3` |
+
+اللي رفعه على Wikimedia Commons (المستخدم Atcovi) هو اللي نشره برخصة CC0 وكتب اسم القارئ Aaqib Azeez. **لسه محتاجين نطلب تأكيد من القارئ نفسه.**
+
+التعديل بـ ffmpeg: قناة واحدة، وتسوية العلو (`loudnorm=I=-16:TP=-1.5`)، وAAC بمعدل 64k (`.m4a`). ولإشعار الآيفون (حده ٣٠ ثانية) نسخة `.caf` (IMA4، 22050 هرتز) مقطوعة عند وقفة طبيعية (٢٧٫٥ ث) مع تلاشي ٠٫٦ ثانية.
+
+**لسه محدش سمع التسجيل.** صاحب المشروع لازم يسمعه كامل قبل النشر. ومش معمول له تسمية «أذان فجر».
+
+**لإضافة تسجيل:** سطر في `PrayerSound.recordings` في `lib/core/settings.dart`، وملف `adhan_<name>.m4a` في `android/app/src/main/res/raw/`. وللآيفون نفس الملف و`adhan_<name>.caf` (أقل من ٣٠ ث) في `ios/Runner/Sounds/` ومعاهم إضافتهم في مشروع Xcode. وصف هنا برخصته. `test/tool/adhan_files_test.dart` بيتأكد إن مفيش ملف ناقص.
+
 ## الأيقونات
 
 [Phosphor Icons](https://phosphoricons.com): الحزمة `@phosphor-icons/web` الإصدار 2.1.2، رخصة MIT (نصها في `assets/fonts/MIT-phosphor.txt` ومرفق داخل التطبيق). مأخوذة من `https://registry.npmjs.org/@phosphor-icons/web/-/web-2.1.2.tgz` (sha256 `40e3096099ca818c047979cece6a3764944d5200c67b64092f7bcd8bcd1d2b08`). استُخدم ملفان كما هما: `src/regular/Phosphor.ttf` و`src/fill/Phosphor-Fill.ttf`. حزمة `phosphor_flutter` غير مستخدمة.

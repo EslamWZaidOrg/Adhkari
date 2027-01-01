@@ -29,6 +29,7 @@ final _routes = {
   'cities': AppRoutes.cities,
   'qibla': AppRoutes.qibla,
   'prayer month': AppRoutes.prayerMonth,
+  'adhan': AppRoutes.adhan,
   'progress': AppRoutes.progress,
   'sources': AppRoutes.sources,
   'privacy': AppRoutes.privacy,

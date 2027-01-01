@@ -11,7 +11,7 @@ final popupAllowedProvider = FutureProvider<bool>(
 );
 
 /// What stays or appears on the screen: the news of the library, the pinned
-/// dhikr and the short one over other apps.
+/// dhikr, the card of the lock screen and the short dhikr over other apps.
 class ShownEditor extends ConsumerStatefulWidget {
   const ShownEditor({super.key});
 
@@ -81,6 +81,12 @@ class _ShownEditorState extends ConsumerState<ShownEditor> {
           l10n.pinnedNote,
           settings.pinned,
           (s, on) => s.copyWith(pinned: on),
+        ),
+        row(
+          l10n.lockCardSwitch,
+          l10n.lockCardNote,
+          settings.lockCard,
+          (s, on) => s.copyWith(lockCard: on),
         ),
         row(
           l10n.popupSwitch,

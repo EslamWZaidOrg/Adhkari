@@ -42,6 +42,8 @@ Future<void> main() async {
   final open = inbox.add;
   NotificationTarget? fromWidget(Uri? uri) => switch (uri) {
     null => null,
+    // The notification of the adhan of Android.
+    Uri(host: 'prayer') => const PrayerTarget(),
     _ => switch (kindFromWidgetUri(uri)) {
       final kind? => WirdTarget(kind),
       null => const HomeTarget(),

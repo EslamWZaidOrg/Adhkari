@@ -7,6 +7,8 @@ import 'package:adhkari/core/host.dart';
 import 'package:adhkari/core/library_api.dart';
 import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/features/dhikr/share_text.dart';
+import 'package:adhkari/features/lock_card/lock_card.dart';
+import 'package:adhkari/features/reminders/adhan_plan.dart';
 import 'package:adhkari/features/reminders/message_planner.dart';
 import 'package:adhkari/features/reminders/notification_plan.dart';
 import 'package:adhkari/features/reminders/notification_labels.dart';
@@ -254,7 +256,11 @@ class ReminderService {
       content: content,
       facts: facts,
     );
-    final plan = soonest(upcoming(all, now), isIOS ? iosPlanLimit : null);
+    // On Android an adhan is not a notification: the app plays it itself.
+    final plan = soonest([
+      for (final item in upcoming(all, now))
+        if (isIOS || !isAdhan(item)) item,
+    ], isIOS ? iosPlanLimit : null);
     final late = lateIds(all, now);
     final ids = {for (final p in plan) p.id};
     var pending = <int>{};
@@ -307,6 +313,24 @@ class ReminderService {
     await _alarms.save(scheduled);
     await dropOldChannels();
     await _attempt('the pinned one', () => _pin(settings, content, now, l10n));
+    if (!isIOS) {
+      await _attempt(
+        'the adhan',
+        () => const AdhanChannel().plan([
+          for (final item in dueAdhans(all, now))
+            adhanItem(item, settings, l10n),
+        ]),
+      );
+      await _attempt(
+        'the lock screen',
+        () => syncLockCard(
+          db: db,
+          settings: settings,
+          content: content,
+          now: now,
+        ),
+      );
+    }
     await _popups.plan([
       for (final p in popupPlan(now, settings, content))
         (at: p.at, text: _wordsOf(p.dhikr, settings, l10n)),
@@ -575,7 +599,7 @@ class ReminderService {
     final kept = !prayer.early
         ? const Duration(minutes: 45)
         // The one at the time of the prayer takes its place.
-        : settings.prayerAlerts.atTimeOn
+        : settings.prayerAlerts.heardAt(prayer.prayer) != PrayerSound.none
         ? before
         : before + const Duration(minutes: 15);
     return _Notice(
@@ -586,9 +610,16 @@ class ReminderService {
         l10n.timeOf(prayer.time, settings),
         l10n.cityName(settings.prayer!.city),
       ),
-      payload: NotificationTarget.prayerPayload,
+      // Only an iPhone gets here with an adhan: its notification holds the
+      // beginning, and a tap plays the whole of it.
+      payload: prayer.sound.isAdhan
+          ? NotificationTarget.adhanPayload(prayer.sound)
+          : NotificationTarget.prayerPayload,
       details: NotificationDetails(
-        iOS: _darwin(_prayerSoundFile, level: InterruptionLevel.timeSensitive),
+        iOS: _darwin(
+          prayer.sound.isAdhan ? '${prayer.sound.file}.caf' : _prayerSoundFile,
+          level: InterruptionLevel.timeSensitive,
+        ),
         android: AndroidNotificationDetails(
           'prayer_times_v2',
           l10n.prayerChannel,

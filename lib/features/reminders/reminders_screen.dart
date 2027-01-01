@@ -96,6 +96,17 @@ class _RemindersScreenState extends ConsumerState<RemindersScreen> {
             ),
           ),
           gap,
+          ListGroup(
+            children: [
+              NavRow(
+                icon: AppIcons.adhan,
+                title: l10n.adhanTitle,
+                subtitle: l10n.adhanEntry,
+                onTap: () => context.push(AppRoutes.adhan),
+              ),
+            ],
+          ),
+          gap,
           const AfterPrayerEditor(),
           gap,
           SectionHeader(l10n.notifGroupMine),

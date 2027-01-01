@@ -39,6 +39,11 @@ class SourcesScreen extends ConsumerWidget {
                   'github.com/Seen-Arabic/Morning-And-Evening-Adhkar-DB',
                 ),
                 (l10n.sourceHadith, l10n.sourceHadithBody, 'hadeethenc.com'),
+                (
+                  l10n.sourceAdhan,
+                  l10n.sourceAdhanBody,
+                  'commons.wikimedia.org',
+                ),
                 (l10n.sourceFonts, l10n.sourceFontsBody, null),
                 (
                   l10n.sourceCities,
