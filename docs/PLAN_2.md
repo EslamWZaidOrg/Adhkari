@@ -39,6 +39,10 @@ One calm place for the day of a Muslim: adhkar, prayer and the Quran know each o
 
 Packages without a dependency run side by side, each in its own worktree. They are merged one by one into `feature/quran`, and the whole test suite passes before the next step starts.
 
+## Order of release
+
+Google Play first, then the App Store. The owner stopped the iPhone builds on 2027-01-01: do not start one until they ask. The iPhone code is still written and kept in step, but it is not compiled meanwhile.
+
 ## Not in this plan
 
 - A page that looks exactly like the printed Madinah mushaf: its fonts and pages need a written permission.
