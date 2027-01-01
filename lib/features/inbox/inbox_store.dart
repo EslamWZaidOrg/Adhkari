@@ -15,7 +15,8 @@ Future<void> updateInbox(AppDatabase db, Inbox Function(Inbox) change) =>
     db.transaction(() async {
       final stored = await db.readValue(inboxKey);
       final next = encodeInbox(change(parseInbox(stored)));
-      if (next != (stored ?? encodeInbox(const Inbox()))) {
+      // Also an empty one is kept: it tells the first time from the later ones.
+      if (next != stored) {
         await db.writeValue(inboxKey, next);
       }
     });
@@ -27,7 +28,9 @@ Future<void> storeMessages(
   required String platform,
   required String version,
   required DateTime now,
-}) {
+}) async {
+  // What ended before the app was there is no news to who has just installed it.
+  final first = await db.readValue(inboxKey) == null;
   InboxEntry entry(RemoteMessage m) => InboxEntry(
     id: messageEntryId(m.id),
     kind: InboxKind.message,
@@ -40,9 +43,10 @@ Future<void> storeMessages(
     source: m.source,
     payload: NotificationTarget.messagePayload(m.action),
     until: m.endsAt.toUtc(),
+    read: first && !m.endsAt.isAfter(now),
   );
   final all = [...app.messages, ...?app.past];
-  return updateInbox(
+  await updateInbox(
     db,
     (inbox) => mergeMessages(
       inbox,

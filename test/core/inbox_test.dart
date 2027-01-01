@@ -226,4 +226,40 @@ void main() {
       await db.close();
     },
   );
+
+  test(
+    'a new install does not call old messages new, later ones it does',
+    () async {
+      final db = memoryDatabase();
+      RemoteApp past(List<String> ids) => RemoteApp(
+        past: parseRemoteApp(
+          appJson(
+            messages: [
+              for (final id in ids)
+                messageJson(id, extra: {'endsAt': '2026-03-10T09:00:00Z'}),
+            ],
+          ),
+        )!.messages,
+      );
+      Future<Map<String, bool>> store(RemoteApp app) async {
+        await storeMessages(
+          db,
+          app,
+          platform: 'android',
+          version: '2.0.0',
+          now: now,
+        );
+        final inbox = parseInbox(await db.readValue(inboxKey));
+        return {for (final e in inbox.entries) e.id: e.read};
+      }
+
+      expect(await store(past(['old'])), {'m:old': true});
+      // Came and ended while the app was closed.
+      expect(await store(past(['old', 'missed'])), {
+        'm:old': true,
+        'm:missed': false,
+      });
+      await db.close();
+    },
+  );
 }

@@ -364,8 +364,8 @@ class ReminderService {
     id: 'p:${item.id}:${item.at.millisecondsSinceEpoch}',
     kind: switch (item.source) {
       PlannedPrayer() => InboxKind.prayer,
-      PlannedSeason() => InboxKind.season,
-      PlannedReminder() || MyWirdDue() => InboxKind.wird,
+      PlannedSeason() || PlannedFasting() => InboxKind.season,
+      PlannedReminder() || PlannedAgain() || MyWirdDue() => InboxKind.wird,
       AfterPrayerDue() => InboxKind.afterPrayer,
       ReviewsDue() => InboxKind.review,
       KhatmaDue() => InboxKind.khatma,
