@@ -187,7 +187,12 @@ void main() {
   testWidgets('memorizing repeats each verse, with a silence to repeat in', (
     tester,
   ) async {
-    final app = TestApp();
+    final app = TestApp(
+      settings: const AppSettings(
+        onboarded: true,
+        quranLayout: QuranLayout.flow,
+      ),
+    );
     final player = await _open(
       tester,
       app,

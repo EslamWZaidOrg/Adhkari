@@ -441,7 +441,9 @@ void main() {
 
         tester.view.physicalSize = const Size(600, 6000);
         tester.platformDispatcher.textScaleFactorTestValue = 1;
-        await tester.pumpAndSettle();
+        // Anew, or the tabs stay scrolled as the small screen left them.
+        await app.kill(tester);
+        await app.pump(tester);
         for (final route in routes) {
           await _go(tester, route);
           await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
