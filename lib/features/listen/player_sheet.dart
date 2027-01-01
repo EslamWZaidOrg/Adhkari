@@ -15,7 +15,6 @@ import 'package:adhkari/features/listen/listen_data.dart';
 import 'package:adhkari/features/listen/listen_parts.dart';
 import 'package:adhkari/features/listen/recitation_controller.dart';
 import 'package:adhkari/features/quran/quran_labels.dart';
-import 'package:adhkari/features/settings/choice_bar.dart';
 import 'package:adhkari/l10n/generated/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -130,6 +129,16 @@ class PlayerPanel extends ConsumerWidget {
             ),
           ],
         ),
+        if (now.followed && now.verse != null)
+          TextButton.icon(
+            icon: const Icon(AppIcons.quran, size: AppIconSize.inline),
+            label: Text(l10n.listenGoToVerse, textAlign: TextAlign.center),
+            onPressed: () {
+              final router = GoRouter.of(context);
+              Navigator.pop(context);
+              openRecitedVerse(router, now);
+            },
+          ),
         const SizedBox(height: AppSpacing.unit),
         ListGroup(
           children: [
@@ -153,11 +162,7 @@ class PlayerPanel extends ConsumerWidget {
         ),
         const SizedBox(height: AppSpacing.unit * 2),
         SectionHeader(l10n.listenSpeed),
-        ChoiceBar<double>(
-          choices: [
-            for (final speed in recitationSpeeds)
-              (value: speed, label: '$speed×', icon: null),
-          ],
+        _SpeedStrip(
           selected: now.speed,
           onSelected: (speed) => run(() => controller.setSpeed(speed)),
         ),
@@ -195,6 +200,74 @@ class PlayerPanel extends ConsumerWidget {
   }
 }
 
+/// The speeds as one small strip, always on one line.
+class _SpeedStrip extends StatelessWidget {
+  const _SpeedStrip({required this.selected, required this.onSelected});
+
+  final double selected;
+  final ValueChanged<double> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final radius = BorderRadius.circular(AppRadius.small);
+    return Material(
+      color: colors.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: radius,
+        side: BorderSide(color: colors.border),
+      ),
+      clipBehavior: Clip.antiAlias,
+      // The slow end is on the left in both languages, as on any player.
+      child: Row(
+        textDirection: TextDirection.ltr,
+        children: [
+          for (final speed in recitationSpeeds)
+            Expanded(
+              child: Semantics(
+                container: true,
+                button: true,
+                selected: speed == selected,
+                inMutuallyExclusiveGroup: true,
+                child: InkWell(
+                  onTap: () => onSelected(speed),
+                  child: Container(
+                    height: AppSpacing.minTouchTarget,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: speed == selected
+                          ? colors.gold.withValues(alpha: 0.12)
+                          : null,
+                      // The edge tells the chosen one apart without color too.
+                      border: Border.all(
+                        color: speed == selected
+                            ? colors.gold
+                            : const Color(0x00000000),
+                      ),
+                      borderRadius: radius,
+                    ),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        '$speed×',
+                        textDirection: TextDirection.ltr,
+                        style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                          color: speed == selected
+                              ? colors.gold
+                              : colors.textSecondary,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
 /// The reading that a new start would use.
 final _chosenReadingProvider = FutureProvider.autoDispose<Reading>((ref) async {
   final catalog = await ref.watch(recitationCatalogProvider.future);
@@ -223,7 +296,9 @@ class _RepeatPanelState extends ConsumerState<RepeatPanel> {
   late int _to = (widget.to ?? _from + 4).clamp(_from, widget.surah.length);
   int _verseTimes = 3;
   int _rangeTimes = 1;
-  bool _pause = true;
+
+  /// The recitation goes straight on unless a silence is asked for.
+  bool _pause = false;
 
   void _start() {
     unawaited(

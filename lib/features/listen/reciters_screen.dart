@@ -1,4 +1,5 @@
-/// The reciters: the well-known ones first, then all of them with a search.
+/// The reciters, each once: the starred ones first, then the well-known ones,
+/// then the rest.
 library;
 
 import 'dart:async';
@@ -11,6 +12,7 @@ import 'package:adhkari/core/recitation.dart';
 import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/features/library/library_screen.dart' show EmptyNote;
 import 'package:adhkari/features/listen/listen_data.dart';
+import 'package:adhkari/features/listen/reciter_avatar.dart';
 import 'package:adhkari/features/listen/recitation_controller.dart';
 import 'package:adhkari/l10n/generated/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -42,23 +44,15 @@ class _RecitersScreenState extends ConsumerState<RecitersScreen> {
 
     final rows = <Object>[];
     if (catalog != null && prefs != null) {
-      final found = catalog.search(query, language);
-      if (query.isEmpty) {
-        final favorites = [
-          for (final r in found)
-            if (prefs.favorites.contains(r.id)) r,
-        ];
-        if (favorites.isNotEmpty) {
-          rows
-            ..add(l10n.listenFavorites)
-            ..addAll(favorites);
-        }
-        rows
-          ..add(l10n.listenKnown)
-          ..addAll(catalog.curated)
-          ..add(l10n.listenAll);
-      }
-      rows.addAll(found);
+      final (:starred, :known, :others) = catalog.ordered(
+        query,
+        language,
+        prefs.favorites,
+      );
+      rows
+        ..addAll(starred)
+        ..addAll([if (known.isNotEmpty) l10n.listenKnown, ...known])
+        ..addAll([if (others.isNotEmpty) l10n.listenAll, ...others]);
     }
     final chosen = catalog == null || prefs == null
         ? null
@@ -98,6 +92,7 @@ class _RecitersScreenState extends ConsumerState<RecitersScreen> {
                     itemCount: rows.length,
                     itemBuilder: (context, i) => switch (rows[i]) {
                       final Reading reading => _ReadingRow(
+                        key: ValueKey(reading.id),
                         reading,
                         chosen: reading.id == chosen,
                         favorite: prefs.favorites.contains(reading.id),
@@ -117,6 +112,7 @@ class _ReadingRow extends ConsumerWidget {
     this.reading, {
     required this.chosen,
     required this.favorite,
+    super.key,
   });
 
   final Reading reading;
@@ -129,6 +125,7 @@ class _ReadingRow extends ConsumerWidget {
     final language = ref.watch(settingsProvider).language.code;
     return Row(
       children: [
+        ReciterAvatar(reciter: reading.reciter, name: reading.name(language)),
         Expanded(
           child: Semantics(
             container: true,
@@ -156,7 +153,10 @@ class _ReadingRow extends ConsumerWidget {
               ? l10n.listenRemoveFavorite
               : l10n.listenAddFavorite,
           isSelected: favorite,
-          icon: Icon(favorite ? AppIcons.starFill : AppIcons.star),
+          icon: Icon(
+            favorite ? AppIcons.starFill : AppIcons.star,
+            color: favorite ? context.colors.gold : null,
+          ),
           onPressed: () => unawaited(
             changeRecitationPrefs(
               ref.read(databaseProvider),

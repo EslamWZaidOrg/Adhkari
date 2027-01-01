@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:adhkari/app/icons.dart';
 import 'package:adhkari/app/tokens.dart';
-import 'package:adhkari/app/widgets/widgets.dart';
 import 'package:adhkari/core/clock.dart';
 import 'package:adhkari/core/database.dart';
 import 'package:adhkari/core/platform.dart';
@@ -10,9 +9,11 @@ import 'package:adhkari/core/quran.dart';
 import 'package:adhkari/core/quran_providers.dart';
 import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/features/listen/listen_actions.dart';
+import 'package:adhkari/features/listen/listen_data.dart';
 import 'package:adhkari/features/memorize/memorize_range.dart';
 import 'package:adhkari/features/quran/quran_labels.dart';
 import 'package:adhkari/features/quran/tafsir_sheet.dart';
+import 'package:adhkari/features/quran/verse_button.dart';
 import 'package:adhkari/l10n/generated/app_localizations.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -36,27 +37,30 @@ class QuranVerse {
 /// navigator, so it closes it with `Navigator.pop`.
 typedef VerseActionBuilder = Widget Function(QuranVerse verse);
 
-/// The actions of a verse, in their order. Tafsir, listening and memorizing
+/// The less used actions, under the line of buttons. Listening and memorizing
 /// add theirs here.
 final verseActionsProvider = Provider<List<VerseActionBuilder>>(
-  (ref) => const [
-    _BookmarkAction.new,
-    _TafsirAction.new,
-    ListenVerseAction.new,
-    MemorizeVerseAction.new,
-    _CopyAction.new,
-    _ShareAction.new,
-  ],
+  (ref) => const [ListenRepeatVerseAction.new, MemorizeVerseAction.new],
 );
 
-/// The sheet of a verse: its place and every action.
-class VerseSheet extends ConsumerWidget {
+/// The sheet of a verse: its place, one line of what is done most, the marks
+/// and the rest.
+class VerseSheet extends ConsumerStatefulWidget {
   const VerseSheet(this.verse, {super.key});
 
   final QuranVerse verse;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<VerseSheet> createState() => _VerseSheetState();
+}
+
+class _VerseSheetState extends ConsumerState<VerseSheet> {
+  /// Null until it is chosen: a marked verse shows its colors.
+  bool? _marks;
+
+  @override
+  Widget build(BuildContext context) {
+    final verse = widget.verse;
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context).textTheme;
     final settings = ref.watch(settingsProvider);
@@ -68,6 +72,11 @@ class VerseSheet extends ConsumerWidget {
         if (meta.sajdas.contains(verse.ref)) l10n.quranSajda,
       ],
     ];
+    final marks = ref.watch(quranBookmarksProvider).value ?? const [];
+    final mark = marks
+        .where((m) => m.surah == verse.ref.surah && m.ayah == verse.ref.ayah)
+        .firstOrNull;
+    final open = _marks ?? mark != null;
     return SingleChildScrollView(
       padding: const EdgeInsetsDirectional.fromSTEB(
         AppSpacing.screenMargin,
@@ -87,6 +96,26 @@ class VerseSheet extends ConsumerWidget {
             ),
           ),
           if (facts.isNotEmpty) Text(facts.join(' · '), style: theme.bodySmall),
+          const SizedBox(height: AppSpacing.unit * 2),
+          VerseButtonLine([
+            if (ref.watch(recitationsEnabledProvider)) ListenVerseButton(verse),
+            _TafsirButton(verse),
+            _ShareButton(verse),
+            _CopyButton(verse),
+            VerseButton(
+              icon: mark == null ? AppIcons.saved : AppIcons.savedFill,
+              color: mark == null
+                  ? null
+                  : BookmarkColor.at(mark.color).of(context),
+              label: l10n.quranMarkShort,
+              selected: open,
+              onPressed: () => setState(() => _marks = !open),
+            ),
+          ]),
+          if (open) ...[
+            const SizedBox(height: AppSpacing.unit),
+            _BookmarkColors(verse, mark),
+          ],
           const SizedBox(height: AppSpacing.unit),
           for (final build in ref.watch(verseActionsProvider)) build(verse),
         ],
@@ -95,18 +124,15 @@ class VerseSheet extends ConsumerWidget {
   }
 }
 
-class _BookmarkAction extends ConsumerWidget {
-  const _BookmarkAction(this.verse);
+class _BookmarkColors extends ConsumerWidget {
+  const _BookmarkColors(this.verse, this.mark);
 
   final QuranVerse verse;
+  final QuranBookmark? mark;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final marks = ref.watch(quranBookmarksProvider).value ?? const [];
-    final mark = marks
-        .where((m) => m.surah == verse.ref.surah && m.ayah == verse.ref.ayah)
-        .firstOrNull;
 
     void set(BookmarkColor color) {
       final db = ref.read(databaseProvider);
@@ -124,38 +150,18 @@ class _BookmarkAction extends ConsumerWidget {
           .ignore();
     }
 
-    return Padding(
-      padding: const EdgeInsetsDirectional.only(bottom: AppSpacing.unit),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            l10n.quranBookmark,
-            style: Theme.of(context).textTheme.labelLarge,
-          ),
-          const SizedBox(height: AppSpacing.unit / 2),
-          Wrap(
-            spacing: AppSpacing.unit,
-            runSpacing: AppSpacing.unit / 2,
-            children: [
-              for (final color in BookmarkColor.values)
-                ChoiceChip(
-                  showCheckmark: false,
-                  avatar: Icon(
-                    mark?.color == color.index
-                        ? AppIcons.savedFill
-                        : AppIcons.saved,
-                    color: color.of(context),
-                  ),
-                  label: Text(color.label(l10n)),
-                  selected: mark?.color == color.index,
-                  onSelected: (_) => set(color),
-                ),
-            ],
-          ),
-        ],
-      ),
-    );
+    return VerseButtonLine([
+      for (final color in BookmarkColor.values)
+        VerseButton(
+          icon: mark?.color == color.index
+              ? AppIcons.savedFill
+              : AppIcons.saved,
+          color: color.of(context),
+          label: color.label(l10n),
+          selected: mark?.color == color.index,
+          onPressed: () => set(color),
+        ),
+    ]);
   }
 }
 
@@ -168,8 +174,8 @@ String _citation(
     '${verse.text}\n\n'
     '${l10n.quranCitation(surahTitle(settings, verse.surah.name, verse.surah.latinName), settings.number(verse.ref.ayah))}';
 
-class _TafsirAction extends ConsumerWidget {
-  const _TafsirAction(this.verse);
+class _TafsirButton extends ConsumerWidget {
+  const _TafsirButton(this.verse);
 
   final QuranVerse verse;
 
@@ -189,11 +195,10 @@ class _TafsirAction extends ConsumerWidget {
       );
     }
 
-    return NavRow(
+    return VerseButton(
       icon: AppIcons.sources,
-      title: l10n.quranTafsir,
-      trailing: const SizedBox.shrink(),
-      onTap: () {
+      label: l10n.quranTafsirShort,
+      onPressed: () {
         // The tafsir takes the place of this sheet.
         final navigator = Navigator.of(context)..pop();
         final first = of(verse.ref);
@@ -216,16 +221,16 @@ class _TafsirAction extends ConsumerWidget {
   }
 }
 
-class _CopyAction extends ConsumerStatefulWidget {
-  const _CopyAction(this.verse);
+class _CopyButton extends ConsumerStatefulWidget {
+  const _CopyButton(this.verse);
 
   final QuranVerse verse;
 
   @override
-  ConsumerState<_CopyAction> createState() => _CopyActionState();
+  ConsumerState<_CopyButton> createState() => _CopyButtonState();
 }
 
-class _CopyActionState extends ConsumerState<_CopyAction> {
+class _CopyButtonState extends ConsumerState<_CopyButton> {
   bool _copied = false;
 
   /// The label changes in place: a snack bar would hide behind the sheet.
@@ -244,29 +249,27 @@ class _CopyActionState extends ConsumerState<_CopyAction> {
     final l10n = AppLocalizations.of(context);
     return Semantics(
       liveRegion: _copied,
-      child: NavRow(
+      child: VerseButton(
         icon: _copied ? AppIcons.check : AppIcons.copy,
-        title: _copied ? l10n.quranCopied : l10n.quranCopy,
-        trailing: const SizedBox.shrink(),
-        onTap: () => unawaited(_copy()),
+        label: _copied ? l10n.quranCopied : l10n.quranCopyShort,
+        onPressed: () => unawaited(_copy()),
       ),
     );
   }
 }
 
-class _ShareAction extends ConsumerWidget {
-  const _ShareAction(this.verse);
+class _ShareButton extends ConsumerWidget {
+  const _ShareButton(this.verse);
 
   final QuranVerse verse;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    return NavRow(
+    return VerseButton(
       icon: AppIcons.share,
-      title: l10n.quranShare,
-      trailing: const SizedBox.shrink(),
-      onTap: () => ref
+      label: l10n.quranShareShort,
+      onPressed: () => ref
           .read(platformProvider)
           .shareText(_citation(l10n, ref.read(settingsProvider), verse))
           .ignore(),

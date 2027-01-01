@@ -7,11 +7,13 @@ import 'package:adhkari/features/listen/downloads.dart';
 import 'package:adhkari/features/listen/listen_data.dart';
 import 'package:adhkari/features/listen/mini_player.dart';
 import 'package:adhkari/features/listen/player_sheet.dart';
+import 'package:adhkari/features/listen/reciter_avatar.dart';
 import 'package:adhkari/features/listen/recitation_controller.dart';
 import 'package:adhkari/features/quran/quran_reader_screen.dart';
 import 'package:adhkari/features/remote/remote_app.dart';
 import 'package:adhkari/features/remote/remote_state.dart';
 import 'package:adhkari/features/remote/remote_store.dart';
+import 'package:crypto/crypto.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
@@ -19,6 +21,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../support/app.dart';
+import '../support/library.dart';
 import '../support/remote.dart';
 
 const _channel = MethodChannel('adhkari/audio');
@@ -219,6 +222,9 @@ void main() {
       await tester.tap(find.byTooltip('قلّل: إلى الآية'));
       await tester.pump();
     }
+    await tester.ensureVisible(find.byType(Switch).last);
+    await tester.tap(find.byType(Switch).last);
+    await tester.pump();
     await tester.ensureVisible(find.text('ابدأ'));
     await tester.tap(find.text('ابدأ'));
     await tester.pumpAndSettle();
@@ -241,6 +247,100 @@ void main() {
     await player.at(2200);
     await player.at(4200);
     expect(_now(tester), isNull);
+  });
+
+  testWidgets('the player goes to the verse being recited', (tester) async {
+    final app = TestApp();
+    final player = await _open(tester, app);
+    await _start(tester, verse: 2);
+
+    // From the small player.
+    await tester.tap(find.byTooltip('روح للآية اللي بتتقري'));
+    await tester.pumpAndSettle();
+    expect(find.byType(QuranReaderScreen), findsOneWidget);
+    expect(
+      tester.widget<QuranReaderScreen>(find.byType(QuranReaderScreen)).ayah,
+      2,
+    );
+
+    // From the full one, with the reader already open.
+    await player.at(4300);
+    await tester.tap(
+      find
+          .descendant(
+            of: find.byType(MiniPlayer),
+            matching: find.byType(InkWell),
+          )
+          .first,
+    );
+    await tester.pumpAndSettle();
+    // The name, the controls, the reciter, repeating, then the speed.
+    final tops = [
+      for (final finder in [
+        find.byTooltip('الآية اللي بعدها'),
+        find.text('روح للآية اللي بتتقري'),
+        find.text('ردّد معايا'),
+        find.text('1.25×'),
+      ])
+        tester.getCenter(finder).dy,
+    ];
+    expect(tops, orderedEquals([...tops]..sort()));
+    final speeds = [
+      for (final speed in recitationSpeeds)
+        tester.getCenter(find.text('$speed×')).dy,
+    ];
+    expect(speeds.toSet(), hasLength(1));
+    await tester.tap(find.text('روح للآية اللي بتتقري'));
+    await tester.pumpAndSettle();
+    expect(find.byType(PlayerPanel), findsNothing);
+    expect(
+      tester.widget<QuranReaderScreen>(find.byType(QuranReaderScreen)).ayah,
+      3,
+    );
+    await _stop(tester);
+  });
+
+  testWidgets('the surahs are searched by name and number', (tester) async {
+    final app = TestApp();
+    await _open(tester, app);
+    await tester.enterText(find.byType(TextField), 'الكهف');
+    await tester.pumpAndSettle();
+    expect(find.text('١٨. الكهف'), findsOneWidget);
+    expect(find.textContaining('الفاتحة'), findsNothing);
+    await tester.enterText(find.byType(TextField), '٢');
+    await tester.pumpAndSettle();
+    expect(find.textContaining('البقرة'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), 'zzz');
+    await tester.pumpAndSettle();
+    expect(find.textContaining('مفيش نتايج'), findsOneWidget);
+  });
+
+  testWidgets('the server gives a reciter a picture', (tester) async {
+    final library = TestLibrary();
+    final url = '$testLibrary/media/${sha256.convert(dot)}.png';
+    final app = TestApp(extra: library.overrides);
+    await app.db.writeValue(
+      remoteAppKey,
+      StoredRemote(
+        body: '{"schema":1,"reciters":{"92":"$url"}}',
+        answered: app.now,
+      ).encode(),
+    );
+    await _open(tester, app, AppRoutes.listenReciters);
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 50)),
+    );
+    await tester.pumpAndSettle();
+    final picture = find.byType(Image);
+    expect(picture, findsOneWidget);
+    expect(
+      tester
+          .widget<ReciterAvatar>(
+            find.ancestor(of: picture, matching: find.byType(ReciterAvatar)),
+          )
+          .reciter,
+      92,
+    );
   });
 
   testWidgets('without a connection it says so, and offers what is here', (
@@ -290,7 +390,7 @@ void main() {
     await _container(tester).read(downloadsProvider.notifier).add(reading, [1]);
     await _go(tester, AppRoutes.listenDownloads);
     expect(find.text('كمّل التنزيل'), findsOneWidget);
-    expect(find.textContaining('لسه ما كملتش'), findsOneWidget);
+    expect(find.text('التنزيل وقف'), findsOneWidget);
     expect(find.textContaining('بتتنزّل'), findsNothing);
   });
 

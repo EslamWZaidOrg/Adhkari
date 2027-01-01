@@ -7,6 +7,7 @@ import 'package:adhkari/app/icons.dart';
 import 'package:adhkari/app/router.dart';
 import 'package:adhkari/app/tokens.dart';
 import 'package:adhkari/app/widgets/widgets.dart';
+import 'package:adhkari/core/arabic_text.dart';
 import 'package:adhkari/core/quran.dart';
 import 'package:adhkari/core/quran_providers.dart';
 import 'package:adhkari/core/recitation.dart';
@@ -24,11 +25,24 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-class ListenScreen extends ConsumerWidget {
+class ListenScreen extends ConsumerStatefulWidget {
   const ListenScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<ListenScreen> createState() => _ListenScreenState();
+}
+
+class _ListenScreenState extends ConsumerState<ListenScreen> {
+  final _query = TextEditingController();
+
+  @override
+  void dispose() {
+    _query.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final settings = ref.watch(settingsProvider);
     final language = settings.language.code;
@@ -56,7 +70,9 @@ class ListenScreen extends ConsumerWidget {
         body: const Center(child: CircularProgressIndicator()),
       );
     }
-    final surahs = [for (final n in reading.all) quran.surah(n)];
+    final surahs = surahsMatching([
+      for (final n in reading.all) quran.surah(n),
+    ], _query.text);
     final failed = now?.phase == RecitationPhase.failed;
 
     final head = <Widget>[
@@ -97,6 +113,13 @@ class ListenScreen extends ConsumerWidget {
           askDownload(context, reading, reading.all, l10n.listenDownloadAll),
         ),
       ),
+      AppSearchField(
+        controller: _query,
+        hint: l10n.listenSearchSurah,
+        clearTooltip: l10n.clearSearch,
+        onChanged: (_) => setState(() {}),
+      ),
+      if (surahs.isEmpty) EmptyNote(l10n.noResults, icon: AppIcons.noResults),
     ];
 
     return Scaffold(
@@ -142,14 +165,23 @@ class _SurahRow extends ConsumerWidget {
     final settings = ref.watch(settingsProvider);
     final name = surahTitle(settings, surah.name, surah.latinName);
     final status = watchDownload(ref, reading.id, surah.number);
+    final playing = ref.watch(
+      recitationProvider.select(
+        (s) => (s?.playing ?? false) && s!.surah.number == surah.number,
+      ),
+    );
     return NavRow(
+      icon: playing ? AppIcons.pause : AppIcons.play,
       title: '${settings.number(surah.number)}. $name',
       subtitle: downloadText(ref, l10n, status),
-      onTap: () => unawaited(
-        ref
-            .read(recitationProvider.notifier)
-            .start(surah: surah.number, reading: reading),
-      ),
+      onTap: () {
+        final controller = ref.read(recitationProvider.notifier);
+        unawaited(
+          playing
+              ? controller.pause()
+              : controller.start(surah: surah.number, reading: reading),
+        );
+      },
       trailing: switch (status) {
         SurahDownload.done => ExcludeSemantics(
           child: Icon(AppIcons.checkCircle, color: context.colors.gold),
@@ -177,19 +209,37 @@ class _SurahRow extends ConsumerWidget {
   }
 }
 
+/// The surahs whose number or name matches [query].
+List<Surah> surahsMatching(List<Surah> surahs, String query) {
+  final wanted = normalizeForSearch(query.trim());
+  if (wanted.isEmpty) return surahs;
+  final number = parseNumber(query);
+  return [
+    for (final surah in surahs)
+      if (number != null
+          ? surah.number == number
+          : normalizeForSearch('${surah.name} ${surah.latinName ?? ''}')
+                .contains(wanted))
+        surah,
+  ];
+}
+
 /// Where one surah stands, kept up to date.
 SurahDownload watchDownload(WidgetRef ref, int reading, int surah) {
-  final (queued, current) = ref.watch(
-    downloadsProvider.select(
-      (s) => (s.holds(reading, surah), s.isCurrent(reading, surah)),
-    ),
+  // What waits behind a failure is stopped, not waiting.
+  final (queued, current, halted) = ref.watch(
+    downloadsProvider.select((s) {
+      final held = s.holds(reading, surah);
+      final halted = held && s.problem != null;
+      return (held && !halted, s.isCurrent(reading, surah), halted);
+    }),
   );
   final stored = (ref.watch(storedReadingsProvider).value ?? const [])
       .where((s) => s.reading == reading)
       .firstOrNull;
   return surahDownload(
     file: stored?.surahs.contains(surah) ?? false,
-    part: stored?.partial.contains(surah) ?? false,
+    part: halted || (stored?.partial.contains(surah) ?? false),
     queued: queued,
     current: current,
   );
@@ -209,7 +259,7 @@ String? downloadText(
     case SurahDownload.queued:
       return l10n.listenQueued;
     case SurahDownload.partial:
-      return l10n.listenPartial;
+      return l10n.listenStopped;
     case SurahDownload.downloading:
       final percent = ref.watch(
         downloadsProvider.select(

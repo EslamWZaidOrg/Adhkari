@@ -81,7 +81,12 @@ void main() {
         '2 x1/2', '2 x2/2', '3 x1/2', '3 x2/2',
       ],
     );
+    // A silence to repeat in only when it is asked for.
     expect(run(const RepeatPlan(from: 1, to: 1, verseTimes: 2)), [
+      '1 x1/1',
+      '1 x2/1',
+    ]);
+    expect(run(const RepeatPlan(from: 1, to: 1, verseTimes: 2, pause: true)), [
       '1 x1/1',
       '1 x1/1 silent',
       '1 x2/1',
@@ -118,6 +123,29 @@ void main() {
         expect(reading.all.length, surahCount, reason: reading.english);
       }
       expect(catalog.fallback.id, curatedReadings.first);
+    });
+
+    test('offers each reading once: starred, well-known, then the rest', () {
+      // Yasser Al-Dosari and Ahmad Al-Ajmy are among the well-known.
+      expect(catalog.byId(92)!.english, contains('Dosari'));
+      expect(catalog.byId(5)!.english, contains('Ajmy'));
+      expect(curatedReadings, containsAll([92, 5]));
+      final other = catalog.readings
+          .firstWhere((r) => !curatedReadings.contains(r.id))
+          .id;
+      final (:starred, :known, :others) = catalog.ordered('', 'ar', {
+        92,
+        other,
+      });
+      expect(starred.map((r) => r.id), [92, other]);
+      expect(known.map((r) => r.id), [
+        for (final id in curatedReadings)
+          if (id != 92) id,
+      ]);
+      final all = [...starred, ...known, ...others];
+      expect(all.toSet(), hasLength(catalog.readings.length));
+      expect(all, hasLength(catalog.readings.length));
+      expect(catalog.ordered('no such reciter', 'en', {92}).starred, isEmpty);
     });
 
     test('is searched by name in both languages', () {
@@ -195,8 +223,6 @@ void main() {
           // The switch of the control panel is kept in the database.
           recitationsEnabledProvider.overrideWithValue(true),
           recitationTransportProvider.overrideWithValue(transport),
-          // The switch of the control panel is read from the database.
-          recitationsEnabledProvider.overrideWithValue(true),
           recitationStoreProvider.overrideWith(
             (ref) => RecitationStore(folder),
           ),

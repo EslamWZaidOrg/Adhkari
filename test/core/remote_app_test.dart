@@ -70,6 +70,15 @@ RemoteMessage? _card(
 );
 
 void main() {
+  test('reads the pictures of the reciters, by their number', () {
+    final app = parseRemoteApp(
+      '{"schema":1,"reciters":{"92":"https://example.com/media/a.png",'
+      '"x":"https://example.com/b.png","5":7}}',
+    )!;
+    expect(app.reciters, {92: 'https://example.com/media/a.png'});
+    expect(parseRemoteApp('{"schema":1,"reciters":[]}')!.reciters, isEmpty);
+  });
+
   test('reads a message and leaves out what it does not know', () {
     final app = parseRemoteApp(
       appJson(

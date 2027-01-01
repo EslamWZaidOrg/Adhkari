@@ -14,6 +14,7 @@ import 'package:adhkari/features/listen/recitation_controller.dart';
 import 'package:adhkari/features/quran/quran_labels.dart';
 import 'package:adhkari/l10n/generated/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Puts the player under [child] while something is being recited. The child
@@ -132,6 +133,12 @@ class MiniPlayer extends ConsumerWidget {
                   ),
                 ),
               ),
+              if (now.followed && now.verse != null)
+                IconButton(
+                  tooltip: l10n.listenGoToVerse,
+                  icon: const Icon(AppIcons.quran),
+                  onPressed: () => openRecitedVerse(GoRouter.of(context), now),
+                ),
               IconButton(
                 tooltip: failed
                     ? l10n.listenRetry

@@ -31,6 +31,9 @@ import 'package:material_ui/material_ui.dart';
 /// place to continue from.
 const _staying = Duration(seconds: 15);
 
+/// Set once the reader has said how a verse is reached.
+const quranHintKey = 'quranVerseHint';
+
 /// Reads the Quran from a verse on, as pages of the mushaf or in one scroll.
 /// The screen stays on, the place is kept and what is read is counted.
 class QuranReaderScreen extends ConsumerStatefulWidget {
@@ -62,6 +65,9 @@ class _QuranReaderScreenState extends ConsumerState<QuranReaderScreen> {
 
   /// Whether the last verse of a reading of some minutes is on the screen.
   final _done = ValueNotifier(false);
+
+  /// Whether to say how a verse is reached: only the first time.
+  bool _hint = false;
 
   /// The verse of the open sheet, and one that was looked up.
   VerseRef? _selected;
@@ -113,6 +119,13 @@ class _QuranReaderScreenState extends ConsumerState<QuranReaderScreen> {
       },
     );
     if (_visiting) unawaited(_remember());
+    unawaited(_offerHint());
+  }
+
+  Future<void> _offerHint() async {
+    if (await _db.readValue(quranHintKey) != null) return;
+    await _db.writeValue(quranHintKey, '1');
+    if (mounted) setState(() => _hint = true);
   }
 
   @override
@@ -330,6 +343,7 @@ class _QuranReaderScreenState extends ConsumerState<QuranReaderScreen> {
     setState(() {
       _selected = verse;
       _found = null;
+      _hint = false;
     });
     await showAppSheet<void>(
       context: context,
@@ -458,9 +472,12 @@ class _QuranReaderScreenState extends ConsumerState<QuranReaderScreen> {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
         if (paged) {
-          // A page that scrolls starts at the verse asked for.
-          _pages.currentState?.show(_anchor);
-          _count(_pageVerses(quran.meta!.pageOf(_anchor)));
+          // A page that scrolls starts at the verse asked for. One that
+          // opens at a surah is there already.
+          if (_anchor.ayah > 1) _pages.currentState?.show(_anchor);
+          final (first, last) = _pageVerses(quran.meta!.pageOf(_anchor));
+          // What stands above an opened surah is not read yet.
+          _count((_anchor.ayah == 1 ? _anchor : first, last));
         } else {
           final shown = _scroll.currentState?.visible();
           if (shown != null) _count(shown);
@@ -504,6 +521,7 @@ class _QuranReaderScreenState extends ConsumerState<QuranReaderScreen> {
                   !settings.seniorMode &&
                   MediaQuery.textScalerOf(context).scale(14) <= 14 * 1.3,
               insets: _insets,
+              top: _anchor.ayah == 1 ? _anchor : null,
               end: ref.watch(readingEndProvider),
               endLine: l10n.hifzDoneForNow,
               onPage: _onPage,
@@ -524,6 +542,8 @@ class _QuranReaderScreenState extends ConsumerState<QuranReaderScreen> {
       done: _done,
       paged: paged,
       onBack: _back,
+      hint: _hint,
+      onHintSeen: () => setState(() => _hint = false),
     );
     if (paged) {
       return Stack(
@@ -566,8 +586,12 @@ class _Foot extends ConsumerWidget {
     required this.done,
     required this.paged,
     required this.onBack,
+    required this.hint,
+    required this.onHintSeen,
   });
 
+  final bool hint;
+  final VoidCallback onHintSeen;
   final QuranPlace? home;
   final ValueNotifier<VerseRef> current;
   final ValueNotifier<bool> done;
@@ -584,15 +608,21 @@ class _Foot extends ConsumerWidget {
       final style = Theme.of(context).textTheme.bodySmall;
       final meta = ref.watch(quranProvider).value?.meta;
       final place = home?.ref == verse ? null : home;
-      if (place == null && !paged && !done.value) {
+      if (place == null && !paged && !done.value && !hint) {
         return const SizedBox.shrink();
       }
 
       final action = place == null
           ? Text(
-              done.value ? l10n.hifzDoneForNow : l10n.quranHoldHint,
+              done.value
+                  ? l10n.hifzDoneForNow
+                  : hint
+                  ? (paged ? l10n.quranFirstHold : l10n.quranFirstTap)
+                  : l10n.quranHoldHint,
               textAlign: TextAlign.center,
-              style: style,
+              style: hint && !done.value
+                  ? style?.copyWith(color: context.colors.gold)
+                  : style,
             )
           : TextButton(
               onPressed: onBack,
@@ -642,6 +672,15 @@ class _Foot extends ConsumerWidget {
                       ),
                     ),
                   ),
+                  if (hint && place == null && !done.value)
+                    IconButton(
+                      tooltip: l10n.close,
+                      icon: const Icon(
+                        AppIcons.close,
+                        size: AppIconSize.inline,
+                      ),
+                      onPressed: onHintSeen,
+                    ),
                 ],
               ),
             ),

@@ -271,7 +271,7 @@ class _Progress extends ConsumerWidget {
           Text(
             [
               if (stopped)
-                l10n.listenPartial
+                l10n.listenStopped
               else
                 l10n.listenDownloading(settings.number((part * 100).floor())),
               if (waiting > 0)

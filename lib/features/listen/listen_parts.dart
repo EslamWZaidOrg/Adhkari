@@ -4,14 +4,18 @@ library;
 import 'dart:async';
 
 import 'package:adhkari/app/icons.dart';
+import 'package:adhkari/app/router.dart';
 import 'package:adhkari/app/tokens.dart';
 import 'package:adhkari/app/widgets/widgets.dart';
+import 'package:adhkari/core/quran.dart';
 import 'package:adhkari/core/recitation.dart';
 import 'package:adhkari/core/recitation_net.dart';
 import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/features/listen/downloads.dart';
+import 'package:adhkari/features/listen/recitation_controller.dart';
 import 'package:adhkari/l10n/generated/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// One calm sentence for what went wrong.
@@ -27,6 +31,20 @@ String sizeText(AppSettings settings, int bytes) {
   final text = megabytes(bytes);
   if (!settings.usesEasternDigits) return text;
   return text.split('.').map((n) => settings.number(int.parse(n))).join('٫');
+}
+
+/// Opens the reader at the verse being recited. It is only looked at there, so
+/// the place to continue from stays; a reader that is open moves to it.
+void openRecitedVerse(GoRouter router, Recitation now) {
+  final route = AppRoutes.quranRead(
+    VerseRef(now.surah.number, now.verse!),
+    visit: true,
+  );
+  if (router.state.uri.path.startsWith('${AppRoutes.quran}/read/')) {
+    unawaited(router.pushReplacement<void>(route));
+  } else {
+    unawaited(router.push<void>(route));
+  }
 }
 
 Future<T?> showListenSheet<T>(BuildContext context, Widget child) =>

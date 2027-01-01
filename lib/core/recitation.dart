@@ -32,13 +32,13 @@ const curatedReadings = [
   112, // al-Minshawi
   53, // Abdul Basit
   123, // al-Afasy
+  92, // Yasser Al-Dosari
+  5, // Ahmad Al-Ajmy
   54, // al-Sudais
   31, // al-Shuraim
   102, // al-Muaiqly
   30, // al-Ghamdi
   109, // Muhammad Ayyub
-  332, // al-Husary, the teaching reading
-  114, // al-Minshawi, the teaching reading
 ];
 
 /// One reading of the whole Quran, or of a part of it, by one reciter. All are
@@ -153,6 +153,35 @@ class ReadingCatalog {
 
   List<Reading> get curated => [for (final id in curatedReadings) ?byId(id)];
 
+  /// What matches [query], each reading once: the starred ones first, then the
+  /// well-known ones, then the rest by name.
+  ({List<Reading> starred, List<Reading> known, List<Reading> others}) ordered(
+    String query,
+    String language,
+    Set<int> starred,
+  ) {
+    final found = search(query, language);
+    final matching = found.toSet();
+    final known = [
+      for (final r in curated)
+        if (matching.contains(r)) r,
+    ];
+    return (
+      starred: [
+        for (final r in [...known, ...found.where((r) => !known.contains(r))])
+          if (starred.contains(r.id)) r,
+      ],
+      known: [
+        for (final r in known)
+          if (!starred.contains(r.id)) r,
+      ],
+      others: [
+        for (final r in found)
+          if (!starred.contains(r.id) && !known.contains(r)) r,
+      ],
+    );
+  }
+
   /// The readings that match [query] by name or style, in either language, by
   /// name.
   List<Reading> search(String query, String language) {
@@ -251,7 +280,7 @@ class RepeatPlan {
     required this.to,
     this.verseTimes = 3,
     this.rangeTimes = 1,
-    this.pause = true,
+    this.pause = false,
   }) : assert(from <= to),
        assert(verseTimes > 0 && rangeTimes > 0);
 
@@ -261,6 +290,8 @@ class RepeatPlan {
   final int to;
   final int verseTimes;
   final int rangeTimes;
+
+  /// A silence after every time, only for who asks for it.
   final bool pause;
 
   RepeatStep get first => RepeatStep(from);

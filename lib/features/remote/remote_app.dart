@@ -224,7 +224,11 @@ class RemoteApp {
     this.switches = const {},
     this.hijri = const [],
     this.latest = const {},
+    this.reciters = const {},
   });
+
+  /// The address of the picture of a reciter, by the id of mp3quran.net.
+  final Map<int, String> reciters;
 
   final List<RemoteMessage> messages;
   final Map<RemoteFeature, RemoteSwitch> switches;
@@ -355,7 +359,14 @@ RemoteApp? parseRemoteApp(String json) {
   final switches = data['switches'];
   final hijri = data['hijri'];
   final latest = data['latest'];
+  final reciters = data['reciters'];
   return RemoteApp(
+    reciters: {
+      if (reciters is Map)
+        for (final MapEntry(:key, :value) in reciters.entries.take(100))
+          if (int.tryParse('$key') case final id?)
+            if (value is String && value.length <= _maxSource) id: value,
+    },
     messages: [
       if (messages is List)
         for (final m in messages.take(20)) ?_message(m),

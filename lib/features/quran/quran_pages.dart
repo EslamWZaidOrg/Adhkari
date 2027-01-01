@@ -1,5 +1,7 @@
 import 'dart:async';
+import 'dart:math' as math;
 
+import 'package:adhkari/app/icons.dart';
 import 'package:adhkari/app/tokens.dart';
 import 'package:adhkari/core/quran.dart';
 import 'package:adhkari/core/quran_reading.dart';
@@ -30,6 +32,7 @@ class QuranPages extends StatefulWidget {
     required this.insets,
     required this.onPage,
     required this.onTap,
+    this.top,
     this.end,
     this.endLine = '',
     super.key,
@@ -56,6 +59,10 @@ class QuranPages extends StatefulWidget {
   /// A tap on the page.
   final VoidCallback onTap;
 
+  /// The first verse of a surah to open at: when it starts further down its
+  /// page, the page opens at its heading, and what is before it is above.
+  final VerseRef? top;
+
   /// Where a reading of some minutes ends, and what the foot of its page says.
   final VerseRef? end;
   final String endLine;
@@ -67,6 +74,10 @@ class QuranPages extends StatefulWidget {
 class QuranPagesState extends State<QuranPages> {
   late final _controller = PageController(initialPage: widget.page - 1);
   final _registry = VerseRegistry();
+
+  /// Forgotten once another page was shown: a page that is turned back to is
+  /// an ordinary page.
+  late VerseRef? _top = widget.top;
 
   /// The page being moved to by the app, not turned by hand.
   int? _moving;
@@ -110,6 +121,7 @@ class QuranPagesState extends State<QuranPages> {
 
   void _turned(int index) {
     final page = index + 1;
+    if (page != widget.page) _top = null;
     final turned = _moving == null;
     if (page == _moving) _moving = null;
     widget.onPage(page, turned: turned);
@@ -199,7 +211,16 @@ class _PageState extends State<_Page> {
         : TextDirection.ltr;
     final quran = view.style.quran;
     final runs = quran.runsOfPage(widget.page);
-    final juz = quran.meta!.juzOf(VerseRef(runs.first.surah, runs.first.from));
+    final top = widget.pages._top;
+    // The surah to open at, when it starts further down this page.
+    final split = top == null
+        ? 0
+        : math.max(
+            0,
+            runs.indexWhere((r) => r.surah == top.surah && r.from == top.ayah),
+          );
+    final opened = runs[split];
+    final juz = quran.meta!.juzOf(VerseRef(opened.surah, opened.from));
     final end = view.end;
     final ends =
         end != null &&
@@ -226,7 +247,7 @@ class _PageState extends State<_Page> {
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
                   child: Text(
-                    '${view.title(quran.surah(runs.first.surah))} · '
+                    '${view.title(quran.surah(opened.surah))} · '
                     '${l10n.quranJuzName(view.number(juz))}',
                     textDirection: direction,
                     style: quiet,
@@ -259,30 +280,61 @@ class _PageState extends State<_Page> {
                   );
                 }
                 final style = view.style.copyWith(fontSize: _fitted!.size);
+                List<Widget> blocks(List<VerseRun> runs) => [
+                  for (final run in runs) ...[
+                    if (run.from == 1)
+                      SurahHeading(
+                        quran.surah(run.surah),
+                        title: view.title(quran.surah(run.surah)),
+                        style: style,
+                      ),
+                    VerseParagraph(
+                      key: ValueKey(run),
+                      run: run,
+                      style: style,
+                      registry: widget.pages._registry,
+                    ),
+                  ],
+                ];
+                const padding = EdgeInsets.symmetric(horizontal: _side);
+                Widget column(List<Widget> children) => SliverPadding(
+                  padding: padding,
+                  sliver: SliverToBoxAdapter(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: children,
+                    ),
+                  ),
+                );
+                if (split > 0) {
+                  const center = ValueKey('surah');
+                  return CustomScrollView(
+                    center: center,
+                    slivers: [
+                      column(blocks(runs.sublist(0, split))),
+                      SliverPadding(
+                        key: center,
+                        padding: EdgeInsets.zero,
+                        sliver: column([
+                          _Before(
+                            view.title(quran.surah(runs[split - 1].surah)),
+                            direction,
+                          ),
+                          ...blocks(runs.sublist(split)),
+                        ]),
+                      ),
+                    ],
+                  );
+                }
                 return SingleChildScrollView(
-                  padding: const EdgeInsets.symmetric(horizontal: _side),
+                  padding: padding,
                   child: ConstrainedBox(
                     constraints: BoxConstraints(minHeight: room),
                     child: Column(
                       // A short page stands in the middle.
                       mainAxisAlignment: MainAxisAlignment.center,
                       crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        for (final run in runs) ...[
-                          if (run.from == 1)
-                            SurahHeading(
-                              quran.surah(run.surah),
-                              title: view.title(quran.surah(run.surah)),
-                              style: style,
-                            ),
-                          VerseParagraph(
-                            key: ValueKey(run),
-                            run: run,
-                            style: style,
-                            registry: widget.pages._registry,
-                          ),
-                        ],
-                      ],
+                      children: blocks(runs),
                     ),
                   ),
                 );
@@ -313,4 +365,43 @@ class _PageState extends State<_Page> {
       ),
     );
   }
+}
+
+/// Says quietly that the page starts before the surah that was opened, and
+/// goes there.
+class _Before extends StatelessWidget {
+  const _Before(this.surah, this.direction);
+
+  final String surah;
+  final TextDirection direction;
+
+  @override
+  Widget build(BuildContext context) => Center(
+    child: TextButton.icon(
+      style: TextButton.styleFrom(
+        foregroundColor: context.colors.textSecondary,
+        textStyle: Theme.of(context).textTheme.labelMedium,
+      ),
+      icon: const Icon(AppIcons.collapse, size: AppIconSize.inline),
+      label: Text(
+        AppLocalizations.of(context).quranBeforeInPage(surah),
+        textDirection: direction,
+        textAlign: TextAlign.center,
+      ),
+      onPressed: () {
+        final position = Scrollable.of(context).position;
+        if (MediaQuery.disableAnimationsOf(context)) {
+          position.jumpTo(position.minScrollExtent);
+        } else {
+          unawaited(
+            position.animateTo(
+              position.minScrollExtent,
+              duration: AppMotion.slow,
+              curve: AppMotion.curve,
+            ),
+          );
+        }
+      },
+    ),
+  );
 }
