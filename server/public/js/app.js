@@ -51,6 +51,7 @@ const audience = (m) =>
 function pushLine(m) {
   if (!m.notify && !m.pushState) return null;
   const state = m.pushState;
+  if (state === 'sent' && m.pushError) return t('push_partial', { at: cairoTime(m.pushAt), why: m.pushError });
   if (state === 'sent') return t('push_sent', { at: cairoTime(m.pushAt) });
   if (state === 'failed') return t('push_failed', { why: m.pushError });
   return t(`push_${state || 'none'}`);

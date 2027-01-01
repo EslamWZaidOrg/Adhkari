@@ -40,6 +40,10 @@ void main() {
 
     await settings.change((s) => s.copyWith(fontSize: 30));
     expect(seen, hasLength(2));
+
+    // The same number of days, now chosen: a correction no longer applies.
+    await settings.change((s) => s.copyWith(hijriAdjustment: 0));
+    expect(seen, hasLength(3));
     container.dispose();
     await app.db.close();
   });

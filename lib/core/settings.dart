@@ -1568,6 +1568,7 @@ class SettingsController extends Notifier<AppSettings> {
         !identical(before.khatmaReminder, after.khatmaReminder) ||
         !identical(before.seasons, after.seasons) ||
         before.hijriAdjustment != after.hijriAdjustment ||
+        before.hijriChosen != after.hijriChosen ||
         before.muted != after.muted ||
         before.pinned != after.pinned ||
         before.popup != after.popup ||

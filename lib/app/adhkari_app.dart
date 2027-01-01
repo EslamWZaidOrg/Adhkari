@@ -57,6 +57,8 @@ class _AdhkariAppState extends ConsumerState<AdhkariApp> {
         _relocate();
         _count();
         _news();
+        // Also what is still owed to the push service.
+        _push();
         final hiddenAt = _hiddenAt;
         _hiddenAt = null;
         if (hiddenAt != null &&

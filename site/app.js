@@ -4,7 +4,7 @@ const APPSTORE_URL = 'https://apps.apple.com/app/id6854863574';
 
 // The version of the app. store/render_site.js copies it here from
 // pubspec.yaml, so that it is changed in one place.
-const VERSION = '1.10.1';
+const VERSION = '2.0.0';
 
 // The code of a wird sent by a friend comes after "#w=", so it never reaches a
 // server. Nothing but these characters is accepted.
@@ -39,6 +39,10 @@ const english = {
   f5: 'Reminders for adhkar and prayers; turn on only what you like.',
   f6t: 'Easy for every age',
   f6: 'A tasbih counter, help with memorizing and a large-text mode for older people.',
+  f7t: 'The Quran and recitations',
+  f7: 'The whole Quran with a khatma at your pace, and recitations (they need the internet unless downloaded). New in version 2, on Android first.',
+  f8t: 'The adhan and Ramadan',
+  f8: 'A full adhan for the prayers you choose, and cards for Ramadan and Friday. New in version 2, on Android first.',
   picturesTitle: 'Inside the app',
   altHome: 'The home screen',
   altSession: 'Reading a dhikr with a counter',

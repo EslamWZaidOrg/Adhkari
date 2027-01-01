@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { isQuiet, pushDue, targets } from '../src/app';
+import { appDocument, isQuiet, pushDue, targets } from '../src/app';
 import { assertion, forgetToken } from '../src/push';
 import { call, client, signIn, testEnv, type Client } from './helpers';
 
@@ -238,6 +238,53 @@ describe('push', () => {
     expect((await admin.api('GET', 'messages')).messages).toEqual([]);
   });
 
+  it('stays sent, with the error, when only some phones got it', async () => {
+    testEnv.FCM_SERVICE_ACCOUNT = secret;
+    let sends = 0;
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url = String(input instanceof Request ? input.url : input);
+      if (url === 'https://oauth2.googleapis.com/token') return Response.json({ access_token: 'test-token', expires_in: 3600 });
+      return ++sends === 1 ? Response.json({ name: 'ok' }) : Response.json({ error: { status: 'UNAVAILABLE' } }, { status: 503 });
+    });
+    await admin.api('POST', 'messages', later(1, { titleEn: 'Test', bodyEn: 'Words' }));
+    await pushDue(testEnv, Date.parse(noon(1)));
+    const [message] = (await admin.api('GET', 'messages')).messages;
+    expect(message).toMatchObject({ pushState: 'sent', pushError: 'fcm 503 UNAVAILABLE' });
+    const shown = await appDocument(testEnv, new Request('https://test/v1/app'), Date.parse(noon(1)));
+    expect((await shown.json<{ messages: { push: boolean }[] }>()).messages[0].push).toBe(true);
+  });
+
+  it('still sends one planned just before the quiet hours, and not one hours late', async () => {
+    testEnv.FCM_SERVICE_ACCOUNT = secret;
+    const sent = google();
+    // The first quiet minute of a coming evening.
+    let quiet = Date.parse(noon(1));
+    while (!isQuiet(quiet)) quiet += 60_000;
+    await admin.api('POST', 'messages', later(1, { startsAt: new Date(quiet - 120_000).toISOString() }));
+    await admin.api('POST', 'messages', later(2));
+    await pushDue(testEnv, quiet + 180_000);
+    expect(sent).toHaveLength(1);
+    await pushDue(testEnv, Date.parse(noon(2)) + (quiet - Date.parse(noon(1))) + 60_000);
+    expect(sent).toHaveLength(1);
+    const states = (await admin.api('GET', 'messages')).messages.map((m: { pushError: string }) => m.pushError);
+    expect(states.sort()).toEqual(['', 'quiet_hours']);
+  });
+
+  it('reaches the released versions with "lower than" and says which', async () => {
+    testEnv.FCM_SERVICE_ACCOUNT = secret;
+    const sent = google();
+    await admin.api('PUT', 'app/latest', { android: '2.1.0', ios: '' });
+    await admin.api('POST', 'messages', later(1, { belowVersion: '2.1.0' }));
+    await pushDue(testEnv, Date.parse(noon(1)));
+    // 2.0.0 was never saved as the newest.
+    expect(sent.map((m) => m.condition)).toEqual([
+      "'ver-android-ar-2.0.0' in topics || 'ver-ios-ar-2.0.0' in topics",
+      "'ver-android-en-2.0.0' in topics || 'ver-ios-en-2.0.0' in topics",
+    ]);
+    const shown = await appDocument(testEnv, new Request('https://test/v1/app'), Date.parse(noon(1)));
+    expect((await shown.json<{ messages: { pushTo?: string[] }[] }>()).messages[0].pushTo).toEqual(['android-2.0.0', 'ios-2.0.0']);
+  });
+
   it('names the older versions for "lower than", five in a send', () => {
     const versions = { android: ['1.11.0', '1.11.1', '1.12.0', '1.13.0', '1.14.0', '1.15.0', '2.0.0'], ios: ['1.11.0'] };
     const list = targets({ platform: 'android', belowVersion: '2.0.0', english: false }, versions);
@@ -265,7 +312,8 @@ describe('switches, the Hijri correction and versions', () => {
     await admin.api('PUT', 'app/latest', { android: '1.12', ios: '' }, 422);
     await admin.api('PUT', 'app/latest', { android: '1.11.0', ios: '' });
     const next = await admin.api('PUT', 'app/latest', { android: '1.12.0', ios: '' });
-    expect(next.versions.android).toEqual(['1.11.0', '1.12.0']);
+    // With the released ones, which are always there.
+    expect(next.versions.android).toEqual(['1.11.0', '1.12.0', '2.0.0']);
     expect(await doc()).toMatchObject({
       switches: { library: { on: false, reason: { ar: 'سبب تجريبي' } }, adhan: { on: true } },
       hijri: [{ country: 'EGY', year: 1448, month: 9, days: -1 }],

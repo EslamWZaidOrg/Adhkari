@@ -23,6 +23,15 @@ import 'package:material_ui/material_ui.dart';
 /// The recording of [sound] among the files of the phone app.
 AudioSource adhanSource(PrayerSound sound) => AudioSource.bundled(sound.file);
 
+/// Stops an adhan that is playing here. Anything else, a recitation above all,
+/// is not this screen's to stop.
+Future<void> _stopAdhan(AudioPlayerBridge audio) async {
+  final playing = audio.status.value.source;
+  if (PrayerSound.recordings.map(adhanSource).contains(playing)) {
+    await audio.stop();
+  }
+}
+
 /// What is heard at the time of each prayer, and the recordings to listen to.
 class AdhanScreen extends ConsumerStatefulWidget {
   const AdhanScreen({super.key});
@@ -43,14 +52,16 @@ class _AdhanScreenState extends ConsumerState<AdhanScreen> {
     super.initState();
     _audio;
     // A preview does not play on behind another app.
-    _lifecycle = AppLifecycleListener(onHide: () => unawaited(_audio.stop()));
+    _lifecycle = AppLifecycleListener(
+      onHide: () => unawaited(_stopAdhan(_audio)),
+    );
   }
 
   @override
   void dispose() {
     _lifecycle.dispose();
     // Not while the tree is being taken down.
-    Future.microtask(_audio.stop);
+    Future.microtask(() => _stopAdhan(_audio));
     super.dispose();
   }
 
@@ -289,7 +300,7 @@ class _AdhanPlayingDialogState extends ConsumerState<AdhanPlayingDialog> {
   @override
   void dispose() {
     _audio.status.removeListener(_onStatus);
-    Future.microtask(_audio.stop);
+    Future.microtask(() => _stopAdhan(_audio));
     super.dispose();
   }
 

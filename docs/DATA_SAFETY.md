@@ -15,6 +15,23 @@
 - خادمنا ما بيستلمش الرقم ولا بيخزنه: بيبعت لمجموعات (topics) بس. ومفيش Analytics ولا Crashlytics ولا معرّف إعلاني.
 - راجع صفحة Google الرسمية «Firebase: Prepare for Google Play's data disclosure requirements» وقت تعبئة النموذج، لأن صياغتها بتتغير.
 
+## تعبئة نموذج Data safety للإصدار 2، خطوة بخطوة
+
+الإجابات هي هي بتاعة الجدول اللي فوق: التلاوات والأذان والقرآن ما بيجمعوش بيانات جديدة.
+
+1. Play Console ← التطبيق ← **Policy and programs ← App content ← Data safety ← Manage**.
+2. «هل التطبيق بيجمع أو بيشارك بيانات؟»: **Yes**.
+3. «مشفرة أثناء النقل؟»: **Yes**.
+4. إنشاء حساب: **التطبيق مفيهوش حسابات**.
+5. طريقة لطلب حذف البيانات: **No**.
+6. أنواع البيانات، علّم على اتنين بس:
+   - **App activity ← App interactions**: Collected (مش Shared). Processed ephemerally: **No**. إلزامي. الغرض: **Analytics**.
+   - **Device or other IDs**: Collected (مش Shared). Processed ephemerally: **No**. **اختياري**. الغرض: **App functionality**.
+7. ما تعلّمش على الموقع ولا الصوت ولا الملفات: المكان بيفضل على الموبايل، والتلاوات بتتنزّل للموبايل ومفيش حاجة بتترفع.
+8. **Next** ← راجع الملخص ← **Submit**.
+
+**التلاوات:** الموبايل بيطلب الملف من mp3quran.net لما المستخدم يدوس تشغيل أو تنزيل، من غير اسم ولا معرّف، والموقع بيشوف عنوان IP زي أي موقع. ده مكتوب في سياسة الخصوصية، وإحنا ما بنجمعوش.
+
 ## حاجات ممكن Google تسأل عنها
 
 - **المكتبة:** الخادم (واستضافته) بيشوف عنوان IP وقت الطلب زي أي موقع. إحنا ما بنخزنوش ولا بنربطه بحد؛ لو الاستضافة اتغيرت أو فعّلت سجلات أو تحليلات على الخادم، راجع الإجابة دي.
@@ -33,5 +50,5 @@
 | شراء داخل التطبيق | لا |
 | تسجيل دخول | لا |
 | الفئة | الكتب والمراجع، أو نمط الحياة |
-| الأذونات | `POST_NOTIFICATIONS` و`RECEIVE_BOOT_COMPLETED` و`VIBRATE` و`SCHEDULE_EXACT_ALARM` و`ACCESS_COARSE_LOCATION` و`ACCESS_FINE_LOCATION` و`INTERNET` (للمكتبة والأخبار والعدّ) و`ACCESS_NETWORK_STATE` و`WAKE_LOCK` و`c2dm.permission.RECEIVE` (للإشعارات الفورية) و`SYSTEM_ALERT_WINDOW` (الذكر على الشاشة، اختياري) فقط |
+| الأذونات | `POST_NOTIFICATIONS` و`RECEIVE_BOOT_COMPLETED` و`VIBRATE` و`SCHEDULE_EXACT_ALARM` و`ACCESS_COARSE_LOCATION` و`ACCESS_FINE_LOCATION` و`INTERNET` (للمكتبة والتلاوات والأخبار والعدّ) و`FOREGROUND_SERVICE` و`FOREGROUND_SERVICE_MEDIA_PLAYBACK` (الأذان والتلاوة، ولازم إعلان في Console: [PLAY_STORE.md](PLAY_STORE.md)) و`WAKE_LOCK` و`ACCESS_NETWORK_STATE` و`c2dm.permission.RECEIVE` (للإشعارات الفورية) و`SYSTEM_ALERT_WINDOW` (الذكر على الشاشة، اختياري) فقط |
 | تنبيهات دقيقة (exact alarms) | نعم، اختيارية: `SCHEDULE_EXACT_ALARM` عشان تنبيه الصلاة يوصل في ميعاده. المستخدم بيسمح بيها من إعدادات الموبايل. مش بنستخدم `USE_EXACT_ALARM` |
