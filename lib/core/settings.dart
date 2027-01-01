@@ -383,6 +383,7 @@ class PrayerAlerts {
     this.atTime = true,
     this.sounds = const {},
     this.volume = maxVolume,
+    this.overSilent = true,
   });
 
   /// Damaged values fall back to the defaults.
@@ -427,6 +428,7 @@ class PrayerAlerts {
         final int v when v >= minVolume && v <= maxVolume => v,
         _ => defaults.volume,
       },
+      overSilent: flag('overSilent'),
     );
   }
 
@@ -462,6 +464,33 @@ class PrayerAlerts {
   /// Android lets an app choose it.
   final int volume;
 
+  /// The adhan sounds as an alarm does, on a silent or vibrating phone too.
+  /// Android only.
+  final bool overSilent;
+
+  /// Whether any prayer has the full adhan at its time.
+  bool get adhanOn => allPrayers.any((prayer) => heardAt(prayer).isAdhan);
+
+  /// All five prayers with the full adhan, or the ones that have it back to
+  /// the short tone.
+  PrayerAlerts withAdhan(bool on) => on
+      ? copyWith(
+          enabled: true,
+          early: enabled && early,
+          atTime: true,
+          prayers: allPrayers,
+          sounds: {
+            for (final prayer in allPrayers)
+              prayer: PrayerSound.recordings.first,
+          },
+        )
+      : copyWith(
+          sounds: {
+            for (final MapEntry(:key, :value) in sounds.entries)
+              key: value.isAdhan ? PrayerSound.tone : value,
+          },
+        );
+
   PrayerSound soundOf(PrayerTime prayer) => sounds[prayer] ?? PrayerSound.tone;
 
   /// What is heard at the time of [prayer] as things stand.
@@ -485,6 +514,7 @@ class PrayerAlerts {
     bool? atTime,
     Map<PrayerTime, PrayerSound>? sounds,
     int? volume,
+    bool? overSilent,
   }) => PrayerAlerts(
     enabled: enabled ?? this.enabled,
     prayers: prayers ?? this.prayers,
@@ -493,6 +523,7 @@ class PrayerAlerts {
     atTime: atTime ?? this.atTime,
     sounds: sounds ?? this.sounds,
     volume: volume ?? this.volume,
+    overSilent: overSilent ?? this.overSilent,
   );
 
   /// [sounds] without the silent ones: a prayer or the alerts at the time that
@@ -566,6 +597,7 @@ class PrayerAlerts {
       for (final MapEntry(:key, :value) in sounds.entries) key.name: value.name,
     },
     'volume': volume,
+    'overSilent': overSilent,
   };
 }
 

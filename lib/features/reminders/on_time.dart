@@ -22,6 +22,33 @@ Future<void> allowExactAlarms(WidgetRef ref) async {
   await container.read(syncProvider)();
 }
 
+/// Says why, then opens that page. For a switch that was just turned on;
+/// nothing when alarms are allowed already.
+Future<void> askExactAlarms(BuildContext context, WidgetRef ref) async {
+  if (await ref.read(reminderServiceProvider).isExactAllowed()) return;
+  if (!context.mounted) return;
+  final l10n = AppLocalizations.of(context);
+  final agreed = await showDialog<bool>(
+    context: context,
+    builder: (context) => AlertDialog(
+      scrollable: true,
+      title: Text(l10n.exactAskTitle),
+      content: Text(l10n.exactAskBody),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(false),
+          child: Text(l10n.notNow),
+        ),
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(true),
+          child: Text(l10n.exactAskOpen),
+        ),
+      ],
+    ),
+  );
+  if (agreed == true && context.mounted) await allowExactAlarms(ref);
+}
+
 /// Says that the prayer alerts can be late, and offers the way to fix it.
 /// Nothing when they are off or already exact.
 class OnTimeCard extends ConsumerWidget {

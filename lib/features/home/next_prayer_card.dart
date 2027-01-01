@@ -8,6 +8,7 @@ import 'package:adhkari/core/prayer_times.dart';
 import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/features/home/layout.dart';
 import 'package:adhkari/features/prayer/countdown.dart';
+import 'package:adhkari/features/reminders/adhan_button.dart';
 import 'package:adhkari/l10n/generated/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -60,6 +61,7 @@ class _Invitation extends StatelessWidget {
               ],
             ),
           ),
+          const AdhanButton(),
         ],
       ),
     );
@@ -196,12 +198,21 @@ class _Next extends ConsumerWidget {
       top: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.end,
-            spacing: 16,
-            runSpacing: 8,
-            children: [name, time],
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.end,
+                  spacing: 16,
+                  runSpacing: 8,
+                  children: [name, time],
+                ),
+              ),
+              const SizedBox(width: 4),
+              const AdhanButton(),
+            ],
           ),
           const Padding(
             padding: EdgeInsetsDirectional.symmetric(vertical: 12),
@@ -214,8 +225,8 @@ class _Next extends ConsumerWidget {
   }
 }
 
-/// The six times side by side, or wrapping when the text is large. The next
-/// one has a pill around it and is bold.
+/// The six times side by side in equal cells, or in two rows of three when the
+/// text is large. The next one has a pill around it and is bold.
 class _Strip extends ConsumerWidget {
   const _Strip({required this.day, required this.next});
 
@@ -247,52 +258,40 @@ class _Strip extends ConsumerWidget {
         ),
         child: Padding(
           padding: const EdgeInsetsDirectional.symmetric(
-            horizontal: 7,
+            horizontal: 2,
             vertical: 4,
           ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(l10n.prayerName(time), style: style),
-              // Without AM and PM: the order of the day tells them apart, and
-              // the next one is written in full above.
-              Text(l10n.timeOf(at, settings).split(' ').first, style: style),
-            ],
+          // A narrow cell makes its words smaller and never breaks them.
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(l10n.prayerName(time), style: style),
+                // Without AM and PM: the order of the day tells them apart,
+                // and the next one is written in full above.
+                Text(l10n.timeOf(at, settings).split(' ').first, style: style),
+              ],
+            ),
           ),
         ),
       );
     }
 
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        if (hasLargeText(context) || constraints.maxWidth < 300) {
-          return Wrap(
-            spacing: 8,
-            runSpacing: 8,
+    final entries = day.entries.toList();
+    final perRow = hasLargeText(context) ? 3 : entries.length;
+    return Column(
+      spacing: 8,
+      children: [
+        for (var first = 0; first < entries.length; first += perRow)
+          Row(
             children: [
-              for (final MapEntry(:key, :value) in day.entries)
-                Padding(
-                  padding: const EdgeInsetsDirectional.only(end: 4),
-                  child: item(key, value),
-                ),
+              for (final MapEntry(:key, :value)
+                  in entries.skip(first).take(perRow))
+                Expanded(child: item(key, value)),
             ],
-          );
-        }
-        // As wide as each name needs: a long one keeps room inside its pill.
-        return FittedBox(
-          fit: BoxFit.scaleDown,
-          child: ConstrainedBox(
-            constraints: BoxConstraints(minWidth: constraints.maxWidth),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                for (final MapEntry(:key, :value) in day.entries)
-                  item(key, value),
-              ],
-            ),
           ),
-        );
-      },
+      ],
     );
   }
 }

@@ -8,6 +8,7 @@ import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/features/reminders/notification_plan.dart';
 import 'package:adhkari/features/reminders/prayer_planner.dart';
 import 'package:adhkari/l10n/generated/app_localizations.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 /// One this late may still be on its way. Also in Adhan.kt.
@@ -56,22 +57,87 @@ Map<String, Object> adhanItem(
     'recording': recordingName(l10n, prayer.sound),
     'channel': l10n.adhanTitle,
     'stop': l10n.adhanStop,
+    'alarm': settings.prayerAlerts.overSilent,
   };
 }
+
+/// What the button to try the adhan sends: as a real one, with its own words.
+/// The moment is set by the phone.
+Map<String, Object> adhanTestItem(AppSettings settings, AppLocalizations l10n) {
+  final sound = PrayerSound.recordings.first;
+  return {
+    'title': l10n.adhanTestTitle,
+    'body': l10n.adhanTestBody,
+    'sound': sound.file,
+    'volume': settings.prayerAlerts.volume / PrayerAlerts.maxVolume,
+    'recording': recordingName(l10n, sound),
+    'channel': l10n.adhanTitle,
+    'stop': l10n.adhanStop,
+    'alarm': settings.prayerAlerts.overSilent,
+  };
+}
+
+/// What of the phone can keep an adhan from being heard.
+typedef AdhanPhone = ({int alarmVolume, bool silent, bool blocked});
 
 class AdhanChannel {
   const AdhanChannel();
 
   static const _channel = MethodChannel('adhkari/adhan');
 
-  /// Replaces everything that was planned.
-  Future<void> plan(List<Map<String, Object>> items) async {
+  Future<T?> _call<T>(String method, [Object? arguments]) async {
     try {
-      await _channel.invokeMethod<void>('plan', items);
+      return await _channel.invokeMethod<T>(method, arguments);
     } on MissingPluginException {
       // Not on a phone.
-    } on PlatformException {
-      // Planned again at the next sync.
+    } on PlatformException catch (e) {
+      debugPrint('Adhan, $method: $e');
     }
+    return null;
   }
+
+  /// Replaces everything that was planned. A failure is put right at the next
+  /// sync.
+  Future<void> plan(List<Map<String, Object>> items) => _call('plan', items);
+
+  /// Sets a real alarm some seconds ahead. False when it could not be exact.
+  Future<bool> test(Map<String, Object> item) async =>
+      await _call<bool>('test', item) ?? false;
+
+  /// Plays as the adhan will sound. False when it could not.
+  Future<bool> preview(
+    PrayerSound sound, {
+    required double volume,
+    required bool alarm,
+  }) async =>
+      await _call<bool>('preview', {
+        'sound': sound.file,
+        'volume': volume,
+        'alarm': alarm,
+      }) ??
+      false;
+
+  Future<void> stopPreview() => _call('stopPreview');
+
+  /// Told when a preview ends by itself.
+  void onPreviewDone(VoidCallback? done) => _channel.setMethodCallHandler(
+    done == null
+        ? null
+        : (call) async {
+            if (call.method == 'previewDone') done();
+          },
+  );
+
+  Future<AdhanPhone?> phone() async {
+    final state = await _call<Map<Object?, Object?>>('state');
+    if (state == null) return null;
+    return (
+      alarmVolume: state['alarmVolume'] as int? ?? 1,
+      silent: state['silent'] == true,
+      blocked: state['blocked'] == true,
+    );
+  }
+
+  /// Turns the volume of alarms most of the way up.
+  Future<void> raiseVolume() => _call('raiseVolume');
 }

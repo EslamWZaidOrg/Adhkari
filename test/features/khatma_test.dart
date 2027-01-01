@@ -106,6 +106,9 @@ void main() {
     expect(find.text('في رمضان'), findsOneWidget);
     await tester.tap(find.text('في ٣٠ يوم'));
     await tester.pumpAndSettle();
+    // The reminder is offered there and then.
+    await tester.tap(find.text('مش دلوقتي'));
+    await tester.pumpAndSettle();
 
     final khatma = await _only(app.db);
     expect((khatma.fromIndex, khatma.toIndex), (0, 6235));
@@ -119,8 +122,40 @@ void main() {
     await app.pump(tester);
     await _go(tester, AppRoutes.khatmaNew);
     await _tap(tester, find.text('١٠ دقيقة'));
+    await _tap(tester, find.text('مش دلوقتي'));
     final khatma = await _only(app.db);
     expect((khatma.endDay, khatma.minutesPerDay), (null, 10));
+  });
+
+  testWidgets('the offered reminder is switched on with what it needs', (
+    tester,
+  ) async {
+    final app = TestApp()..reminders.exact = false;
+    await app.pump(tester);
+    await _go(tester, AppRoutes.khatmaNew);
+    await _tap(tester, find.text('في ٣٠ يوم'));
+    await tester.tap(find.text('فكّرني الساعة ٨:٠٠ م'));
+    await tester.pumpAndSettle();
+    // The permission to notify, then the one for the exact minute.
+    await tester.tap(find.text('اسمح'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('افتح الصفحة'));
+    await tester.pumpAndSettle();
+    expect(app.reminders.requests, 1);
+    expect(app.reminders.exactRequests, 1);
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(Scaffold).first),
+    );
+    expect(container.read(settingsProvider).khatmaReminder.enabled, isTrue);
+    expect(find.text('هيفكرك النهاردة ٨:٠٠ م'), findsWidgets);
+
+    await _go(tester, AppRoutes.khatma);
+    await tester.scrollUntilVisible(
+      find.text('تذكير بالختمة'),
+      200,
+      scrollable: find.byType(Scrollable).hitTestable().first,
+    );
+    expect(find.text('هيفكرك النهاردة ٨:٠٠ م'), findsWidgets);
   });
 
   testWidgets('the home card takes the place of the continue card', (

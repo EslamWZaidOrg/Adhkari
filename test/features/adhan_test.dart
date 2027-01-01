@@ -18,7 +18,11 @@ void main() {
   final messenger =
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
   const audio = MethodChannel('adhkari/audio');
+  const phone = MethodChannel('adhkari/adhan');
   final played = <MethodCall>[];
+  final asked = <MethodCall>[];
+  var alarmVolume = 5;
+  var silent = false;
   final adhan = PrayerSound.recordings.first;
 
   setUpAll(loadAppFonts);
@@ -28,7 +32,25 @@ void main() {
       played.add(call);
       return call.method == 'play' ? true : null;
     });
+    asked.clear();
+    alarmVolume = 5;
+    silent = false;
+    messenger.setMockMethodCallHandler(phone, (call) async {
+      asked.add(call);
+      return switch (call.method) {
+        'preview' || 'test' => true,
+        'state' => {
+          'alarmVolume': alarmVolume,
+          'silent': silent,
+          'blocked': false,
+        },
+        _ => null,
+      };
+    });
   });
+
+  Iterable<MethodCall> calls(String method) =>
+      asked.where((call) => call.method == method);
 
   Future<ProviderContainer> open(WidgetTester tester, TestApp app) async {
     await app.pump(tester);
@@ -81,12 +103,18 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(play);
       await tester.pumpAndSettle();
-      expect(played.single.method, 'play');
-      expect((played.single.arguments as Map)['value'], adhan.file);
+      // The same way as at the time of a prayer, not the player of the app.
+      expect(played, isEmpty);
+      expect(calls('preview').single.arguments, {
+        'sound': adhan.file,
+        'volume': 1.0,
+        'alarm': true,
+      });
 
       await tester.tap(find.byTooltip(l10n.adhanStopListening(name)));
       await tester.pumpAndSettle();
-      expect(played.last.method, 'stop');
+      expect(asked.any((call) => call.method == 'stopPreview'), isTrue);
+      expect(find.byTooltip(l10n.adhanListen(name)), findsOneWidget);
 
       await tester.scrollUntilVisible(
         find.text(l10n.adhanNoteAndroid),
@@ -122,9 +150,99 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(play);
     await tester.pumpAndSettle();
+    asked.clear();
     router.pop();
     await tester.pumpAndSettle();
-    expect(played.last.method, 'stop');
+    expect(calls('stopPreview'), hasLength(1));
+    expect(played.map((c) => c.method), ['play']);
+  });
+
+  testWidgets('one switch does all the adhan needs', (tester) async {
+    final l10n = lookupAppLocalizations(const Locale('ar'));
+    final app = TestApp(settings: AppSettings(onboarded: true, prayer: cairo))
+      ..reminders.exact = false;
+    app.platform.batteryUnrestricted = false;
+    final container = await open(tester, app);
+    PrayerAlerts now() => container.read(settingsProvider).prayerAlerts;
+    expect(now().adhanOn, isFalse);
+
+    await tester.tap(find.text(l10n.adhanSwitch));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(l10n.allow));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(l10n.notNow));
+    await tester.pumpAndSettle();
+    for (final prayer in PrayerAlerts.allPrayers) {
+      expect(now().heardAt(prayer), adhan);
+    }
+    expect(now().overSilent, isTrue);
+
+    // What is still missing, each with its button.
+    expect(find.text(l10n.adhanNoExact), findsOneWidget);
+    expect(find.text(l10n.adhanBattery), findsOneWidget);
+    expect(find.text(l10n.adhanStatusOk), findsNothing);
+    app.platform.batteryUnrestricted = true;
+    await tester.tap(find.text(l10n.adhanFixExact));
+    await tester.pumpAndSettle();
+    expect(app.reminders.exactRequests, 1);
+    expect(find.text(l10n.adhanNoExact), findsNothing);
+    expect(find.text(l10n.adhanStatusOk), findsOneWidget);
+
+    await tester.tap(find.text(l10n.adhanTest));
+    await tester.pumpAndSettle();
+    expect((calls('test').single.arguments as Map)['alarm'], isTrue);
+    expect(find.text(l10n.adhanTestSoon), findsOneWidget);
+
+    await tester.tap(find.text(l10n.adhanOverSilent));
+    await tester.pumpAndSettle();
+    expect(now().overSilent, isFalse);
+
+    await tester.tap(find.text(l10n.adhanSwitch));
+    await tester.pumpAndSettle();
+    expect(now().adhanOn, isFalse);
+    expect(now().heardAt(PrayerTime.fajr), PrayerSound.tone);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a silent phone is said once the adhan keeps to it', (
+    tester,
+  ) async {
+    silent = true;
+    final l10n = lookupAppLocalizations(const Locale('ar'));
+    final app = TestApp(
+      settings: AppSettings(
+        onboarded: true,
+        prayer: cairo,
+        prayerAlerts: const PrayerAlerts().withAdhan(true),
+      ),
+    )..reminders.allowed = true;
+    await open(tester, app);
+    expect(find.text(l10n.adhanSilentNow), findsNothing);
+    await tester.tap(find.text(l10n.adhanOverSilent));
+    await tester.pumpAndSettle();
+    expect(find.text(l10n.adhanSilentNow), findsOneWidget);
+    await tester.tap(find.text(l10n.adhanLetOverSilent));
+    await tester.pumpAndSettle();
+    expect(find.text(l10n.adhanSilentNow), findsNothing);
+  });
+
+  testWidgets('an alarm volume of zero is said and put right', (tester) async {
+    alarmVolume = 0;
+    final l10n = lookupAppLocalizations(const Locale('ar'));
+    final app = TestApp(
+      settings: AppSettings(
+        onboarded: true,
+        prayer: cairo,
+        prayerAlerts: const PrayerAlerts().withAdhan(true),
+      ),
+    )..reminders.allowed = true;
+    await open(tester, app);
+    expect(find.text(l10n.adhanVolumeZero), findsOneWidget);
+    alarmVolume = 5;
+    await tester.tap(find.text(l10n.adhanRaiseVolume));
+    await tester.pumpAndSettle();
+    expect(calls('raiseVolume'), hasLength(1));
+    expect(find.text(l10n.adhanStatusOk), findsOneWidget);
   });
 
   testWidgets('a tapped iPhone notification plays it all, and stops', (
