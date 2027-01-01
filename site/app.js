@@ -65,7 +65,7 @@ const english = {
   wirdTitle: 'Someone sent you a wird',
   wirdBody: 'Open it in the Adhkari app, or copy its code.',
   open: 'Open in Adhkari',
-  androidOnly: 'To open it in the app, open this link on an Android phone.',
+  androidOnly: 'To open it in the app, open this link on your phone.',
   copy: 'Copy the code',
   copied: 'Copied',
   copyFailed: 'Select the code below and copy it.',
@@ -167,10 +167,13 @@ function showWird() {
   $('#code').hidden = true;
   if (!code) return;
   const android = /Android/i.test(navigator.userAgent);
-  $('#open').hidden = !android;
-  $('#android-only').hidden = android;
+  const apple = /iPhone|iPad|iPod/i.test(navigator.userAgent);
+  $('#open').hidden = !android && !apple;
+  $('#android-only').hidden = android || apple;
   // Only the checked characters go into the address, and nowhere as markup.
-  $('#open').href = `intent://wird/${code}#Intent;scheme=adhkari;package=app.adhkari.android;end`;
+  $('#open').href = apple
+    ? `adhkari://wird/${code}`
+    : `intent://wird/${code}#Intent;scheme=adhkari;package=app.adhkari.android;end`;
   $('#code').value = code;
 }
 

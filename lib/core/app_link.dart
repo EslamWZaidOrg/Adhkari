@@ -17,11 +17,11 @@ final appLinkProvider = Provider<String?>(
 );
 
 /// The page that opens a wird of someone else, or null when there is none and
-/// the code travels by itself. The iPhone has no such page yet.
+/// the code travels by itself.
 final wirdPageProvider = Provider<String?>((ref) {
   final link = ref.watch(appLinkProvider);
-  if (isIOS || link == null) return null;
-  return link == playStoreUrl ? appPageUrl : link;
+  if (link == null) return null;
+  return link == playStoreUrl || link == appStoreUrl ? appPageUrl : link;
 });
 
 /// Opens the wird of [code] in the app through the page of the app. The part

@@ -55,8 +55,8 @@ void main() {
         final container = ProviderContainer();
         addTearDown(container.dispose);
         expect(container.read(appLinkProvider), appStoreUrl);
-        // A wird travels as its code: the store page cannot open it.
-        expect(container.read(wirdPageProvider), isNull);
+        // The store page cannot open a wird: the page of the app can.
+        expect(container.read(wirdPageProvider), appPageUrl);
       });
     },
   );

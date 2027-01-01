@@ -65,6 +65,8 @@ struct WirdEntry: TimelineEntry {
   var progress: String?
   var action: String?
   var link: URL?
+  /// How much of the wird is read, from 0 to 1, for the lock screen.
+  var fraction = 0.0
 
   static func at(_ date: Date, _ data: WirdData?) -> WirdEntry {
     var entry = WirdEntry(date: date)
@@ -91,6 +93,7 @@ struct WirdEntry: TimelineEntry {
     let started = progress?.started == true && !completed
 
     entry.title = completed ? wird.done_text : wird.name
+    entry.fraction = completed ? 1 : Double(done) / Double(max(total, 1))
     if !completed {
       entry.progress = (started ? data.progress_text : data.size_text)
         .replacingOccurrences(of: "%1", with: data.number(started ? done : total))
@@ -137,6 +140,60 @@ private let ink = Color(red: 0.106, green: 0.133, blue: 0.169)
 private let muted = Color(red: 0.341, green: 0.365, blue: 0.4)
 private let accent = Color(red: 0.478, green: 0.341, blue: 0.094)
 
+/// The wird on the lock screen. The system draws it in one color.
+@available(iOSApplicationExtension 16.0, *)
+struct LockView: View {
+  let family: WidgetFamily
+  let entry: WirdEntry
+
+  var body: some View {
+    switch family {
+    case .accessoryCircular:
+      Gauge(value: entry.fraction) {
+        Image(systemName: "book.fill")
+      }
+      .gaugeStyle(.accessoryCircularCapacity)
+      .accessibilityLabel(entry.title)
+    case .accessoryInline:
+      Text(entry.title)
+    default:
+      VStack(alignment: .leading, spacing: 2) {
+        Text(entry.title).font(.headline).lineLimit(1)
+        if let progress = entry.progress {
+          Text(progress).font(.caption).lineLimit(1)
+          ProgressView(value: entry.fraction)
+        }
+      }
+      .frame(maxWidth: .infinity, alignment: .leading)
+    }
+  }
+}
+
+/// The home screen or the lock screen, by the place the widget is put in.
+struct WirdPlaced: View {
+  @Environment(\.widgetFamily) private var family
+  let entry: WirdEntry
+
+  var body: some View {
+    if #available(iOSApplicationExtension 16.0, *), family != .systemSmall, family != .systemMedium {
+      lock
+        .environment(\.layoutDirection, .rightToLeft)
+        .widgetURL(entry.link)
+    } else {
+      WirdView(entry: entry).ivoryBackground()
+    }
+  }
+
+  @available(iOSApplicationExtension 16.0, *)
+  @ViewBuilder private var lock: some View {
+    if #available(iOSApplicationExtension 17.0, *) {
+      LockView(family: family, entry: entry).containerBackground(for: .widget) { Color.clear }
+    } else {
+      LockView(family: family, entry: entry)
+    }
+  }
+}
+
 struct WirdView: View {
   let entry: WirdEntry
 
@@ -181,10 +238,18 @@ extension View {
 struct WirdWidget: Widget {
   var body: some WidgetConfiguration {
     StaticConfiguration(kind: "WirdWidget", provider: WirdTimeline()) { entry in
-      WirdView(entry: entry).ivoryBackground()
+      WirdPlaced(entry: entry)
     }
     .configurationDisplayName("أذكاري")
     .description("ورد الوقت الحالي وتقدمك فيه")
-    .supportedFamilies([.systemSmall, .systemMedium])
+    .supportedFamilies(Self.families)
+  }
+
+  private static var families: [WidgetFamily] {
+    var list: [WidgetFamily] = [.systemSmall, .systemMedium]
+    if #available(iOSApplicationExtension 16.0, *) {
+      list += [.accessoryRectangular, .accessoryCircular, .accessoryInline]
+    }
+    return list
   }
 }
