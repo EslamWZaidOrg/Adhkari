@@ -108,18 +108,6 @@ class FakePlatform implements PlatformBridge {
     return canShare;
   }
 
-  /// Null when the app is in pieces, as from the store.
-  bool? appFileResult = true;
-  int appFiles = 0;
-
-  @override
-  Future<bool> canShareApp() async => appFileResult != null;
-
-  @override
-  Future<bool> shareApp() async {
-    appFiles++;
-    return appFileResult!;
-  }
 
   @override
   Future<ImageShare> shareImages(

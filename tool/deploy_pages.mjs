@@ -3,8 +3,7 @@
 // Without CLOUDFLARE_API_TOKEN the requests carry no key: a proxy adds it.
 //
 // The files go inside one Worker, because the upload of single files uses a one-time key that such
-// a proxy replaces. The APK is over the 25 MiB that Pages takes for one file, so the Worker passes
-// it on from GitHub Pages, where it is published with every version.
+// a proxy replaces.
 import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync } from 'node:fs';
 import { extname, join, relative } from 'node:path';
@@ -14,7 +13,8 @@ const project = process.argv[2];
 const account = process.env.CLOUDFLARE_ACCOUNT_ID;
 if (!project || !account) throw new Error('Usage: CLOUDFLARE_ACCOUNT_ID=... node tool/deploy_pages.mjs <project>');
 
-const github = readFileSync('lib/core/app_link.dart', 'utf8').match(/appPageUrl = '(https:\/\/[^']+\/)'/)[1];
+// Where the other copy of the page lives; the page names it in its preview.
+const github = 'https://ahmedsaeedzahran2515.github.io/Adhkari/';
 const version = readFileSync('site/app.js', 'utf8').match(/const VERSION = '([\d.]+)'/)[1];
 const api = `https://api.cloudflare.com/client/v4/accounts/${account}/pages/projects/${project}`;
 const token = process.env.CLOUDFLARE_API_TOKEN;
@@ -59,7 +59,7 @@ for (const entry of readdirSync('site', { recursive: true, withFileTypes: true }
 
 const worker = `
 const files = ${JSON.stringify(files)};
-const apk = ${JSON.stringify(`${github}Adhkari.apk?v=${version}`)};
+const store = 'https://play.google.com/store/apps/details?id=app.adhkari.android';
 const headers = {
   'X-Content-Type-Options': 'nosniff',
   'X-Frame-Options': 'DENY',
@@ -72,32 +72,13 @@ function bytesOf(name) {
   return decoded.get(name);
 }
 
-async function download(request) {
-  const wanted = new Headers();
-  for (const name of ['Range', 'If-Range']) {
-    if (request.headers.has(name)) wanted.set(name, request.headers.get(name));
-  }
-  const from = await fetch(apk, { method: request.method, headers: wanted });
-  if (!from.ok) return new Response('The file cannot be reached now. Try again shortly.', { status: 502, headers });
-  const all = new Headers({
-    ...headers,
-    'Content-Type': 'application/vnd.android.package-archive',
-    'Content-Disposition': 'attachment; filename="Adhkari-${version}.apk"',
-    'Cache-Control': 'no-cache',
-  });
-  for (const name of ['Content-Length', 'Content-Range', 'Accept-Ranges', 'ETag', 'Last-Modified']) {
-    if (from.headers.has(name)) all.set(name, from.headers.get(name));
-  }
-  return new Response(from.body, { status: from.status, headers: all });
-}
-
 export default {
   async fetch(request) {
     if (request.method !== 'GET' && request.method !== 'HEAD') {
       return new Response(null, { status: 405, headers: { ...headers, Allow: 'GET' } });
     }
     const path = new URL(request.url).pathname;
-    if (path === '/Adhkari.apk') return download(request);
+    if (path === '/Adhkari.apk') return Response.redirect(store, 302);
     const name = path === '/' ? '/index.html' : path;
     if (!Object.hasOwn(files, name)) return new Response('Not found', { status: 404, headers });
     const { type, etag } = files[name];

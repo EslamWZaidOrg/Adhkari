@@ -420,35 +420,6 @@ void main() {
     });
   });
 
-  group('the file of the app', () {
-    Future<TestApp> open(WidgetTester tester, {bool? result = true}) async {
-      _phone(tester);
-      final app = TestApp()..platform.appFileResult = result;
-      await app.pump(tester);
-      showAppShareSheet(tester.element(find.byType(NavigationBar))).ignore();
-      await tester.pumpAndSettle();
-      return app;
-    }
-
-    testWidgets('is handed over', (tester) async {
-      final app = await open(tester);
-      await _tap(tester, find.text(_ar.inviteFile));
-      expect(app.platform.appFiles, 1);
-      expect(find.text(_ar.inviteFileFailed), findsNothing);
-    });
-
-    testWidgets('says so when it fails', (tester) async {
-      await open(tester, result: false);
-      await _tap(tester, find.text(_ar.inviteFile));
-      expect(find.text(_ar.inviteFileFailed), findsOneWidget);
-    });
-
-    testWidgets('is not offered from a store version', (tester) async {
-      await open(tester, result: null);
-      expect(find.text(_ar.inviteFile), findsNothing);
-    });
-  });
-
   group('after a finished wird', () {
     test('picks a short dhikr that was read, another on another day', () {
       final items = [for (final d in _morning) SessionItem(d, count: 1)];

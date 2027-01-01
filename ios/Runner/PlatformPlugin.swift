@@ -77,8 +77,6 @@ final class PlatformPlugin: NSObject, FlutterPlugin, FlutterSceneLifeCycleDelega
       composeEmail(values, result)
     case "shareText":
       result(share([call.arguments as? String ?? ""]))
-    case "canShareApp", "shareApp":
-      result(false)
     case "libraryDir":
       result(libraryDir())
     case "shareImages":

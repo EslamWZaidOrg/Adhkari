@@ -1,13 +1,9 @@
-// The address of the app in the store. While it is empty the page says that it
-// is coming and has no download link. See docs/RELEASE.md.
-const STORE_URL = '';
+// The two stores the app is in.
+const PLAY_URL = 'https://play.google.com/store/apps/details?id=app.adhkari.android';
+const APPSTORE_URL = 'https://apps.apple.com/app/id6854863574';
 
-// The file of the trial version next to this page. It is offered only while
-// there is no store address. The file itself lives on the gh-pages branch.
-const TRIAL_URL = 'Adhkari.apk';
-
-// The version of that file, shown beside the button. store/render_site.js copies
-// it here from pubspec.yaml, so that it is changed in one place.
+// The version of the app. store/render_site.js copies it here from
+// pubspec.yaml, so that it is changed in one place.
 const VERSION = '1.10.1';
 
 // The code of a wird sent by a friend comes after "#w=", so it never reaches a
@@ -19,20 +15,15 @@ const english = {
   appName: 'Adhkari',
   name: 'Adhkari app',
   promise: 'A calm place for your adhkar, with no ads, and it works offline.',
-  soon: 'Coming soon to Google Play',
-  get: 'Get it on Google Play',
-  trial: 'Download now',
-  trialNote: 'A trial version: a qualified reviewer has not checked its texts yet.',
-  version: 'Version',
-  latest: 'always the latest',
-  device: 'Android, about 70 MB',
+  play: 'Get it on Google Play',
+  apple: 'Download on the App Store',
   installTitle: 'How to install it',
-  s1t: 'Download the file',
-  s1: 'Press “Download now” on your Android phone.',
-  s2t: 'Open it',
-  s2: 'From the download notification, or from the Downloads folder.',
-  s3t: 'Install it',
-  s3: 'If Android asks, allow your browser to install it, then press “Install”.',
+  s1t: 'Pick your store',
+  s1: 'Android: Google Play. iPhone: the App Store.',
+  s2t: 'Install it',
+  s2: 'Press “Install” or “Get” on the store page.',
+  s3t: 'Open it',
+  s3: 'Updates then reach you from the store.',
   featuresTitle: 'What is in it',
   f1t: 'Adhkar with their sources',
   f1: 'Morning, evening, sleep, waking and after-prayer adhkar, each with its source.',
@@ -88,13 +79,8 @@ const all = (selector) => document.querySelectorAll(selector);
 
 // The Arabic words are those of the page itself.
 const arabic = {
-  get: 'نزّله من Google Play',
-  trial: 'تحميل الآن',
-  soon: 'قريبًا على Google Play',
-  trialNote: 'نسخة تجريبية: لسه مفيش مراجع مؤهل راجع نصوصها.',
-  version: 'الإصدار',
-  latest: 'دايمًا أحدث نسخة',
-  device: 'أندرويد، حوالي 70 ميجا',
+  play: 'حمّله من Google Play',
+  apple: 'حمّله من App Store',
   copied: 'اتنسخ',
   copyFailed: 'حدّد الكود اللي تحت وانسخه.',
   linkCopied: 'اللينك اتنسخ',
@@ -130,30 +116,23 @@ function icon(name) {
   return svg;
 }
 
+// The store of the phone that is reading comes first.
 function showDownload() {
+  const apple = /iPhone|iPad|iPod/i.test(navigator.userAgent);
+  const stores = [
+    [PLAY_URL, 'play'],
+    [APPSTORE_URL, 'apple'],
+  ];
+  if (apple) stores.reverse();
   for (const box of all('.download')) {
-    if (!STORE_URL && !TRIAL_URL) {
-      box.replaceChildren(make('span', 'button soon', t('soon')));
-      continue;
-    }
-    const button = make('a', 'button big');
-    button.append(make('span', '', t(STORE_URL ? 'get' : 'trial')));
-    if (STORE_URL) {
-      button.href = STORE_URL;
-      box.replaceChildren(button);
-      continue;
-    }
-    // The version in the address keeps a browser from giving an older file.
-    button.href = `${TRIAL_URL}?v=${VERSION}`;
-    button.download = TRIAL_URL.replace('.apk', `-${VERSION}.apk`);
-    button.prepend(icon('download'));
-    const meta = make('p', 'meta');
-    const number = make('bdi', '', VERSION);
-    number.dir = 'ltr';
-    const version = make('span', '', `${t('version')} `);
-    version.append(number);
-    meta.append(version, make('span', '', t('latest')), make('span', '', t('device')));
-    box.replaceChildren(button, meta, make('p', 'trial-note', t('trialNote')));
+    box.replaceChildren(
+      ...stores.map(([address, key]) => {
+        const button = make('a', 'button big');
+        button.href = address;
+        button.append(make('span', '', t(key)));
+        return button;
+      }),
+    );
   }
 }
 
@@ -171,9 +150,7 @@ function showWird() {
   $('#open').hidden = !android;
   $('#android-only').hidden = android;
   // Only the checked characters go into the address, and nowhere as markup.
-  // The trial version is another package than the one of the store.
-  const app = STORE_URL ? 'app.adhkari.android' : 'app.adhkari.android.dev';
-  $('#open').href = `intent://wird/${code}#Intent;scheme=adhkari;package=${app};end`;
+  $('#open').href = `intent://wird/${code}#Intent;scheme=adhkari;package=app.adhkari.android;end`;
   $('#code').value = code;
 }
 

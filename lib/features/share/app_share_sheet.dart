@@ -13,7 +13,6 @@ import 'package:adhkari/features/share/invite_card.dart';
 import 'package:adhkari/features/share/picture_sender.dart';
 import 'package:adhkari/features/share/share_card.dart';
 import 'package:adhkari/l10n/generated/app_localizations.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -45,17 +44,6 @@ class ShareAppRow extends StatelessWidget {
         : Material(type: MaterialType.transparency, child: row);
   }
 }
-
-/// Whether the file of the app can be sent from this phone.
-final canShareAppProvider = FutureProvider<bool>((ref) async {
-  try {
-    return await ref.watch(platformProvider).canShareApp();
-  } on PlatformException {
-    return false;
-  } on MissingPluginException {
-    return false;
-  }
-});
 
 /// Once a day in the sharing card of the home screen: send the app to someone, each day someone
 /// else. It goes when the app was sent or it was waved away, and comes back on
@@ -139,8 +127,16 @@ void markAppOfferDone(WidgetRef ref) {
 
 /// The invitation text in the language of the app. It speaks of getting the
 /// app only when there is a [link] to it.
-String inviteText(AppLocalizations l10n, String? link) =>
-    link == null ? l10n.inviteTextPlain : l10n.inviteTextLink(link);
+/// An Android phone names both stores, as the other one may have an iPhone.
+/// An iPhone names its own only: Apple does not allow the other.
+String inviteText(AppLocalizations l10n, String? link) {
+  if (link == null) return l10n.inviteTextPlain;
+  return l10n.inviteTextLink(
+    link == playStoreUrl
+        ? l10n.inviteStoreLinks(playStoreUrl, appStoreUrl)
+        : link,
+  );
+}
 
 class AppShareSheet extends ConsumerStatefulWidget {
   const AppShareSheet({super.key});
@@ -230,20 +226,6 @@ class _AppShareSheetState extends ConsumerState<AppShareSheet>
         ),
         const SizedBox(height: 12),
         ...sendChoices,
-        // For someone near, or while the app is in no store.
-        if (ref.watch(canShareAppProvider).value ?? false) ...[
-          const SizedBox(height: 16),
-          ListGroup(
-            children: [
-              NavRow(
-                icon: hasLargeText(context) ? null : AppIcons.appFile,
-                title: l10n.inviteFile,
-                subtitle: l10n.inviteFileNote,
-                onTap: busy ? null : sendAppFile,
-              ),
-            ],
-          ),
-        ],
       ],
     );
   }

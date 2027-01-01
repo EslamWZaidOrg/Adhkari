@@ -161,10 +161,8 @@ class MainActivity : FlutterActivity() {
                     ),
                 ),
             )
-            "canShareApp" -> result.success(isOneFile())
             // What the library keeps: never part of a backup.
             "libraryDir" -> result.success(File(noBackupFilesDir, "library").absolutePath)
-            "shareApp" -> shareApp(result)
             "shareImages" -> shareImages(
                 call.argument<List<ByteArray>>("images")!!,
                 call.argument<String>("package"),
@@ -222,32 +220,6 @@ class MainActivity : FlutterActivity() {
             @Suppress("DEPRECATION")
             vibrator.vibrate(ms)
         }
-    }
-
-    /** The pieces of an app from the store are made for this phone and do not install elsewhere. */
-    private fun isOneFile(): Boolean = applicationInfo.splitSourceDirs.isNullOrEmpty()
-
-    /** Offers a copy of the installed APK. Answers whether the chooser opened. */
-    private fun shareApp(result: MethodChannel.Result) {
-        Thread {
-            try {
-                check(isOneFile())
-                val folder = File(cacheDir, "share")
-                folder.mkdirs()
-                folder.listFiles()?.forEach { it.delete() }
-                val file = File(folder, "Adhkari.apk")
-                File(applicationInfo.sourceDir).copyTo(file, overwrite = true)
-                val uri = FileProvider.getUriForFile(this, "$packageName.share", file)
-                val intent = Intent(Intent.ACTION_SEND)
-                    .setType("application/vnd.android.package-archive")
-                    .putExtra(Intent.EXTRA_STREAM, uri)
-                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                intent.clipData = ClipData.newRawUri(null, uri)
-                runOnUiThread { result.success(tryStart(Intent.createChooser(intent, null))) }
-            } catch (e: Exception) {
-                runOnUiThread { result.success(false) }
-            }
-        }.start()
     }
 
     /** Answers "opened", "notInstalled" or "failed". */

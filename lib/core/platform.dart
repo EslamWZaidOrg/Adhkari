@@ -63,16 +63,6 @@ class PlatformBridge {
   Future<bool> shareText(String text) async =>
       await _channel.invokeMethod<bool>('shareText', text) ?? false;
 
-  /// Whether the installed app is one whole file that works on other phones. An
-  /// app from the store can be in pieces made for this phone only.
-  Future<bool> canShareApp() async =>
-      await _channel.invokeMethod<bool>('canShareApp') ?? false;
-
-  /// Offers the installed app itself, as a file, to other apps. Returns false
-  /// when it could not be prepared.
-  Future<bool> shareApp() async =>
-      await _channel.invokeMethod<bool>('shareApp') ?? false;
-
   /// Offers PNG pictures to other apps, or hands them straight to the app of
   /// [package], with [text] next to them. MainActivity also tries the business
   /// edition of WhatsApp.

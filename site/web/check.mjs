@@ -18,7 +18,7 @@ for (const p of paths) {
   for (const m of h.matchAll(/(?:href|src)="(\/[^"#]*)/g)) { if (!links.has(m[1])) links.set(m[1], p); }
   for (const u of data["@graph"].flatMap((x) => [x.image, x.screenshot, ...(x.itemListElement ?? []).map((i) => i.item)].flat()).filter(Boolean)) links.set(u.slice(origin.length), p);
 }
-for (const [l, from] of links) { const r = await get(l, { method: "HEAD" }); if (r.status !== 200 && !l.startsWith("/Adhkari.apk")) say(from, `${l} gives ${r.status}`); }
+for (const [l, from] of links) { const r = await get(l, { method: "HEAD" }); if (r.status !== 200) say(from, `${l} gives ${r.status}`); }
 for (const p of paths) if (p !== "/" && !links.has(p)) say(p, "no page links to it");
 const gone = await get("/no-such-page/"); if (gone.status !== 404 || !(await gone.text()).includes("noindex")) say("404", "wrong");
 for (const [from, to] of [["/prayer-times/cairo", "/prayer-times/cairo/"], ["/index.html", "/"], ["/faq", "/faq/"]]) { const r = await get(from); if (r.status !== 301 || r.headers.get("location") !== to) say(from, `${r.status} ${r.headers.get("location")}`); }

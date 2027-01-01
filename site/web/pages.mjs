@@ -17,7 +17,7 @@ const RELATED = {
   memorize: ["/memorize/", "حفظ الأذكار", "إخفاء تدريجي ومراجعة متباعدة."],
   reminders: ["/reminders/", "التذكيرات والويدجت", "اللي تختاره بس، ومن غير إزعاج."],
   seniors: ["/seniors/", "وضع كبار السن", "خط أكبر وأزرار أكبر."],
-  install: ["/install/", "طريقة التثبيت", "ثلاث خطوات على موبايل أندرويد."],
+  install: ["/install/", "طريقة التثبيت", "من Google Play أو App Store."],
   privacy: ["/privacy/", "الخصوصية", "إيه اللي بيتحفظ، وفين."],
   faq: ["/faq/", "أسئلة شائعة", "إجابات قصيرة ومباشرة."],
 };
@@ -30,7 +30,7 @@ function hub(ctx, day) {
     ["المواقيت دي محسوبة إزاي؟", `${METHOD}. الحساب لعاصمة كل محافظة، وممكن يفرق دقايق عن مسجدك.`],
     ["ليه المواقيت بتختلف من محافظة للتانية؟", "لأن الشمس بتشرق وتغرب في وقت مختلف حسب مكانك على الخريطة. كل ما تروح شرق، الشروق والغروب بيبقوا بدري."],
     ["بتراعي التوقيت الصيفي؟", "أيوه، المواعيد معروضة بتوقيت مصر الفعلي في كل يوم، صيفي أو شتوي."],
-    ["ينفع أشوف المواقيت من غير نت؟", 'أيوه من <a href="/">تطبيق أذكاري</a> على أندرويد: بيحسبها على الموبايل نفسه لمدينتك في مصر أو برّه.'],
+    ["ينفع أشوف المواقيت من غير نت؟", 'أيوه من <a href="/">تطبيق أذكاري</a> على أندرويد وآيفون: بيحسبها على الموبايل نفسه لمدينتك في مصر أو برّه.'],
   ];
   return page(ctx, { path: "/prayer-times/", crumb: "مواقيت الصلاة", modified: iso(day),
     title: `مواقيت الصلاة اليوم في مصر، كل المحافظات | أذكاري`,
@@ -123,7 +123,7 @@ const FEATURES = [
   { path: "/adhkar/", crumb: "الأذكار", title: "أذكار الصباح والمساء والنوم بمصدرها، من غير نت", shot: "library", alt: "مكتبة الأذكار في التطبيق بأقسامها",
     description: "تطبيق أذكاري فيه أذكار الصباح والمساء والنوم والاستيقاظ وبعد الصلاة، ومع كل ذكر مصدره. عداد وتراجع وحفظ لمكانك، ومن غير نت ولا إعلانات.",
     h1: "أذكار الصباح والمساء والنوم، ومع كل ذكر مصدره", lead: "افتح التطبيق تلاقي ورد الوقت الحالي قدامك: أول النهار أذكار الصباح، وآخره أذكار المساء. دوس «ابدأ» وعدّ.",
-    prose: `<h2>الأقسام</h2><ul><li>أذكار الصباح، والمساء، والنوم، والاستيقاظ، وبعد الصلاة.</li><li>أبواب للمواقف: السفر، والطعام والصيام، والدخول والخروج، والأذان والوضوء، والمرض، والكرب والهم، والحج والعمرة وغيرها.</li><li>أدعية من القرآن، وأحاديث قصيرة.</li></ul><h2>القراءة والعد</h2><ul><li>ذكر واحد في الشاشة بخط كبير تختار حجمه.</li><li>مساحة عدّ كبيرة في متناول إبهامك، مع تراجع وتخطٍّ.</li><li>مكانك بيتحفظ مع كل عدّة، حتى لو التطبيق اتقفل فجأة.</li><li>بحث ومفضلة، ومشاركة الذكر صورة أو نص.</li></ul><h2>النصوص جاية منين؟</h2><p>الآيات من <a href="https://tanzil.net" rel="noopener">مشروع تنزيل</a>، وأذكار الصباح والمساء من قاعدة بيانات Seen-Arabic المفتوحة، والأحاديث من <a href="https://hadeethenc.com/ar" rel="noopener">موسوعة الأحاديث النبوية</a>. النصوص منقولة زي ما هي، وزر التوثيق جنب كل ذكر بيوريك مصدره.</p><p><strong>مهم:</strong> دي نسخة تجريبية، ولسه مفيش مراجع مؤهل راجع نصوصها. لو لقيت حاجة محتاجة مراجعة، فيه زر «بلّغ عن خطأ» جوه التطبيق.</p>`,
+    prose: `<h2>الأقسام</h2><ul><li>أذكار الصباح، والمساء، والنوم، والاستيقاظ، وبعد الصلاة.</li><li>أبواب للمواقف: السفر، والطعام والصيام، والدخول والخروج، والأذان والوضوء، والمرض، والكرب والهم، والحج والعمرة وغيرها.</li><li>أدعية من القرآن، وأحاديث قصيرة.</li></ul><h2>القراءة والعد</h2><ul><li>ذكر واحد في الشاشة بخط كبير تختار حجمه.</li><li>مساحة عدّ كبيرة في متناول إبهامك، مع تراجع وتخطٍّ.</li><li>مكانك بيتحفظ مع كل عدّة، حتى لو التطبيق اتقفل فجأة.</li><li>بحث ومفضلة، ومشاركة الذكر صورة أو نص.</li></ul><h2>النصوص جاية منين؟</h2><p>الآيات من <a href="https://tanzil.net" rel="noopener">مشروع تنزيل</a>، وأذكار الصباح والمساء من قاعدة بيانات Seen-Arabic المفتوحة، والأحاديث من <a href="https://hadeethenc.com/ar" rel="noopener">موسوعة الأحاديث النبوية</a>. النصوص منقولة زي ما هي، وزر التوثيق جنب كل ذكر بيوريك مصدره.</p><p><strong>مهم:</strong> لسه مفيش مراجع مؤهل راجع نصوصها. لو لقيت حاجة محتاجة مراجعة، فيه زر «بلّغ عن خطأ» جوه التطبيق.</p>`,
     cta: ["ابدأ وردك النهارده", "نزّل التطبيق، وأول ما يفتح هتلاقي ورد الوقت الحالي."],
     faq: [["ليه مش بتعرضوا نصوص الأذكار على الموقع؟", "لأن مراجعة النصوص من شخص مؤهل لسه ما خلصتش، ومش عايزين ننشرها للناس كلها قبل كده."], ["إمتى بيبدأ وقت الصباح والمساء في التطبيق؟", "لو اخترت مدينتك، الصباح بيبدأ مع الفجر والمساء مع العصر. ومن غيرها فيه أوقات تقدر تغيّرها من الإعدادات."], ["الأذكار محتاجة نت؟", "لأ، كلها جوه التطبيق. المكتبة اللي فيها الصور والمقالات بس هي اللي بتستخدم النت."]], rel: ["wird", "memorize", "reminders"] },
   { path: "/wird/", crumb: "وردك الخاص", title: "اعمل ورد أذكار خاص بيك وابعته لأهلك", shot: "home", alt: "الشاشة الرئيسية وفيها ورد الوقت الحالي",
@@ -147,7 +147,7 @@ const FEATURES = [
   { path: "/seniors/", crumb: "كبار السن", title: "تطبيق أذكار لكبار السن بخط كبير وأزرار واضحة", shot: "session", alt: "شاشة قراءة الذكر بخط كبير وتحتها العداد",
     description: "تطبيق أذكار ومواقيت صلاة سهل لوالدك ووالدتك: خط كبير، أزرار كبيرة، اختيارات أقل، من غير إعلانات تتداس بالغلط، ويشتغل من غير نت.",
     h1: "أذكار بخط كبير لوالدك ووالدتك", lead: "وضع كبار السن بيكبّر الخط والأزرار ويقلل الاختيارات، ومن غير إعلانات تتداس بالغلط.",
-    prose: `<h2>إيه اللي بيتغير؟</h2><ul><li>خط أكبر، وأزرار أكبر، واختيارات أقل في الشاشة.</li><li>جدول المواقيت بيتحول لكارت واضح لكل يوم.</li><li>مساحة العد كبيرة، وفيه تراجع لو داس بالغلط.</li><li>ممكن يعدّ بأزرار الصوت بدل اللمس.</li><li>بيدعم قارئ الشاشة TalkBack.</li></ul><h2>تجهّزه لهم في خمس دقايق</h2><ol><li>نزّل التطبيق على موبايلهم. <a href="/install/">الطريقة هنا</a>.</li><li>شغّل «وضع كبار السن» من الإعدادات.</li><li>اختار مدينتهم علشان المواقيت.</li><li><a href="/wird/">ابعتلهم ورد جاهز</a> من موبايلك.</li><li>حط الويدجت على الشاشة الرئيسية.</li></ol>`,
+    prose: `<h2>إيه اللي بيتغير؟</h2><ul><li>خط أكبر، وأزرار أكبر، واختيارات أقل في الشاشة.</li><li>جدول المواقيت بيتحول لكارت واضح لكل يوم.</li><li>مساحة العد كبيرة، وفيه تراجع لو داس بالغلط.</li><li>على أندرويد ممكن يعدّ بأزرار الصوت بدل اللمس.</li><li>بيدعم قارئ الشاشة TalkBack على أندرويد.</li></ul><h2>تجهّزه لهم في خمس دقايق</h2><ol><li>نزّل التطبيق على موبايلهم. <a href="/install/">الطريقة هنا</a>.</li><li>شغّل «وضع كبار السن» من الإعدادات.</li><li>اختار مدينتهم علشان المواقيت.</li><li><a href="/wird/">ابعتلهم ورد جاهز</a> من موبايلك.</li><li>حط الويدجت على الشاشة الرئيسية.</li></ol>`,
     cta: ["جهّزه لحد بتحبه", "مرة واحدة، وبعدها يفتحه ويبدأ."],
     faq: [["محتاج نت على موبايلهم؟", "للتنزيل بس. بعدها الأذكار والمواقيت والقبلة شغالين من غير نت."], ["ممكن يدوسوا على إعلان أو يدفعوا بالغلط؟", "لأ، مفيش إعلانات ولا أي دفع جوه التطبيق."], ["الخط بيكبر لحد فين؟", "حجم خط الأذكار بتختاره من الإعدادات وانت شايف معاينة ليه، والتطبيق بيمشي مع تكبير الخط في الموبايل كمان."]], rel: ["wird", "install", "times"] },
 ];
@@ -155,52 +155,51 @@ const FEATURES = [
 const FAQ = [
   ["تطبيق أذكاري مجاني؟", "أيوه، مجاني ومن غير إعلانات ولا أي دفع جوه التطبيق."],
   ["التطبيق شغال من غير نت؟", "الأذكار ومواقيت الصلاة والقبلة شغالين من غير نت. المكتبة اللي فيها الصور والمقالات بس هي اللي بتستخدم النت."],
-  ["فيه نسخة آيفون؟", "لأ، التطبيق لأندرويد بس دلوقتي، من إصدار 7 وانت طالع. على الآيفون تقدر تستخدم من الموقع <a href=\"/prayer-times/\">مواقيت الصلاة</a> و<a href=\"/tasbih/\">السبحة</a>."],
-  ["موجود على Google Play؟", 'لسه. دلوقتي بينزل من الموقع كملف APK. <a href="/install/">خطوات التثبيت</a>.'],
-  ["النصوص متراجعة؟", "النصوص منقولة من مصادر معروفة ومكتوب مصدر كل ذكر، لكن لسه مفيش مراجع مؤهل راجع النسخة دي. علشان كده اسمها نسخة تجريبية."],
+  ["فيه نسخة آيفون؟", "أيوه، التطبيق موجود للآيفون على App Store، ولأندرويد على Google Play."],
+  ["أحمّله منين؟", 'من <a href="https://play.google.com/store/apps/details?id=app.adhkari.android">Google Play</a> أو من <a href="https://apps.apple.com/app/id6854863574">App Store</a>.'],
+  ["النصوص متراجعة؟", "النصوص منقولة من مصادر معروفة ومكتوب مصدر كل ذكر، لكن لسه مفيش مراجع مؤهل راجع النسخة دي. ولو لقيت غلط بلّغنا."],
   ["بيعرف مكاني؟", "بس لو دوست «حدّد مكاني تلقائي». المكان بيفضل على موبايلك ومش بيتبعت لحد، وتقدر تختار مدينتك بنفسك بداله."],
   ["محتاج أعمل حساب؟", "لأ، مفيش حساب ولا تسجيل ولا رقم موبايل."],
   ["المواقيت محسوبة إزاي؟", "على الموبايل نفسه، بطريقة الجهة المعتمدة في بلدك لو متاحة. في مصر: الهيئة المصرية العامة للمساحة. وتقدر تغيّر الطريقة أو تزوّد وتنقص دقايق على حسب مسجدك."],
   ["لو غيّرت موبايلي، بياناتي بتروح؟", "أيوه. بياناتك محفوظة على موبايلك بس، ومفيش حساب ولا نسخة على النت، فالموبايل الجديد بيبدأ من الأول."],
   ["فيه صوت أو أذان؟", "لأ، التطبيق مفيهوش تسجيلات صوت ولا أذان."],
   ["التطبيق بالإنجليزي؟", 'الواجهة بالعربي أو الإنجليزي، والأذكار نفسها بالعربي. <a href="/en/" hreflang="en" lang="en">English page</a>.'],
-  ["مساحته قد إيه؟", "ملف التنزيل حوالي 70 ميجا."],
+  ["مساحته قد إيه؟", "المساحة مكتوبة في صفحة التطبيق على المتجر، وبتختلف حسب الموبايل."],
 ];
 
 const info = {
-  "/features/": (ctx) => page(ctx, { path: "/features/", crumb: "المميزات", title: "مميزات تطبيق أذكاري للأندرويد | أذكاري",
+  "/features/": (ctx) => page(ctx, { path: "/features/", crumb: "المميزات", title: "مميزات تطبيق أذكاري للأندرويد والآيفون | أذكاري",
     description: "كل اللي في تطبيق أذكاري: أذكار بمصدرها، مواقيت الصلاة والقبلة، سبحة، ورد خاص، حفظ، تذكيرات، ويدجت، ووضع كبار السن. من غير إعلانات.",
-    h1: "كل اللي في تطبيق أذكاري", lead: "تطبيق أندرويد هادي، مجاني، من غير إعلانات. وأهم حاجاته شغالة من غير نت.",
+    h1: "كل اللي في تطبيق أذكاري", lead: "تطبيق هادي، مجاني، من غير إعلانات. وأهم حاجاته شغالة من غير نت.",
     body: `${rel("adhkar", "wird", "memorize", "reminders", "seniors", "times", "qibla", "tasbih", "hijri").replace("كمّل من هنا", "اختار ميزة")}
-<div class="split"><section class="prose"><h2>وكمان</h2><ul><li>مشاركة أي ذكر كصورة جاهزة لواتساب، بأشكال وألوان مختلفة.</li><li>تقويم هادي للأيام اللي قريت فيها. مفيش سلسلة بتتكسر لو فات يوم.</li><li>مفضلة، وبحث ما بيفرقش معاه التشكيل ولا الهمزات.</li><li>شكل فاتح وداكن.</li><li>تبليغ عن مشكلة برسالة على واتساب.</li><li>مكتبة صور ومقالات، ودي بس اللي محتاجة نت.</li><li>واجهة بالعربي والإنجليزي.</li></ul><h2>اللي مش موجود</h2><p>مفيش صوت ولا أذان، ومفيش نسخة آيفون، ولسه مش على Google Play.</p></section>${shot("calendar", "تقويم الأيام اللي قريت فيها")}</div>${cta(ctx, "جرّبه بنفسك", "التنزيل من هنا مباشرة.")}` }),
+<div class="split"><section class="prose"><h2>وكمان</h2><ul><li>مشاركة أي ذكر كصورة جاهزة لواتساب، بأشكال وألوان مختلفة.</li><li>تقويم هادي للأيام اللي قريت فيها. مفيش سلسلة بتتكسر لو فات يوم.</li><li>مفضلة، وبحث ما بيفرقش معاه التشكيل ولا الهمزات.</li><li>شكل فاتح وداكن.</li><li>تبليغ عن مشكلة برسالة على واتساب.</li><li>مكتبة صور ومقالات، ودي بس اللي محتاجة نت.</li><li>واجهة بالعربي والإنجليزي.</li></ul><h2>اللي مش موجود</h2><p>مفيش صوت ولا أذان. وعلى الآيفون مفيش ذكر فوق التطبيقات ولا عدّ بأزرار الصوت.</p></section>${shot("calendar", "تقويم الأيام اللي قريت فيها")}</div>${cta(ctx, "جرّبه بنفسك", "من Google Play أو App Store.")}` }),
   "/install/": (ctx) => { const items = [
-    ["ليه أندرويد بيطلب إذن التثبيت؟", "لأن الملف جاي من المتصفح مش من Google Play. الإذن للمتصفح، وتقدر تقفله تاني بعد التثبيت."],
-    ["التحديث بيحصل إزاي؟", "نزّل أحدث نسخة من هنا وثبّتها فوق القديمة، من غير ما تمسح القديمة، وبياناتك بتفضل."],
-    ["شغال على أنهي موبايلات؟", "أي موبايل بأندرويد 7 أو أحدث."],
-    ["التثبيت مش راضي يكمل؟", "اتأكد إن الملف نزل كامل (حوالي 70 ميجا) وإن فيه مساحة فاضية، وجرّب تنزّله تاني."]];
-    return page(ctx, { path: "/install/", crumb: "طريقة التثبيت", title: "تحميل تطبيق أذكاري APK للأندرويد وطريقة التثبيت | أذكاري",
-      description: `حمّل تطبيق أذكاري للأندرويد، الإصدار ${ctx.version}، مجاني ومن غير إعلانات. خطوات تثبيت ملف APK، والأذونات اللي بيطلبها وليه.`,
-      h1: "تحميل تطبيق أذكاري وتثبيته", lead: "ثلاث خطوات من موبايلك الأندرويد.",
-      body: `${download(ctx)}<ol class="steps"><li><h2>نزّل الملف</h2><p>دوس «تحميل الآن» من موبايلك الأندرويد.</p></li><li><h2>افتحه</h2><p>من إشعار التنزيل، أو من فولدر التنزيلات.</p></li><li><h2>ثبّته</h2><p>لو أندرويد طلب، اسمح بالتثبيت من المتصفح، وبعدها دوس «تثبيت».</p></li></ol>
-<section class="prose"><h2>الأذونات وليه بيطلبها</h2><ul><li><strong>الإشعارات:</strong> للتذكيرات اللي تختارها.</li><li><strong>المكان:</strong> اختياري، للمواقيت والقبلة، وبيفضل على موبايلك.</li><li><strong>المنبهات والتذكيرات:</strong> علشان تنبيه الصلاة يوصل في ميعاده.</li><li><strong>الإنترنت:</strong> للمكتبة، ولعدّ مجهول للتثبيت وفتح التطبيق والمشاركات.</li><li><strong>الظهور فوق التطبيقات:</strong> اختياري، لو شغّلت «ذكر على الشاشة».</li><li><strong>الاهتزاز، والتشغيل بعد إعادة تشغيل الموبايل:</strong> للعداد، ولإعادة جدولة التذكيرات.</li></ul></section>${faq(items)}${rel("adhkar", "seniors", "privacy")}`, data: [faqData(items)] }); },
+    ["التحديث بيحصل إزاي؟", "من المتجر، زي أي تطبيق، وبياناتك بتفضل."],
+    ["شغال على أنهي موبايلات؟", "أندرويد 7 أو أحدث، وآيفون بنظام iOS 15 أو أحدث."],
+    ["كنت مثبّت الملف القديم من الموقع؟", "النسخة دي منفصلة عن نسخة المتجر. ثبّت من Google Play، وبعد ما تتأكد إن كل حاجة تمام امسح القديمة. بياناتها ما بتتنقلش."]];
+    return page(ctx, { path: "/install/", crumb: "طريقة التثبيت", title: "تحميل تطبيق أذكاري من Google Play وApp Store | أذكاري",
+      description: "حمّل تطبيق أذكاري مجانًا من Google Play للأندرويد أو من App Store للآيفون. من غير إعلانات، والأذونات اللي بيطلبها وليه.",
+      h1: "تحميل تطبيق أذكاري وتثبيته", lead: "من المتجر على موبايلك.",
+      body: `${download(ctx)}<ol class="steps"><li><h2>اختار متجرك</h2><p>أندرويد: Google Play. آيفون: App Store.</p></li><li><h2>ثبّته</h2><p>دوس «تثبيت» أو «تحميل» من صفحة المتجر.</p></li><li><h2>افتحه</h2><p>والتحديثات بتوصلك من المتجر.</p></li></ol>
+<section class="prose"><h2>الأذونات على أندرويد وليه بيطلبها</h2><ul><li><strong>الإشعارات:</strong> للتذكيرات اللي تختارها.</li><li><strong>المكان:</strong> اختياري، للمواقيت والقبلة، وبيفضل على موبايلك.</li><li><strong>المنبهات والتذكيرات:</strong> علشان تنبيه الصلاة يوصل في ميعاده.</li><li><strong>الإنترنت:</strong> للمكتبة، ولعدّ مجهول للتثبيت وفتح التطبيق والمشاركات.</li><li><strong>الظهور فوق التطبيقات:</strong> اختياري، لو شغّلت «ذكر على الشاشة».</li><li><strong>الاهتزاز، والتشغيل بعد إعادة تشغيل الموبايل:</strong> للعداد، ولإعادة جدولة التذكيرات.</li></ul></section>${faq(items)}${rel("adhkar", "seniors", "privacy")}`, data: [faqData(items)] }); },
   "/faq/": (ctx) => page(ctx, { path: "/faq/", crumb: "أسئلة شائعة", title: "أسئلة شائعة عن تطبيق أذكاري | أذكاري", description: "هل تطبيق أذكاري مجاني؟ شغال من غير نت؟ فيه نسخة آيفون؟ بيعرف مكاني؟ إجابات قصيرة ومباشرة عن التطبيق.",
     h1: "أسئلة شائعة عن تطبيق أذكاري", body: `${faq(FAQ, "الأسئلة").replaceAll("<details>", "<details open>")}${rel("install", "privacy", "adhkar")}`, data: [faqData(FAQ)] }),
   "/privacy/": (ctx) => page(ctx, { path: "/privacy/", crumb: "الخصوصية", title: "سياسة الخصوصية لتطبيق أذكاري | أذكاري", description: "تطبيق أذكاري من غير حساب ولا إعلانات ولا تتبّع، وبيعدّ بشكل مجهول التثبيتات وفتح التطبيق والمشاركات بس. إيه اللي بيتحفظ على جهازك، والأذونات وسببها.",
-    h1: "سياسة الخصوصية لتطبيق أذكاري", body: `<section class="prose">${ctx.privacy}<h2>الموقع ده</h2><p>من غير كوكيز ولا أدوات تتبّع. السبحة بتحفظ العدد، والموقع بيحفظ اختيارك للوضع الفاتح أو الداكن، في متصفحك بس. ومثل أي موقع على النت، يرى مزوّد الاستضافة عنوان IP الذي جاء منه الطلب ووقته.</p></section>${rel("faq", "install", "adhkar")}` }),
+    h1: "سياسة الخصوصية لتطبيق أذكاري", body: `<section class="prose">${ctx.privacy}<h2>نسخة الآيفون</h2><p>بتطلب إذن الإشعارات للتذكيرات، وإذن المكان لو عاوز المواقيت والقبلة من مكانك. باقي أذونات أندرويد مش موجودة فيها. وبياناتها ممكن تدخل في نسخة iCloud الاحتياطية لموبايلك لو شغّلتها.</p><h2>الموقع ده</h2><p>من غير كوكيز ولا أدوات تتبّع. السبحة بتحفظ العدد، والموقع بيحفظ اختيارك للوضع الفاتح أو الداكن، في متصفحك بس. ومثل أي موقع على النت، يرى مزوّد الاستضافة عنوان IP الذي جاء منه الطلب ووقته.</p></section>${rel("faq", "install", "adhkar")}` }),
   "/about/": (ctx) => page(ctx, { path: "/about/", crumb: "عن التطبيق", title: "عن تطبيق أذكاري: مصادره وطريقته | أذكاري", description: "تطبيق أذكاري مكان هادي للأذكار من غير إعلانات. مصادر النصوص، وحالة المراجعة، وطريقة حساب المواقيت والقبلة والتاريخ الهجري.",
     h1: "عن تطبيق أذكاري", lead: "مكان هادي في موبايلك: تفتحه، تبدأ الذكر، ومفيش حاجة تشتتك.",
-    body: `<section class="prose"><h2>مصادر النصوص</h2><ul><li>الآيات: <a href="https://tanzil.net" rel="noopener">مشروع تنزيل</a>، النص العثماني، من غير أي تعديل.</li><li>أذكار الصباح والمساء: قاعدة بيانات <a href="https://github.com/Seen-Arabic/Morning-And-Evening-Adhkar-DB" rel="noopener">Seen-Arabic</a>، رخصة MIT.</li><li>الأحاديث: <a href="https://hadeethenc.com/ar" rel="noopener">موسوعة الأحاديث النبوية</a>، منقولة بحكمها وتخريجها زي ما هي.</li></ul><h2>حالة المراجعة</h2><p>النسخة الحالية تجريبية. لسه مفيش مراجع مؤهل راجع النصوص، ومش هنقول غير كده لحد ما المراجعة تخلص. علشان كده الموقع كمان مفيهوش نصوص أذكار.</p><h2>المواقيت والقبلة والتاريخ</h2><ul><li>مواقيت الموقع ${METHOD}. اتقارنت بحساب فلكي مستقل لعواصم الـ27 محافظة على مدار سنة، والفرق كان دقيقة بالكتير.</li><li>اتجاه القبلة: أقصر طريق على سطح الأرض من وسط المدينة للكعبة، من الشمال الحقيقي.</li><li>التاريخ الهجري: تقويم أم القرى، وممكن يفرق يوم عن الرؤية في مصر.</li><li>أماكن المدن: Natural Earth.</li></ul><h2>الكود مفتوح للاطلاع</h2><p>تقدر تشوفه على <a href="https://github.com/ahmedsaeedzahran2515/Adhkari" rel="noopener">GitHub</a>.</p><h2>برنامجنا التاني</h2><p><a href="https://quran-tilawa-xi.vercel.app/" rel="noopener">برنامج تلاوة وحفظ القرآن</a>: تلاوة بخط كبير، واستماع، وحفظ وتسميع، ودروس تجويد.</p></section>${rel("adhkar", "privacy", "faq")}` }),
+    body: `<section class="prose"><h2>مصادر النصوص</h2><ul><li>الآيات: <a href="https://tanzil.net" rel="noopener">مشروع تنزيل</a>، النص العثماني، من غير أي تعديل.</li><li>أذكار الصباح والمساء: قاعدة بيانات <a href="https://github.com/Seen-Arabic/Morning-And-Evening-Adhkar-DB" rel="noopener">Seen-Arabic</a>، رخصة MIT.</li><li>الأحاديث: <a href="https://hadeethenc.com/ar" rel="noopener">موسوعة الأحاديث النبوية</a>، منقولة بحكمها وتخريجها زي ما هي.</li></ul><h2>حالة المراجعة</h2><p>لسه مفيش مراجع مؤهل راجع النصوص، ومش هنقول غير كده لحد ما المراجعة تخلص. علشان كده الموقع كمان مفيهوش نصوص أذكار.</p><h2>المواقيت والقبلة والتاريخ</h2><ul><li>مواقيت الموقع ${METHOD}. اتقارنت بحساب فلكي مستقل لعواصم الـ27 محافظة على مدار سنة، والفرق كان دقيقة بالكتير.</li><li>اتجاه القبلة: أقصر طريق على سطح الأرض من وسط المدينة للكعبة، من الشمال الحقيقي.</li><li>التاريخ الهجري: تقويم أم القرى، وممكن يفرق يوم عن الرؤية في مصر.</li><li>أماكن المدن: Natural Earth.</li></ul><h2>الكود مفتوح للاطلاع</h2><p>تقدر تشوفه على <a href="https://github.com/ahmedsaeedzahran2515/Adhkari" rel="noopener">GitHub</a>.</p><h2>برنامجنا التاني</h2><p><a href="https://quran-tilawa-xi.vercel.app/" rel="noopener">برنامج تلاوة وحفظ القرآن</a>: تلاوة بخط كبير، واستماع، وحفظ وتسميع، ودروس تجويد.</p></section>${rel("adhkar", "privacy", "faq")}` }),
 };
 
 /* ---------- home ---------- */
 const HOME_FAQ = [0, 1, 2, 4, 5].map((i) => FAQ[i]);
-const HOME_FAQ_EN = [["Is Adhkari free?", "Yes. It is free, with no ads and no payments inside the app."], ["Does it work offline?", "Adhkar, prayer times and the qibla work without the internet. Only the library of pictures and articles uses it."], ["Is there an iPhone version?", "Not now. The app is for Android 7 and newer."], ["Have the texts been reviewed?", "Every dhikr shows its source, but a qualified reviewer has not checked this version yet. That is why it is called a trial version."], ["Does it know my location?", "Only if you ask it to find you. The location stays on your phone, and you can choose your city by hand instead."]];
+const HOME_FAQ_EN = [["Is Adhkari free?", "Yes. It is free, with no ads and no payments inside the app."], ["Does it work offline?", "Adhkar, prayer times and the qibla work without the internet. Only the library of pictures and articles uses it."], ["Is there an iPhone version?", "Yes. It is on the App Store, and the Android app is on Google Play."], ["Have the texts been reviewed?", "Every dhikr shows its source, but a qualified reviewer has not checked this version yet."], ["Does it know my location?", "Only if you ask it to find you. The location stays on your phone, and you can choose your city by hand instead."]];
 const home = (ctx) => page(ctx, { path: "/", script: "home", alternates: [["ar", "/"], ["en", "/en/"], ["x-default", "/"]], title: "تطبيق أذكاري: أذكار ومواقيت الصلاة بدون إعلانات",
-  description: "تطبيق أذكار مجاني للأندرويد: أذكار الصباح والمساء والنوم بمصدرها، مواقيت الصلاة والقبلة وسبحة. من غير إعلانات، وشغّال من غير نت.",
-  body: ctx.home.ar.replace("<!--more-->", `<section class="intro-text"><h2>إيه هو تطبيق أذكاري؟</h2><p>أذكاري تطبيق أندرويد مجاني فيه أذكار الصباح والمساء والنوم وبعد الصلاة، ومواقيت الصلاة، واتجاه القبلة، وسبحة. مفيهوش إعلانات ولا حساب ولا تتبّع، والأذكار والمواقيت والقبلة فيه شغالين من غير نت.</p></section>${more([RELATED.times, RELATED.qibla, RELATED.hijri, RELATED.tasbih, RELATED.adhkar, RELATED.memorize], "استخدمها من هنا على طول").replace("<h2 ", "<h2 ")}${faq(HOME_FAQ)}`), data: [faqData(HOME_FAQ)] });
+  description: "تطبيق أذكار مجاني للأندرويد والآيفون: أذكار الصباح والمساء والنوم بمصدرها، مواقيت الصلاة والقبلة وسبحة. من غير إعلانات، وشغّال من غير نت.",
+  body: ctx.home.ar.replace("<!--more-->", `<section class="intro-text"><h2>إيه هو تطبيق أذكاري؟</h2><p>أذكاري تطبيق مجاني للأندرويد والآيفون فيه أذكار الصباح والمساء والنوم وبعد الصلاة، ومواقيت الصلاة، واتجاه القبلة، وسبحة. مفيهوش إعلانات ولا حساب ولا تتبّع، والأذكار والمواقيت والقبلة فيه شغالين من غير نت.</p></section>${more([RELATED.times, RELATED.qibla, RELATED.hijri, RELATED.tasbih, RELATED.adhkar, RELATED.memorize], "استخدمها من هنا على طول").replace("<h2 ", "<h2 ")}${faq(HOME_FAQ)}`), data: [faqData(HOME_FAQ)] });
 const english = (ctx) => page(ctx, { path: "/en/", lang: "en", script: "home", alternates: [["ar", "/"], ["en", "/en/"], ["x-default", "/"]], title: "Adhkari: Adhkar, Prayer Times and Qibla App with No Ads",
-  description: "A free, calm Android app: morning, evening and sleep adhkar with their sources, prayer times, qibla and tasbih. No ads, no account, and it works offline.",
-  body: ctx.home.en.replace("<!--more-->", `<section class="intro-text"><h2>What is Adhkari?</h2><p>Adhkari is a free Android app with morning, evening, sleep and after-prayer adhkar, prayer times, the qibla and a tasbih counter. It has no ads, no account and no tracking. The app is in Arabic and English; the adhkar are in Arabic.</p></section>${faq(HOME_FAQ_EN, "Questions")}`), data: [faqData(HOME_FAQ_EN)] });
+  description: "A free, calm Android and iPhone app: morning, evening and sleep adhkar with their sources, prayer times, qibla and tasbih. No ads, no account, and it works offline.",
+  body: ctx.home.en.replace("<!--more-->", `<section class="intro-text"><h2>What is Adhkari?</h2><p>Adhkari is a free Android and iPhone app with morning, evening, sleep and after-prayer adhkar, prayer times, the qibla and a tasbih counter. It has no ads, no account and no tracking. The app is in Arabic and English; the adhkar are in Arabic.</p></section>${faq(HOME_FAQ_EN, "Questions")}`), data: [faqData(HOME_FAQ_EN)] });
 const missing = (ctx) => page(ctx, { path: "/404", noindex: true, title: "الصفحة مش موجودة | أذكاري", description: "الصفحة مش موجودة.", h1: "الصفحة دي مش موجودة", lead: "ممكن اللينك اتغير أو مكتوب غلط. دوّر من هنا:", body: rel("times", "qibla", "tasbih", "adhkar", "install", "faq") });
 
 const DAILY = { "/prayer-times/": hub, "/hijri/": hijriPage, ...Object.fromEntries(places.map((p) => [`/prayer-times/${p.slug}/`, (ctx, day) => city(ctx, day, p)])) };
@@ -222,11 +221,11 @@ ${paths.map((p) => `<url><loc>${o}${p}</loc><lastmod>${DAILY[p] ? iso(today(now)
 `;
 export const llms = (o, version) => `# أذكاري (Adhkari)
 
-> Free Android app for adhkar, prayer times, qibla and tasbih. No ads, no account, no tracking. Adhkar, prayer times and the qibla work offline. تطبيق أندرويد مجاني للأذكار ومواقيت الصلاة والقبلة والسبحة، من غير إعلانات.
+> Free Android and iPhone app for adhkar, prayer times, qibla and tasbih. No ads, no account, no tracking. Adhkar, prayer times and the qibla work offline. تطبيق مجاني للأذكار ومواقيت الصلاة والقبلة والسبحة، من غير إعلانات.
 
 Facts:
-- Platform: Android 7.0 and newer. There is no iPhone version, and it is not on Google Play yet; it is an APK of about 70 MB from ${o}/install/.
-- Version: ${version}, a trial version. A qualified reviewer has not checked its religious texts yet.
+- Platform: Android 7.0 and newer (https://play.google.com/store/apps/details?id=app.adhkari.android), and iPhone with iOS 15 or newer (https://apps.apple.com/app/id6854863574).
+- Version: ${version}. A qualified reviewer has not checked its religious texts yet.
 - Price: free, with no ads and no payments in the app.
 - Languages: Arabic and English interface; the adhkar are in Arabic.
 - Sources of the texts: Tanzil Project (Quran), HadeethEnc.com (hadiths), Seen-Arabic (morning and evening adhkar).
