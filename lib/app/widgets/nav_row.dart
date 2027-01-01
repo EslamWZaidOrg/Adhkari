@@ -51,11 +51,11 @@ class NavRow extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 64),
+          constraints: const BoxConstraints(minHeight: 56),
           child: Padding(
             padding: const EdgeInsetsDirectional.symmetric(
-              horizontal: 16,
-              vertical: 10,
+              horizontal: AppSpacing.card,
+              vertical: 6,
             ),
             child: Row(
               children: [
@@ -63,7 +63,7 @@ class NavRow extends StatelessWidget {
                   leading,
                   const SizedBox(width: 12),
                 ] else if (icon != null) ...[
-                  IconTile(icon, size: 40),
+                  IconTile(icon, size: 36),
                   const SizedBox(width: 12),
                 ],
                 Expanded(

@@ -247,8 +247,17 @@ extension AppColorsContext on BuildContext {
 
 abstract final class AppSpacing {
   static const double unit = 8;
-  static const double screenMargin = 20;
+  static const double screenMargin = 16;
   static const double minTouchTarget = 48;
+
+  /// Inside a card.
+  static const double card = 12;
+
+  /// Between two cards.
+  static const double gap = 10;
+
+  /// Before a section with its own title.
+  static const double section = 16;
 }
 
 abstract final class AppRadius {
@@ -259,7 +268,7 @@ abstract final class AppRadius {
   static const double medium = 18;
 
   /// Cards.
-  static const double large = 24;
+  static const double large = 20;
 
   /// Bottom sheets.
   static const double sheet = 28;

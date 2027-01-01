@@ -20,7 +20,7 @@ class ListGroup extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             for (final (i, child) in children.indexed) ...[
-              if (i > 0) const Divider(height: 1, indent: 16, endIndent: 16),
+              if (i > 0) const Divider(height: 1, indent: 12, endIndent: 12),
               child,
             ],
           ],
