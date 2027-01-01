@@ -10,10 +10,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// In the order of the page.
 enum GuideSection {
+  times('times'),
   rakaat('rakaat'),
   sunnah('sunnah'),
   voice('voice'),
   howTo('how_to'),
+  virtue('virtue'),
   verses('verses'),
   hadiths('hadiths');
 
@@ -43,17 +45,34 @@ class GuideVerse extends GuideQuote {
   final String tafsir;
 }
 
+/// The column of the source that a summary line was cut from.
+enum SummaryField { text, explanation, benefits }
+
 class GuideHadith extends GuideQuote {
   const GuideHadith(
     super.text, {
     required this.number,
+    required this.explanation,
     required this.grade,
     required this.takhrij,
+    this.step,
+    this.summary,
+    this.summaryField,
   });
 
   final String number;
+
+  /// The explanation of HadeethEnc, whole.
+  final String explanation;
   final String grade;
   final String takhrij;
+
+  /// The step of the prayer it is shown for, in "how to pray" only.
+  final String? step;
+
+  /// A line cut unchanged from the source, and from which part of it.
+  final String? summary;
+  final SummaryField? summaryField;
 }
 
 class PrayerGuide {
@@ -77,8 +96,17 @@ class PrayerGuide {
             _ => GuideHadith(
               item['hadith']['text'] as String,
               number: item['hadith']['number'] as String,
+              explanation: item['hadith']['explanation'] as String,
               grade: item['hadith']['grade'] as String,
               takhrij: item['hadith']['takhrij'] as String,
+              step: item['step'] as String?,
+              summary: item['summary']?['text'] as String?,
+              summaryField: switch (item['summary']?['field']) {
+                'hadith_text' => SummaryField.text,
+                'explanation' => SummaryField.explanation,
+                'benefits' => SummaryField.benefits,
+                _ => null,
+              },
             ),
           },
         ),
