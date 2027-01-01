@@ -54,6 +54,7 @@ class LinkOpener {
       PrayerTarget() => AppRoutes.prayerTimes,
       MyWirdTarget() => AppRoutes.myWird,
       MemorizeTarget() => AppRoutes.memorize,
+      KhatmaTarget() => AppRoutes.khatma,
       LibraryTarget(:final id) =>
         _ref.read(libraryBaseProvider) == null
             ? null

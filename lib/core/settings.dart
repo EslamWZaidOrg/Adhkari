@@ -59,6 +59,22 @@ class ReminderSetting {
     'prayer': prayer?.name,
     'offset': offset,
   };
+
+  /// For a reminder that may follow any of the five prayers. A damaged value
+  /// falls back to [defaults].
+  static ReminderSetting fromJson(Object? json, ReminderSetting defaults) =>
+      switch (json) {
+        {'enabled': final bool enabled, 'minute': final int minute}
+            when minute >= 0 && minute < 24 * 60 =>
+          ReminderSetting(
+            enabled: enabled,
+            minute: minute,
+            prayer: PrayerAlerts.allPrayers
+                .where((p) => p.name == json['prayer'])
+                .firstOrNull,
+          ),
+        _ => defaults,
+      };
 }
 
 enum AppLanguage {
@@ -995,6 +1011,7 @@ class AppSettings {
     this.afterPrayer = defaultAfterPrayer,
     this.myWirdReminder = defaultMyWirdReminder,
     this.memorizeReminder = defaultMemorizeReminder,
+    this.khatmaReminder = defaultKhatmaReminder,
   });
 
   /// Unknown or damaged values fall back to the defaults.
@@ -1136,6 +1153,10 @@ class AppSettings {
         json['memorizeReminder'],
         defaultMemorizeReminder,
       ),
+      khatmaReminder: ReminderSetting.fromJson(
+        json['khatmaReminder'],
+        defaultKhatmaReminder,
+      ),
     );
   }
 
@@ -1154,6 +1175,9 @@ class AppSettings {
   static const defaultAfterPrayer = ExtraReminder(10);
   static const defaultMyWirdReminder = ExtraReminder(19 * 60);
   static const defaultMemorizeReminder = ExtraReminder(21 * 60);
+
+  /// Off until the user asks for it.
+  static const defaultKhatmaReminder = ReminderSetting(minute: 20 * 60);
   static const defaultReminders = {
     // With a city they follow the prayers: after Fajr, when the day begins,
     // after Asr, and after Isha. The minutes are for who has no city.
@@ -1259,6 +1283,7 @@ class AppSettings {
   /// The daily reminders of the user's own wird and of the reviews.
   final ExtraReminder myWirdReminder;
   final ExtraReminder memorizeReminder;
+  final ReminderSetting khatmaReminder;
 
   /// With a city, the morning starts at Fajr and the evening at Asr of that
   /// day. The start of the sleep time is always the user's.
@@ -1351,6 +1376,7 @@ class AppSettings {
     ExtraReminder? afterPrayer,
     ExtraReminder? myWirdReminder,
     ExtraReminder? memorizeReminder,
+    ReminderSetting? khatmaReminder,
   }) => AppSettings(
     fontSize: fontSize ?? this.fontSize,
     quranFontSize: quranFontSize ?? this.quranFontSize,
@@ -1393,6 +1419,7 @@ class AppSettings {
     afterPrayer: afterPrayer ?? this.afterPrayer,
     myWirdReminder: myWirdReminder ?? this.myWirdReminder,
     memorizeReminder: memorizeReminder ?? this.memorizeReminder,
+    khatmaReminder: khatmaReminder ?? this.khatmaReminder,
   );
 
   /// English readers get the translation without having to look for it.
@@ -1453,6 +1480,7 @@ class AppSettings {
     'afterPrayer': afterPrayer.toJson(),
     'myWirdReminder': myWirdReminder.toJson(),
     'memorizeReminder': memorizeReminder.toJson(),
+    'khatmaReminder': khatmaReminder.toJson(),
   };
 
   static const storageKey = 'settings';
@@ -1510,6 +1538,7 @@ class SettingsController extends Notifier<AppSettings> {
         !identical(before.afterPrayer, after.afterPrayer) ||
         !identical(before.myWirdReminder, after.myWirdReminder) ||
         !identical(before.memorizeReminder, after.memorizeReminder) ||
+        !identical(before.khatmaReminder, after.khatmaReminder) ||
         !identical(before.seasons, after.seasons) ||
         before.hijriAdjustment != after.hijriAdjustment ||
         before.muted != after.muted ||

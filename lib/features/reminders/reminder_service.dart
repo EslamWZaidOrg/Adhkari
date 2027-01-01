@@ -480,6 +480,13 @@ class ReminderService {
           payload: NotificationTarget.memorizePayload,
           details: _details(l10n, withSnooze: false),
         );
+      case KhatmaDue():
+        return _Notice(
+          title: l10n.khatmaNotifyTitle,
+          body: l10n.khatmaNotifyBody,
+          payload: NotificationTarget.khatmaPayload,
+          details: _details(l10n, withSnooze: false, withStart: false),
+        );
       case final PlannedPrayer prayer:
         return _prayerNotice(prayer, settings, l10n);
       case final PlannedSeason season:
