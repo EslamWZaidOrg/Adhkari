@@ -163,3 +163,7 @@ Shortcuts: only what has no ring, no button and no tab of its own (my wird, save
 Every scrolling tab screen ends its padding with `MediaQuery.paddingOf(context).bottom`, which is the height of the dock. Sheets opened from a tab use `useRootNavigator: true`, so that the dock does not cover them.
 
 After the shares card: the hadith about calling to what is good, from the content, with who recorded it. Under it, "most shared by people" when the server knows any: three rows that open the share sheet or the library item.
+
+**Most shared.** What was counted and what the owner picked are two lists (`popular_card.dart`): the counted ones under the title of the most shared (the owner's title if he wrote one), and his picks that are not among them under «اختيارات أذكاري», which claims nothing about sharing.
+
+**Words with pictures.** They are sent together unless switched off. Only WhatsApp and Telegram are counted on to keep the words beside one picture; for anything else, several pictures or an iPhone they are also copied to the clipboard and the sheet says so.
