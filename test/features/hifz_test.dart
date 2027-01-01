@@ -193,7 +193,7 @@ void main() {
   testWidgets('a few minutes of reading, with their end', (tester) async {
     final app = TestApp();
     await _open(tester, app, AppRoutes.quran);
-    await _tap(tester, find.widgetWithText(ActionChip, '٥ دقايق'));
+    await _tap(tester, find.widgetWithText(OutlinedButton, '٥'));
     expect(find.byType(QuranReaderScreen), findsOneWidget);
     final end = _container(tester).read(readingEndProvider)!;
     expect(testQuran.meta!.pageOf(end), greaterThan(1));
@@ -216,7 +216,7 @@ void main() {
       ),
     );
     await _open(tester, app, AppRoutes.quran);
-    await _tap(tester, find.widgetWithText(ActionChip, '٣ دقايق'));
+    await _tap(tester, find.widgetWithText(OutlinedButton, '٣'));
     final done = find.text('لحد هنا النهارده');
     expect(done, findsNothing);
     await tester.scrollUntilVisible(
@@ -251,7 +251,15 @@ void main() {
         expect(tester.takeException(), isNull);
         _container(tester).read(routerProvider).go(AppRoutes.quran);
         await tester.pumpAndSettle();
-        await _tap(tester, find.byType(ActionChip).last);
+        await _tap(
+          tester,
+          find
+              .descendant(
+                of: find.byType(QuranTimeChoices),
+                matching: find.byType(OutlinedButton),
+              )
+              .last,
+        );
         expect(tester.takeException(), isNull);
       });
     }

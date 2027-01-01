@@ -83,8 +83,20 @@ class QuranTimeChoices extends ConsumerWidget {
     ref.watch(quranPlaceProvider);
     final l10n = AppLocalizations.of(context);
     final number = ref.watch(settingsProvider).number;
+    Widget choice(int minutes) => OutlinedButton(
+      style: OutlinedButton.styleFrom(
+        minimumSize: const Size(AppSpacing.minTouchTarget, 48),
+        padding: const EdgeInsetsDirectional.symmetric(horizontal: 8),
+      ),
+      onPressed: () => unawaited(_read(context, ref, khatma, minutes)),
+      // The question above says they are minutes; a screen reader hears it.
+      child: Text(
+        number(minutes),
+        semanticsLabel: l10n.hifzMinutes(minutes, number(minutes)),
+      ),
+    );
     return Padding(
-      padding: const EdgeInsetsDirectional.only(top: 12),
+      padding: const EdgeInsetsDirectional.only(top: 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -93,16 +105,12 @@ class QuranTimeChoices extends ConsumerWidget {
             style: Theme.of(context).textTheme.titleSmall,
           ),
           const SizedBox(height: AppSpacing.unit),
-          Wrap(
-            spacing: AppSpacing.unit,
-            runSpacing: AppSpacing.unit,
+          Row(
             children: [
-              for (final minutes in quranMinuteChoices)
-                ActionChip(
-                  label: Text(l10n.hifzMinutes(minutes, number(minutes))),
-                  onPressed: () =>
-                      unawaited(_read(context, ref, khatma, minutes)),
-                ),
+              for (final (i, minutes) in quranMinuteChoices.indexed) ...[
+                if (i > 0) const SizedBox(width: AppSpacing.unit),
+                Expanded(child: choice(minutes)),
+              ],
             ],
           ),
         ],

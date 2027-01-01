@@ -34,6 +34,8 @@ import 'package:adhkari/features/prayer/prayer_times_screen.dart';
 import 'package:adhkari/features/progress/progress_screen.dart';
 import 'package:adhkari/features/qibla/qibla_screen.dart';
 import 'package:adhkari/features/quran/quran_home_screen.dart';
+import 'package:adhkari/features/quran/quran_marks_screen.dart';
+import 'package:adhkari/features/quran/quran_reminders_screen.dart';
 import 'package:adhkari/features/quran/quran_reader_screen.dart';
 import 'package:adhkari/features/reminders/adhan_screen.dart';
 import 'package:adhkari/features/reminders/reminder_help_screen.dart';
@@ -59,6 +61,8 @@ abstract final class AppRoutes {
 
   /// The Quran tab, and the reader opened at a verse.
   static const quran = '/quran';
+  static const quranMarks = '/quran-marks';
+  static const quranReminders = '/quran-reminders';
 
   /// With [visit], the verse is only looked up: see QuranReaderScreen.visit.
   static String quranRead(VerseRef ref, {bool visit = false}) =>
@@ -227,6 +231,8 @@ final routerProvider = Provider<GoRouter>((ref) {
         ),
         redirect: needsListening,
       ),
+      _page(AppRoutes.quranMarks, (_) => const QuranMarksScreen()),
+      _page(AppRoutes.quranReminders, (_) => const QuranRemindersScreen()),
       _page(AppRoutes.khatma, (_) => const KhatmaScreen()),
       _page(
         AppRoutes.khatmaNew,

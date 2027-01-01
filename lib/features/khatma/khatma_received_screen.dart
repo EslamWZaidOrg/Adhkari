@@ -180,7 +180,7 @@ class _InviteState extends ConsumerState<_Invite> {
         l10n.juzRange(settings, code.fromJuz, code.toJuz),
         if (code.endDay case final end?)
           l10n.khatmaUntil(l10n.dayName(settings, end)),
-        if (have) l10n.khatmaHave,
+        if (have) l10n.khatmaHave else l10n.qhFamilyReceiveHow,
       ],
       actions: [
         if (have)

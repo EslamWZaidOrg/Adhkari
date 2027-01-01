@@ -2,11 +2,9 @@ import 'package:adhkari/app/icons.dart';
 import 'package:adhkari/app/router.dart';
 import 'package:adhkari/app/tokens.dart';
 import 'package:adhkari/app/widgets/widgets.dart';
-import 'package:adhkari/core/database.dart';
 import 'package:adhkari/core/quran.dart';
 import 'package:adhkari/core/quran_providers.dart';
 import 'package:adhkari/core/settings.dart';
-import 'package:adhkari/features/khatma/khatma_card.dart';
 import 'package:adhkari/features/library/library_screen.dart' show EmptyNote;
 import 'package:adhkari/features/listen/listen_data.dart';
 import 'package:adhkari/features/quran/quran_labels.dart';
@@ -18,13 +16,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-enum _Index { surahs, juz, bookmarks }
+enum _Index { surahs, juz }
 
 /// With [visit], the place to continue from is kept until the reader stays.
 void _read(BuildContext context, VerseRef ref, {bool visit = false}) =>
     context.push(AppRoutes.quranRead(ref, visit: visit));
 
-/// The Quran tab: where the user stopped, the search and the index.
+/// The Quran tab: where the user stopped, four doors, the search and the index.
 class QuranHomeScreen extends ConsumerStatefulWidget {
   const QuranHomeScreen({super.key});
 
@@ -65,6 +63,11 @@ class _QuranHomeScreenState extends ConsumerState<QuranHomeScreen> {
         appBar: AppBar(
           title: Text(l10n.tabQuran),
           actions: [
+            IconButton(
+              tooltip: l10n.qhReminders,
+              icon: const Icon(AppIcons.bell),
+              onPressed: () => context.push(AppRoutes.quranReminders),
+            ),
             if (ref.watch(recitationsEnabledProvider))
               IconButton(
                 tooltip: l10n.listenOpen,
@@ -86,8 +89,8 @@ class _QuranHomeScreenState extends ConsumerState<QuranHomeScreen> {
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           _ContinueCard(),
-                          KhatmaSection(),
-                          QuranTimeChoices(),
+                          SizedBox(height: 12),
+                          _Doors(),
                         ],
                       ),
               ),
@@ -123,11 +126,6 @@ class _QuranHomeScreenState extends ConsumerState<QuranHomeScreen> {
                               label: l10n.quranJuz,
                               icon: null,
                             ),
-                          (
-                            value: _Index.bookmarks,
-                            label: l10n.quranBookmarks,
-                            icon: null,
-                          ),
                         ],
                         selected: _index,
                         onSelected: (index) => setState(() => _index = index),
@@ -148,7 +146,6 @@ class _QuranHomeScreenState extends ConsumerState<QuranHomeScreen> {
                       : switch (_index) {
                           _Index.surahs => _surahs(quran.surahs),
                           _Index.juz => _juz(quran),
-                          _Index.bookmarks => _Bookmarks(quran),
                         },
                 AsyncError() => SliverToBoxAdapter(
                   child: EmptyNote(l10n.quranLoadError, icon: AppIcons.warning),
@@ -276,6 +273,82 @@ class _ContinueCard extends ConsumerWidget {
               textAlign: TextAlign.center,
             ),
           ),
+          // A reading that fits the time there is, from the same place.
+          const QuranTimeChoices(),
+        ],
+      ),
+    );
+  }
+}
+
+/// Listening, the khatma, memorizing and the marks, as equal doors.
+class _Doors extends ConsumerWidget {
+  const _Doors();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final doors = [
+      if (ref.watch(recitationsEnabledProvider))
+        (AppIcons.listen, l10n.qhListen, AppRoutes.listen),
+      (AppIcons.quran, l10n.khatmaTitle, AppRoutes.khatma),
+      (AppIcons.memorize, l10n.tabMemorize, AppRoutes.memorize),
+      (AppIcons.saved, l10n.quranBookmarks, AppRoutes.quranMarks),
+    ];
+    // Two rows with large text, so that no name is cut.
+    final across = MediaQuery.textScalerOf(context).scale(14) > 18
+        ? 2
+        : doors.length;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (var from = 0; from < doors.length; from += across) ...[
+          if (from > 0) const SizedBox(height: 8),
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (var i = from; i < from + across; i++) ...[
+                  if (i > from) const SizedBox(width: 8),
+                  Expanded(
+                    child: i < doors.length
+                        ? _Door(doors[i])
+                        : const SizedBox.shrink(),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+class _Door extends StatelessWidget {
+  const _Door(this.door);
+
+  final (IconData, String, String) door;
+
+  @override
+  Widget build(BuildContext context) {
+    final (icon, label, route) = door;
+    return AppCard(
+      onTap: () => context.push(route),
+      padding: const EdgeInsetsDirectional.symmetric(
+        horizontal: 4,
+        vertical: 12,
+      ),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(icon, color: context.colors.gold),
+          const SizedBox(height: 8),
+          Text(
+            label,
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.labelLarge,
+          ),
         ],
       ),
     );
@@ -303,59 +376,6 @@ class _SurahRow extends ConsumerWidget {
         if (english && surah.meaning != null) surah.meaning!,
       ].join(' · '),
       onTap: () => _read(context, surah.ref(1)),
-    );
-  }
-}
-
-class _Bookmarks extends ConsumerWidget {
-  const _Bookmarks(this.quran);
-
-  final QuranText quran;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context);
-    final settings = ref.watch(settingsProvider);
-    final marks =
-        ref.watch(quranBookmarksProvider).value ?? const <QuranBookmark>[];
-    if (marks.isEmpty) {
-      return SliverToBoxAdapter(
-        child: EmptyNote(l10n.quranNoBookmarks, icon: AppIcons.saved),
-      );
-    }
-    return SliverList.builder(
-      itemCount: marks.length,
-      itemBuilder: (context, i) {
-        final mark = marks[i];
-        final verse = VerseRef(mark.surah, mark.ayah);
-        final color = BookmarkColor.at(mark.color);
-        return Row(
-          children: [
-            ExcludeSemantics(
-              child: Icon(AppIcons.savedFill, color: color.of(context)),
-            ),
-            Expanded(
-              child: NavRow(
-                title: l10n.verseIn(settings, quran, verse),
-                subtitle: [
-                  l10n.quranBookmarked(color.label(l10n)),
-                  ?mark.note,
-                ].join(' · '),
-                trailing: const SizedBox.shrink(),
-                onTap: () => _read(context, verse, visit: true),
-              ),
-            ),
-            IconButton(
-              tooltip: l10n.quranRemoveBookmark,
-              icon: const Icon(AppIcons.trash),
-              onPressed: () => ref
-                  .read(databaseProvider)
-                  .removeQuranBookmark(mark.surah, mark.ayah)
-                  .ignore(),
-            ),
-          ],
-        );
-      },
     );
   }
 }
