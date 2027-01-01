@@ -20,6 +20,7 @@ import 'package:adhkari/features/reminders/notification_target.dart';
 import 'package:adhkari/features/reminders/on_time.dart';
 import 'package:adhkari/features/reminders/reminder_ask.dart';
 import 'package:adhkari/features/reminders/reminder_editor.dart';
+import 'package:adhkari/features/remote/remote_app.dart';
 import 'package:adhkari/features/remote/remote_state.dart';
 import 'package:adhkari/features/stats/usage_counts.dart';
 import 'package:adhkari/features/suggestions/welcome_presenter.dart';
@@ -101,7 +102,7 @@ class _AdhkariAppState extends ConsumerState<AdhkariApp> {
   /// What the owner has to say. Never waited for.
   void _news() => unawaited(ref.read(remoteAppProvider.notifier).refresh());
 
-  /// Push follows the news switch: on, its topics; off, no number at all.
+  /// Push follows the user's yes: with it, its topics; without, no number at all.
   void _push() => unawaited(
     syncPushNow(
       ref,
@@ -160,8 +161,12 @@ class _AdhkariAppState extends ConsumerState<AdhkariApp> {
     final seniorMode = ref.watch(settingsProvider.select((s) => s.seniorMode));
     ref
       ..listen(
-        settingsProvider.select((s) => (s.libraryNews, s.muted, s.language)),
+        settingsProvider.select((s) => (s.instantNews, s.muted, s.language)),
         (_, _) => _push(),
+      )
+      ..listen(
+        remoteAppProvider.select((s) => scheduleMark(s.app)),
+        (_, _) => _sync(),
       )
       ..listen(notificationsAllowedProvider.select((a) => a.value), (_, _) {
         _push();

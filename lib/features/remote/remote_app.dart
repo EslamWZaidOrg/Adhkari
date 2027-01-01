@@ -7,6 +7,7 @@ import 'dart:convert';
 
 import 'package:adhkari/core/hijri.dart';
 import 'package:adhkari/core/library_api.dart';
+import 'package:adhkari/core/settings.dart';
 
 enum RemoteKind { news, update, season }
 
@@ -192,6 +193,25 @@ int remoteHijriDays(
   }
   return 0;
 }
+
+/// The correction of the Hijri date in force for a calendar date, in days.
+typedef HijriShift = int Function(DateTime date);
+
+/// The user's own correction always wins; else that of the country of the
+/// chosen city.
+HijriShift hijriShift(
+  AppSettings settings,
+  List<RemoteCorrection> corrections,
+) =>
+    (date) => settings.hijriChosen
+    ? settings.hijriAdjustment
+    : remoteHijriDays(corrections, settings.prayer?.city.country, date);
+
+/// What of an answer changes what is already planned on the phone.
+String scheduleMark(RemoteApp app) => [
+  for (final c in app.hijri) '${c.country}:${c.year}/${c.month}:${c.days}',
+  if (app.switches[RemoteFeature.adhan]?.on == false) 'noAdhan',
+].join(',');
 
 class RemoteApp {
   const RemoteApp({

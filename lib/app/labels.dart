@@ -104,9 +104,17 @@ extension AppLabels on AppLocalizations {
     hijriMonth12,
   ][month - 1];
 
-  /// The Hijri date of the calendar day of [date], with the user's adjustment.
-  String hijriDate(DateTime date, AppSettings settings) {
-    final hijri = hijriDateOf(date, adjustment: settings.hijriAdjustment);
+  /// The Hijri date of the calendar day of [date], with the correction in force
+  /// ([shift]; without it the user's own).
+  String hijriDate(
+    DateTime date,
+    AppSettings settings, [
+    int Function(DateTime date)? shift,
+  ]) {
+    final hijri = hijriDateOf(
+      date,
+      adjustment: shift?.call(date) ?? settings.hijriAdjustment,
+    );
     return _digits(
       hijriDateLabel(
         '${hijri.day}',

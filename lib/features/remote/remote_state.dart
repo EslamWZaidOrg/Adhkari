@@ -68,14 +68,8 @@ final remoteSwitchProvider = Provider.family<RemoteSwitch, RemoteFeature>(
 );
 
 /// The Hijri correction in force. Use it as
-/// `hijriDateOf(date, adjustment: ref.watch(remoteHijriProvider)(date))`.
-final remoteHijriProvider = Provider<int Function(DateTime date)>((ref) {
+/// `hijriDateOf(date, adjustment: ref.watch(hijriShiftProvider)(date))`.
+final hijriShiftProvider = Provider<HijriShift>((ref) {
   final corrections = ref.watch(remoteAppProvider.select((s) => s.app.hijri));
-  final chosen = ref.watch(settingsProvider.select((s) => s.hijriChosen));
-  final own = ref.watch(settingsProvider.select((s) => s.hijriAdjustment));
-  final country = ref.watch(
-    settingsProvider.select((s) => s.prayer?.city.country),
-  );
-  // The user's own correction always wins.
-  return (date) => chosen ? own : remoteHijriDays(corrections, country, date);
+  return hijriShift(ref.watch(settingsProvider), corrections);
 });

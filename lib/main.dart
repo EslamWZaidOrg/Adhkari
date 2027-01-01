@@ -176,19 +176,28 @@ Future<void> refreshInBackground() => _inBackground(_tellLibraryNews);
 
 /// Nothing is kept on the phone from here: the app may be open too, and only
 /// one of them may write the folder of the library.
-Future<void> _tellLibraryNews(AppDatabase db, ReminderService reminders) async {
+Future<void> _tellLibraryNews(
+  AppDatabase db,
+  ReminderService reminders,
+  ContentLibrary content,
+) async {
   final base = libraryBaseOf(libraryAddress);
   if (base == null) return;
   // Shares that could not be told when they were made.
   await sendCounts(db, HttpLibraryTransport(base), base);
   final now = DateTime.now();
   // What the owner says holds also when there is no notification.
+  final before = (await readRemote(db)).at(now);
   final remote = (await fetchRemote(
     db,
     HttpLibraryTransport(base),
     base,
     now,
   )).at(now);
+  // The Hijri correction or the adhan switch changed: plan again.
+  if (scheduleMark(before) != scheduleMark(remote)) {
+    await _syncAll(db, content, reminders);
+  }
   final allowed = await reminders.isAllowed();
   final settings = await AppSettings.load(db);
   // Also here: after an update the app may not be opened for long, and the
@@ -198,7 +207,7 @@ Future<void> _tellLibraryNews(AppDatabase db, ReminderService reminders) async {
     await syncPush(
       db,
       push,
-      wanted: allowed && settings.libraryNews && !settings.muted,
+      wanted: allowed && settings.instantNews && !settings.muted,
       topics: pushTopics(
         ios: isIOS,
         dev: !_isProduction,
@@ -241,15 +250,16 @@ Future<void> _tellLibraryNews(AppDatabase db, ReminderService reminders) async {
 }
 
 Future<void> _inBackground([
-  Future<void> Function(AppDatabase, ReminderService)? then,
+  Future<void> Function(AppDatabase, ReminderService, ContentLibrary)? then,
 ]) async {
   WidgetsFlutterBinding.ensureInitialized();
   final db = AppDatabase();
   try {
     final reminders = ReminderService();
     await reminders.initialize(onOpen: (_) {});
-    await _syncAll(db, await _loadContent(), reminders);
-    await then?.call(db, reminders);
+    final content = await _loadContent();
+    await _syncAll(db, content, reminders);
+    await then?.call(db, reminders, content);
   } finally {
     await db.close();
     await const MethodChannel('adhkari/background').invokeMethod<void>('done');

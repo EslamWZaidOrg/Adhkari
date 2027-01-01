@@ -343,13 +343,22 @@ const hijriParts = (ms) =>
   );
 const hijriText = (ms) =>
   new Intl.DateTimeFormat(`${lang === 'ar' ? 'ar-EG' : 'en-GB'}-u-ca-islamic-umalqura`, { timeZone: CAIRO, day: 'numeric', month: 'long', year: 'numeric' }).format(ms);
+/** Ramadan, Shawwal or Dhul Hijja when it begins within two weeks or has just begun. */
+function nearMonth(now) {
+  for (let i = -2; i <= 14; i++) {
+    const day = hijriParts(now + i * 86400_000);
+    if (day.day === 1 && [9, 10, 12].includes(day.month)) return day;
+  }
+  return null;
+}
 const monthName = (month) => t(`month_${month}`);
 const countryName = (code) => t(`country_${code}`);
 const signed = (days) => (days > 0 ? `+${number(days)}` : number(days));
 
 export async function hijriView() {
   const config = await api('app');
-  const today = hijriParts(Date.now());
+  const near = nearMonth(Date.now());
+  const today = near ?? hijriParts(Date.now());
   const save = async (hijri) => {
     try {
       await api('app/hijri', { method: 'PUT', json: { hijri } });
@@ -371,6 +380,7 @@ export async function hijriView() {
     heading(t('hijri')),
     tabs('hijri'),
     h('p', { class: 'muted' }, t('hijriNote')),
+    near && notice(t('hijriNear', { month: monthName(near.month) })),
     config.hijri.length
       ? h('ul', { class: 'list' }, config.hijri.map((c, i) =>
           h('li', { class: 'item category' },

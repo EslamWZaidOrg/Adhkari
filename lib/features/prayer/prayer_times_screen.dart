@@ -1,3 +1,4 @@
+import 'package:adhkari/features/remote/remote_state.dart';
 import 'package:adhkari/app/back_fallback.dart';
 import 'package:adhkari/app/icons.dart';
 import 'package:adhkari/app/labels.dart';
@@ -360,7 +361,7 @@ class _Hero extends ConsumerWidget {
           Text(
             [
               l10n.date(now, settings, format: 'EEEE d MMMM'),
-              l10n.hijriDate(now, settings),
+              l10n.hijriDate(now, settings, ref.watch(hijriShiftProvider)),
             ].join(hasLargeText(context) ? '\n' : ' · '),
             style: theme.bodySmall,
           ),

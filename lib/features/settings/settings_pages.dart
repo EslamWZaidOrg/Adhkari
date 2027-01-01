@@ -1,3 +1,4 @@
+import 'package:adhkari/features/remote/remote_state.dart';
 import 'package:adhkari/core/host.dart';
 import 'package:adhkari/app/icons.dart';
 import 'package:adhkari/app/labels.dart';
@@ -357,7 +358,9 @@ class HijriAdjuster extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final settings = ref.watch(settingsProvider);
     final theme = Theme.of(context).textTheme;
-    final days = settings.hijriAdjustment;
+    final shift = ref.watch(hijriShiftProvider);
+    // What is in force now: a step starts from what the user sees.
+    final days = shift(ref.watch(nowProvider));
     const max = AppSettings.maxHijriAdjustment;
 
     Widget step(IconData icon, String tooltip, int delta) =>
@@ -384,7 +387,7 @@ class HijriAdjuster extends ConsumerWidget {
           Semantics(
             liveRegion: true,
             child: Text(
-              l10n.hijriDate(ref.watch(nowProvider), settings),
+              l10n.hijriDate(ref.watch(nowProvider), settings, shift),
               style: theme.titleMedium?.copyWith(color: context.colors.gold),
             ),
           ),

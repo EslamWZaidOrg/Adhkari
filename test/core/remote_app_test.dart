@@ -2,6 +2,14 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:adhkari/core/database.dart';
+import 'package:adhkari/core/hijri.dart';
+import 'package:adhkari/core/khatma.dart';
+import 'package:adhkari/core/prayer_times.dart';
+import 'package:adhkari/core/season.dart';
+import 'package:adhkari/features/reminders/adhan_plan.dart';
+import 'package:adhkari/features/reminders/notification_plan.dart';
+import 'package:adhkari/features/reminders/prayer_planner.dart';
+import 'package:adhkari/features/reminders/season_planner.dart';
 import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/features/push/push_config.dart';
 import 'package:adhkari/features/push/push_sync.dart';
@@ -151,6 +159,101 @@ void main() {
     expect(AppSettings.fromJson(chosen.toJson()).hijriChosen, isTrue);
     expect(AppSettings.fromJson({'hijriAdjustment': 1}).hijriChosen, isTrue);
     expect(AppSettings.fromJson({}).hijriChosen, isFalse);
+  });
+
+  group('the correction in force', () {
+    // 1 Ramadan 1448 by calculation, and the days around it.
+    final first = DateTime(2027, 2, 8);
+    final eve = DateTime(2027, 2, 7);
+    final egypt = AppSettings(prayer: cairo);
+    HijriShift shift(AppSettings s, int days, {int month = 9}) => hijriShift(
+      s,
+      [RemoteCorrection(country: 'EGY', year: 1448, month: month, days: days)],
+    );
+
+    test('the calculated date', () {
+      expect(hijriDateOf(first).month, 9);
+      expect(hijriDateOf(first).day, 1);
+    });
+
+    test('Ramadan begins a day earlier or later', () {
+      int month(DateTime day, int days) => seasonAt(
+        day.add(const Duration(hours: 12)),
+        shift: shift(egypt, days),
+      ).hijri.month;
+      expect(month(eve, 1), 9);
+      expect(month(first, -1), 8);
+      expect(
+        ramadanPlan('2027-02-01', shift: shift(egypt, 1))!.start,
+        '2027-02-07',
+      );
+      expect(
+        ramadanPlan('2027-02-01', shift: shift(egypt, -1))!.start,
+        '2027-02-09',
+      );
+    });
+
+    test("the user's own choice wins, also when it is nothing", () {
+      final own = egypt.copyWith(hijriAdjustment: 0);
+      expect(shift(own, 1)(first), 0);
+      expect(shift(egypt.copyWith(hijriAdjustment: -1), 2)(first), -1);
+    });
+
+    test('another month and another country do not apply', () {
+      expect(shift(egypt, 1, month: 12)(first), 0);
+      expect(shift(const AppSettings(), 1)(first), 0);
+    });
+
+    test('the reminders made in the background use both answers', () async {
+      final db = memoryDatabase();
+      addTearDown(db.close);
+      // The eve of Ramadan by calculation, its first day by the sighting.
+      final now = DateTime(2027, 2, 7);
+      await db.writeValue(
+        remoteAppKey,
+        StoredRemote(
+          body: appJson(
+            hijri: [
+              {'country': 'EGY', 'year': 1448, 'month': 9, 'days': 1},
+            ],
+            switches: {
+              'adhan': {'on': false},
+            },
+          ),
+          answered: now,
+        ).encode(),
+      );
+      final adhan = PrayerSound.recordings.first;
+      final settings = AppSettings(
+        prayer: cairo,
+        seasons: const SeasonSettings(suhoor: true),
+        prayerAlerts: const PrayerAlerts().withSound(PrayerTime.dhuhr, adhan),
+      );
+      final facts = await loadReminderFacts(
+        db: db,
+        settings: settings,
+        content: devContent,
+        now: now,
+      );
+      List<Planned> plan(ReminderFacts f) =>
+          planAll(now: now, settings: settings, content: devContent, facts: f);
+      bool suhoorOnEve(List<Planned> all) => all.any(
+        (p) => p.source is PlannedSeason && p.at.day == 7 && p.at.month == 2,
+      );
+      expect(suhoorOnEve(plan(facts)), isTrue);
+      expect(suhoorOnEve(plan(const ReminderFacts())), isFalse);
+      expect(plan(const ReminderFacts()).where(isAdhan), isNotEmpty);
+      // The recorded adhan is off: the same prayer with the short tone.
+      expect(plan(facts).where(isAdhan), isEmpty);
+      expect(
+        plan(facts).any(
+          (p) =>
+              p.source is PlannedPrayer &&
+              (p.source as PlannedPrayer).sound == PrayerSound.tone,
+        ),
+        isTrue,
+      );
+    });
   });
 
   group('the answer is kept', () {
@@ -306,6 +409,15 @@ void main() {
       expect(gateway.calls, ['disable']);
       await syncPush(db, gateway, wanted: true, topics: ['all']);
       expect(await readPushTopics(db), ['all']);
+    });
+
+    test('push waits for a yes of its own', () {
+      expect(const AppSettings().instantNews, isFalse);
+      expect(const AppSettings().instantNewsAsked, isFalse);
+      // Someone updating has the local news switch on, and was never asked.
+      expect(AppSettings.fromJson({'libraryNews': true}).instantNews, isFalse);
+      final no = const AppSettings().copyWith(instantNews: false);
+      expect(AppSettings.fromJson(no.toJson()).instantNewsAsked, isTrue);
     });
 
     test('the values of the app in the repository', () {

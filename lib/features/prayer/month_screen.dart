@@ -1,3 +1,4 @@
+import 'package:adhkari/features/remote/remote_state.dart';
 import 'package:adhkari/app/icons.dart';
 import 'package:adhkari/app/labels.dart';
 import 'package:adhkari/app/router.dart';
@@ -86,6 +87,7 @@ class _PrayerMonthScreenState extends ConsumerState<PrayerMonthScreen> {
     final theme = Theme.of(context).textTheme;
     final month = DateTime(now.year, now.month + _offset);
     final length = DateTime(month.year, month.month + 1, 0).day;
+    final shift = ref.watch(hijriShiftProvider);
     final width = constraints.maxWidth - AppSpacing.screenMargin * 2;
     final scale = MediaQuery.textScalerOf(context).scale(13) / 13;
     final table = !settings.seniorMode && scale <= width / _tableWidth * 1.05;
@@ -98,6 +100,7 @@ class _PrayerMonthScreenState extends ConsumerState<PrayerMonthScreen> {
           date: DateTime(month.year, month.month, day),
           prayer: prayer,
           settings: settings,
+          shift: shift,
           today: day == now.day && _offset == 0,
           table: table,
         ),
@@ -106,6 +109,7 @@ class _PrayerMonthScreenState extends ConsumerState<PrayerMonthScreen> {
       month: month,
       length: length,
       settings: settings,
+      shift: shift,
       onChanged: (step) => setState(() => _offset += step),
     );
     final notes = Padding(
@@ -168,19 +172,22 @@ class _MonthHeader extends StatelessWidget {
     required this.month,
     required this.length,
     required this.settings,
+    required this.shift,
     required this.onChanged,
   });
 
   final DateTime month;
   final int length;
   final AppSettings settings;
+  final int Function(DateTime date) shift;
   final ValueChanged<int> onChanged;
 
   String _hijriMonths(AppLocalizations l10n) {
-    HijriDate at(int day) => hijriDateOf(
-      DateTime(month.year, month.month, day),
-      adjustment: settings.hijriAdjustment,
-    );
+    HijriDate at(int day) {
+      final date = DateTime(month.year, month.month, day);
+      return hijriDateOf(date, adjustment: shift(date));
+    }
+
     final first = at(1);
     final last = at(length);
     String label(String name, int year) =>
@@ -309,6 +316,7 @@ class _Day extends StatelessWidget {
     required this.date,
     required this.prayer,
     required this.settings,
+    required this.shift,
     required this.today,
     required this.table,
     super.key,
@@ -317,6 +325,7 @@ class _Day extends StatelessWidget {
   final DateTime date;
   final PrayerSettings prayer;
   final AppSettings settings;
+  final int Function(DateTime date) shift;
   final bool today;
   final bool table;
 
@@ -334,7 +343,7 @@ class _Day extends StatelessWidget {
     final colors = context.colors;
     final times = prayer.timesOn(date);
     final name = l10n.date(date, settings, format: 'EEEE d MMMM');
-    final hijri = l10n.hijriDate(date, settings);
+    final hijri = l10n.hijriDate(date, settings, shift);
     final spoken = [
       if (today) l10n.today,
       name,
@@ -350,10 +359,7 @@ class _Day extends StatelessWidget {
 
     final Widget content;
     if (table) {
-      final hijriDay = hijriDateOf(
-        date,
-        adjustment: settings.hijriAdjustment,
-      ).day;
+      final hijriDay = hijriDateOf(date, adjustment: shift(date)).day;
       final row = _Columns(
         day: Column(
           mainAxisSize: MainAxisSize.min,

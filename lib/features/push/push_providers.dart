@@ -28,7 +28,7 @@ Future<void> syncPushNow(
   final reminders = ref.read(reminderServiceProvider);
   final dev = ref.read(pushDevProvider);
   final wanted =
-      settings.libraryNews && !settings.muted && await reminders.isAllowed();
+      settings.instantNews && !settings.muted && await reminders.isAllowed();
   if (wanted) {
     await reminders.createNewsChannel(
       lookupAppLocalizations(settings.language.locale),

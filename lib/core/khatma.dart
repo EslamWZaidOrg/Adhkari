@@ -249,9 +249,16 @@ Khatma resumedKhatma(Khatma khatma, String day) {
 
 /// The days of a plan "in Ramadan": from its first day, or from [today] when it
 /// has begun, to its last. Null outside it and its two weeks before.
-({String start, String end})? ramadanPlan(String today, {int adjustment = 0}) {
-  HijriDate hijri(String day) =>
-      hijriDateOf(parseDayKey(day), adjustment: adjustment);
+({String start, String end})? ramadanPlan(
+  String today, {
+  int adjustment = 0,
+  int Function(DateTime date)? shift,
+}) {
+  HijriDate hijri(String day) {
+    final date = parseDayKey(day);
+    return hijriDateOf(date, adjustment: shift?.call(date) ?? adjustment);
+  }
+
   final now = hijri(today);
   if (!(now.month == 9 || now.month == 8 && now.day >= 15)) return null;
   var start = today;

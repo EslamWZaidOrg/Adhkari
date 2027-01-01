@@ -53,8 +53,9 @@ class PlannedPrayer {
 /// midnight, to the end of the planned days.
 Iterable<PlannedPrayer> allPrayerAlerts(
   DateTime now,
-  AppSettings settings,
-) sync* {
+  AppSettings settings, {
+  bool recordings = true,
+}) sync* {
   final city = settings.prayer;
   final alerts = settings.prayerAlerts;
   if (settings.muted || city == null || !alerts.enabled) return;
@@ -73,7 +74,9 @@ Iterable<PlannedPrayer> allPrayerAlerts(
           time,
         );
       }
-      final sound = alerts.heardAt(prayer);
+      var sound = alerts.heardAt(prayer);
+      // Switched off by the owner: the short tone instead.
+      if (!recordings && sound.isAdhan) sound = PrayerSound.tone;
       if (sound != PrayerSound.none) {
         yield PlannedPrayer(
           _prayerBase + offset + slot,

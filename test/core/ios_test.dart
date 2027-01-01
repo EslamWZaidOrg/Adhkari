@@ -38,11 +38,12 @@ void main() {
     expect(soonest(_plan(3), iosPlanLimit).length, 3);
   });
 
-  test('an iPhone has the news switch too, for push', () {
+  test('no library news on an iPhone', () {
+    expect(availableKinds(devContent), contains(ReminderKind.libraryNews));
     _onIPhone(
       () => expect(
         availableKinds(devContent),
-        contains(ReminderKind.libraryNews),
+        isNot(contains(ReminderKind.libraryNews)),
       ),
     );
   });

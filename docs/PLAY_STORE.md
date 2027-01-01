@@ -81,7 +81,7 @@
 خصوصيتك
 • لا إعلانات ولا حساب ولا تتبّع.
 • الأذكار والصلاة والقبلة تعمل بلا إنترنت. يُستخدم الإنترنت للمكتبة، ولعدّ مجهول (التثبيت، وفتح التطبيق، والمشاركات) بلا اسم ولا معرّف لجهازك.
-• إشعارات الأخبار الفورية لا تصل إلا إذا سمحت بها، عن طريق خدمة الرسائل من Google، ويمكنك إيقافها.
+• إشعارات الأخبار الفورية لا تصل إلا إذا وافقت عليها، عن طريق خدمة الرسائل من Google، ويمكنك إيقافها.
 • بياناتك تبقى على جهازك.
 • تحديد المكان اختياري، ويبقى على جهازك، ولا يُرسل لأحد.
 
@@ -134,7 +134,7 @@ Sharing and family
 Your privacy
 • No ads, no account, no tracking.
 • Adhkar, prayer times and the qibla work without the internet. It is used for the library, and for anonymous counts (installs, opens and shares) with no name and no device identifier.
-• Instant notifications of news come only if you allow them, through Google's messaging service, and you can switch them off.
+• Instant notifications of news come only if you say yes to them, through Google's messaging service, and you can switch them off.
 • Your data stays on your device.
 • Location is optional, stays on your device and is not sent to anyone.
 
@@ -195,7 +195,7 @@ node store/flatten_png.mjs store/screenshots
 | هل التطبيق بيجمع أو بيشارك بيانات؟ | **نعم** |
 | مشفرة أثناء النقل؟ | نعم |
 | إنشاء حساب؟ | لا يوجد حسابات |
-| طريقة لطلب حذف البيانات؟ | لا (إجماليات يومية من غير معرّف؛ رقم الإشعارات بيتمسح بقفل الأخبار أو مسح التطبيق) |
+| طريقة لطلب حذف البيانات؟ | لا (إجماليات يومية من غير معرّف؛ رقم الإشعارات بيتمسح بقفل «الأخبار الفورية» أو مسح التطبيق) |
 | نوع البيانات | **App activity → App interactions**، و**Device or other IDs** (رقم الإشعارات: اختياري، للغرض App functionality، شوف `docs/DATA_SAFETY.md`) |
 | Collected / Shared | مجموعة: نعم. متشاركة: لا |
 | Processed ephemerally | لا |

@@ -5,6 +5,7 @@ library;
 
 import 'dart:async';
 
+import 'package:adhkari/features/listen/listen_data.dart';
 import 'package:adhkari/core/recitation.dart';
 import 'package:adhkari/core/recitation_net.dart';
 import 'package:adhkari/core/recitation_store.dart';
@@ -66,7 +67,22 @@ class Downloads extends Notifier<DownloadsState> {
   int _cancel = 0;
 
   @override
-  DownloadsState build() => const DownloadsState();
+  DownloadsState build() {
+    ref.listen(recitationsEnabledProvider, (_, on) {
+      if (!on) _halt();
+    });
+    return const DownloadsState();
+  }
+
+  /// Listening was switched off: nothing more is fetched. What is on the phone
+  /// stays, half of a surah too.
+  void _halt() {
+    _cancel++;
+    _halted = true;
+    state = state.copyWith(queue: const [], problem: () => null, changed: true);
+  }
+
+  bool _halted = false;
 
   /// The bytes still to fetch of [surahs], or a [RecitationException].
   Future<int> sizeOf(Reading reading, List<int> surahs) async {
@@ -95,6 +111,8 @@ class Downloads extends Notifier<DownloadsState> {
   }
 
   Future<void> add(Reading reading, List<int> surahs) async {
+    if (!ref.read(recitationsEnabledProvider)) return;
+    _halted = false;
     final store = await ref.read(recitationStoreProvider.future);
     state = state.copyWith(
       problem: () => null,
@@ -174,7 +192,7 @@ class Downloads extends Notifier<DownloadsState> {
             },
           );
           if (run != _cancel) {
-            store.delete(reading.id, surah);
+            if (!_halted) store.delete(reading.id, surah);
             continue;
           }
           store.finish(reading.id, surah);
@@ -184,7 +202,7 @@ class Downloads extends Notifier<DownloadsState> {
           );
         } on RecitationException catch (e) {
           if (run != _cancel) {
-            store.delete(reading.id, surah);
+            if (!_halted) store.delete(reading.id, surah);
             continue;
           }
           state = state.copyWith(problem: () => e.problem, changed: true);

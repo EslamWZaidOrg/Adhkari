@@ -1,6 +1,7 @@
 import 'package:adhkari/app/widgets/widgets.dart';
 import 'package:adhkari/core/host.dart';
 import 'package:adhkari/core/settings.dart';
+import 'package:adhkari/features/push/push_providers.dart';
 import 'package:adhkari/features/reminders/popup_plan.dart';
 import 'package:adhkari/features/reminders/reminder_editor.dart';
 import 'package:adhkari/l10n/generated/app_localizations.dart';
@@ -71,14 +72,21 @@ class _ShownEditorState extends ConsumerState<ShownEditor> {
 
     return ListGroup(
       children: [
-        row(
-          l10n.libraryNewsSwitch,
-          l10n.libraryNewsNote,
-          settings.libraryNews,
-          (s, on) => s.copyWith(libraryNews: on),
-        ),
-        // Only the news can come to an iPhone, by push.
+        if (ref.watch(pushGatewayProvider) != null)
+          row(
+            l10n.remotePushTitle,
+            l10n.remotePushNote,
+            settings.instantNews,
+            (s, on) => s.copyWith(instantNews: on),
+          ),
+        // An iPhone does nothing in the background: its news come by push.
         if (!isIOS) ...[
+          row(
+            l10n.libraryNewsSwitch,
+            l10n.libraryNewsNote,
+            settings.libraryNews,
+            (s, on) => s.copyWith(libraryNews: on),
+          ),
           row(
             l10n.pinnedSwitch,
             l10n.pinnedNote,

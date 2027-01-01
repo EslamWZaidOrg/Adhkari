@@ -8,6 +8,9 @@ import 'package:adhkari/features/listen/mini_player.dart';
 import 'package:adhkari/features/listen/player_sheet.dart';
 import 'package:adhkari/features/listen/recitation_controller.dart';
 import 'package:adhkari/features/quran/quran_reader_screen.dart';
+import 'package:adhkari/features/remote/remote_app.dart';
+import 'package:adhkari/features/remote/remote_state.dart';
+import 'package:adhkari/features/remote/remote_store.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
@@ -15,6 +18,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../support/app.dart';
+import '../support/remote.dart';
 
 const _channel = MethodChannel('adhkari/audio');
 
@@ -397,4 +401,43 @@ void main() {
       }
     }
   }
+
+  testWidgets('switched off by the owner: playback ends and rows go', (
+    tester,
+  ) async {
+    final app = TestApp();
+    final player = await _open(tester, app);
+    await _start(tester);
+    expect(find.byType(MiniPlayer), findsOneWidget);
+
+    await app.db.writeValue(
+      remoteAppKey,
+      StoredRemote(
+        body: appJson(
+          switches: {
+            'recitations': {
+              'on': false,
+              'reason': {'ar': 'سبب تجريبي'},
+            },
+          },
+        ),
+        answered: app.now,
+      ).encode(),
+    );
+    // As after an answer of the server: the kept one is read again.
+    _container(tester).invalidate(remoteAppProvider);
+    _container(tester).read(remoteSwitchProvider(RemoteFeature.recitations));
+    await tester.pumpAndSettle();
+
+    expect(_container(tester).read(recitationsEnabledProvider), isFalse);
+    expect(_now(tester), isNull);
+    expect(player.of('stop'), isNotEmpty);
+    expect(find.byType(MiniPlayer), findsNothing);
+    // The page that was open says why.
+    expect(find.textContaining('سبب تجريبي'), findsOneWidget);
+    await _start(tester);
+    expect(_now(tester), isNull);
+    await _go(tester, AppRoutes.quran);
+    expect(find.byTooltip('استمع للقرآن'), findsNothing);
+  });
 }

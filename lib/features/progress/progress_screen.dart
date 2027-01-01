@@ -1,3 +1,4 @@
+import 'package:adhkari/features/remote/remote_state.dart';
 import 'package:adhkari/app/icons.dart';
 import 'package:adhkari/app/labels.dart';
 import 'package:adhkari/app/tokens.dart';
@@ -60,6 +61,8 @@ class _ProgressScreenState extends ConsumerState<ProgressScreen> {
     final theme = Theme.of(context).textTheme;
     final colors = context.colors;
     final settings = ref.watch(settingsProvider);
+    // _hijriMonths reads it: watched here so that a new one redraws.
+    ref.watch(hijriShiftProvider);
     final content = ref.watch(contentProvider);
     final today = ref.watch(todayProvider);
     final days = ref.watch(readingDaysProvider).value ?? const <String>{};
@@ -237,10 +240,12 @@ class _ProgressScreenState extends ConsumerState<ProgressScreen> {
     DateTime month,
     int length,
   ) {
-    HijriDate at(int day) => hijriDateOf(
-      DateTime(month.year, month.month, day),
-      adjustment: settings.hijriAdjustment,
-    );
+    HijriDate at(int day) {
+      final date = DateTime(month.year, month.month, day);
+      final shift = ref.read(hijriShiftProvider);
+      return hijriDateOf(date, adjustment: shift(date));
+    }
+
     String label(String month, int year) =>
         l10n.hijriMonthYear(month, settings.number(year));
     final first = at(1);

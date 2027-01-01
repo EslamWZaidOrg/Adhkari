@@ -180,6 +180,7 @@ const S = {
   hijriMonth: ['الشهر الهجري', 'Hijri month'],
   hijriYear: ['السنة الهجرية', 'Hijri year'],
   daysShift: ['التصحيح بالأيام', 'Days'],
+  hijriNear: ['قرب شهر {month}: لما دار الإفتاء تعلن رؤية الهلال ظبّط الفرق هنا. كل شهر ليه تصحيحه لوحده.', '{month} is near: once the sighting of the moon is announced, set the difference here. Each month has its own correction.'],
   hijriToday: ['النهارده حسابيًا {now}، وبالتصحيح {then}.', 'Today by calculation {now}, corrected {then}.'],
   remove_: ['شيل', 'Remove'],
   onTheApp: ['على التطبيق دلوقتي', 'On the app now'],

@@ -269,6 +269,8 @@ class FakeReminders extends Fake implements ReminderService {
   @override
   Future<void> openSettings() async => settingsOpened++;
   @override
+  Future<void> createNewsChannel(AppLocalizations l10n) async {}
+  @override
   Future<void> sendTest(AppLocalizations l10n) async => tests++;
 
   int laterTests = 0;
