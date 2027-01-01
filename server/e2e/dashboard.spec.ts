@@ -120,8 +120,6 @@ test.describe.serial('the whole dashboard', () => {
     await page.locator('input[type="file"]').setInputFiles({ name: 'a.png', mimeType: 'image/png', buffer: png(1600, 2000, true) });
     await expect(page.getByText('اتحفظ', { exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'ستوري 9:16' }).click();
-    // The new crop is encoded and uploaded; publishing before that keeps the old one.
-    await expect(page.getByText('بيجهّز الصورة…')).toHaveCount(0);
     await expect.poll(async () => (await api(page, '/admin/api/items?q=' + encodeURIComponent('من الاختبار'))).total).toBeDefined();
     await page.getByLabel('العنوان', { exact: true }).fill('صورة من الاختبار');
     await page.getByLabel('القسم').selectOption({ label: 'قسم الاختبار' });
@@ -294,6 +292,14 @@ test.describe.serial('the whole dashboard', () => {
     await page.getByRole('button', { name: 'احفظ' }).click();
     await expect(page.getByRole('button', { name: 'شيل' })).toBeVisible();
     await look(page, '32-hijri');
+
+    // A week before Ramadan the page says so and offers that month.
+    await page.clock.setFixedTime(new Date('2027-02-01T10:00:00Z'));
+    await page.reload();
+    await expect(page.getByText(/قرب شهر رمضان/)).toBeVisible();
+    await expect(page.getByLabel('الشهر الهجري')).toHaveValue('9');
+    await look(page, '36-hijri-near');
+    await page.clock.setSystemTime(new Date());
 
     await page.goto('/#/');
     await expect(page.getByRole('heading', { name: 'على التطبيق دلوقتي' })).toBeVisible();

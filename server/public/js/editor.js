@@ -55,6 +55,8 @@ export async function editorView({ id, params, page }) {
 
   /** Sends what is on screen. Calls wait for each other, so one version is never saved twice. */
   async function save() {
+    // A new crop may still be on its way: saving before it would keep the old one.
+    await pictureReady();
     clearTimeout(timer);
     while (saving) await saving.catch(() => {});
     if (item && !dirty()) return;
@@ -107,6 +109,7 @@ export async function editorView({ id, params, page }) {
   }
 
   async function setState(next, message) {
+    if (!(await pictureReady())) return;
     try {
       if (dirty() || !item) await save();
       item = (await api(`items/${item.id}/state`, { method: 'POST', json: { state: next, baseUpdatedAt: item.updatedAt } })).item;
@@ -197,6 +200,28 @@ export async function editorView({ id, params, page }) {
   let pictureTurn = 0;
   const file = h('input', { type: 'file', class: 'sr', accept: 'image/*', 'aria-label': t('choose'), onchange: () => take(file.files[0]) });
   let cropTimer;
+  /** The crop was moved and is not sent yet. */
+  let cropWaiting = false;
+  /** Resolves to false when the picture on screen could not be sent. */
+  let sending = Promise.resolve(true);
+
+  function send() {
+    clearTimeout(cropTimer);
+    cropWaiting = false;
+    sending = sendPicture();
+    return sending;
+  }
+
+  async function pictureReady() {
+    if (cropWaiting) send();
+    let last;
+    let ok;
+    do {
+      last = sending;
+      ok = await last;
+    } while (last !== sending);
+    return ok;
+  }
 
   async function take(chosen) {
     if (!chosen || item?.deletedAt) return;
@@ -212,22 +237,25 @@ export async function editorView({ id, params, page }) {
     await send();
   }
 
-  async function send() {
+  async function sendPicture() {
     const mine = ++pictureTurn;
     drawPicture(true);
     try {
       const made = await process(bitmap, RATIOS[ratio], shift);
       const image = await upload(made.image);
       const thumb = await upload(made.thumb);
-      if (mine !== pictureTurn) return;
+      if (mine !== pictureTurn) return true;
       draft.image = image.name;
       draft.thumb = thumb.name;
       imageUrl = image.url;
       changed('image');
     } catch (e) {
       fail(e);
+      if (mine === pictureTurn) drawPicture();
+      return false;
     }
     if (mine === pictureTurn) drawPicture();
+    return true;
   }
 
   function drawPicture(busy = false) {
@@ -250,6 +278,7 @@ export async function editorView({ id, params, page }) {
           const rect = cropRect(bitmap, RATIOS[ratio], shift);
           canvas.getContext('2d').drawImage(bitmap, rect.x, rect.y, rect.w, rect.h, 0, 0, canvas.width, canvas.height);
           clearTimeout(cropTimer);
+          cropWaiting = true;
           cropTimer = setTimeout(send, 600);
         } }))]),
         h('p', { class: 'muted' }, t('cropHint')),
@@ -258,6 +287,9 @@ export async function editorView({ id, params, page }) {
     if (draft.image || bitmap) {
       parts.push(h('div', { class: 'row' }, choose, button(t('remove'), () => {
         pictureTurn++;
+        clearTimeout(cropTimer);
+        cropWaiting = false;
+        sending = Promise.resolve(true);
         draft.image = draft.thumb = imageUrl = bitmap = null;
         changed('image');
         drawPicture();
