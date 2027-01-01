@@ -22,6 +22,7 @@ import 'package:adhkari/features/reminders/notification_target.dart';
 import 'package:adhkari/features/reminders/on_time.dart';
 import 'package:adhkari/features/reminders/reminder_ask.dart';
 import 'package:adhkari/features/reminders/reminder_editor.dart';
+import 'package:adhkari/features/remote/news_refresh.dart';
 import 'package:adhkari/features/remote/remote_app.dart';
 import 'package:adhkari/features/remote/remote_state.dart';
 import 'package:adhkari/features/stats/app_source.dart';
@@ -111,8 +112,8 @@ class _AdhkariAppState extends ConsumerState<AdhkariApp> {
     if (mounted && target == null && !received) _welcome();
   }
 
-  /// What the owner has to say. Never waited for.
-  void _news() => unawaited(ref.read(remoteAppProvider.notifier).refresh());
+  /// What the owner says and publishes. Never waited for.
+  void _news() => unawaited(refreshNews(ref));
 
   /// Push follows the news switch and the permission: with both, its topics;
   /// without, no number at all.
@@ -157,7 +158,7 @@ class _AdhkariAppState extends ConsumerState<AdhkariApp> {
       },
       onForeground: (message) {
         if (!mounted) return;
-        unawaited(ref.read(remoteAppProvider.notifier).refresh(force: true));
+        unawaited(refreshNews(ref, force: true));
         unawaited(showPushed(ref, message));
       },
     );
@@ -207,7 +208,9 @@ class _AdhkariAppState extends ConsumerState<AdhkariApp> {
     final seniorMode = ref.watch(settingsProvider.select((s) => s.seniorMode));
     ref
       ..listen(
-        settingsProvider.select((s) => (s.instantNews, s.muted, s.language)),
+        settingsProvider.select(
+          (s) => (s.instantNews, s.libraryNews, s.muted, s.language),
+        ),
         (_, _) => unawaited(_push()),
       )
       ..listen(pushRetryProvider, (_, _) => unawaited(_push()))

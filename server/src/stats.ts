@@ -16,8 +16,6 @@ export const MAX_PER_ID = 100;
 export const POPULAR_DAYS = 14;
 export const POPULAR_MIN = 3;
 export const POPULAR_SIZE = 20;
-// Short enough for a change of the owner to show the same day.
-const POPULAR_AGE = 600;
 const RANK_AGE = 3600;
 // What was shared, and after "@" how: "hadith-1@copy". Older copies of the app send no "@".
 const SHARE_ID = /^[A-Za-z0-9:_-]{1,80}(@[a-z]{1,16})?$/;
@@ -204,11 +202,7 @@ export async function popular(env: Env, request: Request, at = Date.now()) {
     .map(([id, n]) => ({ id, count: n }));
   const pinned = edit.pinned.filter(shown).map(named);
   const title = { ...(edit.titleAr && { ar: edit.titleAr }), ...(edit.titleEn && { en: edit.titleEn }) };
-  return cached(
-    request,
-    { schema: 1, items, ...(pinned.length && { pinned }), ...(Object.keys(title).length && { title }) },
-    POPULAR_AGE,
-  );
+  return cached(request, { schema: 1, items, ...(pinned.length && { pinned }), ...(Object.keys(title).length && { title }) });
 }
 
 // The dashboard.

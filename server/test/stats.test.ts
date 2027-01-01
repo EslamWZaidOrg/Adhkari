@@ -153,7 +153,7 @@ describe('GET /v1/popular', () => {
     expect(await ask(at + 3599_000)).toBe(1);
     expect(await ask(at + 3600_000)).toBe(2);
     const first = await call('/v1/popular');
-    expect(first.headers.get('Cache-Control')).toBe('public, max-age=600');
+    expect(first.headers.get('Cache-Control')).toBe('public, max-age=0, must-revalidate');
     expect(first.headers.get('Access-Control-Allow-Origin')).toBe('*');
     const again = await call('/v1/popular', { headers: { 'If-None-Match': first.headers.get('ETag')! } });
     expect(again.status).toBe(304);
