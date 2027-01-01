@@ -7,7 +7,6 @@
 import 'package:adhkari/app/router.dart';
 import 'package:adhkari/core/day_logic.dart';
 import 'package:adhkari/main.dart' as app;
-import 'package:flutter/foundation.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -44,7 +43,7 @@ Future<void> main() async {
 Future<void> _shot(String name) async {
   await Future<void>.delayed(const Duration(seconds: 4));
   debugPrint('TOUR $name');
-  await Future<void>.delayed(const Duration(seconds: 5));
+  await Future<void>.delayed(const Duration(seconds: 8));
 }
 
 GoRouter? _router() {

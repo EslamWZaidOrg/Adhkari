@@ -12,6 +12,10 @@ device="$(xcrun simctl list devices available -j |
     | select(.name | test("^iPhone"))] | last | .udid')"
 xcrun simctl boot "$device"
 xcrun simctl bootstatus "$device" -b
+# The first screenshot of a new simulator takes many seconds: get it over with,
+# or the first screens are captured after the app has moved on.
+xcrun simctl io "$device" screenshot "$out/warmup.png"
+rm "$out/warmup.png"
 
 flutter run -d "$device" -t tool/screenshot_tour.dart --flavor prod \
   </dev/null >"$log" 2>&1 &
