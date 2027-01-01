@@ -24,7 +24,7 @@ class ShareTodayCard extends ConsumerWidget {
   final Dhikr dhikr;
 
   /// The widest the picture gets.
-  static const _width = 260.0;
+  static const _width = 196.0;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -52,13 +52,12 @@ class ShareTodayCard extends ConsumerWidget {
               textAlign: TextAlign.center,
             ),
           ),
-          const SizedBox(height: 2),
           Text(
             l10n.dailyReady,
             style: theme.bodySmall,
             textAlign: TextAlign.center,
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 8),
           Center(
             child: Semantics(
               container: true,
@@ -77,31 +76,34 @@ class ShareTodayCard extends ConsumerWidget {
                   child: LayoutBuilder(
                     builder: (context, box) => SharePreview(
                       dhikr,
-                      width: box.maxWidth.clamp(0, _width),
+                      // The senior mode keeps the large picture.
+                      width: box.maxWidth.clamp(0, senior ? 260 : _width),
                     ),
                   ),
                 ),
               ),
             ),
           ),
-          const SizedBox(height: 16),
-          Center(
-            child: ShineButton(
-              onPressed: () => showShareSheet(context, dhikr),
-              icon: AppIcons.send,
-              label: isIOS ? l10n.shareNow : l10n.homeSendWhatsApp,
-            ),
-          ),
-          if (!senior) ...[
-            const SizedBox(height: 4),
-            Center(
-              child: TextButton.icon(
-                onPressed: () => ref.read(suggestionProvider.notifier).next(),
-                icon: const Icon(AppIcons.refresh, size: AppIconSize.inline),
-                label: Text(l10n.dailyAnother),
+          const SizedBox(height: AppSpacing.gap),
+          Wrap(
+            alignment: WrapAlignment.center,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: AppSpacing.unit,
+            runSpacing: 4,
+            children: [
+              ShineButton(
+                onPressed: () => showShareSheet(context, dhikr),
+                icon: AppIcons.send,
+                label: isIOS ? l10n.shareNow : l10n.homeSendWhatsApp,
               ),
-            ),
-          ],
+              if (!senior)
+                TextButton.icon(
+                  onPressed: () => ref.read(suggestionProvider.notifier).next(),
+                  icon: const Icon(AppIcons.refresh, size: AppIconSize.inline),
+                  label: Text(l10n.dailyAnother),
+                ),
+            ],
+          ),
         ],
       ),
     );

@@ -104,7 +104,10 @@ ThemeData buildAppTheme(Brightness brightness, {bool largeControls = false}) {
       );
   final buttonStyle = ButtonStyle(
     minimumSize: WidgetStatePropertyAll(
-      Size(AppSpacing.minTouchTarget, largeControls ? 64 : AppSpacing.minTouchTarget),
+      Size(
+        AppSpacing.minTouchTarget,
+        largeControls ? 64 : AppSpacing.minTouchTarget,
+      ),
     ),
     padding: const WidgetStatePropertyAll(
       EdgeInsetsDirectional.symmetric(horizontal: 20, vertical: 8),

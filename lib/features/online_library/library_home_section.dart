@@ -74,9 +74,9 @@ class _LibraryHomeSectionState extends ConsumerState<LibraryHomeSection> {
     final home = ref.watch(libraryHomeProvider);
     if (home.items.isEmpty && !home.loading) return const SizedBox.shrink();
     final l10n = AppLocalizations.of(context);
-    final height = hasLargeText(context) ? 200.0 : 176.0;
+    final height = hasLargeText(context) ? 200.0 : 148.0;
     return Padding(
-      padding: const EdgeInsets.only(top: 24),
+      padding: const EdgeInsets.only(top: AppSpacing.section),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
