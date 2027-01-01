@@ -652,8 +652,6 @@
   "@seasonRamadanNight": {"placeholders": {"day": {"type": "String"}}},
   "seasonIftarAt": "Iftar at maghrib",
   "seasonImsakAt": "Fasting begins at fajr",
-  "seasonNoCity": "Choose your city to see the time left to maghrib and fajr.",
-  "seasonChooseCity": "Set your city",
   "seasonFastingAdhkar": "Adhkar and hadiths of fasting",
   "seasonFriday": "Friday",
   "seasonFridayNight": "The night of Friday",

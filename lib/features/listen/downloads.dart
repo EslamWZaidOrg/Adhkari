@@ -192,7 +192,7 @@ class Downloads extends Notifier<DownloadsState> {
             },
           );
           if (run != _cancel) {
-            if (!_halted) store.delete(reading.id, surah);
+            _drop(store, reading.id, surah);
             continue;
           }
           store.finish(reading.id, surah);
@@ -202,7 +202,7 @@ class Downloads extends Notifier<DownloadsState> {
           );
         } on RecitationException catch (e) {
           if (run != _cancel) {
-            if (!_halted) store.delete(reading.id, surah);
+            _drop(store, reading.id, surah);
             continue;
           }
           state = state.copyWith(problem: () => e.problem, changed: true);
@@ -211,6 +211,14 @@ class Downloads extends Notifier<DownloadsState> {
     } finally {
       _working = false;
     }
+  }
+
+  /// Removes what a cancelled download left, once nothing writes it any more.
+  void _drop(RecitationStore store, int reading, int surah) {
+    if (_halted) return;
+    store.delete(reading, surah);
+    // What is listed as on the phone was read before this file went.
+    state = state.copyWith(changed: true);
   }
 
   /// The times of the verses come along, to follow without a connection. A

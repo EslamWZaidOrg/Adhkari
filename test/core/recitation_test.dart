@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:adhkari/core/quran.dart';
@@ -194,6 +195,8 @@ void main() {
           // The switch of the control panel is kept in the database.
           recitationsEnabledProvider.overrideWithValue(true),
           recitationTransportProvider.overrideWithValue(transport),
+          // The switch of the control panel is read from the database.
+          recitationsEnabledProvider.overrideWithValue(true),
           recitationStoreProvider.overrideWith(
             (ref) => RecitationStore(folder),
           ),
@@ -226,6 +229,31 @@ void main() {
     },
   );
 
+  test('what a cancelled download left is not listed any more', () async {
+    final folder = Directory.systemTemp.createTempSync('recitations');
+    addTearDown(() => folder.deleteSync(recursive: true));
+    final transport = _Stuck()..timings = sampleTimings;
+    final container = ProviderContainer(
+      overrides: [
+        recitationTransportProvider.overrideWithValue(transport),
+        // The switch of the control panel is read from the database.
+        recitationsEnabledProvider.overrideWithValue(true),
+        recitationStoreProvider.overrideWith((ref) => RecitationStore(folder)),
+      ],
+    );
+    addTearDown(container.dispose);
+    container.listen(downloadsProvider, (_, _) {});
+    container.listen(storedReadingsProvider, (_, _) {});
+    final downloads = container.read(downloadsProvider.notifier);
+    await downloads.add(testReadings.fallback, [112]);
+    await transport.started.future;
+    await downloads.cancel(testReadings.fallback.id);
+    expect(await container.read(storedReadingsProvider.future), isNotEmpty);
+    transport.stop.complete();
+    await pumpEventQueue();
+    expect(await container.read(storedReadingsProvider.future), isEmpty);
+  });
+
   test('the choices survive a damaged value', () {
     expect(RecitationPrefs.decode('{').reading, isNull);
     expect(RecitationPrefs.decode('{"speed":7}').speed, 1);
@@ -246,4 +274,23 @@ void main() {
   test('no adhan, no moment to stop for', () {
     expect(nextAdhan(DateTime(2026, 3, 10), const AppSettings()), isNull);
   });
+}
+
+/// Half a surah arrives, and the rest waits until the test says.
+class _Stuck extends FakeRecitations {
+  final started = Completer<void>();
+  final stop = Completer<void>();
+
+  @override
+  Future<void> download(
+    Uri url,
+    File part, {
+    required void Function(int received, int total) onBytes,
+    required bool Function() cancelled,
+  }) async {
+    part.parent.createSync(recursive: true);
+    part.writeAsBytesSync([1]);
+    started.complete();
+    await stop.future;
+  }
 }

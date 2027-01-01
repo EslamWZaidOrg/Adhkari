@@ -257,18 +257,8 @@ class _Ramadan extends ConsumerWidget {
           : l10n.seasonRamadanDay(number),
       children: [
         const SizedBox(height: 12),
-        if (settings.prayer == null) ...[
-          Text(l10n.seasonNoCity, style: theme.bodyMedium),
-          const SizedBox(height: 8),
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: TextButton.icon(
-              onPressed: () => context.push(AppRoutes.cities),
-              icon: const Icon(AppIcons.city, size: AppIconSize.inline),
-              label: Text(l10n.seasonChooseCity),
-            ),
-          ),
-        ] else if (fasting != null)
+        // Without a city the prayer card right under this one asks for it.
+        if (settings.prayer != null && fasting != null)
           MergeSemantics(
             child: Wrap(
               alignment: WrapAlignment.spaceBetween,

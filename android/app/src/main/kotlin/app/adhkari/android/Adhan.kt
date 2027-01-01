@@ -24,6 +24,7 @@ import android.os.IBinder
 import android.os.PowerManager
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
+import androidx.core.app.ServiceCompat
 import es.antonborri.home_widget.HomeWidgetLaunchIntent
 import io.flutter.plugin.common.BinaryMessenger
 import io.flutter.plugin.common.MethodChannel
@@ -53,7 +54,11 @@ object Adhan {
 
     /** Also in neither of the id ranges of lib/features/reminders. */
     const val NOTIFICATION = 972
-    private const val PLAYING_CHANNEL = "adhan_playing"
+
+    /** The summary of the group of the adhan, which stands only while it plays. */
+    private const val SUMMARY = 974
+    private const val PLAYING_CHANNEL = "adhan_playing_v2"
+    private const val GROUP = "adhan"
 
     fun attach(context: Context, messenger: BinaryMessenger) {
         MethodChannel(messenger, "adhkari/adhan").setMethodCallHandler { call, result ->
@@ -162,14 +167,31 @@ object Adhan {
         NotificationManagerCompat.from(context).notify(NOTIFICATION, notification)
     }
 
+    /**
+     * A group with a summary of its own: without one Android bundles the adhan with the app's other
+     * notifications, and Stop is then two taps further away.
+     */
+    @Suppress("MissingPermission")
+    fun showSummary(context: Context, item: JSONObject) {
+        NotificationManagerCompat.from(context).notify(
+            SUMMARY,
+            builder(context, item, playingChannel(context, item.getString("channel")))
+                .setGroup(GROUP)
+                .setGroupSummary(true)
+                .setGroupAlertBehavior(NotificationCompat.GROUP_ALERT_CHILDREN)
+                .setOnlyAlertOnce(true)
+                .setTimeoutAfter(SHOWN_MS)
+                .build(),
+        )
+    }
+
+    fun hideSummary(context: Context) = NotificationManagerCompat.from(context).cancel(SUMMARY)
+
     private fun builder(context: Context, item: JSONObject, channel: String) =
         NotificationCompat.Builder(context, channel)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(item.getString("title"))
             .setContentText(item.getString("body"))
-            // Its own group: Android then bundles it less readily with the app's other
-            // notifications, which would hide Stop one level down.
-            .setGroup("adhan")
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setContentIntent(
@@ -180,12 +202,15 @@ object Adhan {
                 ),
             )
 
-    /** The channel of the notification that stands while the service plays. It has no sound. */
+    /**
+     * The channel of the notification that stands while the service plays. High, so that it drops
+     * over the screen with its Stop button; without a sound or a vibration of its own.
+     */
     private fun playingChannel(context: Context, name: String): String {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(PLAYING_CHANNEL, name, NotificationManager.IMPORTANCE_HIGH)
             channel.setSound(null, null)
-            channel.enableVibration(true)
+            channel.enableVibration(false)
             context.getSystemService(NotificationManager::class.java)?.createNotificationChannel(channel)
         }
         return PLAYING_CHANNEL
@@ -198,6 +223,7 @@ object Adhan {
 
     fun playing(context: Context, item: JSONObject, stop: PendingIntent, dismiss: PendingIntent): Notification =
         builder(context, item, playingChannel(context, item.getString("channel")))
+            .setGroup(GROUP)
             .addAction(0, item.getString("stop"), stop)
             .setDeleteIntent(dismiss)
             .setOnlyAlertOnce(true)
@@ -329,6 +355,7 @@ class AdhanService : Service() {
             finish()
             return
         }
+        Adhan.showSummary(this, next)
         // The adhan wins over a recitation.
         Audio.interrupt()
         if (!play(next)) finish()
@@ -466,9 +493,15 @@ class AdhanService : Service() {
         val last = item
         item = null
         stopPlaying()
-        @Suppress("DEPRECATION")
-        stopForeground(true)
-        if (keep && last != null) Adhan.show(this, Adhan.quiet(this, last))
+        // Updated in place and not posted again, so that it does not drop over the screen twice.
+        val stays = keep && last != null
+        ServiceCompat.stopForeground(
+            this,
+            if (stays) ServiceCompat.STOP_FOREGROUND_DETACH else ServiceCompat.STOP_FOREGROUND_REMOVE,
+        )
+        // Out of the group before its summary goes, which would take it along.
+        if (stays) Adhan.show(this, Adhan.quiet(this, last!!))
+        Adhan.hideSummary(this)
         stopSelf()
     }
 
