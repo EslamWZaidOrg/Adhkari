@@ -28,6 +28,7 @@ import 'package:adhkari/features/my_wird/received_wird_screen.dart';
 import 'package:adhkari/features/onboarding/onboarding_screen.dart';
 import 'package:adhkari/features/online_library/library_item_screen.dart';
 import 'package:adhkari/features/online_library/online_library_screen.dart';
+import 'package:adhkari/features/online_library/submit_screen.dart';
 import 'package:adhkari/features/prayer/city_screen.dart';
 import 'package:adhkari/features/prayer/month_screen.dart';
 import 'package:adhkari/features/prayer/prayer_times_screen.dart';
@@ -102,6 +103,7 @@ abstract final class AppRoutes {
   /// The library of the server; [library] is the adhkar of the app.
   static const onlineLibrary = '/online-library';
   static String onlineItem(String id) => '$onlineLibrary/$id';
+  static const onlineAdd = '$onlineLibrary/add';
   static const wirdReceived = '/wird-received';
 
   /// With [at], the reading of the user's wird opens at that dhikr.
@@ -274,6 +276,15 @@ final routerProvider = Provider<GoRouter>((ref) {
         (_) => const FeatureGate(
           RemoteFeature.library,
           child: OnlineLibraryScreen(),
+        ),
+        redirect: needsLibrary,
+      ),
+      // Before ":id", which would take it for an item.
+      _page(
+        AppRoutes.onlineAdd,
+        (_) => const FeatureGate(
+          RemoteFeature.library,
+          child: FeatureGate(RemoteFeature.submissions, child: SubmitScreen()),
         ),
         redirect: needsLibrary,
       ),

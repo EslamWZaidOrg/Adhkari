@@ -11,11 +11,14 @@ import 'package:adhkari/core/platform.dart';
 import 'package:adhkari/features/home/layout.dart';
 import 'package:adhkari/features/online_library/library_state.dart';
 import 'package:adhkari/features/online_library/library_widgets.dart';
+import 'package:adhkari/features/remote/remote_app.dart';
+import 'package:adhkari/features/remote/remote_state.dart';
 import 'package:adhkari/features/settings/choice_bar.dart';
 import 'package:adhkari/features/settings/settings_screen.dart'
     show supportNumber;
 import 'package:adhkari/l10n/generated/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// The whole library: pictures or articles, by category.
@@ -31,6 +34,28 @@ class _OnlineLibraryScreenState extends ConsumerState<OnlineLibraryScreen> {
   LibraryKind _kind = LibraryKind.image;
   String? _category;
 
+  final _search = TextEditingController();
+
+  /// What is searched for, once the typing paused.
+  String _query = '';
+  Timer? _typing;
+
+  @override
+  void dispose() {
+    _typing?.cancel();
+    _search.dispose();
+    super.dispose();
+  }
+
+  void _typed(String text) {
+    _typing?.cancel();
+    final query = text.trim();
+    if (query.isEmpty) return setState(() => _query = '');
+    _typing = Timer(const Duration(milliseconds: 400), () {
+      if (mounted) setState(() => _query = query);
+    });
+  }
+
   /// Kept while another list loads, so that the chips do not jump.
   List<LibraryCategory> _categories = const [];
 
@@ -44,15 +69,31 @@ class _OnlineLibraryScreenState extends ConsumerState<OnlineLibraryScreen> {
     final number = MediaQuery.sizeOf(context).width;
     final columns = number >= 600 ? 3 : (hasLargeText(context) ? 1 : 2);
 
+    final canAdd = ref.watch(
+      remoteSwitchProvider(RemoteFeature.submissions).select((s) => s.on),
+    );
+
     return BackFallback(
       location: AppRoutes.home,
       title: l10n.olibTitle,
+      actions: [
+        if (canAdd)
+          Padding(
+            padding: const EdgeInsetsDirectional.only(end: AppSpacing.unit),
+            child: TextButton.icon(
+              onPressed: () => context.push(AppRoutes.onlineAdd),
+              icon: const Icon(AppIcons.add, size: AppIconSize.inline),
+              label: Text(l10n.olibAdd),
+            ),
+          ),
+      ],
       body: RefreshIndicator(
         onRefresh: notifier.refresh,
         child: NotificationListener<ScrollNotification>(
           onNotification: (scroll) {
             // Not again by itself after it failed: a button asks for that.
-            if (scroll.metrics.extentAfter < 600 &&
+            if (_query.isEmpty &&
+                scroll.metrics.extentAfter < 600 &&
                 feed.next != null &&
                 feed.problem == null) {
               unawaited(notifier.loadMore());
@@ -69,34 +110,46 @@ class _OnlineLibraryScreenState extends ConsumerState<OnlineLibraryScreen> {
                 ),
                 sliver: SliverList.list(
                   children: [
-                    ChoiceBar<LibraryKind>(
-                      choices: [
-                        (
-                          value: LibraryKind.image,
-                          label: l10n.olibImages,
-                          icon: null,
-                        ),
-                        (
-                          value: LibraryKind.article,
-                          label: l10n.olibArticles,
-                          icon: null,
+                    AppSearchField(
+                      controller: _search,
+                      hint: l10n.olibSearch,
+                      clearTooltip: l10n.olibSearchClear,
+                      onChanged: _typed,
+                    ),
+                    if (_query.isEmpty) ...[
+                      const SizedBox(height: AppSpacing.unit),
+                      ChoiceBar<LibraryKind>(
+                        choices: [
+                          (
+                            value: LibraryKind.image,
+                            label: l10n.olibImages,
+                            icon: null,
+                          ),
+                          (
+                            value: LibraryKind.article,
+                            label: l10n.olibArticles,
+                            icon: null,
+                          ),
+                        ],
+                        selected: _kind,
+                        onSelected: (kind) => setState(() => _kind = kind),
+                      ),
+                      if (_categories.isNotEmpty) ...[
+                        const SizedBox(height: AppSpacing.unit),
+                        _Categories(
+                          _categories,
+                          selected: _category,
+                          onSelected: (id) => setState(() => _category = id),
                         ),
                       ],
-                      selected: _kind,
-                      onSelected: (kind) => setState(() => _kind = kind),
-                    ),
-                    if (_categories.isNotEmpty) ...[
-                      const SizedBox(height: AppSpacing.unit),
-                      _Categories(
-                        _categories,
-                        selected: _category,
-                        onSelected: (id) => setState(() => _category = id),
-                      ),
                     ],
                   ],
                 ),
               ),
-              ..._list(context, l10n, feed, notifier, columns),
+              if (_query.isEmpty)
+                ..._list(context, l10n, feed, notifier, columns)
+              else
+                ..._found(l10n, columns),
               const SliverPadding(
                 padding: EdgeInsetsDirectional.fromSTEB(
                   AppSpacing.screenMargin,
@@ -116,6 +169,57 @@ class _OnlineLibraryScreenState extends ConsumerState<OnlineLibraryScreen> {
         ),
       ),
     );
+  }
+
+  /// Pictures and articles of every section that hold the words searched for.
+  List<Widget> _found(AppLocalizations l10n, int columns) {
+    final found = ref.watch(librarySearchProvider(_query));
+    const margin = EdgeInsetsDirectional.symmetric(
+      horizontal: AppSpacing.screenMargin,
+    );
+    final items = found.value ?? const <LibraryItem>[];
+    if (items.isEmpty) {
+      return [
+        SliverPadding(
+          padding: margin,
+          sliver: SliverToBoxAdapter(
+            child: found.isLoading
+                ? LibraryNotice(l10n.olibLoading, icon: AppIcons.busy)
+                : found.hasError
+                ? LibraryNotice(l10n.olibOffline, icon: AppIcons.blocked)
+                : LibraryNotice(l10n.olibSearchNone, icon: AppIcons.search),
+          ),
+        ),
+      ];
+    }
+    final pictures = [
+      for (final item in items)
+        if (item.kind == LibraryKind.image) item,
+    ];
+    final articles = [
+      for (final item in items)
+        if (item.kind == LibraryKind.article) item,
+    ];
+    return [
+      SliverPadding(
+        padding: margin.add(const EdgeInsets.only(top: AppSpacing.unit)),
+        sliver: SliverList.separated(
+          itemCount: articles.length,
+          separatorBuilder: (_, _) => const SizedBox(height: 12),
+          itemBuilder: (context, i) => ArticleRow(articles[i]),
+        ),
+      ),
+      if (pictures.isNotEmpty)
+        SliverPadding(
+          padding: const EdgeInsetsDirectional.fromSTEB(
+            AppSpacing.screenMargin - 6,
+            12,
+            AppSpacing.screenMargin - 6,
+            0,
+          ),
+          sliver: _Staggered(pictures, columns),
+        ),
+    ];
   }
 
   List<Widget> _list(

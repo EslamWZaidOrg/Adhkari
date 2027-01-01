@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:adhkari/features/stats/popular.dart';
@@ -219,4 +220,17 @@ final libraryItemProvider = FutureProvider.autoDispose
         if (kept == null) rethrow;
         return kept;
       }
+    }, retry: (_, _) => null);
+
+/// What the server finds for some words, in every section.
+final librarySearchProvider = FutureProvider.autoDispose
+    .family<List<LibraryItem>, String>((ref, words) async {
+      final transport = ref.watch(libraryTransportProvider);
+      final base = ref.watch(libraryBaseProvider);
+      if (transport == null || base == null) return const [];
+      final response = await transport.get(
+        librarySearchUrl(base, words),
+        maxBytes: libraryMaxJson,
+      );
+      return parseLibraryPage(utf8.decode(response.body!), base).items;
     }, retry: (_, _) => null);

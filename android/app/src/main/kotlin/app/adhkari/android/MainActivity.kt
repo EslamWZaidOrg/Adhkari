@@ -213,6 +213,7 @@ class MainActivity : FlutterActivity() {
             }
             // Some file apps do not recognise JSON files, so all types are offered.
             "openFile" -> pickFile(Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*"), OPEN_FILE, result)
+            "pickPicture" -> PicturePicker.pick(this, result)
             else -> result.notImplemented()
         }
     }
@@ -379,6 +380,7 @@ class MainActivity : FlutterActivity() {
 
     @Deprecated("FlutterActivity has no result API replacement")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (PicturePicker.onResult(this, requestCode, resultCode, data)) return
         if (requestCode != SAVE_FILE && requestCode != OPEN_FILE && requestCode != SAVE_IMAGE) {
             @Suppress("DEPRECATION")
             super.onActivityResult(requestCode, resultCode, data)
