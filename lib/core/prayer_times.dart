@@ -1,6 +1,8 @@
 /// Prayer times worked out on the device from the chosen city.
 library;
 
+import 'dart:convert';
+
 import 'package:adhan_dart/adhan_dart.dart' as adhan;
 import 'package:adhkari/core/arabic_text.dart';
 import 'package:adhkari/core/governorates.dart';
@@ -287,7 +289,7 @@ class CityList {
   factory CityList.parse(String tsv) {
     final countries = <String, (String, String)>{};
     final cities = <City>[];
-    for (final line in tsv.split('\n')) {
+    for (final line in const LineSplitter().convert(tsv)) {
       final cells = line.split('\t');
       if (line.startsWith('#')) {
         countries[cells[0].substring(1)] = (cells[1], cells[2]);
