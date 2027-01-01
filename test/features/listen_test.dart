@@ -490,6 +490,9 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.textContaining('العفاسي').last);
     await tester.pumpAndSettle();
+    // The list stays, says whose voice comes and marks the chosen one.
+    expect(find.textContaining('هتسمع بصوت'), findsOneWidget);
+    expect(find.text('مختار'), findsOneWidget);
     final prefs = await readRecitationPrefs(app.db);
     expect(prefs.reading, 123);
     expect(prefs.favorites, {123});
