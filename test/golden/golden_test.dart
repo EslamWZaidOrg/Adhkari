@@ -58,6 +58,35 @@ void main() {
     await show(AppRoutes.settings, 'settings_en');
   });
 
+  for (final mode in [ThemeMode.light, ThemeMode.dark]) {
+    testWidgets('the main screens of version 2, ${mode.name}', (tester) async {
+      tester.view.physicalSize = const Size(360, 780);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await TestApp(
+        settings: AppSettings(onboarded: true, themeMode: mode, prayer: cairo),
+      ).pump(tester);
+      final router = ProviderScope.containerOf(
+        tester.element(find.byType(NavigationBar)),
+      ).read(routerProvider);
+      for (final (route, name) in [
+        (AppRoutes.tasbih, 'tasbih'),
+        (AppRoutes.quran, 'quran'),
+        (AppRoutes.listenReciters, 'reciters'),
+        (AppRoutes.adhan, 'adhan'),
+        (AppRoutes.reminders, 'reminders'),
+        (AppRoutes.khatmaFamily, 'khatma_family'),
+      ]) {
+        router.go(route);
+        await tester.pumpAndSettle();
+        await expectLater(
+          find.byType(MaterialApp),
+          matchesGoldenFile('goldens/${name}_${mode.name}.png'),
+        );
+      }
+    });
+  }
+
   for (final MapEntry(key: name, value: (mode, scale)) in variants.entries) {
     testWidgets('home, session and documentation, $name', (tester) async {
       tester.view.physicalSize = const Size(412, 892);
