@@ -135,6 +135,44 @@ export async function listView({ params }) {
       options.map(([value, text]) => h('option', { value }, text)));
   let turn = 0;
 
+  // Several at once: the ids chosen, or null when not choosing.
+  let chosen = null;
+  let onPage = [];
+  const bar = h('div', { class: 'card stack bulk', hidden: true });
+  const count = h('b', { role: 'status' });
+  const many = async (action) => {
+    if (!chosen.size) return;
+    const json = { ids: [...chosen], action };
+    const label = t(`b_${action}`);
+    if (action === 'category') {
+      const values = await ask(label, {
+        ok: t('save'),
+        fields: [field(t('section'), h('select', { name: 'category' }, h('option', { value: '' }, t('noSection')), categories.map((c) => h('option', { value: c.id }, document.documentElement.lang === 'en' ? c.nameEn : c.nameAr))))],
+      });
+      if (!values) return;
+      json.category = values.category || null;
+    } else if (!(await ask(t('confirmBulk', { action: label, n: number(chosen.size) }), { danger: action === 'trash' }))) return;
+    try {
+      const done = await api('items/bulk', { method: 'POST', json });
+      toast(done.failed.length
+        ? `${t('bulkDone', { n: number(done.done) })} ${t('bulkFailed', { n: number(done.failed.length), names: done.failed.map((f) => f.title || t('untitled')).join('، ') })}`
+        : t('bulkDone', { n: number(done.done) }), done.failed.length > 0);
+      chosen.clear();
+      await load();
+    } catch (e) {
+      fail(e);
+    }
+  };
+  const selecting = button(t('select'), () => {
+    chosen = chosen ? null : new Set();
+    selecting.querySelector('span').textContent = t(chosen ? 'selectDone' : 'select');
+    load().catch(fail);
+  }, { iconName: 'check-circle' });
+  bar.append(
+    h('div', { class: 'row spread' }, count, button(t('selectAll'), () => { onPage.forEach((id) => chosen.add(id)); load().catch(fail); }, { kind: 'quiet' })),
+    h('div', { class: 'row' }, ...['publish', 'hide', 'pin', 'unpin', 'category', 'trash'].map((a) => button(t(`b_${a}`), () => many(a), { kind: a === 'trash' ? 'danger' : '' }))));
+  const drawCount = () => { count.textContent = t('selected', { n: number(chosen?.size ?? 0) }); };
+
   async function load(change = {}) {
     Object.assign(filters, change);
     const query = new URLSearchParams(Object.entries(filters).filter(([, v]) => v));
@@ -143,13 +181,22 @@ export async function listView({ params }) {
     const mine = ++turn;
     const data = await api(`items?${query}`);
     if (mine !== turn) return;
+    onPage = data.items.map((item) => item.id);
+    bar.hidden = !chosen || filters.state === 'trash';
+    drawCount();
+    const pick = (item) => h('input', {
+      type: 'checkbox', class: 'pick', checked: chosen.has(item.id), 'aria-label': item.title || t('untitled'),
+      onchange: (e) => { if (e.target.checked) chosen.add(item.id); else chosen.delete(item.id); drawCount(); },
+    });
     const rows = data.items.map((item) =>
-      h('li', {},
-        h('a', { class: 'item', href: `#/item/${item.id}` },
+      h('li', { class: chosen ? 'row pickable' : null },
+        chosen && filters.state !== 'trash' && pick(item),
+        h('a', { class: 'item grow', href: `#/item/${item.id}` },
           item.thumbInfo ? h('img', { class: 'thumb', src: item.thumbInfo.url, alt: '', loading: 'lazy' }) : h('span', { class: 'thumb' }, icon(item.type === 'image' ? 'image' : 'article')),
           h('div', { class: 'grow' },
             h('h3', {}, h('bdi', {}, item.title || t('untitled'))),
             h('div', { class: 'row' }, stateTag(item), item.pinned && h('span', { class: 'tag draft' }, icon('push-pin'), t('pinned')), h('span', { class: 'tag' }, t(item.type)),
+              item.publishAt && h('span', { class: 'tag draft' }, icon('clock-counter-clockwise'), t('scheduled')),
               item.category && h('span', { class: 'tag' }, categories.find((c) => c.id === item.category)?.[document.documentElement.lang === 'en' ? 'nameEn' : 'nameAr'] ?? item.category),
               h('span', { class: 'muted' }, when(item.updatedAt)))),
           icon('caret-left', 'turn'))));
@@ -173,11 +220,13 @@ export async function listView({ params }) {
   await load();
   return [
     title(t('library'), h('a', { class: 'button primary', href: '#/new' }, icon('plus'), h('span', {}, t('add')))),
+    h('div', { class: 'row' }, h('a', { class: 'button', href: '#/shelf' }, icon('device-mobile'), h('span', {}, t('shelf'))), selecting),
     search,
     h('div', { class: 'row' },
       select('state', t('state'), [['', t('allStates')], ['published', t('published')], ['draft', t('draft')], ['hidden', t('hidden')], ['trash', t('trash')]]),
       select('type', t('type'), [['', t('allTypes')], ['image', t('image')], ['article', t('article')]]),
       select('category', t('section'), [['', t('allSections')], ...categories.map((c) => [c.id, document.documentElement.lang === 'en' ? c.nameEn : c.nameAr]), ['-', t('noSection')]])),
+    bar,
     results,
   ];
 }

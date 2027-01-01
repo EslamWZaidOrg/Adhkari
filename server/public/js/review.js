@@ -1,4 +1,5 @@
 // The content review section: the sheets of the project's own adhkar, read and decided one by one.
+// It opens on one record; the whole list and the files are a page of their own.
 // Only an admin can approve in bulk. No religious text is written or changed by the dashboard itself.
 import { api } from './api.js';
 import { parseCsv, writeCsv } from './csv.js';
@@ -34,6 +35,33 @@ function matching(rows) {
 
 async function load(sheet) {
   return (await api(`review?sheet=${sheet}`)).rows;
+}
+
+function progress(rows) {
+  const decided = rows.filter((r) => r.decision).length;
+  const bar = h('i');
+  bar.style.width = `${(decided / rows.length) * 100}%`;
+  return h('div', {}, h('b', {}, t('r_done', { n: number(decided), all: number(rows.length) })), h('div', { class: 'meter' }, bar));
+}
+
+const sheetSwitch = (changed) => h(
+  'div',
+  { class: 'switch' },
+  ...['adhkar', 'translation'].map((s) =>
+    h('button', { type: 'button', 'aria-pressed': String(filters.sheet === s), onclick: () => { Object.assign(filters, { sheet: s, page: 0, category: '', level: 'all' }); changed(); } }, t(`r_${s}`))),
+);
+
+function filterBar(rows, changed) {
+  const set = (key, value) => { filters[key] = value; filters.page = 0; changed(); };
+  const select = (key, label, options) =>
+    h('select', { value: filters[key], 'aria-label': label, onchange: (e) => set(key, e.target.value) },
+      ...options.map(([value, text]) => h('option', { value }, text)));
+  const categories = [...new Set(rows.flatMap((r) => (r.category ? r.category.split(' + ') : [])))];
+  const search = h('input', { type: 'search', value: filters.q, placeholder: t('r_search'), 'aria-label': t('r_search'), dir: 'auto', onchange: (e) => set('q', e.target.value) });
+  return h('div', { class: 'filters' }, search,
+    select('decision', t('r_decision'), [['all', t('r_allDecisions')], ['none', t('r_pending')], ...DECISIONS.map(([d, key]) => [d, t(key)])]),
+    filters.sheet === 'adhkar' && select('level', t('r_level'), [['all', t('r_allLevels')], ['A', t('r_levelA')], ['B', t('r_levelB')], ['none', t('r_levelNone')]]),
+    filters.sheet === 'adhkar' && select('category', t('section'), [['', t('allSections')], ...categories.map((c) => [c, c])]));
 }
 
 // --- Upload and download ---
@@ -135,19 +163,14 @@ async function listView() {
     }
   });
 
-  const sheets = h(
-    'div',
-    { class: 'switch' },
-    ...['adhkar', 'translation'].map((s) =>
-      h('button', { type: 'button', 'aria-pressed': String(filters.sheet === s), onclick: () => { Object.assign(filters, { sheet: s, page: 0, category: '', level: 'all' }); render(); } }, t(`r_${s}`)),
-    ),
-  );
+  const sheets = sheetSwitch(render);
   const admin = state.role === 'admin';
   const head = h('div', { class: 'row spread' }, h('h1', {}, t('review')),
     h('div', { class: 'row' },
+      rows.length > 0 && h('a', { class: 'button primary', href: '#/review' }, t('r_start')),
       admin && button(t('r_upload'), () => file.click(), { iconName: 'upload-simple' }),
       admin && rows.some((r) => !r.decision) && button(t('r_approveAll'), () => approveAll(filters.sheet, rows).catch(fail), { iconName: 'warning' }),
-      admin && rows.length > 0 && button(t('r_download'), () => download(filters.sheet).catch(fail), { kind: 'primary', iconName: 'download-simple' }),
+      admin && rows.length > 0 && button(t('r_download'), () => download(filters.sheet).catch(fail), { iconName: 'download-simple' }),
       file));
 
   if (!rows.length) {
@@ -155,12 +178,8 @@ async function listView() {
   }
 
   const count = (decision) => rows.filter((r) => r.decision === decision).length;
-  const decided = rows.length - count('');
-  const bar = h('i');
-  bar.style.width = `${(decided / rows.length) * 100}%`;
   const summary = h('section', { class: 'card stack' },
-    h('div', { class: 'row spread' }, h('b', {}, t('r_done', { n: number(decided), all: number(rows.length) }))),
-    h('div', { class: 'meter' }, bar),
+    progress(rows),
     h('div', { class: 'row' }, ...DECISIONS.map(([d, key, cls]) => h('span', { class: `tag ${cls}` }, `${t(key)}: ${number(count(d))}`)),
       h('span', { class: 'tag' }, `${t('r_pending')}: ${number(count(''))}`)));
 
@@ -186,17 +205,7 @@ async function listView() {
     );
   };
 
-  const select = (key, label, options) => {
-    const el = h('select', { value: filters[key], 'aria-label': label, onchange: (e) => { filters[key] = e.target.value; filters.page = 0; draw(); } },
-      ...options.map(([value, text]) => h('option', { value }, text)));
-    return el;
-  };
-  const categories = [...new Set(rows.flatMap((r) => (r.category ? r.category.split(' + ') : [])))];
-  const search = h('input', { type: 'search', value: filters.q, placeholder: t('r_search'), 'aria-label': t('r_search'), dir: 'auto', oninput: (e) => { filters.q = e.target.value; filters.page = 0; draw(); } });
-  const bars = h('div', { class: 'filters' }, search,
-    select('decision', t('r_decision'), [['all', t('r_allDecisions')], ['none', t('r_pending')], ...DECISIONS.map(([d, key]) => [d, t(key)])]),
-    filters.sheet === 'adhkar' && select('level', t('r_level'), [['all', t('r_allLevels')], ['A', t('r_levelA')], ['B', t('r_levelB')], ['none', t('r_levelNone')]]),
-    filters.sheet === 'adhkar' && select('category', t('section'), [['', t('allSections')], ...categories.map((c) => [c, c])]));
+  const bars = filterBar(rows, draw);
   draw();
   return [head, sheets, summary, notice(t(admin ? 'r_how' : 'r_howReviewer')), bars, list, pager];
 }
@@ -218,14 +227,38 @@ const FIXES = {
 
 async function oneView(id) {
   const sheet = filters.sheet;
-  const [{ row }, rows] = await Promise.all([api(`review/${id}?sheet=${sheet}`), load(sheet)]);
+  const rows = await load(sheet);
+  if (!rows.length) return listView();
+  if (!id) {
+    const found = matching(rows);
+    id = (found.find((r) => !r.decision) ?? found[0])?.id;
+    if (!id) {
+      return [
+        h('h1', {}, t('review')), sheetSwitch(render), filterBar(rows, render),
+        h('div', { class: 'card empty' }, icon('magnifying-glass'), h('p', {}, t('r_none'))),
+        h('a', { class: 'button quiet', href: '#/review/list' }, t('r_list')),
+      ];
+    }
+  }
+  const { row } = await api(`review/${id}?sheet=${sheet}`);
   const { data } = row;
   const found = matching(rows);
   // The record just decided may have left the filter, so the neighbours come from its place in the sheet.
   const here = rows.find((r) => r.id === id).ord;
   const after = found.find((r) => r.ord > here);
   const before = found.findLast((r) => r.ord < here);
-  const go = (to) => { location.hash = to ? `#/review/${to.id}` : '#/review'; };
+  const go = (to) => {
+    const hash = to ? `#/review/${to.id}` : '#/review';
+    if (location.hash === hash) render();
+    else location.hash = hash;
+  };
+  // Filtering starts over from the first that waits among what was asked for.
+  const refilter = async () => {
+    if (state.leave && !(await state.leave())) return;
+    dirty = false;
+    if (location.hash === '#/review') render();
+    else location.hash = '#/review';
+  };
 
   let dirty = false;
   const touched = () => { dirty = true; };
@@ -284,26 +317,50 @@ async function oneView(id) {
     }
   };
 
+  const decide = h('div', { class: 'row decide' },
+    ...DECISIONS.map(([d, key]) => button(t(key), () => save(d), { kind: d === 'معتمد' ? 'primary grow' : d === 'مرفوض' ? 'danger grow' : 'grow' })),
+    button(row.decision ? t('r_clear') : t('r_saveOnly'), () => save(''), { kind: 'quiet' }));
+
+  // A number only chooses a decision; Enter, on the chosen button, is what makes it.
+  const keys = (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.('input, textarea, select, dialog')) return;
+    const digit = { Digit1: 0, Digit2: 1, Digit3: 2, Numpad1: 0, Numpad2: 1, Numpad3: 2 }[e.code];
+    if (digit !== undefined) decide.querySelectorAll('button')[digit].focus();
+    else if (e.code === 'KeyJ' && after) go(after);
+    else if (e.code === 'KeyK' && before) go(before);
+    else if (e.code === 'KeyL') location.hash = '#/review/list';
+    else return;
+    e.preventDefault();
+  };
+  document.addEventListener('keydown', keys);
+  state.cleanup = () => document.removeEventListener('keydown', keys);
+
+  const place = found.findIndex((r) => r.id === id) + 1;
+  const filtered = filters.decision !== 'all' || filters.level !== 'all' || filters.category || filters.q;
   return [
-    h('div', { class: 'row spread' },
-      h('a', { class: 'button quiet', href: '#/review' }, t('back')),
-      h('div', { class: 'row' },
-        button(t('prev'), () => go(before), { disabled: !before }),
-        button(t('next'), () => go(after), { disabled: !after }))),
-    h('div', { class: 'row' }, h('h1', { dir: 'ltr' }, id), tagOf(row.decision), h('span', { class: 'muted' }, t('r_sheetRow', { n: number(rows.find((r) => r.id === id).ord + 2) }))),
-    row.note && h('div', { class: `notice ${row.level === 'A' ? 'danger' : ''}` }, icon('warning'),
-      h('div', { class: 'grow' }, h('b', {}, `${t('r_triage')} · ${t(`r_level${row.level}`)}`), h('p', { dir: 'rtl' }, row.note), h('small', { class: 'muted' }, t('r_triageNote')))),
-    h('section', { class: 'card stack' }, ...shown),
-    grades,
-    h('details', { class: 'card', open: FIXES[sheet].some(([fix]) => row.input[fix]) }, h('summary', {}, t('r_fixes')),
-      h('div', { class: 'stack' }, notice(t('r_fixHint')), ...fixes)),
-    h('section', { class: 'card stack' },
-      field(t('r_note'), note),
-      error,
-      h('div', { class: 'row decide' },
-        ...DECISIONS.map(([d, key]) => button(t(key), () => save(d), { kind: d === 'معتمد' ? 'primary grow' : d === 'مرفوض' ? 'danger grow' : 'grow' })),
-        button(row.decision ? t('r_clear') : t('r_saveOnly'), () => save(''), { kind: 'quiet' }))),
+    h('div', { class: 'row spread' }, h('h1', {}, t('review')), h('a', { class: 'button quiet', href: '#/review/list' }, t('r_list'))),
+    sheetSwitch(refilter),
+    progress(rows),
+    h('details', { class: 'card', open: filtered ? true : null }, h('summary', {}, t('r_filter')), filterBar(rows, refilter)),
+    h('div', { class: 'row' }, h('h2', { dir: 'ltr' }, id), tagOf(row.decision),
+      place > 0 && h('span', { class: 'tag' }, t('r_place', { n: number(place), all: number(found.length) })),
+      h('span', { class: 'muted' }, t('r_sheetRow', { n: number(here + 2) }))),
+    h('div', { class: 'record' },
+      h('div', { class: 'stack' },
+        row.note && h('div', { class: `notice ${row.level === 'A' ? 'danger' : ''}` }, icon('warning'),
+          h('div', { class: 'grow' }, h('b', {}, `${t('r_triage')} · ${t(`r_level${row.level}`)}`), h('p', { dir: 'rtl' }, row.note), h('small', { class: 'muted' }, t('r_triageNote')))),
+        h('section', { class: 'card stack' }, ...shown),
+        notice(t(state.role === 'admin' ? 'r_how' : 'r_howReviewer'))),
+      h('div', { class: 'stack' },
+        grades,
+        h('details', { class: 'card', open: FIXES[sheet].some(([fix]) => row.input[fix]) ? true : null }, h('summary', {}, t('r_fixes')),
+          h('div', { class: 'stack' }, notice(t('r_fixHint')), ...fixes)),
+        h('section', { class: 'card stack' }, field(t('r_note'), note), error, decide),
+        h('p', { class: 'muted keys' }, t('r_keys')))),
+    h('div', { class: 'pager' },
+      button(t('prev'), () => go(before), { disabled: !before }),
+      button(t('next'), () => go(after), { disabled: !after })),
   ];
 }
 
-export const reviewView = ({ id }) => (id ? oneView(id) : listView());
+export const reviewView = ({ id }) => (id === 'list' ? listView() : oneView(id));

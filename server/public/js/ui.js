@@ -57,7 +57,7 @@ export function toast(text, bad = false) {
 export const fail = (e) => toast(errorText(e), true);
 
 /** A modal form. Resolves with the values of the named fields, or null. */
-export function ask(title, { fields = [], ok = t('yes'), danger = false } = {}) {
+export function ask(title, { fields = [], ok = t('yes'), danger = false, alt } = {}) {
   return new Promise((resolve) => {
     const done = (value) => {
       dialog.close();
@@ -74,7 +74,10 @@ export function ask(title, { fields = [], ok = t('yes'), danger = false } = {}) 
       },
       h('h2', {}, title),
       ...fields,
-      h('div', { class: 'row' }, button(t('cancel'), () => done(null), { kind: 'quiet' }), button(ok, null, { kind: danger ? 'danger' : 'primary', type: 'submit' })),
+      h('div', { class: 'row' }, ...[button(t('cancel'), () => done(null), { kind: 'quiet' }),
+        // A second way forward, told apart from giving up.
+        alt && button(alt, () => done({ alt: true })),
+        button(ok, null, { kind: danger ? 'danger' : 'primary', type: 'submit' })].filter(Boolean)),
     );
     const dialog = h('dialog', { oncancel: (e) => { e.preventDefault(); done(null); } }, form);
     document.body.append(dialog);
