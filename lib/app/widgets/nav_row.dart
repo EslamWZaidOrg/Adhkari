@@ -8,6 +8,7 @@ class NavRow extends StatelessWidget {
   const NavRow({
     required this.title,
     this.icon,
+    this.leading,
     this.subtitle,
     this.subtitleMaxLines,
     this.trailing,
@@ -16,6 +17,9 @@ class NavRow extends StatelessWidget {
   });
 
   final IconData? icon;
+
+  /// In place of the tile of [icon], such as a picture.
+  final Widget? leading;
   final String title;
   final String? subtitle;
 
@@ -55,7 +59,10 @@ class NavRow extends StatelessWidget {
             ),
             child: Row(
               children: [
-                if (icon != null) ...[
+                if (leading case final leading?) ...[
+                  leading,
+                  const SizedBox(width: 12),
+                ] else if (icon != null) ...[
                   IconTile(icon, size: 40),
                   const SizedBox(width: 12),
                 ],

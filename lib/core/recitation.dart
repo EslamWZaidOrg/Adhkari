@@ -26,20 +26,28 @@ bool isRecitationUrl(Uri url) =>
     url.userInfo.isEmpty;
 
 /// The readings offered first, by their id: well-known reciters whose verses
-/// are timed. The first one is the reading of a new user.
+/// are timed, those the app has a picture of before the others.
 const curatedReadings = [
-  118, // al-Husary
   112, // al-Minshawi
   53, // Abdul Basit
   123, // al-Afasy
   92, // Yasser Al-Dosari
-  5, // Ahmad Al-Ajmy
   54, // al-Sudais
   31, // al-Shuraim
   102, // al-Muaiqly
   30, // al-Ghamdi
+  62, // al-Juhany
+  86, // al-Qatami
+  125, // Mustafa Ismail
+  121, // al-Banna
+  217, // Baleela
+  118, // al-Husary
+  5, // Ahmad Al-Ajmy
   109, // Muhammad Ayyub
 ];
+
+/// The reading of a new user.
+const defaultReading = 118;
 
 /// One reading of the whole Quran, or of a part of it, by one reciter. All are
 /// Hafs from Asim, like the text of the app.
@@ -149,7 +157,7 @@ class ReadingCatalog {
 
   Reading? byId(int? id) => _byId[id];
 
-  Reading get fallback => byId(curatedReadings.first) ?? readings.first;
+  Reading get fallback => byId(defaultReading) ?? readings.first;
 
   List<Reading> get curated => [for (final id in curatedReadings) ?byId(id)];
 

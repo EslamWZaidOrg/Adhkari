@@ -147,7 +147,8 @@ void main() {
         expect(reading.timed, isTrue, reason: reading.english);
         expect(reading.all.length, surahCount, reason: reading.english);
       }
-      expect(catalog.fallback.id, curatedReadings.first);
+      // al-Husary, whatever stands first in the list.
+      expect(catalog.fallback.id, defaultReading);
     });
 
     test('offers each reading once: starred, well-known, then the rest', () {

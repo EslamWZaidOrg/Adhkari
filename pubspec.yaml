@@ -52,6 +52,8 @@ flutter:
     - assets/legal/privacy_ar_ios.txt
     - assets/legal/privacy_en_ios.txt
     - assets/legal/tanzil.txt
+    # Pictures of well-known reciters, each with its licence in sources.json.
+    - assets/reciters/
     - content/raw/seen-arabic/LICENSE
     # The readings that can be listened to (tool/import_mp3quran.dart). No audio.
     - content/raw/mp3quran/readings.json

@@ -399,7 +399,13 @@ void main() {
       () => Future<void>.delayed(const Duration(milliseconds: 50)),
     );
     await tester.pumpAndSettle();
-    final picture = find.byType(Image);
+    final picture = find.byWidgetPredicate(
+      (w) => switch (w) {
+        // The avatar decodes at its own size, which wraps the provider.
+        Image(image: ResizeImage(imageProvider: MemoryImage())) => true,
+        _ => false,
+      },
+    );
     expect(picture, findsOneWidget);
     expect(
       tester

@@ -1,6 +1,6 @@
-/// The round picture beside a reciter. The app ships none: the owner's server
-/// names one where there is a licence for it, and the initial of the name
-/// stands in for the rest.
+/// The round picture beside a reciter: the one the owner's server names, else
+/// the one the app carries (assets/reciters, with their licences), else the
+/// initial of the name.
 library;
 
 import 'dart:typed_data';
@@ -13,6 +13,12 @@ import 'package:adhkari/features/remote/remote_state.dart';
 import 'package:crypto/crypto.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+
+/// The reciters whose picture is part of the app, by their number. Each has a
+/// row in assets/reciters/sources.json; a test keeps the three in step.
+const bundledReciterPictures = {
+  30, 31, 51, 54, 62, 86, 92, 102, 112, 121, 123, 125, 217, //
+};
 
 /// A media file of the server is named by its hash.
 final _mediaName = RegExp(r'^([0-9a-f]{64})\.(jpg|png|webp)$');
@@ -67,6 +73,15 @@ class ReciterAvatar extends ConsumerWidget {
             ?.copyWith(color: colors.gold),
       ),
     );
+    final width = (size * MediaQuery.devicePixelRatioOf(context)).round();
+    final bundled = !bundledReciterPictures.contains(reciter)
+        ? initial
+        : Image.asset(
+            'assets/reciters/$reciter.webp',
+            fit: BoxFit.cover,
+            cacheWidth: width,
+            errorBuilder: (_, _, _) => initial,
+          );
     return ExcludeSemantics(
       child: Container(
         width: size,
@@ -81,13 +96,12 @@ class ReciterAvatar extends ConsumerWidget {
           border: Border.all(color: colors.border),
         ),
         child: picture == null
-            ? initial
+            ? bundled
             : Image.memory(
                 picture,
                 fit: BoxFit.cover,
-                cacheWidth: (size * MediaQuery.devicePixelRatioOf(context))
-                    .round(),
-                errorBuilder: (_, _, _) => initial,
+                cacheWidth: width,
+                errorBuilder: (_, _, _) => bundled,
               ),
       ),
     );
