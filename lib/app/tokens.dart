@@ -284,6 +284,17 @@ abstract final class AppFonts {
   static const String quran = 'AmiriQuran';
 }
 
+/// The colors of the Quran bookmarks beside the gold one, for each theme. Each
+/// bookmark also says its color by name.
+abstract final class QuranMarkColors {
+  static const green = Color(0xFF2E6B45);
+  static const greenDark = Color(0xFF85C7A0);
+  static const blue = Color(0xFF2D5C8F);
+  static const blueDark = Color(0xFF8DB8EB);
+  static const rose = Color(0xFF9C3D5E);
+  static const roseDark = Color(0xFFE89AB6);
+}
+
 /// A QR code is dark on white in both themes: many cameras read nothing else.
 abstract final class QrColors {
   static const ink = Color(0xFF10151C);

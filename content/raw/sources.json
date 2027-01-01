@@ -33,6 +33,14 @@
       "sha256": "6d22b92dd2c0ce8120953d636f28a3939cd1a48b3d95e1e94795d8fe1359df67"
     },
     {
+      "file": "content/raw/tanzil/quran-data.xml",
+      "url": "https://tanzil.net/res/text/metadata/quran-data.xml",
+      "version": "1.0",
+      "license": "CC BY 3.0",
+      "retrieved": "2027-01-01",
+      "sha256": "8867c1d88191472adec9db694b3cd9f135b1a2ef580574d32cf888dcb22c5c7a"
+    },
+    {
       "file": "content/raw/hadeethenc/adhkar-ar.csv",
       "url": "https://hadeethenc.com/ar/browse/download/ar/csv",
       "version": "v1.9.0 (2026-12-23)",

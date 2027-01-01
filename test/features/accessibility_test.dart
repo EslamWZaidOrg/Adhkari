@@ -1,6 +1,7 @@
 import 'package:adhkari/app/router.dart';
 import 'package:adhkari/core/content.dart';
 import 'package:adhkari/core/day_logic.dart';
+import 'package:adhkari/core/quran.dart';
 import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/features/reminders/reminder_editor.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -43,6 +44,9 @@ final _routes = {
   ),
   'after prayer': AppRoutes.session(WirdKind.afterPrayer),
   'memorize dhikr': AppRoutes.memorizeDhikr(devContent.adhkar.last.id),
+  'quran': AppRoutes.quran,
+  'quran reader': AppRoutes.quranRead(const VerseRef(1, 1)),
+  'quran reader, deep in a surah': AppRoutes.quranRead(const VerseRef(13, 15)),
 };
 
 /// English, with a city, reminders that follow it and both translations.

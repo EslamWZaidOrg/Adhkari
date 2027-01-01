@@ -2,11 +2,12 @@ import 'dart:io';
 
 import 'src/bundler.dart';
 import 'src/quran.dart';
+import 'src/quran_bundle.dart';
 import 'src/record.dart';
 import 'src/tafsir.dart';
 import 'src/validator.dart';
 
-/// Writes assets/content/{dev,prod}/adhkar.json. Gradle runs this before every
+/// Writes assets/content/{dev,prod}/adhkar.json and the Quran asset. Gradle runs this before every
 /// build, so an invalid or unapproved production build fails.
 /// The owner's decision for the first release: ship the adhkar still waiting
 /// for review too (docs/DECISIONS.md). Set to false to gate production again.
@@ -18,6 +19,7 @@ void main(List<String> args) {
     exit(64);
   }
   final flavor = args.single;
+  writeQuranAsset();
   final output = File('assets/content/$flavor/adhkar.json');
   if (output.existsSync()) output.deleteSync();
 

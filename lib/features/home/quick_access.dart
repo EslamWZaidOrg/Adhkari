@@ -30,8 +30,11 @@ class HomeShortcut {
   final bool Function(ContentLibrary)? shown;
 }
 
+void openQuran(BuildContext context) => context.go(AppRoutes.quran);
+
 /// The shortcuts in their order: one entry for each.
 final homeShortcuts = <HomeShortcut>[
+  HomeShortcut(AppIcons.quran, (l10n) => l10n.tabQuran, openQuran),
   HomeShortcut(
     AppIcons.myWird,
     (l10n) => l10n.myWird,

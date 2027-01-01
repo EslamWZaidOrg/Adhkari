@@ -8,6 +8,8 @@ import 'package:adhkari/app/widgets/widgets.dart';
 import 'package:adhkari/core/clock.dart';
 import 'package:adhkari/core/content.dart';
 import 'package:adhkari/core/day_logic.dart';
+import 'package:adhkari/core/quran_providers.dart';
+import 'package:adhkari/features/quran/quran_home_card.dart';
 import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/features/home/hero_card.dart';
 import 'package:adhkari/features/home/layout.dart';
@@ -45,6 +47,8 @@ class HomeScreen extends ConsumerWidget {
         if (content.has(k)) k,
     ];
     final shared = ref.watch(suggestionProvider).value;
+    // The card of the Quran takes the place of its shortcut.
+    final readQuran = ref.watch(quranPlaceProvider).value != null;
 
     return Scaffold(
       body: SafeArea(
@@ -64,6 +68,7 @@ class HomeScreen extends ConsumerWidget {
             const AppEntrance(index: 2, child: SeasonCard()),
             _between,
             const AppEntrance(index: 2, child: NextPrayerCard()),
+            const AppEntrance(index: 2, child: QuranHomeCard()),
             // Always as many children: a lazy list matches them by place, and
             // the picture arrives a moment after the rest.
             if (shared == null) ...const [
@@ -101,7 +106,9 @@ class HomeScreen extends ConsumerWidget {
                   const SizedBox(height: 4),
                   ShortcutGrid([
                     for (final shortcut in homeShortcuts)
-                      if (shortcut.shown?.call(content) ?? true) shortcut,
+                      if ((shortcut.shown?.call(content) ?? true) &&
+                          !(readQuran && shortcut.open == openQuran))
+                        shortcut,
                   ], large: senior),
                 ],
               ),

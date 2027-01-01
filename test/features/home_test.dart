@@ -146,6 +146,8 @@ void main() {
       findsOneWidget,
     );
     expect(find.byType(DhikrText), findsNothing);
+    await tester.ensureVisible(find.text(_l10n.yourDays));
+    await tester.pumpAndSettle();
     await tester.tap(find.text(_l10n.yourDays));
     await tester.pumpAndSettle();
     expect(find.byType(ProgressScreen), findsOneWidget);

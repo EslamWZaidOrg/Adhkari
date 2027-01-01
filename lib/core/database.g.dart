@@ -2753,6 +2753,1784 @@ class MyWirdCountsCompanion extends UpdateCompanion<MyWirdCount> {
   }
 }
 
+class $QuranBookmarksTable extends QuranBookmarks
+    with TableInfo<$QuranBookmarksTable, QuranBookmark> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $QuranBookmarksTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _surahMeta = const VerificationMeta('surah');
+  @override
+  late final GeneratedColumn<int> surah = GeneratedColumn<int>(
+    'surah',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _ayahMeta = const VerificationMeta('ayah');
+  @override
+  late final GeneratedColumn<int> ayah = GeneratedColumn<int>(
+    'ayah',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _colorMeta = const VerificationMeta('color');
+  @override
+  late final GeneratedColumn<int> color = GeneratedColumn<int>(
+    'color',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _noteMeta = const VerificationMeta('note');
+  @override
+  late final GeneratedColumn<String> note = GeneratedColumn<String>(
+    'note',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [surah, ayah, color, createdAt, note];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'quran_bookmarks';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<QuranBookmark> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('surah')) {
+      context.handle(
+        _surahMeta,
+        surah.isAcceptableOrUnknown(data['surah']!, _surahMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_surahMeta);
+    }
+    if (data.containsKey('ayah')) {
+      context.handle(
+        _ayahMeta,
+        ayah.isAcceptableOrUnknown(data['ayah']!, _ayahMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_ayahMeta);
+    }
+    if (data.containsKey('color')) {
+      context.handle(
+        _colorMeta,
+        color.isAcceptableOrUnknown(data['color']!, _colorMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_colorMeta);
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('note')) {
+      context.handle(
+        _noteMeta,
+        note.isAcceptableOrUnknown(data['note']!, _noteMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {surah, ayah};
+  @override
+  QuranBookmark map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return QuranBookmark(
+      surah: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}surah'],
+      )!,
+      ayah: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}ayah'],
+      )!,
+      color: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}color'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      note: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}note'],
+      ),
+    );
+  }
+
+  @override
+  $QuranBookmarksTable createAlias(String alias) {
+    return $QuranBookmarksTable(attachedDatabase, alias);
+  }
+}
+
+class QuranBookmark extends DataClass implements Insertable<QuranBookmark> {
+  final int surah;
+  final int ayah;
+
+  /// The index of the color in BookmarkColor.
+  final int color;
+  final DateTime createdAt;
+  final String? note;
+  const QuranBookmark({
+    required this.surah,
+    required this.ayah,
+    required this.color,
+    required this.createdAt,
+    this.note,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['surah'] = Variable<int>(surah);
+    map['ayah'] = Variable<int>(ayah);
+    map['color'] = Variable<int>(color);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    if (!nullToAbsent || note != null) {
+      map['note'] = Variable<String>(note);
+    }
+    return map;
+  }
+
+  QuranBookmarksCompanion toCompanion(bool nullToAbsent) {
+    return QuranBookmarksCompanion(
+      surah: Value(surah),
+      ayah: Value(ayah),
+      color: Value(color),
+      createdAt: Value(createdAt),
+      note: note == null && nullToAbsent ? const Value.absent() : Value(note),
+    );
+  }
+
+  factory QuranBookmark.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return QuranBookmark(
+      surah: serializer.fromJson<int>(json['surah']),
+      ayah: serializer.fromJson<int>(json['ayah']),
+      color: serializer.fromJson<int>(json['color']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      note: serializer.fromJson<String?>(json['note']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'surah': serializer.toJson<int>(surah),
+      'ayah': serializer.toJson<int>(ayah),
+      'color': serializer.toJson<int>(color),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'note': serializer.toJson<String?>(note),
+    };
+  }
+
+  QuranBookmark copyWith({
+    int? surah,
+    int? ayah,
+    int? color,
+    DateTime? createdAt,
+    Value<String?> note = const Value.absent(),
+  }) => QuranBookmark(
+    surah: surah ?? this.surah,
+    ayah: ayah ?? this.ayah,
+    color: color ?? this.color,
+    createdAt: createdAt ?? this.createdAt,
+    note: note.present ? note.value : this.note,
+  );
+  QuranBookmark copyWithCompanion(QuranBookmarksCompanion data) {
+    return QuranBookmark(
+      surah: data.surah.present ? data.surah.value : this.surah,
+      ayah: data.ayah.present ? data.ayah.value : this.ayah,
+      color: data.color.present ? data.color.value : this.color,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      note: data.note.present ? data.note.value : this.note,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('QuranBookmark(')
+          ..write('surah: $surah, ')
+          ..write('ayah: $ayah, ')
+          ..write('color: $color, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('note: $note')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(surah, ayah, color, createdAt, note);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is QuranBookmark &&
+          other.surah == this.surah &&
+          other.ayah == this.ayah &&
+          other.color == this.color &&
+          other.createdAt == this.createdAt &&
+          other.note == this.note);
+}
+
+class QuranBookmarksCompanion extends UpdateCompanion<QuranBookmark> {
+  final Value<int> surah;
+  final Value<int> ayah;
+  final Value<int> color;
+  final Value<DateTime> createdAt;
+  final Value<String?> note;
+  final Value<int> rowid;
+  const QuranBookmarksCompanion({
+    this.surah = const Value.absent(),
+    this.ayah = const Value.absent(),
+    this.color = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.note = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  QuranBookmarksCompanion.insert({
+    required int surah,
+    required int ayah,
+    required int color,
+    required DateTime createdAt,
+    this.note = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : surah = Value(surah),
+       ayah = Value(ayah),
+       color = Value(color),
+       createdAt = Value(createdAt);
+  static Insertable<QuranBookmark> custom({
+    Expression<int>? surah,
+    Expression<int>? ayah,
+    Expression<int>? color,
+    Expression<DateTime>? createdAt,
+    Expression<String>? note,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (surah != null) 'surah': surah,
+      if (ayah != null) 'ayah': ayah,
+      if (color != null) 'color': color,
+      if (createdAt != null) 'created_at': createdAt,
+      if (note != null) 'note': note,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  QuranBookmarksCompanion copyWith({
+    Value<int>? surah,
+    Value<int>? ayah,
+    Value<int>? color,
+    Value<DateTime>? createdAt,
+    Value<String?>? note,
+    Value<int>? rowid,
+  }) {
+    return QuranBookmarksCompanion(
+      surah: surah ?? this.surah,
+      ayah: ayah ?? this.ayah,
+      color: color ?? this.color,
+      createdAt: createdAt ?? this.createdAt,
+      note: note ?? this.note,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (surah.present) {
+      map['surah'] = Variable<int>(surah.value);
+    }
+    if (ayah.present) {
+      map['ayah'] = Variable<int>(ayah.value);
+    }
+    if (color.present) {
+      map['color'] = Variable<int>(color.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (note.present) {
+      map['note'] = Variable<String>(note.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('QuranBookmarksCompanion(')
+          ..write('surah: $surah, ')
+          ..write('ayah: $ayah, ')
+          ..write('color: $color, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('note: $note, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $QuranReadingDaysTable extends QuranReadingDays
+    with TableInfo<$QuranReadingDaysTable, QuranReadingDay> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $QuranReadingDaysTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _dayMeta = const VerificationMeta('day');
+  @override
+  late final GeneratedColumn<String> day = GeneratedColumn<String>(
+    'day',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _versesMeta = const VerificationMeta('verses');
+  @override
+  late final GeneratedColumn<int> verses = GeneratedColumn<int>(
+    'verses',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _fromIndexMeta = const VerificationMeta(
+    'fromIndex',
+  );
+  @override
+  late final GeneratedColumn<int> fromIndex = GeneratedColumn<int>(
+    'from_index',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _toIndexMeta = const VerificationMeta(
+    'toIndex',
+  );
+  @override
+  late final GeneratedColumn<int> toIndex = GeneratedColumn<int>(
+    'to_index',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [day, verses, fromIndex, toIndex];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'quran_reading_days';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<QuranReadingDay> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('day')) {
+      context.handle(
+        _dayMeta,
+        day.isAcceptableOrUnknown(data['day']!, _dayMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_dayMeta);
+    }
+    if (data.containsKey('verses')) {
+      context.handle(
+        _versesMeta,
+        verses.isAcceptableOrUnknown(data['verses']!, _versesMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_versesMeta);
+    }
+    if (data.containsKey('from_index')) {
+      context.handle(
+        _fromIndexMeta,
+        fromIndex.isAcceptableOrUnknown(data['from_index']!, _fromIndexMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_fromIndexMeta);
+    }
+    if (data.containsKey('to_index')) {
+      context.handle(
+        _toIndexMeta,
+        toIndex.isAcceptableOrUnknown(data['to_index']!, _toIndexMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_toIndexMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {day};
+  @override
+  QuranReadingDay map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return QuranReadingDay(
+      day: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}day'],
+      )!,
+      verses: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}verses'],
+      )!,
+      fromIndex: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}from_index'],
+      )!,
+      toIndex: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}to_index'],
+      )!,
+    );
+  }
+
+  @override
+  $QuranReadingDaysTable createAlias(String alias) {
+    return $QuranReadingDaysTable(attachedDatabase, alias);
+  }
+}
+
+class QuranReadingDay extends DataClass implements Insertable<QuranReadingDay> {
+  final String day;
+  final int verses;
+
+  /// The first verse of the first reading and the last one of the latest.
+  final int fromIndex;
+  final int toIndex;
+  const QuranReadingDay({
+    required this.day,
+    required this.verses,
+    required this.fromIndex,
+    required this.toIndex,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['day'] = Variable<String>(day);
+    map['verses'] = Variable<int>(verses);
+    map['from_index'] = Variable<int>(fromIndex);
+    map['to_index'] = Variable<int>(toIndex);
+    return map;
+  }
+
+  QuranReadingDaysCompanion toCompanion(bool nullToAbsent) {
+    return QuranReadingDaysCompanion(
+      day: Value(day),
+      verses: Value(verses),
+      fromIndex: Value(fromIndex),
+      toIndex: Value(toIndex),
+    );
+  }
+
+  factory QuranReadingDay.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return QuranReadingDay(
+      day: serializer.fromJson<String>(json['day']),
+      verses: serializer.fromJson<int>(json['verses']),
+      fromIndex: serializer.fromJson<int>(json['fromIndex']),
+      toIndex: serializer.fromJson<int>(json['toIndex']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'day': serializer.toJson<String>(day),
+      'verses': serializer.toJson<int>(verses),
+      'fromIndex': serializer.toJson<int>(fromIndex),
+      'toIndex': serializer.toJson<int>(toIndex),
+    };
+  }
+
+  QuranReadingDay copyWith({
+    String? day,
+    int? verses,
+    int? fromIndex,
+    int? toIndex,
+  }) => QuranReadingDay(
+    day: day ?? this.day,
+    verses: verses ?? this.verses,
+    fromIndex: fromIndex ?? this.fromIndex,
+    toIndex: toIndex ?? this.toIndex,
+  );
+  QuranReadingDay copyWithCompanion(QuranReadingDaysCompanion data) {
+    return QuranReadingDay(
+      day: data.day.present ? data.day.value : this.day,
+      verses: data.verses.present ? data.verses.value : this.verses,
+      fromIndex: data.fromIndex.present ? data.fromIndex.value : this.fromIndex,
+      toIndex: data.toIndex.present ? data.toIndex.value : this.toIndex,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('QuranReadingDay(')
+          ..write('day: $day, ')
+          ..write('verses: $verses, ')
+          ..write('fromIndex: $fromIndex, ')
+          ..write('toIndex: $toIndex')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(day, verses, fromIndex, toIndex);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is QuranReadingDay &&
+          other.day == this.day &&
+          other.verses == this.verses &&
+          other.fromIndex == this.fromIndex &&
+          other.toIndex == this.toIndex);
+}
+
+class QuranReadingDaysCompanion extends UpdateCompanion<QuranReadingDay> {
+  final Value<String> day;
+  final Value<int> verses;
+  final Value<int> fromIndex;
+  final Value<int> toIndex;
+  final Value<int> rowid;
+  const QuranReadingDaysCompanion({
+    this.day = const Value.absent(),
+    this.verses = const Value.absent(),
+    this.fromIndex = const Value.absent(),
+    this.toIndex = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  QuranReadingDaysCompanion.insert({
+    required String day,
+    required int verses,
+    required int fromIndex,
+    required int toIndex,
+    this.rowid = const Value.absent(),
+  }) : day = Value(day),
+       verses = Value(verses),
+       fromIndex = Value(fromIndex),
+       toIndex = Value(toIndex);
+  static Insertable<QuranReadingDay> custom({
+    Expression<String>? day,
+    Expression<int>? verses,
+    Expression<int>? fromIndex,
+    Expression<int>? toIndex,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (day != null) 'day': day,
+      if (verses != null) 'verses': verses,
+      if (fromIndex != null) 'from_index': fromIndex,
+      if (toIndex != null) 'to_index': toIndex,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  QuranReadingDaysCompanion copyWith({
+    Value<String>? day,
+    Value<int>? verses,
+    Value<int>? fromIndex,
+    Value<int>? toIndex,
+    Value<int>? rowid,
+  }) {
+    return QuranReadingDaysCompanion(
+      day: day ?? this.day,
+      verses: verses ?? this.verses,
+      fromIndex: fromIndex ?? this.fromIndex,
+      toIndex: toIndex ?? this.toIndex,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (day.present) {
+      map['day'] = Variable<String>(day.value);
+    }
+    if (verses.present) {
+      map['verses'] = Variable<int>(verses.value);
+    }
+    if (fromIndex.present) {
+      map['from_index'] = Variable<int>(fromIndex.value);
+    }
+    if (toIndex.present) {
+      map['to_index'] = Variable<int>(toIndex.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('QuranReadingDaysCompanion(')
+          ..write('day: $day, ')
+          ..write('verses: $verses, ')
+          ..write('fromIndex: $fromIndex, ')
+          ..write('toIndex: $toIndex, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $KhatmasTable extends Khatmas with TableInfo<$KhatmasTable, Khatma> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $KhatmasTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _startDayMeta = const VerificationMeta(
+    'startDay',
+  );
+  @override
+  late final GeneratedColumn<String> startDay = GeneratedColumn<String>(
+    'start_day',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _endDayMeta = const VerificationMeta('endDay');
+  @override
+  late final GeneratedColumn<String> endDay = GeneratedColumn<String>(
+    'end_day',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _minutesPerDayMeta = const VerificationMeta(
+    'minutesPerDay',
+  );
+  @override
+  late final GeneratedColumn<int> minutesPerDay = GeneratedColumn<int>(
+    'minutes_per_day',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _fromIndexMeta = const VerificationMeta(
+    'fromIndex',
+  );
+  @override
+  late final GeneratedColumn<int> fromIndex = GeneratedColumn<int>(
+    'from_index',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _toIndexMeta = const VerificationMeta(
+    'toIndex',
+  );
+  @override
+  late final GeneratedColumn<int> toIndex = GeneratedColumn<int>(
+    'to_index',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _reachedIndexMeta = const VerificationMeta(
+    'reachedIndex',
+  );
+  @override
+  late final GeneratedColumn<int> reachedIndex = GeneratedColumn<int>(
+    'reached_index',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _finishedAtMeta = const VerificationMeta(
+    'finishedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> finishedAt = GeneratedColumn<DateTime>(
+    'finished_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _sharedMeta = const VerificationMeta('shared');
+  @override
+  late final GeneratedColumn<bool> shared = GeneratedColumn<bool>(
+    'shared',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("shared" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _shareIdMeta = const VerificationMeta(
+    'shareId',
+  );
+  @override
+  late final GeneratedColumn<String> shareId = GeneratedColumn<String>(
+    'share_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _partMeta = const VerificationMeta('part');
+  @override
+  late final GeneratedColumn<int> part = GeneratedColumn<int>(
+    'part',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _partsMeta = const VerificationMeta('parts');
+  @override
+  late final GeneratedColumn<int> parts = GeneratedColumn<int>(
+    'parts',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    name,
+    startDay,
+    endDay,
+    minutesPerDay,
+    fromIndex,
+    toIndex,
+    reachedIndex,
+    finishedAt,
+    shared,
+    shareId,
+    part,
+    parts,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'khatmas';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<Khatma> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('start_day')) {
+      context.handle(
+        _startDayMeta,
+        startDay.isAcceptableOrUnknown(data['start_day']!, _startDayMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_startDayMeta);
+    }
+    if (data.containsKey('end_day')) {
+      context.handle(
+        _endDayMeta,
+        endDay.isAcceptableOrUnknown(data['end_day']!, _endDayMeta),
+      );
+    }
+    if (data.containsKey('minutes_per_day')) {
+      context.handle(
+        _minutesPerDayMeta,
+        minutesPerDay.isAcceptableOrUnknown(
+          data['minutes_per_day']!,
+          _minutesPerDayMeta,
+        ),
+      );
+    }
+    if (data.containsKey('from_index')) {
+      context.handle(
+        _fromIndexMeta,
+        fromIndex.isAcceptableOrUnknown(data['from_index']!, _fromIndexMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_fromIndexMeta);
+    }
+    if (data.containsKey('to_index')) {
+      context.handle(
+        _toIndexMeta,
+        toIndex.isAcceptableOrUnknown(data['to_index']!, _toIndexMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_toIndexMeta);
+    }
+    if (data.containsKey('reached_index')) {
+      context.handle(
+        _reachedIndexMeta,
+        reachedIndex.isAcceptableOrUnknown(
+          data['reached_index']!,
+          _reachedIndexMeta,
+        ),
+      );
+    }
+    if (data.containsKey('finished_at')) {
+      context.handle(
+        _finishedAtMeta,
+        finishedAt.isAcceptableOrUnknown(data['finished_at']!, _finishedAtMeta),
+      );
+    }
+    if (data.containsKey('shared')) {
+      context.handle(
+        _sharedMeta,
+        shared.isAcceptableOrUnknown(data['shared']!, _sharedMeta),
+      );
+    }
+    if (data.containsKey('share_id')) {
+      context.handle(
+        _shareIdMeta,
+        shareId.isAcceptableOrUnknown(data['share_id']!, _shareIdMeta),
+      );
+    }
+    if (data.containsKey('part')) {
+      context.handle(
+        _partMeta,
+        part.isAcceptableOrUnknown(data['part']!, _partMeta),
+      );
+    }
+    if (data.containsKey('parts')) {
+      context.handle(
+        _partsMeta,
+        parts.isAcceptableOrUnknown(data['parts']!, _partsMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  Khatma map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return Khatma(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      startDay: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}start_day'],
+      )!,
+      endDay: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}end_day'],
+      ),
+      minutesPerDay: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}minutes_per_day'],
+      ),
+      fromIndex: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}from_index'],
+      )!,
+      toIndex: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}to_index'],
+      )!,
+      reachedIndex: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}reached_index'],
+      ),
+      finishedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}finished_at'],
+      ),
+      shared: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}shared'],
+      )!,
+      shareId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}share_id'],
+      ),
+      part: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}part'],
+      ),
+      parts: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}parts'],
+      ),
+    );
+  }
+
+  @override
+  $KhatmasTable createAlias(String alias) {
+    return $KhatmasTable(attachedDatabase, alias);
+  }
+}
+
+class Khatma extends DataClass implements Insertable<Khatma> {
+  final int id;
+  final String name;
+  final String startDay;
+
+  /// A plan ends on a day or takes some minutes a day: one of the two is set.
+  final String? endDay;
+  final int? minutesPerDay;
+  final int fromIndex;
+  final int toIndex;
+
+  /// The last verse read. Null before the first.
+  final int? reachedIndex;
+  final DateTime? finishedAt;
+
+  /// A family khatma: the user reads [part] of [parts], from 1, of the khatma
+  /// known by [shareId] on every phone that takes part.
+  final bool shared;
+  final String? shareId;
+  final int? part;
+  final int? parts;
+  const Khatma({
+    required this.id,
+    required this.name,
+    required this.startDay,
+    this.endDay,
+    this.minutesPerDay,
+    required this.fromIndex,
+    required this.toIndex,
+    this.reachedIndex,
+    this.finishedAt,
+    required this.shared,
+    this.shareId,
+    this.part,
+    this.parts,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['name'] = Variable<String>(name);
+    map['start_day'] = Variable<String>(startDay);
+    if (!nullToAbsent || endDay != null) {
+      map['end_day'] = Variable<String>(endDay);
+    }
+    if (!nullToAbsent || minutesPerDay != null) {
+      map['minutes_per_day'] = Variable<int>(minutesPerDay);
+    }
+    map['from_index'] = Variable<int>(fromIndex);
+    map['to_index'] = Variable<int>(toIndex);
+    if (!nullToAbsent || reachedIndex != null) {
+      map['reached_index'] = Variable<int>(reachedIndex);
+    }
+    if (!nullToAbsent || finishedAt != null) {
+      map['finished_at'] = Variable<DateTime>(finishedAt);
+    }
+    map['shared'] = Variable<bool>(shared);
+    if (!nullToAbsent || shareId != null) {
+      map['share_id'] = Variable<String>(shareId);
+    }
+    if (!nullToAbsent || part != null) {
+      map['part'] = Variable<int>(part);
+    }
+    if (!nullToAbsent || parts != null) {
+      map['parts'] = Variable<int>(parts);
+    }
+    return map;
+  }
+
+  KhatmasCompanion toCompanion(bool nullToAbsent) {
+    return KhatmasCompanion(
+      id: Value(id),
+      name: Value(name),
+      startDay: Value(startDay),
+      endDay: endDay == null && nullToAbsent
+          ? const Value.absent()
+          : Value(endDay),
+      minutesPerDay: minutesPerDay == null && nullToAbsent
+          ? const Value.absent()
+          : Value(minutesPerDay),
+      fromIndex: Value(fromIndex),
+      toIndex: Value(toIndex),
+      reachedIndex: reachedIndex == null && nullToAbsent
+          ? const Value.absent()
+          : Value(reachedIndex),
+      finishedAt: finishedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(finishedAt),
+      shared: Value(shared),
+      shareId: shareId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(shareId),
+      part: part == null && nullToAbsent ? const Value.absent() : Value(part),
+      parts: parts == null && nullToAbsent
+          ? const Value.absent()
+          : Value(parts),
+    );
+  }
+
+  factory Khatma.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return Khatma(
+      id: serializer.fromJson<int>(json['id']),
+      name: serializer.fromJson<String>(json['name']),
+      startDay: serializer.fromJson<String>(json['startDay']),
+      endDay: serializer.fromJson<String?>(json['endDay']),
+      minutesPerDay: serializer.fromJson<int?>(json['minutesPerDay']),
+      fromIndex: serializer.fromJson<int>(json['fromIndex']),
+      toIndex: serializer.fromJson<int>(json['toIndex']),
+      reachedIndex: serializer.fromJson<int?>(json['reachedIndex']),
+      finishedAt: serializer.fromJson<DateTime?>(json['finishedAt']),
+      shared: serializer.fromJson<bool>(json['shared']),
+      shareId: serializer.fromJson<String?>(json['shareId']),
+      part: serializer.fromJson<int?>(json['part']),
+      parts: serializer.fromJson<int?>(json['parts']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'name': serializer.toJson<String>(name),
+      'startDay': serializer.toJson<String>(startDay),
+      'endDay': serializer.toJson<String?>(endDay),
+      'minutesPerDay': serializer.toJson<int?>(minutesPerDay),
+      'fromIndex': serializer.toJson<int>(fromIndex),
+      'toIndex': serializer.toJson<int>(toIndex),
+      'reachedIndex': serializer.toJson<int?>(reachedIndex),
+      'finishedAt': serializer.toJson<DateTime?>(finishedAt),
+      'shared': serializer.toJson<bool>(shared),
+      'shareId': serializer.toJson<String?>(shareId),
+      'part': serializer.toJson<int?>(part),
+      'parts': serializer.toJson<int?>(parts),
+    };
+  }
+
+  Khatma copyWith({
+    int? id,
+    String? name,
+    String? startDay,
+    Value<String?> endDay = const Value.absent(),
+    Value<int?> minutesPerDay = const Value.absent(),
+    int? fromIndex,
+    int? toIndex,
+    Value<int?> reachedIndex = const Value.absent(),
+    Value<DateTime?> finishedAt = const Value.absent(),
+    bool? shared,
+    Value<String?> shareId = const Value.absent(),
+    Value<int?> part = const Value.absent(),
+    Value<int?> parts = const Value.absent(),
+  }) => Khatma(
+    id: id ?? this.id,
+    name: name ?? this.name,
+    startDay: startDay ?? this.startDay,
+    endDay: endDay.present ? endDay.value : this.endDay,
+    minutesPerDay: minutesPerDay.present
+        ? minutesPerDay.value
+        : this.minutesPerDay,
+    fromIndex: fromIndex ?? this.fromIndex,
+    toIndex: toIndex ?? this.toIndex,
+    reachedIndex: reachedIndex.present ? reachedIndex.value : this.reachedIndex,
+    finishedAt: finishedAt.present ? finishedAt.value : this.finishedAt,
+    shared: shared ?? this.shared,
+    shareId: shareId.present ? shareId.value : this.shareId,
+    part: part.present ? part.value : this.part,
+    parts: parts.present ? parts.value : this.parts,
+  );
+  Khatma copyWithCompanion(KhatmasCompanion data) {
+    return Khatma(
+      id: data.id.present ? data.id.value : this.id,
+      name: data.name.present ? data.name.value : this.name,
+      startDay: data.startDay.present ? data.startDay.value : this.startDay,
+      endDay: data.endDay.present ? data.endDay.value : this.endDay,
+      minutesPerDay: data.minutesPerDay.present
+          ? data.minutesPerDay.value
+          : this.minutesPerDay,
+      fromIndex: data.fromIndex.present ? data.fromIndex.value : this.fromIndex,
+      toIndex: data.toIndex.present ? data.toIndex.value : this.toIndex,
+      reachedIndex: data.reachedIndex.present
+          ? data.reachedIndex.value
+          : this.reachedIndex,
+      finishedAt: data.finishedAt.present
+          ? data.finishedAt.value
+          : this.finishedAt,
+      shared: data.shared.present ? data.shared.value : this.shared,
+      shareId: data.shareId.present ? data.shareId.value : this.shareId,
+      part: data.part.present ? data.part.value : this.part,
+      parts: data.parts.present ? data.parts.value : this.parts,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('Khatma(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('startDay: $startDay, ')
+          ..write('endDay: $endDay, ')
+          ..write('minutesPerDay: $minutesPerDay, ')
+          ..write('fromIndex: $fromIndex, ')
+          ..write('toIndex: $toIndex, ')
+          ..write('reachedIndex: $reachedIndex, ')
+          ..write('finishedAt: $finishedAt, ')
+          ..write('shared: $shared, ')
+          ..write('shareId: $shareId, ')
+          ..write('part: $part, ')
+          ..write('parts: $parts')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    name,
+    startDay,
+    endDay,
+    minutesPerDay,
+    fromIndex,
+    toIndex,
+    reachedIndex,
+    finishedAt,
+    shared,
+    shareId,
+    part,
+    parts,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is Khatma &&
+          other.id == this.id &&
+          other.name == this.name &&
+          other.startDay == this.startDay &&
+          other.endDay == this.endDay &&
+          other.minutesPerDay == this.minutesPerDay &&
+          other.fromIndex == this.fromIndex &&
+          other.toIndex == this.toIndex &&
+          other.reachedIndex == this.reachedIndex &&
+          other.finishedAt == this.finishedAt &&
+          other.shared == this.shared &&
+          other.shareId == this.shareId &&
+          other.part == this.part &&
+          other.parts == this.parts);
+}
+
+class KhatmasCompanion extends UpdateCompanion<Khatma> {
+  final Value<int> id;
+  final Value<String> name;
+  final Value<String> startDay;
+  final Value<String?> endDay;
+  final Value<int?> minutesPerDay;
+  final Value<int> fromIndex;
+  final Value<int> toIndex;
+  final Value<int?> reachedIndex;
+  final Value<DateTime?> finishedAt;
+  final Value<bool> shared;
+  final Value<String?> shareId;
+  final Value<int?> part;
+  final Value<int?> parts;
+  const KhatmasCompanion({
+    this.id = const Value.absent(),
+    this.name = const Value.absent(),
+    this.startDay = const Value.absent(),
+    this.endDay = const Value.absent(),
+    this.minutesPerDay = const Value.absent(),
+    this.fromIndex = const Value.absent(),
+    this.toIndex = const Value.absent(),
+    this.reachedIndex = const Value.absent(),
+    this.finishedAt = const Value.absent(),
+    this.shared = const Value.absent(),
+    this.shareId = const Value.absent(),
+    this.part = const Value.absent(),
+    this.parts = const Value.absent(),
+  });
+  KhatmasCompanion.insert({
+    this.id = const Value.absent(),
+    required String name,
+    required String startDay,
+    this.endDay = const Value.absent(),
+    this.minutesPerDay = const Value.absent(),
+    required int fromIndex,
+    required int toIndex,
+    this.reachedIndex = const Value.absent(),
+    this.finishedAt = const Value.absent(),
+    this.shared = const Value.absent(),
+    this.shareId = const Value.absent(),
+    this.part = const Value.absent(),
+    this.parts = const Value.absent(),
+  }) : name = Value(name),
+       startDay = Value(startDay),
+       fromIndex = Value(fromIndex),
+       toIndex = Value(toIndex);
+  static Insertable<Khatma> custom({
+    Expression<int>? id,
+    Expression<String>? name,
+    Expression<String>? startDay,
+    Expression<String>? endDay,
+    Expression<int>? minutesPerDay,
+    Expression<int>? fromIndex,
+    Expression<int>? toIndex,
+    Expression<int>? reachedIndex,
+    Expression<DateTime>? finishedAt,
+    Expression<bool>? shared,
+    Expression<String>? shareId,
+    Expression<int>? part,
+    Expression<int>? parts,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (name != null) 'name': name,
+      if (startDay != null) 'start_day': startDay,
+      if (endDay != null) 'end_day': endDay,
+      if (minutesPerDay != null) 'minutes_per_day': minutesPerDay,
+      if (fromIndex != null) 'from_index': fromIndex,
+      if (toIndex != null) 'to_index': toIndex,
+      if (reachedIndex != null) 'reached_index': reachedIndex,
+      if (finishedAt != null) 'finished_at': finishedAt,
+      if (shared != null) 'shared': shared,
+      if (shareId != null) 'share_id': shareId,
+      if (part != null) 'part': part,
+      if (parts != null) 'parts': parts,
+    });
+  }
+
+  KhatmasCompanion copyWith({
+    Value<int>? id,
+    Value<String>? name,
+    Value<String>? startDay,
+    Value<String?>? endDay,
+    Value<int?>? minutesPerDay,
+    Value<int>? fromIndex,
+    Value<int>? toIndex,
+    Value<int?>? reachedIndex,
+    Value<DateTime?>? finishedAt,
+    Value<bool>? shared,
+    Value<String?>? shareId,
+    Value<int?>? part,
+    Value<int?>? parts,
+  }) {
+    return KhatmasCompanion(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      startDay: startDay ?? this.startDay,
+      endDay: endDay ?? this.endDay,
+      minutesPerDay: minutesPerDay ?? this.minutesPerDay,
+      fromIndex: fromIndex ?? this.fromIndex,
+      toIndex: toIndex ?? this.toIndex,
+      reachedIndex: reachedIndex ?? this.reachedIndex,
+      finishedAt: finishedAt ?? this.finishedAt,
+      shared: shared ?? this.shared,
+      shareId: shareId ?? this.shareId,
+      part: part ?? this.part,
+      parts: parts ?? this.parts,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (startDay.present) {
+      map['start_day'] = Variable<String>(startDay.value);
+    }
+    if (endDay.present) {
+      map['end_day'] = Variable<String>(endDay.value);
+    }
+    if (minutesPerDay.present) {
+      map['minutes_per_day'] = Variable<int>(minutesPerDay.value);
+    }
+    if (fromIndex.present) {
+      map['from_index'] = Variable<int>(fromIndex.value);
+    }
+    if (toIndex.present) {
+      map['to_index'] = Variable<int>(toIndex.value);
+    }
+    if (reachedIndex.present) {
+      map['reached_index'] = Variable<int>(reachedIndex.value);
+    }
+    if (finishedAt.present) {
+      map['finished_at'] = Variable<DateTime>(finishedAt.value);
+    }
+    if (shared.present) {
+      map['shared'] = Variable<bool>(shared.value);
+    }
+    if (shareId.present) {
+      map['share_id'] = Variable<String>(shareId.value);
+    }
+    if (part.present) {
+      map['part'] = Variable<int>(part.value);
+    }
+    if (parts.present) {
+      map['parts'] = Variable<int>(parts.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('KhatmasCompanion(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('startDay: $startDay, ')
+          ..write('endDay: $endDay, ')
+          ..write('minutesPerDay: $minutesPerDay, ')
+          ..write('fromIndex: $fromIndex, ')
+          ..write('toIndex: $toIndex, ')
+          ..write('reachedIndex: $reachedIndex, ')
+          ..write('finishedAt: $finishedAt, ')
+          ..write('shared: $shared, ')
+          ..write('shareId: $shareId, ')
+          ..write('part: $part, ')
+          ..write('parts: $parts')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $QuranMemoCardsTable extends QuranMemoCards
+    with TableInfo<$QuranMemoCardsTable, QuranMemoCard> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $QuranMemoCardsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _surahMeta = const VerificationMeta('surah');
+  @override
+  late final GeneratedColumn<int> surah = GeneratedColumn<int>(
+    'surah',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _fromAyahMeta = const VerificationMeta(
+    'fromAyah',
+  );
+  @override
+  late final GeneratedColumn<int> fromAyah = GeneratedColumn<int>(
+    'from_ayah',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _toAyahMeta = const VerificationMeta('toAyah');
+  @override
+  late final GeneratedColumn<int> toAyah = GeneratedColumn<int>(
+    'to_ayah',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _stepMeta = const VerificationMeta('step');
+  @override
+  late final GeneratedColumn<int> step = GeneratedColumn<int>(
+    'step',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _dueDayMeta = const VerificationMeta('dueDay');
+  @override
+  late final GeneratedColumn<String> dueDay = GeneratedColumn<String>(
+    'due_day',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [surah, fromAyah, toAyah, step, dueDay];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'quran_memo_cards';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<QuranMemoCard> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('surah')) {
+      context.handle(
+        _surahMeta,
+        surah.isAcceptableOrUnknown(data['surah']!, _surahMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_surahMeta);
+    }
+    if (data.containsKey('from_ayah')) {
+      context.handle(
+        _fromAyahMeta,
+        fromAyah.isAcceptableOrUnknown(data['from_ayah']!, _fromAyahMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_fromAyahMeta);
+    }
+    if (data.containsKey('to_ayah')) {
+      context.handle(
+        _toAyahMeta,
+        toAyah.isAcceptableOrUnknown(data['to_ayah']!, _toAyahMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_toAyahMeta);
+    }
+    if (data.containsKey('step')) {
+      context.handle(
+        _stepMeta,
+        step.isAcceptableOrUnknown(data['step']!, _stepMeta),
+      );
+    }
+    if (data.containsKey('due_day')) {
+      context.handle(
+        _dueDayMeta,
+        dueDay.isAcceptableOrUnknown(data['due_day']!, _dueDayMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_dueDayMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {surah, fromAyah, toAyah};
+  @override
+  QuranMemoCard map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return QuranMemoCard(
+      surah: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}surah'],
+      )!,
+      fromAyah: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}from_ayah'],
+      )!,
+      toAyah: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}to_ayah'],
+      )!,
+      step: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}step'],
+      )!,
+      dueDay: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}due_day'],
+      )!,
+    );
+  }
+
+  @override
+  $QuranMemoCardsTable createAlias(String alias) {
+    return $QuranMemoCardsTable(attachedDatabase, alias);
+  }
+}
+
+class QuranMemoCard extends DataClass implements Insertable<QuranMemoCard> {
+  final int surah;
+  final int fromAyah;
+  final int toAyah;
+
+  /// Number of successful reviews in a row.
+  final int step;
+  final String dueDay;
+  const QuranMemoCard({
+    required this.surah,
+    required this.fromAyah,
+    required this.toAyah,
+    required this.step,
+    required this.dueDay,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['surah'] = Variable<int>(surah);
+    map['from_ayah'] = Variable<int>(fromAyah);
+    map['to_ayah'] = Variable<int>(toAyah);
+    map['step'] = Variable<int>(step);
+    map['due_day'] = Variable<String>(dueDay);
+    return map;
+  }
+
+  QuranMemoCardsCompanion toCompanion(bool nullToAbsent) {
+    return QuranMemoCardsCompanion(
+      surah: Value(surah),
+      fromAyah: Value(fromAyah),
+      toAyah: Value(toAyah),
+      step: Value(step),
+      dueDay: Value(dueDay),
+    );
+  }
+
+  factory QuranMemoCard.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return QuranMemoCard(
+      surah: serializer.fromJson<int>(json['surah']),
+      fromAyah: serializer.fromJson<int>(json['fromAyah']),
+      toAyah: serializer.fromJson<int>(json['toAyah']),
+      step: serializer.fromJson<int>(json['step']),
+      dueDay: serializer.fromJson<String>(json['dueDay']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'surah': serializer.toJson<int>(surah),
+      'fromAyah': serializer.toJson<int>(fromAyah),
+      'toAyah': serializer.toJson<int>(toAyah),
+      'step': serializer.toJson<int>(step),
+      'dueDay': serializer.toJson<String>(dueDay),
+    };
+  }
+
+  QuranMemoCard copyWith({
+    int? surah,
+    int? fromAyah,
+    int? toAyah,
+    int? step,
+    String? dueDay,
+  }) => QuranMemoCard(
+    surah: surah ?? this.surah,
+    fromAyah: fromAyah ?? this.fromAyah,
+    toAyah: toAyah ?? this.toAyah,
+    step: step ?? this.step,
+    dueDay: dueDay ?? this.dueDay,
+  );
+  QuranMemoCard copyWithCompanion(QuranMemoCardsCompanion data) {
+    return QuranMemoCard(
+      surah: data.surah.present ? data.surah.value : this.surah,
+      fromAyah: data.fromAyah.present ? data.fromAyah.value : this.fromAyah,
+      toAyah: data.toAyah.present ? data.toAyah.value : this.toAyah,
+      step: data.step.present ? data.step.value : this.step,
+      dueDay: data.dueDay.present ? data.dueDay.value : this.dueDay,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('QuranMemoCard(')
+          ..write('surah: $surah, ')
+          ..write('fromAyah: $fromAyah, ')
+          ..write('toAyah: $toAyah, ')
+          ..write('step: $step, ')
+          ..write('dueDay: $dueDay')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(surah, fromAyah, toAyah, step, dueDay);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is QuranMemoCard &&
+          other.surah == this.surah &&
+          other.fromAyah == this.fromAyah &&
+          other.toAyah == this.toAyah &&
+          other.step == this.step &&
+          other.dueDay == this.dueDay);
+}
+
+class QuranMemoCardsCompanion extends UpdateCompanion<QuranMemoCard> {
+  final Value<int> surah;
+  final Value<int> fromAyah;
+  final Value<int> toAyah;
+  final Value<int> step;
+  final Value<String> dueDay;
+  final Value<int> rowid;
+  const QuranMemoCardsCompanion({
+    this.surah = const Value.absent(),
+    this.fromAyah = const Value.absent(),
+    this.toAyah = const Value.absent(),
+    this.step = const Value.absent(),
+    this.dueDay = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  QuranMemoCardsCompanion.insert({
+    required int surah,
+    required int fromAyah,
+    required int toAyah,
+    this.step = const Value.absent(),
+    required String dueDay,
+    this.rowid = const Value.absent(),
+  }) : surah = Value(surah),
+       fromAyah = Value(fromAyah),
+       toAyah = Value(toAyah),
+       dueDay = Value(dueDay);
+  static Insertable<QuranMemoCard> custom({
+    Expression<int>? surah,
+    Expression<int>? fromAyah,
+    Expression<int>? toAyah,
+    Expression<int>? step,
+    Expression<String>? dueDay,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (surah != null) 'surah': surah,
+      if (fromAyah != null) 'from_ayah': fromAyah,
+      if (toAyah != null) 'to_ayah': toAyah,
+      if (step != null) 'step': step,
+      if (dueDay != null) 'due_day': dueDay,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  QuranMemoCardsCompanion copyWith({
+    Value<int>? surah,
+    Value<int>? fromAyah,
+    Value<int>? toAyah,
+    Value<int>? step,
+    Value<String>? dueDay,
+    Value<int>? rowid,
+  }) {
+    return QuranMemoCardsCompanion(
+      surah: surah ?? this.surah,
+      fromAyah: fromAyah ?? this.fromAyah,
+      toAyah: toAyah ?? this.toAyah,
+      step: step ?? this.step,
+      dueDay: dueDay ?? this.dueDay,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (surah.present) {
+      map['surah'] = Variable<int>(surah.value);
+    }
+    if (fromAyah.present) {
+      map['from_ayah'] = Variable<int>(fromAyah.value);
+    }
+    if (toAyah.present) {
+      map['to_ayah'] = Variable<int>(toAyah.value);
+    }
+    if (step.present) {
+      map['step'] = Variable<int>(step.value);
+    }
+    if (dueDay.present) {
+      map['due_day'] = Variable<String>(dueDay.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('QuranMemoCardsCompanion(')
+          ..write('surah: $surah, ')
+          ..write('fromAyah: $fromAyah, ')
+          ..write('toAyah: $toAyah, ')
+          ..write('step: $step, ')
+          ..write('dueDay: $dueDay, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -2765,6 +4543,12 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $MyWirdItemsTable myWirdItems = $MyWirdItemsTable(this);
   late final $MyWirdDaysTable myWirdDays = $MyWirdDaysTable(this);
   late final $MyWirdCountsTable myWirdCounts = $MyWirdCountsTable(this);
+  late final $QuranBookmarksTable quranBookmarks = $QuranBookmarksTable(this);
+  late final $QuranReadingDaysTable quranReadingDays = $QuranReadingDaysTable(
+    this,
+  );
+  late final $KhatmasTable khatmas = $KhatmasTable(this);
+  late final $QuranMemoCardsTable quranMemoCards = $QuranMemoCardsTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -2779,6 +4563,10 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     myWirdItems,
     myWirdDays,
     myWirdCounts,
+    quranBookmarks,
+    quranReadingDays,
+    khatmas,
+    quranMemoCards,
   ];
 }
 
@@ -4420,6 +6208,977 @@ typedef $$MyWirdCountsTableProcessedTableManager =
       MyWirdCount,
       PrefetchHooks Function()
     >;
+typedef $$QuranBookmarksTableCreateCompanionBuilder =
+    QuranBookmarksCompanion Function({
+      required int surah,
+      required int ayah,
+      required int color,
+      required DateTime createdAt,
+      Value<String?> note,
+      Value<int> rowid,
+    });
+typedef $$QuranBookmarksTableUpdateCompanionBuilder =
+    QuranBookmarksCompanion Function({
+      Value<int> surah,
+      Value<int> ayah,
+      Value<int> color,
+      Value<DateTime> createdAt,
+      Value<String?> note,
+      Value<int> rowid,
+    });
+
+class $$QuranBookmarksTableFilterComposer
+    extends Composer<_$AppDatabase, $QuranBookmarksTable> {
+  $$QuranBookmarksTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get surah => $composableBuilder(
+    column: $table.surah,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get ayah => $composableBuilder(
+    column: $table.ayah,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get color => $composableBuilder(
+    column: $table.color,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$QuranBookmarksTableOrderingComposer
+    extends Composer<_$AppDatabase, $QuranBookmarksTable> {
+  $$QuranBookmarksTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get surah => $composableBuilder(
+    column: $table.surah,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get ayah => $composableBuilder(
+    column: $table.ayah,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get color => $composableBuilder(
+    column: $table.color,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$QuranBookmarksTableAnnotationComposer
+    extends Composer<_$AppDatabase, $QuranBookmarksTable> {
+  $$QuranBookmarksTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get surah =>
+      $composableBuilder(column: $table.surah, builder: (column) => column);
+
+  GeneratedColumn<int> get ayah =>
+      $composableBuilder(column: $table.ayah, builder: (column) => column);
+
+  GeneratedColumn<int> get color =>
+      $composableBuilder(column: $table.color, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<String> get note =>
+      $composableBuilder(column: $table.note, builder: (column) => column);
+}
+
+class $$QuranBookmarksTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $QuranBookmarksTable,
+          QuranBookmark,
+          $$QuranBookmarksTableFilterComposer,
+          $$QuranBookmarksTableOrderingComposer,
+          $$QuranBookmarksTableAnnotationComposer,
+          $$QuranBookmarksTableCreateCompanionBuilder,
+          $$QuranBookmarksTableUpdateCompanionBuilder,
+          (
+            QuranBookmark,
+            BaseReferences<_$AppDatabase, $QuranBookmarksTable, QuranBookmark>,
+          ),
+          QuranBookmark,
+          PrefetchHooks Function()
+        > {
+  $$QuranBookmarksTableTableManager(
+    _$AppDatabase db,
+    $QuranBookmarksTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$QuranBookmarksTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$QuranBookmarksTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$QuranBookmarksTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> surah = const Value.absent(),
+                Value<int> ayah = const Value.absent(),
+                Value<int> color = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<String?> note = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => QuranBookmarksCompanion(
+                surah: surah,
+                ayah: ayah,
+                color: color,
+                createdAt: createdAt,
+                note: note,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required int surah,
+                required int ayah,
+                required int color,
+                required DateTime createdAt,
+                Value<String?> note = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => QuranBookmarksCompanion.insert(
+                surah: surah,
+                ayah: ayah,
+                color: color,
+                createdAt: createdAt,
+                note: note,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$QuranBookmarksTable, QuranBookmark>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $QuranBookmarksTable,
+                    QuranBookmark
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$QuranBookmarksTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $QuranBookmarksTable,
+      QuranBookmark,
+      $$QuranBookmarksTableFilterComposer,
+      $$QuranBookmarksTableOrderingComposer,
+      $$QuranBookmarksTableAnnotationComposer,
+      $$QuranBookmarksTableCreateCompanionBuilder,
+      $$QuranBookmarksTableUpdateCompanionBuilder,
+      (
+        QuranBookmark,
+        BaseReferences<_$AppDatabase, $QuranBookmarksTable, QuranBookmark>,
+      ),
+      QuranBookmark,
+      PrefetchHooks Function()
+    >;
+typedef $$QuranReadingDaysTableCreateCompanionBuilder =
+    QuranReadingDaysCompanion Function({
+      required String day,
+      required int verses,
+      required int fromIndex,
+      required int toIndex,
+      Value<int> rowid,
+    });
+typedef $$QuranReadingDaysTableUpdateCompanionBuilder =
+    QuranReadingDaysCompanion Function({
+      Value<String> day,
+      Value<int> verses,
+      Value<int> fromIndex,
+      Value<int> toIndex,
+      Value<int> rowid,
+    });
+
+class $$QuranReadingDaysTableFilterComposer
+    extends Composer<_$AppDatabase, $QuranReadingDaysTable> {
+  $$QuranReadingDaysTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get day => $composableBuilder(
+    column: $table.day,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get verses => $composableBuilder(
+    column: $table.verses,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get fromIndex => $composableBuilder(
+    column: $table.fromIndex,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get toIndex => $composableBuilder(
+    column: $table.toIndex,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$QuranReadingDaysTableOrderingComposer
+    extends Composer<_$AppDatabase, $QuranReadingDaysTable> {
+  $$QuranReadingDaysTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get day => $composableBuilder(
+    column: $table.day,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get verses => $composableBuilder(
+    column: $table.verses,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get fromIndex => $composableBuilder(
+    column: $table.fromIndex,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get toIndex => $composableBuilder(
+    column: $table.toIndex,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$QuranReadingDaysTableAnnotationComposer
+    extends Composer<_$AppDatabase, $QuranReadingDaysTable> {
+  $$QuranReadingDaysTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get day =>
+      $composableBuilder(column: $table.day, builder: (column) => column);
+
+  GeneratedColumn<int> get verses =>
+      $composableBuilder(column: $table.verses, builder: (column) => column);
+
+  GeneratedColumn<int> get fromIndex =>
+      $composableBuilder(column: $table.fromIndex, builder: (column) => column);
+
+  GeneratedColumn<int> get toIndex =>
+      $composableBuilder(column: $table.toIndex, builder: (column) => column);
+}
+
+class $$QuranReadingDaysTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $QuranReadingDaysTable,
+          QuranReadingDay,
+          $$QuranReadingDaysTableFilterComposer,
+          $$QuranReadingDaysTableOrderingComposer,
+          $$QuranReadingDaysTableAnnotationComposer,
+          $$QuranReadingDaysTableCreateCompanionBuilder,
+          $$QuranReadingDaysTableUpdateCompanionBuilder,
+          (
+            QuranReadingDay,
+            BaseReferences<
+              _$AppDatabase,
+              $QuranReadingDaysTable,
+              QuranReadingDay
+            >,
+          ),
+          QuranReadingDay,
+          PrefetchHooks Function()
+        > {
+  $$QuranReadingDaysTableTableManager(
+    _$AppDatabase db,
+    $QuranReadingDaysTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$QuranReadingDaysTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$QuranReadingDaysTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$QuranReadingDaysTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> day = const Value.absent(),
+                Value<int> verses = const Value.absent(),
+                Value<int> fromIndex = const Value.absent(),
+                Value<int> toIndex = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => QuranReadingDaysCompanion(
+                day: day,
+                verses: verses,
+                fromIndex: fromIndex,
+                toIndex: toIndex,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String day,
+                required int verses,
+                required int fromIndex,
+                required int toIndex,
+                Value<int> rowid = const Value.absent(),
+              }) => QuranReadingDaysCompanion.insert(
+                day: day,
+                verses: verses,
+                fromIndex: fromIndex,
+                toIndex: toIndex,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$QuranReadingDaysTable, QuranReadingDay>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $QuranReadingDaysTable,
+                    QuranReadingDay
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$QuranReadingDaysTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $QuranReadingDaysTable,
+      QuranReadingDay,
+      $$QuranReadingDaysTableFilterComposer,
+      $$QuranReadingDaysTableOrderingComposer,
+      $$QuranReadingDaysTableAnnotationComposer,
+      $$QuranReadingDaysTableCreateCompanionBuilder,
+      $$QuranReadingDaysTableUpdateCompanionBuilder,
+      (
+        QuranReadingDay,
+        BaseReferences<_$AppDatabase, $QuranReadingDaysTable, QuranReadingDay>,
+      ),
+      QuranReadingDay,
+      PrefetchHooks Function()
+    >;
+typedef $$KhatmasTableCreateCompanionBuilder = KhatmasCompanion Function({
+  Value<int> id,
+  required String name,
+  required String startDay,
+  Value<String?> endDay,
+  Value<int?> minutesPerDay,
+  required int fromIndex,
+  required int toIndex,
+  Value<int?> reachedIndex,
+  Value<DateTime?> finishedAt,
+  Value<bool> shared,
+  Value<String?> shareId,
+  Value<int?> part,
+  Value<int?> parts,
+});
+typedef $$KhatmasTableUpdateCompanionBuilder = KhatmasCompanion Function({
+  Value<int> id,
+  Value<String> name,
+  Value<String> startDay,
+  Value<String?> endDay,
+  Value<int?> minutesPerDay,
+  Value<int> fromIndex,
+  Value<int> toIndex,
+  Value<int?> reachedIndex,
+  Value<DateTime?> finishedAt,
+  Value<bool> shared,
+  Value<String?> shareId,
+  Value<int?> part,
+  Value<int?> parts,
+});
+
+class $$KhatmasTableFilterComposer
+    extends Composer<_$AppDatabase, $KhatmasTable> {
+  $$KhatmasTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get startDay => $composableBuilder(
+    column: $table.startDay,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get endDay => $composableBuilder(
+    column: $table.endDay,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get minutesPerDay => $composableBuilder(
+    column: $table.minutesPerDay,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get fromIndex => $composableBuilder(
+    column: $table.fromIndex,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get toIndex => $composableBuilder(
+    column: $table.toIndex,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get reachedIndex => $composableBuilder(
+    column: $table.reachedIndex,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get finishedAt => $composableBuilder(
+    column: $table.finishedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get shared => $composableBuilder(
+    column: $table.shared,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get shareId => $composableBuilder(
+    column: $table.shareId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get part => $composableBuilder(
+    column: $table.part,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get parts => $composableBuilder(
+    column: $table.parts,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$KhatmasTableOrderingComposer
+    extends Composer<_$AppDatabase, $KhatmasTable> {
+  $$KhatmasTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get startDay => $composableBuilder(
+    column: $table.startDay,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get endDay => $composableBuilder(
+    column: $table.endDay,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get minutesPerDay => $composableBuilder(
+    column: $table.minutesPerDay,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get fromIndex => $composableBuilder(
+    column: $table.fromIndex,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get toIndex => $composableBuilder(
+    column: $table.toIndex,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get reachedIndex => $composableBuilder(
+    column: $table.reachedIndex,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get finishedAt => $composableBuilder(
+    column: $table.finishedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get shared => $composableBuilder(
+    column: $table.shared,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get shareId => $composableBuilder(
+    column: $table.shareId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get part => $composableBuilder(
+    column: $table.part,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get parts => $composableBuilder(
+    column: $table.parts,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$KhatmasTableAnnotationComposer
+    extends Composer<_$AppDatabase, $KhatmasTable> {
+  $$KhatmasTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<String> get startDay =>
+      $composableBuilder(column: $table.startDay, builder: (column) => column);
+
+  GeneratedColumn<String> get endDay =>
+      $composableBuilder(column: $table.endDay, builder: (column) => column);
+
+  GeneratedColumn<int> get minutesPerDay => $composableBuilder(
+    column: $table.minutesPerDay,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get fromIndex =>
+      $composableBuilder(column: $table.fromIndex, builder: (column) => column);
+
+  GeneratedColumn<int> get toIndex =>
+      $composableBuilder(column: $table.toIndex, builder: (column) => column);
+
+  GeneratedColumn<int> get reachedIndex => $composableBuilder(
+    column: $table.reachedIndex,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get finishedAt => $composableBuilder(
+    column: $table.finishedAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get shared =>
+      $composableBuilder(column: $table.shared, builder: (column) => column);
+
+  GeneratedColumn<String> get shareId =>
+      $composableBuilder(column: $table.shareId, builder: (column) => column);
+
+  GeneratedColumn<int> get part =>
+      $composableBuilder(column: $table.part, builder: (column) => column);
+
+  GeneratedColumn<int> get parts =>
+      $composableBuilder(column: $table.parts, builder: (column) => column);
+}
+
+class $$KhatmasTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $KhatmasTable,
+          Khatma,
+          $$KhatmasTableFilterComposer,
+          $$KhatmasTableOrderingComposer,
+          $$KhatmasTableAnnotationComposer,
+          $$KhatmasTableCreateCompanionBuilder,
+          $$KhatmasTableUpdateCompanionBuilder,
+          (Khatma, BaseReferences<_$AppDatabase, $KhatmasTable, Khatma>),
+          Khatma,
+          PrefetchHooks Function()
+        > {
+  $$KhatmasTableTableManager(_$AppDatabase db, $KhatmasTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$KhatmasTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$KhatmasTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$KhatmasTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<String> startDay = const Value.absent(),
+                Value<String?> endDay = const Value.absent(),
+                Value<int?> minutesPerDay = const Value.absent(),
+                Value<int> fromIndex = const Value.absent(),
+                Value<int> toIndex = const Value.absent(),
+                Value<int?> reachedIndex = const Value.absent(),
+                Value<DateTime?> finishedAt = const Value.absent(),
+                Value<bool> shared = const Value.absent(),
+                Value<String?> shareId = const Value.absent(),
+                Value<int?> part = const Value.absent(),
+                Value<int?> parts = const Value.absent(),
+              }) => KhatmasCompanion(
+                id: id,
+                name: name,
+                startDay: startDay,
+                endDay: endDay,
+                minutesPerDay: minutesPerDay,
+                fromIndex: fromIndex,
+                toIndex: toIndex,
+                reachedIndex: reachedIndex,
+                finishedAt: finishedAt,
+                shared: shared,
+                shareId: shareId,
+                part: part,
+                parts: parts,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String name,
+                required String startDay,
+                Value<String?> endDay = const Value.absent(),
+                Value<int?> minutesPerDay = const Value.absent(),
+                required int fromIndex,
+                required int toIndex,
+                Value<int?> reachedIndex = const Value.absent(),
+                Value<DateTime?> finishedAt = const Value.absent(),
+                Value<bool> shared = const Value.absent(),
+                Value<String?> shareId = const Value.absent(),
+                Value<int?> part = const Value.absent(),
+                Value<int?> parts = const Value.absent(),
+              }) => KhatmasCompanion.insert(
+                id: id,
+                name: name,
+                startDay: startDay,
+                endDay: endDay,
+                minutesPerDay: minutesPerDay,
+                fromIndex: fromIndex,
+                toIndex: toIndex,
+                reachedIndex: reachedIndex,
+                finishedAt: finishedAt,
+                shared: shared,
+                shareId: shareId,
+                part: part,
+                parts: parts,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$KhatmasTable, Khatma>(table),
+                  BaseReferences<_$AppDatabase, $KhatmasTable, Khatma>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$KhatmasTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $KhatmasTable,
+      Khatma,
+      $$KhatmasTableFilterComposer,
+      $$KhatmasTableOrderingComposer,
+      $$KhatmasTableAnnotationComposer,
+      $$KhatmasTableCreateCompanionBuilder,
+      $$KhatmasTableUpdateCompanionBuilder,
+      (Khatma, BaseReferences<_$AppDatabase, $KhatmasTable, Khatma>),
+      Khatma,
+      PrefetchHooks Function()
+    >;
+typedef $$QuranMemoCardsTableCreateCompanionBuilder =
+    QuranMemoCardsCompanion Function({
+      required int surah,
+      required int fromAyah,
+      required int toAyah,
+      Value<int> step,
+      required String dueDay,
+      Value<int> rowid,
+    });
+typedef $$QuranMemoCardsTableUpdateCompanionBuilder =
+    QuranMemoCardsCompanion Function({
+      Value<int> surah,
+      Value<int> fromAyah,
+      Value<int> toAyah,
+      Value<int> step,
+      Value<String> dueDay,
+      Value<int> rowid,
+    });
+
+class $$QuranMemoCardsTableFilterComposer
+    extends Composer<_$AppDatabase, $QuranMemoCardsTable> {
+  $$QuranMemoCardsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get surah => $composableBuilder(
+    column: $table.surah,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get fromAyah => $composableBuilder(
+    column: $table.fromAyah,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get toAyah => $composableBuilder(
+    column: $table.toAyah,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get step => $composableBuilder(
+    column: $table.step,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get dueDay => $composableBuilder(
+    column: $table.dueDay,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$QuranMemoCardsTableOrderingComposer
+    extends Composer<_$AppDatabase, $QuranMemoCardsTable> {
+  $$QuranMemoCardsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get surah => $composableBuilder(
+    column: $table.surah,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get fromAyah => $composableBuilder(
+    column: $table.fromAyah,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get toAyah => $composableBuilder(
+    column: $table.toAyah,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get step => $composableBuilder(
+    column: $table.step,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get dueDay => $composableBuilder(
+    column: $table.dueDay,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$QuranMemoCardsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $QuranMemoCardsTable> {
+  $$QuranMemoCardsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get surah =>
+      $composableBuilder(column: $table.surah, builder: (column) => column);
+
+  GeneratedColumn<int> get fromAyah =>
+      $composableBuilder(column: $table.fromAyah, builder: (column) => column);
+
+  GeneratedColumn<int> get toAyah =>
+      $composableBuilder(column: $table.toAyah, builder: (column) => column);
+
+  GeneratedColumn<int> get step =>
+      $composableBuilder(column: $table.step, builder: (column) => column);
+
+  GeneratedColumn<String> get dueDay =>
+      $composableBuilder(column: $table.dueDay, builder: (column) => column);
+}
+
+class $$QuranMemoCardsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $QuranMemoCardsTable,
+          QuranMemoCard,
+          $$QuranMemoCardsTableFilterComposer,
+          $$QuranMemoCardsTableOrderingComposer,
+          $$QuranMemoCardsTableAnnotationComposer,
+          $$QuranMemoCardsTableCreateCompanionBuilder,
+          $$QuranMemoCardsTableUpdateCompanionBuilder,
+          (
+            QuranMemoCard,
+            BaseReferences<_$AppDatabase, $QuranMemoCardsTable, QuranMemoCard>,
+          ),
+          QuranMemoCard,
+          PrefetchHooks Function()
+        > {
+  $$QuranMemoCardsTableTableManager(
+    _$AppDatabase db,
+    $QuranMemoCardsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$QuranMemoCardsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$QuranMemoCardsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$QuranMemoCardsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> surah = const Value.absent(),
+                Value<int> fromAyah = const Value.absent(),
+                Value<int> toAyah = const Value.absent(),
+                Value<int> step = const Value.absent(),
+                Value<String> dueDay = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => QuranMemoCardsCompanion(
+                surah: surah,
+                fromAyah: fromAyah,
+                toAyah: toAyah,
+                step: step,
+                dueDay: dueDay,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required int surah,
+                required int fromAyah,
+                required int toAyah,
+                Value<int> step = const Value.absent(),
+                required String dueDay,
+                Value<int> rowid = const Value.absent(),
+              }) => QuranMemoCardsCompanion.insert(
+                surah: surah,
+                fromAyah: fromAyah,
+                toAyah: toAyah,
+                step: step,
+                dueDay: dueDay,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$QuranMemoCardsTable, QuranMemoCard>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $QuranMemoCardsTable,
+                    QuranMemoCard
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$QuranMemoCardsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $QuranMemoCardsTable,
+      QuranMemoCard,
+      $$QuranMemoCardsTableFilterComposer,
+      $$QuranMemoCardsTableOrderingComposer,
+      $$QuranMemoCardsTableAnnotationComposer,
+      $$QuranMemoCardsTableCreateCompanionBuilder,
+      $$QuranMemoCardsTableUpdateCompanionBuilder,
+      (
+        QuranMemoCard,
+        BaseReferences<_$AppDatabase, $QuranMemoCardsTable, QuranMemoCard>,
+      ),
+      QuranMemoCard,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -4442,4 +7201,12 @@ class $AppDatabaseManager {
       $$MyWirdDaysTableTableManager(_db, _db.myWirdDays);
   $$MyWirdCountsTableTableManager get myWirdCounts =>
       $$MyWirdCountsTableTableManager(_db, _db.myWirdCounts);
+  $$QuranBookmarksTableTableManager get quranBookmarks =>
+      $$QuranBookmarksTableTableManager(_db, _db.quranBookmarks);
+  $$QuranReadingDaysTableTableManager get quranReadingDays =>
+      $$QuranReadingDaysTableTableManager(_db, _db.quranReadingDays);
+  $$KhatmasTableTableManager get khatmas =>
+      $$KhatmasTableTableManager(_db, _db.khatmas);
+  $$QuranMemoCardsTableTableManager get quranMemoCards =>
+      $$QuranMemoCardsTableTableManager(_db, _db.quranMemoCards);
 }

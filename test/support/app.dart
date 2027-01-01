@@ -11,6 +11,9 @@ import 'package:adhkari/core/library_api.dart';
 import 'package:adhkari/core/location.dart';
 import 'package:adhkari/core/platform.dart';
 import 'package:adhkari/core/prayer_times.dart';
+import 'package:adhkari/core/quran.dart';
+import 'package:adhkari/core/quran_providers.dart';
+import 'package:adhkari/core/quran_search.dart';
 import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/features/prayer/city_screen.dart';
 import 'package:adhkari/features/reminders/link_opener.dart';
@@ -32,6 +35,11 @@ import 'package:material_ui/material_ui.dart';
 final ContentLibrary devContent = ContentLibrary.parse(
   File('assets/content/dev/adhkar.json').readAsStringSync(),
 );
+
+/// The Quran asset as tool/bundle_content.dart wrote it. Tests give it to the
+/// app at once: a background isolate never answers a widget test.
+final QuranText testQuran = decodeQuran(File(quranAsset).readAsStringSync());
+final testQuranSearch = QuranSearch(testQuran);
 
 final testCities = CityList.parse(File('assets/cities.tsv').readAsStringSync());
 
@@ -314,6 +322,8 @@ class TestApp {
   List<Override> get overrides => [
     databaseProvider.overrideWithValue(db),
     contentProvider.overrideWithValue(content),
+    quranProvider.overrideWith((ref) => testQuran),
+    quranSearchProvider.overrideWith((ref) => testQuranSearch),
     showsUnreviewedProvider.overrideWithValue(showsUnreviewed),
     initialSettingsProvider.overrideWithValue(settings),
     clockProvider.overrideWithValue(() => now),

@@ -23,7 +23,7 @@ class DockTab {
 /// the selected one. The screen scrolls under it and fades out around it.
 ///
 /// A [NavigationBar] does the work of the tabs, so that a screen reader says
-/// which one is selected and "tab 1 of 4".
+/// which one is selected and "tab 1 of 5".
 class BottomDock extends StatelessWidget {
   const BottomDock({
     required this.tabs,

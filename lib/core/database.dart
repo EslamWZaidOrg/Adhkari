@@ -106,6 +106,73 @@ class MyWirdCounts extends Table {
   Set<Column> get primaryKey => {wird, day, dhikrId};
 }
 
+// The Quran. Verses are counted from 0 over the whole text
+// (QuranText.indexOf), and ranges include both ends.
+
+class QuranBookmarks extends Table {
+  IntColumn get surah => integer()();
+  IntColumn get ayah => integer()();
+
+  /// The index of the color in BookmarkColor.
+  IntColumn get color => integer()();
+  DateTimeColumn get createdAt => dateTime()();
+  TextColumn get note => text().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {surah, ayah};
+}
+
+/// What was read of the Quran on a day.
+class QuranReadingDays extends Table {
+  TextColumn get day => text()();
+  IntColumn get verses => integer()();
+
+  /// The first verse of the first reading and the last one of the latest.
+  IntColumn get fromIndex => integer()();
+  IntColumn get toIndex => integer()();
+
+  @override
+  Set<Column> get primaryKey => {day};
+}
+
+/// A reading of a range of the Quran over days.
+class Khatmas extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get name => text()();
+  TextColumn get startDay => text()();
+
+  /// A plan ends on a day or takes some minutes a day: one of the two is set.
+  TextColumn get endDay => text().nullable()();
+  IntColumn get minutesPerDay => integer().nullable()();
+  IntColumn get fromIndex => integer()();
+  IntColumn get toIndex => integer()();
+
+  /// The last verse read. Null before the first.
+  IntColumn get reachedIndex => integer().nullable()();
+  DateTimeColumn get finishedAt => dateTime().nullable()();
+
+  /// A family khatma: the user reads [part] of [parts], from 1, of the khatma
+  /// known by [shareId] on every phone that takes part.
+  BoolColumn get shared => boolean().withDefault(const Constant(false))();
+  TextColumn get shareId => text().nullable()();
+  IntColumn get part => integer().nullable()();
+  IntColumn get parts => integer().nullable()();
+}
+
+/// A passage that is being memorized, reviewed like [MemoCards].
+class QuranMemoCards extends Table {
+  IntColumn get surah => integer()();
+  IntColumn get fromAyah => integer()();
+  IntColumn get toAyah => integer()();
+
+  /// Number of successful reviews in a row.
+  IntColumn get step => integer().withDefault(const Constant(0))();
+  TextColumn get dueDay => text()();
+
+  @override
+  Set<Column> get primaryKey => {surah, fromAyah, toAyah};
+}
+
 @DriftDatabase(
   tables: [
     Sessions,
@@ -117,6 +184,10 @@ class MyWirdCounts extends Table {
     MyWirdItems,
     MyWirdDays,
     MyWirdCounts,
+    QuranBookmarks,
+    QuranReadingDays,
+    Khatmas,
+    QuranMemoCards,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -124,7 +195,7 @@ class AppDatabase extends _$AppDatabase {
     : super(executor ?? driftDatabase(name: 'adhkari'));
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -133,6 +204,12 @@ class AppDatabase extends _$AppDatabase {
         await m.createTable(myWirdItems);
         await m.createTable(myWirdDays);
         await m.createTable(myWirdCounts);
+      }
+      if (from < 3) {
+        await m.createTable(quranBookmarks);
+        await m.createTable(quranReadingDays);
+        await m.createTable(khatmas);
+        await m.createTable(quranMemoCards);
       }
     },
     beforeOpen: (details) async {
@@ -150,6 +227,107 @@ class AppDatabase extends _$AppDatabase {
   Future<void> writeValue(String key, String value) => into(
     keyValues,
   ).insertOnConflictUpdate(KeyValuesCompanion.insert(key: key, value: value));
+
+  Stream<String?> watchValue(String key) =>
+      (select(keyValues)..where((t) => t.key.equals(key)))
+          .watchSingleOrNull()
+          .map((row) => row?.value);
+
+  // The Quran.
+
+  /// In the order of the mushaf.
+  Stream<List<QuranBookmark>> watchQuranBookmarks() =>
+      (select(quranBookmarks)..orderBy([
+            (t) => OrderingTerm(expression: t.surah),
+            (t) => OrderingTerm(expression: t.ayah),
+          ]))
+          .watch();
+
+  /// Adds a bookmark, or changes the color and note of the one of that verse.
+  Future<void> setQuranBookmark(
+    int surah,
+    int ayah, {
+    required int color,
+    required DateTime now,
+    String? note,
+  }) => into(quranBookmarks).insertOnConflictUpdate(
+    QuranBookmarksCompanion.insert(
+      surah: surah,
+      ayah: ayah,
+      color: color,
+      createdAt: now,
+      note: Value(note),
+    ),
+  );
+
+  Future<void> removeQuranBookmark(int surah, int ayah) => (delete(
+    quranBookmarks,
+  )..where((t) => t.surah.equals(surah) & t.ayah.equals(ayah))).go();
+
+  Stream<List<QuranReadingDay>> watchQuranReadingDays() => (select(
+    quranReadingDays,
+  )..orderBy([(t) => OrderingTerm(expression: t.day)])).watch();
+
+  /// Adds the verses [fromIndex] to [toIndex] to what was read on [day].
+  Future<void> addQuranReading(String day, int fromIndex, int toIndex) =>
+      transaction(() async {
+        final read = await (select(
+          quranReadingDays,
+        )..where((t) => t.day.equals(day))).getSingleOrNull();
+        await into(quranReadingDays).insertOnConflictUpdate(
+          QuranReadingDaysCompanion.insert(
+            day: day,
+            verses: (read?.verses ?? 0) + toIndex - fromIndex + 1,
+            fromIndex: read?.fromIndex ?? fromIndex,
+            toIndex: toIndex,
+          ),
+        );
+      });
+
+  /// The newest first.
+  Stream<List<Khatma>> watchKhatmas() =>
+      (select(khatmas)..orderBy([
+            (t) => OrderingTerm(expression: t.id, mode: OrderingMode.desc),
+          ]))
+          .watch();
+
+  /// Returns the id of the new khatma.
+  Future<int> addKhatma(KhatmasCompanion khatma) =>
+      into(khatmas).insert(khatma);
+
+  Future<void> updateKhatma(Khatma khatma) => update(khatmas).replace(khatma);
+
+  Future<void> removeKhatma(int id) =>
+      (delete(khatmas)..where((t) => t.id.equals(id))).go();
+
+  Stream<List<QuranMemoCard>> watchQuranMemoCards() => (select(
+    quranMemoCards,
+  )..orderBy([(t) => OrderingTerm(expression: t.dueDay)])).watch();
+
+  Future<void> saveQuranMemoCard(
+    int surah,
+    int fromAyah,
+    int toAyah, {
+    required int step,
+    required String dueDay,
+  }) => into(quranMemoCards).insertOnConflictUpdate(
+    QuranMemoCardsCompanion.insert(
+      surah: surah,
+      fromAyah: fromAyah,
+      toAyah: toAyah,
+      step: Value(step),
+      dueDay: dueDay,
+    ),
+  );
+
+  Future<void> removeQuranMemoCard(int surah, int fromAyah, int toAyah) =>
+      (delete(quranMemoCards)..where(
+            (t) =>
+                t.surah.equals(surah) &
+                t.fromAyah.equals(fromAyah) &
+                t.toAyah.equals(toAyah),
+          ))
+          .go();
 
   // Reading sessions.
 
