@@ -2,9 +2,11 @@ import 'dart:async';
 
 import 'package:adhkari/app/router.dart';
 import 'package:adhkari/core/content.dart';
+import 'package:adhkari/core/khatma_code.dart';
 import 'package:adhkari/core/platform.dart';
 import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/core/wird_code.dart';
+import 'package:adhkari/features/khatma/khatma_received_screen.dart';
 import 'package:adhkari/features/my_wird/sender.dart';
 import 'package:adhkari/features/reminders/link_opener.dart';
 import 'package:flutter/services.dart';
@@ -37,8 +39,9 @@ class WirdInbox {
 
   final Ref _ref;
 
-  /// Arrived, and not on the screen yet: the introduction goes first.
-  bool _waiting = false;
+  /// The preview of what arrived and is not on the screen yet: the
+  /// introduction goes first.
+  String? _waiting;
   VoidCallback? _stopListening;
 
   /// Listens for what other apps hand over, and takes what opened the app.
@@ -66,7 +69,11 @@ class WirdInbox {
       return false;
     }
     if (text == null) return false;
-    open(findWirdCode(text));
+    if (findKhatmaCode(text) case final khatma?) {
+      openKhatma(khatma);
+    } else {
+      open(findWirdCode(text));
+    }
     return true;
   }
 
@@ -80,11 +87,18 @@ class WirdInbox {
           if (content.byId(e.id) != null) e.id,
       });
     }
-    _waiting = true;
+    _waiting = AppRoutes.wirdReceived;
     _deliver();
   }
 
-  bool get _ready => _waiting && _ref.read(settingsProvider).onboarded;
+  /// As [open], for a part of a family khatma.
+  void openKhatma(KhatmaCodeResult result) {
+    _ref.read(receivedKhatmaProvider.notifier).show(result);
+    _waiting = AppRoutes.khatmaReceived;
+    _deliver();
+  }
+
+  bool get _ready => _waiting != null && _ref.read(settingsProvider).onboarded;
 
   void _deliver() {
     if (!_ready) return;
@@ -99,14 +113,14 @@ class WirdInbox {
             shown.last.matchedLocation == AppRoutes.onboarding) {
           return;
         }
-        _waiting = false;
+        final preview = _waiting!;
+        _waiting = null;
         _ref.read(linkOpenerProvider).makeWay();
         // A preview that is already open shows the new one.
-        if (shown.isNotEmpty &&
-            shown.last.matchedLocation == AppRoutes.wirdReceived) {
+        if (shown.isNotEmpty && shown.last.matchedLocation == preview) {
           return;
         }
-        router.push(AppRoutes.wirdReceived).ignore();
+        router.push(preview).ignore();
       })
       ..ensureVisualUpdate();
   }

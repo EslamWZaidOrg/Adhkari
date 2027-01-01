@@ -5,7 +5,11 @@ import 'package:adhkari/app/labels.dart';
 import 'package:adhkari/core/content.dart';
 import 'package:adhkari/core/database.dart';
 import 'package:adhkari/core/day_logic.dart';
+import 'package:adhkari/core/khatma.dart';
+import 'package:adhkari/core/quran.dart';
+import 'package:adhkari/core/quran_providers.dart';
 import 'package:adhkari/core/settings.dart';
+import 'package:adhkari/features/khatma/khatma_due.dart';
 import 'package:adhkari/features/session/session_controller.dart';
 import 'package:adhkari/l10n/generated/app_localizations.dart';
 import 'package:home_widget/home_widget.dart';
@@ -26,11 +30,14 @@ Future<Map<String, dynamic>> widgetData({
   required AppSettings settings,
   required ContentLibrary content,
   required DateTime now,
+  Future<QuranText> Function() quran = loadQuranText,
 }) async {
   final l10n = lookupAppLocalizations(settings.language.locale);
   final day = settings.dayKeyAt(now);
+  final khatma = await _khatmaLine(db, settings, l10n, now, quran);
   final sessions = await db.sessionsOn(day);
   return {
+    'khatma': ?khatma,
     'day': day,
     'morning_start': settings.bounds.morning,
     'evening_start': settings.bounds.evening,
@@ -69,6 +76,42 @@ Future<Map<String, dynamic>> widgetData({
             ),
           ),
     },
+  };
+}
+
+/// The line of the khatma, while one runs: [text] on the day it was made, and
+/// [later] on the days after it, from [from] on.
+Future<Map<String, String>?> _khatmaLine(
+  AppDatabase db,
+  AppSettings settings,
+  AppLocalizations l10n,
+  DateTime now,
+  Future<QuranText> Function() quran,
+) async {
+  final due = await khatmaDue(db, settings, now, quran);
+  if (due == null) return null;
+  final day = settings.dayKeyAt(now);
+  final parts = [
+    for (final k in due.running)
+      ?todayPart(
+        due.text,
+        k,
+        day: day,
+        secondsPerWord: settings.secondsPerWord,
+      ),
+  ];
+  final part = parts.where((p) => !p.done).firstOrNull ?? parts.firstOrNull;
+  if (part == null) return null;
+  return {
+    'from': due.from,
+    'day': day,
+    'text': part.done
+        ? l10n.khatmaWidgetDone
+        : l10n.khatmaWidget(
+            settings.number(due.text.pageOf(part.from)),
+            settings.number(due.text.pageOf(part.to)),
+          ),
+    'later': l10n.khatmaWidgetLater,
   };
 }
 

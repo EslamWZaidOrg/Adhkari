@@ -5,6 +5,7 @@ import 'package:adhkari/app/labels.dart';
 import 'package:adhkari/app/tokens.dart';
 import 'package:adhkari/app/widgets/widgets.dart';
 import 'package:adhkari/core/app_link.dart';
+import 'package:adhkari/core/khatma_code.dart';
 import 'package:adhkari/core/my_wird.dart';
 import 'package:adhkari/core/platform.dart';
 import 'package:adhkari/core/settings.dart';
@@ -351,6 +352,13 @@ class _WirdCodeSheetState extends ConsumerState<WirdCodeSheet> {
   }
 
   void _open() {
+    // A message of a family khatma may be pasted here too.
+    if (findKhatmaCode(_text.text) case final KhatmaPartCode khatma) {
+      final inbox = ref.read(wirdInboxProvider);
+      Navigator.pop(context);
+      inbox.openKhatma(khatma);
+      return;
+    }
     switch (findWirdCode(_text.text)) {
       case final SharedWird wird:
         final inbox = ref.read(wirdInboxProvider);

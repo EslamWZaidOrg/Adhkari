@@ -4,6 +4,7 @@ import 'package:adhkari/app/tokens.dart';
 import 'package:adhkari/app/widgets/widgets.dart';
 import 'package:adhkari/core/quran_providers.dart';
 import 'package:adhkari/core/settings.dart';
+import 'package:adhkari/features/khatma/khatma_card.dart';
 import 'package:adhkari/features/quran/quran_labels.dart';
 import 'package:adhkari/l10n/generated/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -11,12 +12,19 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// The compact way back into the Quran on the home screen. Nothing until
-/// something was read, and it never loads the text.
+/// something was read, and the text is only loaded while a khatma runs.
 class QuranHomeCard extends ConsumerWidget {
   const QuranHomeCard({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // While a khatma runs, its part of today takes this place.
+    if (homeKhatma(ref) case final khatma?) {
+      return Padding(
+        padding: const EdgeInsetsDirectional.only(top: 16),
+        child: KhatmaCard(khatma, leadsToKhatma: true),
+      );
+    }
     final place = ref.watch(quranPlaceProvider).value;
     if (place == null) return const SizedBox.shrink();
     final l10n = AppLocalizations.of(context);

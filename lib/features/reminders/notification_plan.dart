@@ -7,6 +7,9 @@ import 'package:adhkari/core/content.dart';
 import 'package:adhkari/core/database.dart';
 import 'package:adhkari/core/day_logic.dart';
 import 'package:adhkari/core/my_wird.dart';
+import 'package:adhkari/core/quran.dart';
+import 'package:adhkari/core/quran_providers.dart';
+import 'package:adhkari/features/khatma/khatma_due.dart';
 import 'package:adhkari/core/prayer_times.dart';
 import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/features/reminders/message_planner.dart';
@@ -36,9 +39,11 @@ const quietTo = 6 * 60;
 /// How far a notification is moved, at most, to keep apart from the others.
 const _reach = 120;
 
-/// Ids from 1700 (after the prayers), 1800 (my wird) and 1900 (reviews).
+/// Ids from 1700 (after the prayers), 1800 (my wird), 1840 (the khatma) and
+/// 1900 (reviews).
 const _afterBase = 1700;
 const _myWirdBase = 1800;
+const _khatmaBase = 1840;
 const _memoBase = 1900;
 const _afterIdDays = 20;
 const _idDays = 40;
@@ -56,6 +61,8 @@ class ReminderFacts {
     this.myWirdFinished = false,
     this.firstReviewDay,
     this.seed = 0,
+    this.khatmaFrom,
+    this.khatmaDone = false,
   });
 
   /// The wirds finished today.
@@ -70,6 +77,13 @@ class ReminderFacts {
 
   /// The order of the suggested texts.
   final int seed;
+
+  /// The first day on which a running khatma has something to read, if one
+  /// runs.
+  final String? khatmaFrom;
+
+  /// Today's part of every running khatma was read.
+  final bool khatmaDone;
 }
 
 Future<ReminderFacts> loadReminderFacts({
@@ -77,6 +91,7 @@ Future<ReminderFacts> loadReminderFacts({
   required AppSettings settings,
   required ContentLibrary content,
   required DateTime now,
+  Future<QuranText> Function() quran = loadQuranText,
 }) async {
   final day = settings.dayKeyAt(now);
   final wird = resolveMyWird(content, await db.myWird());
@@ -88,7 +103,13 @@ Future<ReminderFacts> loadReminderFacts({
       firstReview = card.dueDay;
     }
   }
+  // The text is only read when a reminder of a khatma is wanted.
+  final khatma = settings.khatmaReminder.enabled
+      ? await khatmaDue(db, settings, now, quran)
+      : null;
   return ReminderFacts(
+    khatmaFrom: khatma?.from,
+    khatmaDone: khatma?.done ?? false,
     completed: await db.completedOn(day),
     myWirdSize: wird.length,
     myWirdFinished: wird.every((e) {
@@ -115,6 +136,10 @@ class ReviewsDue {
   const ReviewsDue();
 }
 
+class KhatmaDue {
+  const KhatmaDue();
+}
+
 class Planned {
   const Planned(this.id, this.at, this.source);
 
@@ -124,8 +149,8 @@ class Planned {
   final DateTime at;
 
   /// A [PlannedPrayer], [PlannedSeason], [PlannedReminder], [AfterPrayerDue],
-  /// [MyWirdDue], [ReviewsDue], [PlannedShare], [PlannedMessage] or
-  /// [PlannedNudge].
+  /// [MyWirdDue], [ReviewsDue], [KhatmaDue], [PlannedShare],
+  /// [PlannedMessage] or [PlannedNudge].
   final Object source;
 }
 
@@ -170,6 +195,7 @@ List<Planned> planAll({
           facts.firstReviewDay != null &&
           facts.firstReviewDay!.compareTo(key) <= 0,
     ),
+    ..._khatma(now, settings, facts),
     for (final s in allShares(now, settings, content)) Planned(s.id, s.at, s),
     for (final m in allMessages(
       now,
@@ -250,6 +276,36 @@ Iterable<Planned> _afterPrayers(
   }
 }
 
+/// The one reminder a day of the khatma, at its time or after its prayer.
+Iterable<Planned> _khatma(
+  DateTime now,
+  AppSettings settings,
+  ReminderFacts facts,
+) sync* {
+  final reminder = settings.khatmaReminder;
+  final from = facts.khatmaFrom;
+  if (!reminder.enabled || from == null) return;
+  final today = settings.dayKeyAt(now);
+  final city = settings.prayer;
+  for (var i = -1; i < extraDays; i++) {
+    final date = DateTime(now.year, now.month, now.day + i);
+    final prayer = reminder.prayer;
+    final at = city != null && prayer != null
+        ? city.timesOn(date)[prayer]!.add(Duration(minutes: reminder.offset))
+        : DateTime(
+            date.year,
+            date.month,
+            date.day,
+            reminder.minute ~/ 60,
+            reminder.minute % 60,
+          );
+    final key = settings.dayKeyAt(at);
+    if (key.compareTo(from) < 0 || facts.khatmaDone && key == today) continue;
+    final id = _khatmaBase + daysBetween('2000-01-01', dayKey(date)) % _idDays;
+    yield Planned(id, at, const KhatmaDue());
+  }
+}
+
 /// A reminder at the same time every day on which [wanted] says so.
 Iterable<Planned> _daily(
   DateTime now,
@@ -281,7 +337,7 @@ int _rank(Object source) => switch (source) {
   PlannedReminder() => 2,
   AfterPrayerDue() => 3,
   MyWirdDue() => 4,
-  ReviewsDue() => 5,
+  ReviewsDue() || KhatmaDue() => 5,
   PlannedShare() => 6,
   PlannedMessage() => 7,
   PlannedNudge(dhikr: null) => 8,

@@ -48,6 +48,9 @@ final _routes = {
   'listening': AppRoutes.listen,
   'reciters': AppRoutes.listenReciters,
   'downloads': AppRoutes.listenDownloads,
+  'khatma': AppRoutes.khatma,
+  'new khatma': AppRoutes.khatmaNew,
+  'family khatma': AppRoutes.khatmaFamily,
   'quran reader': AppRoutes.quranRead(const VerseRef(1, 1)),
   'quran reader, deep in a surah': AppRoutes.quranRead(const VerseRef(13, 15)),
 };

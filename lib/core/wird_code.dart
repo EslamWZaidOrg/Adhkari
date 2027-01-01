@@ -106,7 +106,7 @@ String? encodeWirdCode(List<WirdCodeEntry> entries, {String name = ''}) {
   }
   final body = bytes.takeBytes();
   final code = base64Url
-      .encode([...body, ..._checksum(body)])
+      .encode([...body, ...codeChecksum(body)])
       .replaceAll('=', '');
   return code.length > maxWirdCodeLength ? null : code;
 }
@@ -123,7 +123,7 @@ WirdCodeResult decodeWirdCode(String code) {
     final bytes = base64Url.decode(base64Url.normalize(code));
     if (bytes.length < 5) return damaged;
     final body = Uint8List.sublistView(bytes, 0, bytes.length - 4);
-    final checksum = _checksum(body);
+    final checksum = codeChecksum(body);
     for (var i = 0; i < 4; i++) {
       if (bytes[body.length + i] != checksum[i]) return damaged;
     }
@@ -280,8 +280,8 @@ class _Reader {
   };
 }
 
-/// CRC-32 as used by zip, in four bytes.
-Uint8List _checksum(List<int> bytes) {
+/// CRC-32 as used by zip, in four bytes. The codes of a khatma end with it too.
+Uint8List codeChecksum(List<int> bytes) {
   var crc = 0xFFFFFFFF;
   for (final byte in bytes) {
     crc ^= byte;

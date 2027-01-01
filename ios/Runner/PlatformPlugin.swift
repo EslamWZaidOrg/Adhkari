@@ -48,9 +48,10 @@ final class PlatformPlugin: NSObject, FlutterPlugin, FlutterSceneLifeCycleDelega
     take(urlContexts)
   }
 
-  /// Only wirds of someone else; the links of the widget are the widget plugin's.
+  /// Only a wird or a khatma of someone else; the links of the widget are the
+  /// widget plugin's.
   private func take(_ contexts: Set<UIOpenURLContext>?) -> Bool {
-    guard let url = contexts?.first(where: { $0.url.scheme == "adhkari" && $0.url.host == "wird" })?
+    guard let url = contexts?.first(where: { $0.url.scheme == "adhkari" && ["wird", "khatma"].contains($0.url.host) })?
       .url
     else { return false }
     incoming = url.absoluteString

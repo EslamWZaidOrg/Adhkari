@@ -9,6 +9,8 @@ const VERSION = '1.10.1';
 // The code of a wird sent by a friend comes after "#w=", so it never reaches a
 // server. Nothing but these characters is accepted.
 const WIRD = /^#w=([A-Za-z0-9_-]{1,6000})$/;
+// A part of a family khatma comes after "#k=".
+const KHATMA = /^#k=([A-Za-z0-9_-]{1,400})$/;
 
 const english = {
   skip: 'Skip to the content',
@@ -74,6 +76,12 @@ const english = {
   codeLabel: 'The code of the wird',
   noApp: 'Do not have the app yet?',
   broken: 'This wird link is not complete. Ask whoever sent it to send it again.',
+  khatmaTitle: 'Someone sent you a part of a family khatma',
+  khatmaFrom: '{name} sent you a part of a family khatma, and asks: pray for me',
+  khatmaDoneTitle: 'Someone finished their part of the family khatma',
+  khatmaDone: '{name} finished their part of the family khatma',
+  khatmaBody: 'Open it in the Adhkari app, or copy its code.',
+  khatmaBroken: 'This khatma link is not complete. Ask whoever sent it to send it again.',
 };
 
 const $ = (selector) => document.querySelector(selector);
@@ -85,6 +93,12 @@ const arabic = {
   apple: 'حمّله من App Store',
   wirdFrom: '{name} بعتلك ورد، وبيقولك ادعيلي',
   dhikrFrom: '{name} بعتلك ذكر، وبيقولك ادعيلي',
+  khatmaTitle: 'حد بعتلك جزء في ختمة العيلة',
+  khatmaFrom: '{name} بعتلك جزء في ختمة العيلة، وبيقولك ادعيلي',
+  khatmaDoneTitle: 'حد خلص جزءه في ختمة العيلة',
+  khatmaDone: '{name} خلص جزءه في ختمة العيلة',
+  khatmaBody: 'افتحه في تطبيق أذكاري، أو انسخ الكود.',
+  khatmaBroken: 'لينك الختمة ده مش كامل. اطلب من اللي بعتهولك يبعته تاني.',
   copied: 'اتنسخ',
   copyFailed: 'حدّد الكود اللي تحت وانسخه.',
   linkCopied: 'اللينك اتنسخ',
@@ -160,21 +174,46 @@ function showDownload() {
   }
 }
 
+// A name as it may be shown: one line, without control characters.
+function clean(bytes) {
+  const name = new TextDecoder('utf-8', { fatal: true })
+    .decode(bytes)
+    .replace(/\s+/g, ' ')
+    .replace(/(?![\u200C\u200D])[\p{Cc}\p{Cf}\p{Cs}]/gu, '')
+    .trim();
+  return [...name].slice(0, 30).join('');
+}
+
+function bytesOf(code) {
+  return Uint8Array.from(atob(code.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
+}
+
+// Who sent a part of a khatma, and whether it says that the part was read, as
+// lib/core/khatma_code.dart writes it: "K", a version, the kind, six bytes of
+// id, the title and the name, each after its length. Null for anything else.
+function khatmaSender(code) {
+  try {
+    const bytes = bytesOf(code);
+    const title = 10 + bytes[9];
+    const end = title + 1 + bytes[title];
+    // The part, the juz, the day and a checksum close the code.
+    if (bytes[0] !== 0x4b || bytes[1] !== 1 || bytes[2] > 1 || !(end <= bytes.length - 10)) return null;
+    return { name: clean(bytes.subarray(title + 1, end)), done: bytes[2] === 1 };
+  } catch {
+    return null;
+  }
+}
+
 // The name the sender typed, and whether one dhikr came, read from the code as
 // lib/core/wird_code.dart writes it: a version, the length of the name, the
 // name, then the number of adhkar. Null for anything else.
 function sender(code) {
   try {
-    const bytes = Uint8Array.from(atob(code.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
+    const bytes = bytesOf(code);
     const end = 2 + bytes[1];
     // A checksum of four bytes closes the code.
     if (bytes[0] !== 1 || !(end < bytes.length - 4)) return null;
-    const name = new TextDecoder('utf-8', { fatal: true })
-      .decode(bytes.subarray(2, end))
-      .replace(/\s+/g, ' ')
-      .replace(/(?![\u200C\u200D])[\p{Cc}\p{Cf}\p{Cs}]/gu, '')
-      .trim();
-    return { name: [...name].slice(0, 30).join(''), one: bytes[end] === 1 };
+    return { name: clean(bytes.subarray(2, end)), one: bytes[end] === 1 };
   } catch {
     return null;
   }
@@ -183,26 +222,39 @@ function sender(code) {
 let code = null;
 
 function showWird() {
-  const match = WIRD.exec(location.hash);
+  const khatma = KHATMA.exec(location.hash);
+  const match = khatma || WIRD.exec(location.hash);
+  const kind = khatma ? 'khatma' : 'wird';
   code = match ? match[1] : null;
   $('#wird').hidden = !code;
-  $('#broken').hidden = !!code || !location.hash.startsWith('#w=');
+  const ofKhatma = location.hash.startsWith('#k=');
+  $('#broken').hidden = !!code || !(ofKhatma || location.hash.startsWith('#w='));
+  $('#broken').textContent = t(ofKhatma ? 'khatmaBroken' : 'broken');
   $('#copied').textContent = '';
   $('#code').hidden = true;
   if (!code) return;
   // The name is from anyone: it is only ever set as text.
-  const who = sender(code);
-  $('#wird-title').textContent = who?.name
-    ? t(who.one ? 'dhikrFrom' : 'wirdFrom').replace('{name}', () => who.name)
-    : t('wirdTitle');
+  let title;
+  if (khatma) {
+    const who = khatmaSender(code);
+    const key = who?.done ? ['khatmaDone', 'khatmaDoneTitle'] : ['khatmaFrom', 'khatmaTitle'];
+    title = who?.name ? t(key[0]).replace('{name}', () => who.name) : t(key[1]);
+  } else {
+    const who = sender(code);
+    title = who?.name
+      ? t(who.one ? 'dhikrFrom' : 'wirdFrom').replace('{name}', () => who.name)
+      : t('wirdTitle');
+  }
+  $('#wird-title').textContent = title;
+  $('#wird-body').textContent = t(khatma ? 'khatmaBody' : 'wirdBody');
   const android = /Android/i.test(navigator.userAgent);
   const apple = /iPhone|iPad|iPod/i.test(navigator.userAgent);
   $('#open').hidden = !android && !apple;
   $('#android-only').hidden = android || apple;
   // Only the checked characters go into the address, and nowhere as markup.
   $('#open').href = apple
-    ? `adhkari://wird/${code}`
-    : `intent://wird/${code}#Intent;scheme=adhkari;package=app.adhkari.android;end`;
+    ? `adhkari://${kind}/${code}`
+    : `intent://${kind}/${code}#Intent;scheme=adhkari;package=app.adhkari.android;end`;
   $('#code').value = code;
 }
 

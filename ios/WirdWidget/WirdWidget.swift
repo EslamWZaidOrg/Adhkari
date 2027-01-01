@@ -18,6 +18,13 @@ struct WirdData: Decodable {
     let started: Bool
     let completed: Bool
   }
+  struct Khatma: Decodable {
+    let from: String
+    let day: String
+    let text: String
+    let later: String
+  }
+  let khatma: Khatma?
   let day: String
   let morning_start: Int
   let evening_start: Int
@@ -64,6 +71,7 @@ struct WirdEntry: TimelineEntry {
   var title = "افتح أذكاري"
   var progress: String?
   var action: String?
+  var khatma: String?
   var link: URL?
   /// How much of the wird is read, from 0 to 1, for the lock screen.
   var fraction = 0.0
@@ -86,6 +94,10 @@ struct WirdEntry: TimelineEntry {
     else { return entry }
 
     let day = minute < morning ? calendar.date(byAdding: .day, value: -1, to: date)! : date
+    // Today's part of the khatma, or a general word on a day the app has not seen.
+    if let khatma = data.khatma, dayKey(day) >= khatma.from {
+      entry.khatma = khatma.day == dayKey(day) ? khatma.text : khatma.later
+    }
     let progress = data.day == dayKey(day) ? data.progress[kind] : nil
     let done = progress?.done ?? 0
     let total = progress?.total ?? wird.full_total
@@ -163,6 +175,9 @@ struct LockView: View {
           Text(progress).font(.caption).lineLimit(1)
           ProgressView(value: entry.fraction)
         }
+        if let khatma = entry.khatma {
+          Text(khatma).font(.caption2).lineLimit(1)
+        }
       }
       .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -206,6 +221,9 @@ struct WirdView: View {
         .lineLimit(2)
       if let progress = entry.progress {
         Text(progress).font(.subheadline).foregroundColor(muted).lineLimit(1)
+      }
+      if let khatma = entry.khatma {
+        Text(khatma).font(.caption).foregroundColor(muted).lineLimit(1)
       }
       if let action = entry.action {
         Text(action)

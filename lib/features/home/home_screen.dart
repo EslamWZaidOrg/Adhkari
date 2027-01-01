@@ -9,6 +9,7 @@ import 'package:adhkari/core/clock.dart';
 import 'package:adhkari/core/content.dart';
 import 'package:adhkari/core/day_logic.dart';
 import 'package:adhkari/core/quran_providers.dart';
+import 'package:adhkari/features/khatma/khatma_card.dart';
 import 'package:adhkari/features/quran/quran_home_card.dart';
 import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/features/home/hero_card.dart';
@@ -48,7 +49,8 @@ class HomeScreen extends ConsumerWidget {
     ];
     final shared = ref.watch(suggestionProvider).value;
     // The card of the Quran takes the place of its shortcut.
-    final readQuran = ref.watch(quranPlaceProvider).value != null;
+    final readQuran =
+        ref.watch(quranPlaceProvider).value != null || homeKhatma(ref) != null;
 
     return Scaffold(
       body: SafeArea(

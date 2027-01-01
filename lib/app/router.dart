@@ -9,6 +9,11 @@ import 'package:adhkari/features/quran/quran_reader_screen.dart';
 import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/features/dhikr/dhikr_screen.dart';
 import 'package:adhkari/features/home/home_screen.dart';
+import 'package:adhkari/features/khatma/family_screen.dart';
+import 'package:adhkari/features/khatma/khatma_done_screen.dart';
+import 'package:adhkari/features/khatma/khatma_received_screen.dart';
+import 'package:adhkari/features/khatma/khatma_screen.dart';
+import 'package:adhkari/features/khatma/khatma_start_screen.dart';
 import 'package:adhkari/features/library/library_screen.dart';
 import 'package:adhkari/features/listen/downloads_screen.dart';
 import 'package:adhkari/features/listen/listen_data.dart';
@@ -57,6 +62,13 @@ abstract final class AppRoutes {
   static const listen = '/listen';
   static const listenReciters = '/listen/reciters';
   static const listenDownloads = '/listen/downloads';
+  static const khatma = '/khatma';
+  static const khatmaNew = '/khatma/new';
+  static const khatmaFamily = '/khatma/family';
+  static const khatmaReceived = '/khatma-received';
+  static String khatmaEdit(int id) => '$khatmaNew?edit=$id';
+  static String khatmaDone(int id) => '$khatma/done/$id';
+  static String khatmaFamilyOf(String id) => '$khatmaFamily/$id';
 
   /// The prayer tab. [prayerTimes] is the same screen pushed over another one.
   static const prayerTab = '/prayer';
@@ -199,6 +211,32 @@ final routerProvider = Provider<GoRouter>((ref) {
         AppRoutes.listenDownloads,
         (_) => const DownloadsScreen(),
         redirect: needsListening,
+      ),
+      _page(AppRoutes.khatma, (_) => const KhatmaScreen()),
+      _page(
+        AppRoutes.khatmaNew,
+        (state) => KhatmaStartScreen(
+          editId: int.tryParse(state.uri.queryParameters['edit'] ?? ''),
+        ),
+      ),
+      _page(
+        '${AppRoutes.khatma}/done/:id',
+        (state) =>
+            KhatmaDoneScreen(int.tryParse(state.pathParameters['id']!) ?? 0),
+      ),
+      _page(AppRoutes.khatmaFamily, (_) => const FamilyKhatmaScreen()),
+      _page(
+        '${AppRoutes.khatmaFamily}/:id',
+        (state) => FamilyDetailScreen(state.pathParameters['id']!),
+      ),
+      _page(
+        AppRoutes.khatmaReceived,
+        (_) => const KhatmaReceivedScreen(),
+        redirect: (context, _) =>
+            ProviderScope.containerOf(context).read(receivedKhatmaProvider) ==
+                null
+            ? AppRoutes.home
+            : null,
       ),
       _page(AppRoutes.memorize, (_) => const SavedScreen(memorize: true)),
       _page(AppRoutes.myWird, (_) => const MyWirdScreen()),

@@ -10,6 +10,7 @@ import 'package:adhkari/app/theme.dart';
 import 'package:adhkari/core/clock.dart';
 import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/core/sync.dart';
+import 'package:adhkari/features/khatma/khatma_providers.dart';
 import 'package:adhkari/features/my_wird/incoming_wird.dart';
 import 'package:adhkari/features/prayer/locate.dart';
 import 'package:adhkari/features/reminders/link_opener.dart';
@@ -62,6 +63,11 @@ class _AdhkariAppState extends ConsumerState<AdhkariApp> {
         _sync();
       },
     );
+    // The reminder and the widget follow the khatma, however it changes: by
+    // reading, by hand, or by a new plan.
+    ref.listenManual(khatmasProvider, (before, after) {
+      if (before?.value != null && after.value != null) _sync();
+    });
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _sync();
       _relocate();

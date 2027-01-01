@@ -21,6 +21,7 @@ sealed class NotificationTarget {
     }
     if (payload == myWirdPayload) return const MyWirdTarget();
     if (payload == memorizePayload) return const MemorizeTarget();
+    if (payload == khatmaPayload) return const KhatmaTarget();
     final kind = WirdKind.fromCategory(payload);
     if (kind != null) return WirdTarget(kind);
     final colon = payload.indexOf(':');
@@ -41,6 +42,7 @@ sealed class NotificationTarget {
   static String adhanPayload(PrayerSound sound) => 'adhan:${sound.name}';
   static const myWirdPayload = 'mywird';
   static const memorizePayload = 'memorize';
+  static const khatmaPayload = 'khatma';
   static String dhikrPayload(String id) => 'dhikr:$id';
   static String sharePayload(String id) => 'share:$id';
   static String libraryPayload([String id = '']) => 'library:$id';
@@ -98,6 +100,11 @@ class PrayerTarget extends NotificationTarget {
 /// The wird of the user.
 class MyWirdTarget extends NotificationTarget {
   const MyWirdTarget();
+}
+
+/// The khatma and today's part of it.
+class KhatmaTarget extends NotificationTarget {
+  const KhatmaTarget();
 }
 
 /// The reviews that are due.
