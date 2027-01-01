@@ -36,7 +36,8 @@ Khatma
 
 Prayer
 • Prayer times and the qibla for your city or your location, worked out on your device.
-• A full adhan for the prayers you choose, or a short tone, or nothing. The adhan does not play while the phone is silent or on do not disturb.
+• A full adhan at every prayer, on from the start: it sounds once you chose your city and allowed notifications, also on a silent phone. You can choose a short tone or switch it off.
+• A short spoken dhikr through the day, on from the start; you can switch it off.
 • A quiet notification on the lock screen, if you want it.
 
 Ramadan and Friday
