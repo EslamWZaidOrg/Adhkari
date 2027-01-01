@@ -102,6 +102,16 @@
                 <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED"/>
             </intent-filter>
         </receiver>
+        <!-- A push also sets the alarms of the adhan and the dhikr again. Only
+             Google's push service may send this. -->
+        <receiver
+            android:name=".PushRearmReceiver"
+            android:exported="true"
+            android:permission="com.google.android.c2dm.permission.SEND">
+            <intent-filter>
+                <action android:name="com.google.android.c2dm.intent.RECEIVE"/>
+            </intent-filter>
+        </receiver>
         <!-- Asks the library for news and keeps the reminders planned. -->
         <service
             android:name=".LibraryNewsJob"

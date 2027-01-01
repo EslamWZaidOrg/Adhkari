@@ -10,6 +10,7 @@ import 'package:adhkari/core/clock.dart';
 import 'package:adhkari/core/host.dart';
 import 'package:adhkari/core/prayer_times.dart';
 import 'package:adhkari/core/settings.dart';
+import 'package:adhkari/features/always/sounds_card.dart';
 import 'package:adhkari/features/remote/remote_app.dart';
 import 'package:adhkari/features/remote/remote_state.dart';
 import 'package:adhkari/features/reminders/adhan_plan.dart';
@@ -329,6 +330,7 @@ class _AdhanScreenState extends ConsumerState<AdhanScreen> {
           AppSpacing.unit * 4,
         ),
         children: [
+          const LastAdhanCard(),
           if (!recorded.on) ...[
             Text(
               [

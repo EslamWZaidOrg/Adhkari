@@ -1024,7 +1024,7 @@
   "voiceStop": "Stop",
   "voiceTry": "Try it now",
   "voiceTryQuiet": "The notification arrived without sound, because the phone is silent or busy.",
-  "voiceTryNoVoice": "The notification arrived, but there is no Arabic voice to read it.",
+  "voiceTryNoVoice": "The notification arrived with a tone, because there is no Arabic voice to read it.",
   "voiceTryBlocked": "It could not be shown. Check that notifications are on and that you are not in a call.",
   "voiceRulesAndroid": "A silent phone and Do Not Disturb stay quiet. Nothing is said during a call, the Quran or the adhan, nor in the first 10 minutes of a prayer time.",
   "voiceExactNote": "To have it on time, allow exact alarms.",

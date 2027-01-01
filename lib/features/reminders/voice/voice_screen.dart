@@ -12,6 +12,8 @@ import 'package:adhkari/core/host.dart';
 import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/core/sync.dart';
 import 'package:adhkari/core/voice_settings.dart';
+import 'package:adhkari/features/always/always_providers.dart';
+import 'package:adhkari/features/always/sounds_card.dart';
 import 'package:adhkari/features/reminders/notification_plan.dart';
 import 'package:adhkari/features/reminders/on_time.dart';
 import 'package:adhkari/features/reminders/reminder_editor.dart';
@@ -267,6 +269,8 @@ class _VoiceScreenState extends ConsumerState<VoiceScreen> {
     ];
     final exact = ref.watch(exactAlarmsAllowedProvider).value ?? true;
     final cover = ref.watch(voiceCoverProvider).value;
+    final last = ref.watch(aliveStateProvider).value?.voice;
+    final held = voiceHeldBack(l10n, last?.result);
     final theme = Theme.of(context).textTheme;
     final note = theme.bodyMedium?.copyWith(
       color: context.colors.textSecondary,
@@ -303,6 +307,13 @@ class _VoiceScreenState extends ConsumerState<VoiceScreen> {
             ],
           ),
           const VoiceStatus(),
+          if (voice.enabled && voice.speak && held != null) ...[
+            gap,
+            Text(
+              l10n.alwaysLastVoice(l10n.timeOf(last!.at, settings), held),
+              style: note,
+            ),
+          ],
           if (voice.enabled && !isIOS && !exact) ...[
             gap,
             Text(l10n.voiceExactNote, style: note),

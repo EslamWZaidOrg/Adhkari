@@ -25,6 +25,7 @@ class WirdWidgetProvider : HomeWidgetProvider() {
         appWidgetIds: IntArray,
         widgetData: SharedPreferences,
     ) {
+        KeepAlive.rearm(context)
         val views = try {
             widgetData.getString("wird", null)?.let { draw(context, JSONObject(it)) }
         } catch (_: JSONException) {
