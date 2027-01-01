@@ -3,6 +3,7 @@ import 'dart:io';
 import 'src/arabic.dart';
 import 'src/csv.dart';
 import 'src/hadeethenc.dart';
+import 'src/prayer_guide.dart';
 import 'src/record.dart';
 
 /// Copies the rows we need out of the full HadeethEnc files, unmodified.
@@ -16,7 +17,10 @@ void main(List<String> args) {
   final [arabicPath, englishPath] = args;
   final arabic = decodeCsv(File(arabicPath).readAsStringSync());
   final english = decodeCsv(File(englishPath).readAsStringSync());
-  final selected = selectedHadiths(readJson(Paths.hadithSelection));
+  final selected = {
+    ...selectedHadiths(readJson(Paths.hadithSelection)),
+    ...guideHadiths(readJson(guideSelection)),
+  };
 
   // Hadiths that resemble our morning and evening adhkar, for the reviewer.
   final textColumn = arabic
