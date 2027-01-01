@@ -1,0 +1,292 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { isQuiet, pushDue, targets } from '../src/app';
+import { assertion, forgetToken } from '../src/push';
+import { call, client, signIn, testEnv, type Client } from './helpers';
+
+// Neutral words only: no religious text belongs in a test.
+const draft = (extra: Record<string, unknown> = {}) => ({
+  kind: 'news',
+  titleAr: 'عنوان تجريبي',
+  bodyAr: 'نص تجريبي',
+  platform: 'all',
+  religious: false,
+  endsAt: new Date(Date.now() + 5 * 86400_000).toISOString(),
+  ...extra,
+});
+const confirmed = (d: Record<string, unknown>) => ({
+  ...d,
+  confirm: { title: d.titleAr, platform: d.platform, startsAt: d.startsAt ?? '' },
+});
+/** Noon in Cairo, [days] from now. */
+const noon = (days: number) => {
+  const day = new Date(Date.now() + days * 86400_000).toISOString().slice(0, 10);
+  return `${day}T10:00:00.000Z`;
+};
+const later = (days: number, extra: Record<string, unknown> = {}) =>
+  confirmed(draft({ notify: true, startsAt: noon(days), endsAt: noon(days + 3), ...extra }));
+
+const pair = (await crypto.subtle.generateKey(
+  { name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' },
+  true,
+  ['sign', 'verify'],
+)) as CryptoKeyPair;
+const der = (await crypto.subtle.exportKey('pkcs8', pair.privateKey)) as ArrayBuffer;
+// Made for this run only.
+const key = `-----BEGIN PRIVATE KEY-----\n${btoa(String.fromCharCode(...new Uint8Array(der)))}\n-----END PRIVATE KEY-----\n`;
+const secret = JSON.stringify({ project_id: 'test-project', client_email: 'push@test-project.iam.gserviceaccount.com', private_key: key });
+
+const doc = async () => (await (await call('/v1/app')).json()) as any;
+
+let admin: Client;
+beforeEach(async () => {
+  admin = await signIn();
+});
+afterEach(() => {
+  delete testEnv.FCM_SERVICE_ACCOUNT;
+  forgetToken();
+  vi.restoreAllMocks();
+  vi.useRealTimers();
+});
+
+describe('the document of the app', () => {
+  it('is empty, cached by its tag and the same for everybody', async () => {
+    const first = await call('/v1/app');
+    expect(await first.clone().json()).toEqual({ schema: 1, messages: [], switches: {}, hijri: [], latest: {} });
+    const etag = first.headers.get('ETag')!;
+    expect(first.headers.get('Cache-Control')).toContain('public');
+    expect((await call('/v1/app', { headers: { 'If-None-Match': etag } })).status).toBe(304);
+    await admin.api('POST', 'messages', draft());
+    expect((await call('/v1/app', { headers: { 'If-None-Match': etag } })).status).toBe(200);
+  });
+
+  it('has a message from its start to its end or until it is stopped', async () => {
+    const { message } = await admin.api('POST', 'messages', draft({ action: { type: 'screen', value: 'qibla' } }));
+    await admin.api('POST', 'messages', draft({ startsAt: noon(2), endsAt: noon(3) }));
+    expect((await doc()).messages).toEqual([
+      expect.objectContaining({ id: message.id, notify: false, push: false, action: { type: 'screen', value: 'qibla' } }),
+    ]);
+    await admin.api('POST', `messages/${message.id}/stop`, {});
+    expect((await doc()).messages).toEqual([]);
+    const { messages } = await admin.api('GET', 'messages');
+    expect(messages.find((m: any) => m.id === message.id)).toMatchObject({ stoppedBy: 'owner', createdBy: 'owner' });
+    await admin.api('PUT', `messages/${message.id}`, draft(), 409);
+  });
+});
+
+describe('what a message must be', () => {
+  it.each([
+    [{ kind: 'ad' }, 'kind'],
+    [{ titleAr: '' }, 'titleAr'],
+    [{ titleAr: 'ا'.repeat(61) }, 'titleAr'],
+    [{ bodyAr: 'ا'.repeat(301) }, 'bodyAr'],
+    [{ titleEn: 'Only a title' }, 'bodyEn'],
+    [{ platform: 'web' }, 'platform'],
+    [{ minVersion: '1.2' }, 'minVersion'],
+    [{ minVersion: '2.0.0', maxVersion: '1.0.0' }, 'maxVersion'],
+    [{ endsAt: '2020-01-01T00:00:00Z' }, 'endsAt'],
+    [{ action: { type: 'web', value: 'https://example.org' } }, 'action'],
+    [{ action: { type: 'screen', value: 'https://example.org' } }, 'action'],
+    [{ action: { type: 'item', value: 'nothing' } }, 'action'],
+  ])('refuses %o', async (bad, field) => {
+    const answer = await admin.api('POST', 'messages', draft(bad), 422);
+    expect(answer.field).toBe(field);
+  });
+
+  it('asks for source, reviewer and tick when it holds religious text', async () => {
+    const plain = draft({ religious: undefined });
+    expect((await admin.api('POST', 'messages', plain, 422)).missing).toEqual(['source', 'reviewedBy', 'review']);
+    expect((await admin.api('POST', 'messages', draft({ bodyAr: 'نص \ufdfa' }), 422)).error).toBe('cannot_publish');
+    await admin.api('POST', 'messages', { ...plain, source: 'test source', reviewedBy: 'test', reviewConfirmed: true });
+    expect((await doc()).messages[0].source).toBe('test source');
+  });
+
+  it('is for managers only', async () => {
+    await admin.api('POST', 'admins', { username: 'reader', password: 'reader password 1', role: 'reviewer', current: 'correct horse battery' });
+    const login = await call('/admin/api/login', { method: 'POST', body: { username: 'reader', password: 'reader password 1' } });
+    const reviewer = client(login.headers.get('Set-Cookie')!.split(';')[0]);
+    for (const [method, path] of [
+      ['GET', 'messages'], ['POST', 'messages'], ['POST', 'messages/test'], ['PUT', 'messages/x'], ['POST', 'messages/x/stop'],
+      ['GET', 'app'], ['PUT', 'app/switches'], ['PUT', 'app/hijri'], ['PUT', 'app/latest'],
+    ]) {
+      await reviewer.api(method, path, method === 'GET' ? undefined : {}, 403);
+    }
+    expect((await call('/admin/api/messages')).status).toBe(401);
+  });
+});
+
+describe('a notification', () => {
+  it('asks to be confirmed with its title, audience and time', async () => {
+    const d = draft({ notify: true, startsAt: noon(1), endsAt: noon(2) });
+    expect((await admin.api('POST', 'messages', d, 409)).error).toBe('confirm_needed');
+    const other = { ...confirmed(d), platform: 'android' };
+    expect((await admin.api('POST', 'messages', other, 409)).error).toBe('confirm_needed');
+    await admin.api('POST', 'messages', confirmed(d));
+  });
+
+  it('is at most one a day, whoever it is for', async () => {
+    await admin.api('POST', 'messages', later(1, { platform: 'android' }));
+    const second = await admin.api('POST', 'messages', later(1, { platform: 'ios' }), 409);
+    expect(second.error).toBe('one_a_day');
+    const { message } = await admin.api('POST', 'messages', later(2));
+    expect((await admin.api('PUT', `messages/${message.id}`, { ...later(1), baseUpdatedAt: message.updatedAt }, 409)).error).toBe('one_a_day');
+    // A card needs no day of its own.
+    await admin.api('POST', 'messages', draft({ startsAt: noon(1), endsAt: noon(2) }));
+  });
+
+  it('that was stopped before it was due gives its day back', async () => {
+    const { message } = await admin.api('POST', 'messages', later(1));
+    await admin.api('POST', `messages/${message.id}/stop`, {});
+    await admin.api('POST', 'messages', later(1));
+  });
+
+  it('is never due between 23:00 and 07:00 in Cairo', async () => {
+    // Cairo is two hours ahead of UTC in winter.
+    expect(isQuiet(Date.parse('2027-01-10T21:00:00Z'))).toBe(true);
+    expect(isQuiet(Date.parse('2027-01-10T20:59:00Z'))).toBe(false);
+    expect(isQuiet(Date.parse('2027-01-10T04:59:00Z'))).toBe(true);
+    expect(isQuiet(Date.parse('2027-01-10T05:00:00Z'))).toBe(false);
+    const night = `${noon(3).slice(0, 10)}T22:30:00.000Z`;
+    const d = confirmed(draft({ notify: true, startsAt: night, endsAt: noon(5) }));
+    expect((await admin.api('POST', 'messages', d, 422)).error).toBe('quiet_hours');
+    await admin.api('POST', 'messages', draft({ startsAt: night, endsAt: noon(5) }));
+  });
+
+  it('goes into the history', async () => {
+    const { message } = await admin.api('POST', 'messages', later(1));
+    await admin.api('POST', `messages/${message.id}/stop`, {});
+    const { history } = await admin.api('GET', 'history');
+    expect(history.map((h: any) => h.action)).toEqual(expect.arrayContaining(['msg_create', 'msg_stop']));
+  });
+});
+
+describe('push', () => {
+  /** Google, as the Worker sees it. */
+  function google(answer = 200) {
+    const sent: any[] = [];
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+      const url = String(input instanceof Request ? input.url : input);
+      if (url === 'https://oauth2.googleapis.com/token') return Response.json({ access_token: 'test-token', expires_in: 3600 });
+      expect(url).toBe('https://fcm.googleapis.com/v1/projects/test-project/messages:send');
+      sent.push(JSON.parse(init!.body as string).message);
+      return answer === 200 ? Response.json({ name: 'x' }) : Response.json({ error: { status: 'PERMISSION_DENIED', message: 'secret words' } }, { status: answer });
+    });
+    return sent;
+  }
+
+  it('signs a request for a token that the key can check', async () => {
+    const jwt = await assertion(JSON.parse(secret), 1_000_000_000_000);
+    const [, claims, signature] = jwt.split('.');
+    expect(JSON.parse(atob(claims.replace(/-/g, '+').replace(/_/g, '/')))).toMatchObject({
+      iss: 'push@test-project.iam.gserviceaccount.com',
+      aud: 'https://oauth2.googleapis.com/token',
+      iat: 1_000_000_000,
+      exp: 1_000_003_600,
+    });
+    expect(signature.length).toBeGreaterThan(300);
+  });
+
+  it('is off without the secret, and the card still goes out', async () => {
+    const spy = vi.spyOn(globalThis, 'fetch');
+    expect((await admin.api('GET', 'messages')).push.ready).toBe(false);
+    const { message } = await admin.api('POST', 'messages', later(1));
+    expect(message.pushState).toBe('off');
+    await pushDue(testEnv, Date.parse(noon(1)));
+    expect((await admin.api('POST', 'messages/test', draft(), 409)).error).toBe('push_not_set_up');
+    expect(spy).not.toHaveBeenCalled();
+  });
+
+  it('sends what is due once, per language, and says Google accepted it', async () => {
+    testEnv.FCM_SERVICE_ACCOUNT = secret;
+    const sent = google();
+    const { message } = await admin.api('POST', 'messages', later(1, { titleEn: 'Test', bodyEn: 'Words', action: { type: 'store' } }));
+    expect(message.pushState).toBe('pending');
+    await pushDue(testEnv, Date.parse(noon(1)) - 60_000);
+    expect(sent).toHaveLength(0);
+    await pushDue(testEnv, Date.parse(noon(1)));
+    await pushDue(testEnv, Date.parse(noon(1)) + 300_000);
+    expect(sent.map((m) => m.condition)).toEqual([
+      "'all' in topics && 'lang-ar' in topics",
+      "'all' in topics && 'lang-en' in topics",
+    ]);
+    expect(sent[1].notification).toEqual({ title: 'Test', body: 'Words' });
+    expect(sent[0].data).toEqual({ id: message.id, action: 'store:' });
+    expect(sent[0].token).toBeUndefined();
+    const after = (await admin.api('GET', 'messages')).messages[0];
+    expect(after).toMatchObject({ pushState: 'sent', pushError: '' });
+    // Editing it never sends it again.
+    await admin.api('PUT', `messages/${message.id}`, { ...later(1), baseUpdatedAt: after.updatedAt });
+    await pushDue(testEnv, Date.parse(noon(1)) + 600_000);
+    expect(sent).toHaveLength(2);
+  });
+
+  it('keeps the error of Google without its message, and does not try again', async () => {
+    testEnv.FCM_SERVICE_ACCOUNT = secret;
+    const sent = google(403);
+    await admin.api('POST', 'messages', later(1));
+    await pushDue(testEnv, Date.parse(noon(1)));
+    await pushDue(testEnv, Date.parse(noon(1)) + 300_000);
+    expect(sent).toHaveLength(1);
+    const { messages } = await admin.api('GET', 'messages');
+    expect(messages[0]).toMatchObject({ pushState: 'failed', pushError: 'fcm 403 PERMISSION_DENIED' });
+  });
+
+  it('tests to the test topic only, and keeps nothing', async () => {
+    testEnv.FCM_SERVICE_ACCOUNT = secret;
+    const sent = google();
+    await admin.api('POST', 'messages/test', draft({ platform: 'android', notify: true }));
+    expect(sent.map((m) => m.condition)).toEqual(["'test-android' in topics"]);
+    expect((await admin.api('GET', 'messages')).messages).toEqual([]);
+  });
+
+  it('names the older versions for "lower than", five in a send', () => {
+    const versions = { android: ['1.11.0', '1.11.1', '1.12.0', '1.13.0', '1.14.0', '1.15.0', '2.0.0'], ios: ['1.11.0'] };
+    const list = targets({ platform: 'android', belowVersion: '2.0.0', english: false }, versions);
+    expect(list.map((t) => t.condition.split(' || ').length)).toEqual([5, 1, 5, 1]);
+    expect(list[0].condition).toContain("'ver-android-ar-1.11.0' in topics");
+    expect(list.every((t) => !t.condition.includes('2.0.0'))).toBe(true);
+    expect(targets({ platform: 'ios', belowVersion: '1.11.0', english: false }, versions)).toEqual([]);
+  });
+
+  it('is not used for bounds that topics cannot say', async () => {
+    testEnv.FCM_SERVICE_ACCOUNT = secret;
+    const { message } = await admin.api('POST', 'messages', later(1, { minVersion: '1.11.0' }));
+    expect(message.pushState).toBe('unsupported');
+  });
+});
+
+describe('switches, the Hijri correction and versions', () => {
+  it('keeps them for the app, with a reason for what is off', async () => {
+    await admin.api('PUT', 'app/switches', { switches: { library: { on: false } } }, 422);
+    await admin.api('PUT', 'app/switches', { switches: { other: { on: false, reasonAr: 'سبب' } } }, 422);
+    await admin.api('PUT', 'app/switches', { switches: { library: { on: false, reasonAr: 'سبب تجريبي' }, adhan: { on: true } } });
+    await admin.api('PUT', 'app/hijri', { hijri: [{ country: 'EGY', year: 1448, month: 9, days: 3 }] }, 422);
+    await admin.api('PUT', 'app/hijri', { hijri: [{ country: 'EG', year: 1448, month: 9, days: 1 }] }, 422);
+    await admin.api('PUT', 'app/hijri', { hijri: [{ country: 'EGY', year: 1448, month: 9, days: -1 }] });
+    await admin.api('PUT', 'app/latest', { android: '1.12', ios: '' }, 422);
+    await admin.api('PUT', 'app/latest', { android: '1.11.0', ios: '' });
+    const next = await admin.api('PUT', 'app/latest', { android: '1.12.0', ios: '' });
+    expect(next.versions.android).toEqual(['1.11.0', '1.12.0']);
+    expect(await doc()).toMatchObject({
+      switches: { library: { on: false, reason: { ar: 'سبب تجريبي' } }, adhan: { on: true } },
+      hijri: [{ country: 'EGY', year: 1448, month: 9, days: -1 }],
+      latest: { android: '1.12.0' },
+    });
+    const { history } = await admin.api('GET', 'history');
+    expect(history.map((h: any) => h.action)).toEqual(expect.arrayContaining(['switch_off', 'hijri_set', 'latest_set']));
+  });
+});
+
+describe('backup', () => {
+  it('has messages and settings, and restores messages stopped', async () => {
+    await admin.api('POST', 'messages', draft());
+    await admin.api('PUT', 'app/latest', { android: '1.11.0', ios: '' });
+    const data = await admin.api('GET', 'export');
+    expect(data.app.messages).toHaveLength(1);
+    await testEnv.DB.prepare('DELETE FROM messages').run();
+    await testEnv.DB.prepare("DELETE FROM meta WHERE k LIKE 'app_%'").run();
+    const done = await admin.api('POST', 'import', { categories: [], items: [], app: data.app });
+    expect(done.app).toEqual({ messages: 1, skipped: 0 });
+    expect((await doc()).messages).toEqual([]);
+    expect((await doc()).latest).toEqual({ android: '1.11.0' });
+  });
+});

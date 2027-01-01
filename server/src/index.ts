@@ -1,4 +1,5 @@
 import * as admin from './admin';
+import * as app from './app';
 import * as auth from './auth';
 import type { Admin, Env } from './env';
 import { listHistory } from './history';
@@ -9,6 +10,8 @@ import * as counts from './stats';
 import { exportData, importData } from './transfer';
 
 export { Hasher } from './hasher';
+
+const PUSH_CRON = '*/5 * * * *';
 
 interface Context {
   env: Env;
@@ -32,6 +35,15 @@ const routes: [string, string, Handler][] = [
   ['GET', 'overview', (c) => admin.overview(c.env, c.admin)],
   ['GET', 'history', (c) => listHistory(c.env)],
   ['GET', 'stats', (c) => counts.stats(c.env)],
+  ['GET', 'messages', (c) => app.listMessages(c.env)],
+  ['POST', 'messages', (c) => app.createMessage(c.env, c.request, c.admin)],
+  ['POST', 'messages/test', (c) => app.testMessage(c.env, c.request, c.admin)],
+  ['PUT', 'messages/:id', (c) => app.updateMessage(c.env, c.request, c.admin, c.id)],
+  ['POST', 'messages/:id/stop', (c) => app.stopMessage(c.env, c.admin, c.id)],
+  ['GET', 'app', (c) => app.getConfig(c.env)],
+  ['PUT', 'app/switches', (c) => app.setSwitches(c.env, c.request, c.admin)],
+  ['PUT', 'app/hijri', (c) => app.setHijri(c.env, c.request, c.admin)],
+  ['PUT', 'app/latest', (c) => app.setLatest(c.env, c.request, c.admin)],
   ['GET', 'items', (c) => admin.listItems(c.env, c.url)],
   ['POST', 'items', (c) => admin.createItem(c.env, c.request, c.admin)],
   ['GET', 'items/:id', (c) => admin.getItem(c.env, c.request, c.id)],
@@ -98,6 +110,7 @@ async function route(env: Env, request: Request, ctx: ExecutionContext): Promise
       return json({ error: 'method_not_allowed' }, 405, { Allow: 'GET' });
     }
     if (path === '/v1/library') return pub.library(env, request, url);
+    if (path === '/v1/app') return app.appDocument(env, request);
     if (path === '/v1/popular') return counts.popular(env, request);
     const id = path.match(/^\/v1\/items\/([A-Za-z0-9-]{1,64})$/);
     if (id) return pub.item(env, request, url, id[1]);
@@ -122,7 +135,9 @@ export default {
     }
   },
 
-  async scheduled(_event: ScheduledController, env: Env): Promise<void> {
-    await admin.maintain(env);
+  async scheduled(event: ScheduledController, env: Env): Promise<void> {
+    // Every five minutes for the notifications that are due; once a day the clean-up.
+    if (event.cron === PUSH_CRON) await app.pushDue(env);
+    else await admin.maintain(env);
   },
 } satisfies ExportedHandler<Env>;

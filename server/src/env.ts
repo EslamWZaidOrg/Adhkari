@@ -8,6 +8,8 @@ export interface Env {
   ASSETS: Fetcher;
   HASHER: DurableObjectNamespace<Hasher>;
   SETUP_TOKEN?: string;
+  /** The key file of a Google service account, as JSON, for push. Without it nothing is pushed. */
+  FCM_SERVICE_ACCOUNT?: string;
   MAX_STORAGE_BYTES?: string;
 }
 

@@ -1,3 +1,4 @@
+import { exportApp, importApp } from './app';
 import type { Admin, Env } from './env';
 import { history } from './history';
 import { HttpError, json, now, readJson } from './http';
@@ -23,6 +24,7 @@ export async function exportData(env: Env, url: URL) {
     kind: 'adhkari-library',
     exportedAt: now(),
     categories: page ? [] : categories.results,
+    ...(page ? {} : { app: await exportApp(env) }),
     items: (items.results.slice(0, EXPORT_ITEMS) as unknown as Row[]).map((r) => ({
       id: r.id,
       type: r.type,
@@ -116,7 +118,10 @@ export async function importData(env: Env, request: Request, admin: Admin) {
       result.errors.push({ id: id.slice(0, 40), error: e.code });
     }
   }
-  if (result.added + result.updated) await history(env, admin.username, 'import', null, `${result.added + result.updated}`);
-  return json(result);
+  const app = body.app ? await importApp(env, admin, body.app, body.overwrite === true) : null;
+  if (result.added + result.updated + (app?.messages ?? 0)) {
+    await history(env, admin.username, 'import', null, `${result.added + result.updated + (app?.messages ?? 0)}`);
+  }
+  return json({ ...result, ...(app && { app }) });
 }
 
