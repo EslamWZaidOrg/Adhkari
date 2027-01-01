@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:adhkari/core/host.dart';
 import 'package:adhkari/app/icons.dart';
 import 'package:adhkari/app/labels.dart';
 import 'package:adhkari/app/tokens.dart';
@@ -184,7 +185,8 @@ class _ReadingScreenState extends ConsumerState<ReadingScreen> {
     final session = ref.watch(widget.provider);
     final reading = session.value;
     _takeKeys(
-      ref.watch(settingsProvider.select((s) => s.volumeCount)) &&
+      !isIOS &&
+          ref.watch(settingsProvider.select((s) => s.volumeCount)) &&
           (ModalRoute.isCurrentOf(context) ?? true) &&
           reading != null &&
           reading.items.isNotEmpty &&

@@ -3,6 +3,7 @@ import 'package:adhkari/core/app_info.dart';
 import 'package:adhkari/core/content.dart';
 import 'package:adhkari/core/database.dart';
 import 'package:adhkari/core/day_logic.dart';
+import 'package:adhkari/core/host.dart';
 import 'package:adhkari/core/library_api.dart';
 import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/features/dhikr/share_text.dart';
@@ -44,6 +45,16 @@ const _oldChannels = [
   'dhikr_dua',
   'library_news',
 ];
+/// The same sounds in the app bundle of the iPhone.
+const _adhkarSoundFile = 'adhkar_tone.wav';
+const _prayerSoundFile = 'prayer_tone.wav';
+
+/// The sets of buttons of an iPhone notification, made once at the start.
+const _categoryStartSnooze = 'start_snooze';
+const _categoryStart = 'start';
+const _categorySnooze = 'snooze';
+const _categoryShare = 'share';
+
 const _testDelay = Duration(minutes: 1);
 const _snoozeTime = Duration(minutes: 30);
 
@@ -66,7 +77,10 @@ Future<void> onReminderAction(NotificationResponse response) async {
   }
   if (settings.muted) return;
   final service = ReminderService();
-  await service.initialize(onOpen: (_) {});
+  await service.initialize(
+    onOpen: (_) {},
+    l10n: lookupAppLocalizations(settings.language.locale),
+  );
   await service.snooze(
     kind,
     DateTime.now(),
@@ -97,16 +111,25 @@ class ReminderService {
   AndroidFlutterLocalNotificationsPlugin? get _android =>
       _plugin.resolvePlatformSpecificImplementation();
 
+  IOSFlutterLocalNotificationsPlugin? get _ios =>
+      _plugin.resolvePlatformSpecificImplementation();
+
+  /// [l10n] names the buttons of iPhone notifications, which are fixed at the
+  /// start; Android takes them from each notification.
   Future<void> initialize({
     required void Function(NotificationTarget) onOpen,
+    AppLocalizations? l10n,
   }) => _plugin.initialize(
-    settings: const InitializationSettings(
-      android: AndroidInitializationSettings('ic_notification'),
-      // Permission is asked for later, from the reminders screen.
+    settings: InitializationSettings(
+      android: const AndroidInitializationSettings('ic_notification'),
       iOS: DarwinInitializationSettings(
+        // Permission is asked for later, from the reminders screen.
         requestAlertPermission: false,
         requestBadgePermission: false,
         requestSoundPermission: false,
+        notificationCategories: l10n == null
+            ? const []
+            : _categoriesOf(l10n),
       ),
     ),
     onDidReceiveNotificationResponse: (response) {
@@ -115,6 +138,30 @@ class ReminderService {
     },
     onDidReceiveBackgroundNotificationResponse: onReminderAction,
   );
+
+  static List<DarwinNotificationCategory> _categoriesOf(AppLocalizations l10n) {
+    DarwinNotificationAction opening(String id, String title) =>
+        DarwinNotificationAction.plain(
+          id,
+          title,
+          options: {DarwinNotificationActionOption.foreground},
+        );
+    final start = opening(_startAction, l10n.start);
+    // Not in the foreground: the app is not opened to remind later.
+    final snooze = DarwinNotificationAction.plain(_snoozeAction, l10n.snooze);
+    return [
+      DarwinNotificationCategory(
+        _categoryStartSnooze,
+        actions: [start, snooze],
+      ),
+      DarwinNotificationCategory(_categoryStart, actions: [start]),
+      DarwinNotificationCategory(_categorySnooze, actions: [snooze]),
+      DarwinNotificationCategory(
+        _categoryShare,
+        actions: [opening(shareActionId, l10n.share)],
+      ),
+    ];
+  }
 
   static NotificationTarget? _targetOf(NotificationResponse? response) =>
       NotificationTarget.parse(response?.payload, actionId: response?.actionId);
@@ -137,16 +184,18 @@ class ReminderService {
     return _targetOf(details!.notificationResponse);
   }
 
-  Future<bool> isAllowed() async =>
-      await _android?.areNotificationsEnabled() ?? false;
+  Future<bool> isAllowed() async => isIOS
+      ? (await _ios?.checkPermissions())?.isEnabled ?? false
+      : await _android?.areNotificationsEnabled() ?? false;
 
-  Future<bool> requestPermission() async =>
-      await _android?.requestNotificationsPermission() ?? false;
+  Future<bool> requestPermission() async => isIOS
+      ? await _ios?.requestPermissions(alert: true, sound: true) ?? false
+      : await _android?.requestNotificationsPermission() ?? false;
 
   /// Whether alarms may be exact. Always so on Android 11 and older. Android 12
   /// and newer need a permission that the user gives in the system settings.
   Future<bool> isExactAllowed() async =>
-      await _android?.canScheduleExactNotifications() ?? false;
+      isIOS || (await _android?.canScheduleExactNotifications() ?? false);
 
   /// Opens the page of that permission and waits for the user to come back.
   Future<bool> requestExact() async =>
@@ -205,7 +254,7 @@ class ReminderService {
       content: content,
       facts: facts,
     );
-    final plan = upcoming(all, now);
+    final plan = soonest(upcoming(all, now), isIOS ? iosPlanLimit : null);
     final late = lateIds(all, now);
     final ids = {for (final p in plan) p.id};
     var pending = <int>{};
@@ -271,7 +320,7 @@ class ReminderService {
     DateTime now,
     AppLocalizations l10n,
   ) async {
-    final dhikr = settings.pinned && !settings.muted
+    final dhikr = settings.pinned && !settings.muted && !isIOS
         ? dhikrOfSlot(shortDhikrPool(content), now)
         : null;
     if (dhikr == null) return _plugin.cancel(id: _pinnedId);
@@ -361,6 +410,7 @@ class ReminderService {
       body: body,
       payload: NotificationTarget.libraryPayload(one ? news.first.id : ''),
       notificationDetails: NotificationDetails(
+        iOS: _darwin(_adhkarSoundFile),
         android: AndroidNotificationDetails(
           'library_news_v2',
           l10n.libraryNewsSwitch,
@@ -438,6 +488,10 @@ class ReminderService {
           ? message.wird!.category
           : NotificationTarget.dhikrPayload(dhikr.id),
       details: NotificationDetails(
+        iOS: _darwin(
+          _adhkarSoundFile,
+          category: dhikr == null ? null : _categoryShare,
+        ),
         android: AndroidNotificationDetails(
           'app_message_v2',
           l10n.msgSwitch,
@@ -475,6 +529,7 @@ class ReminderService {
       body: full,
       payload: NotificationTarget.sharePayload(share.dhikr.id),
       details: NotificationDetails(
+        iOS: _darwin(_adhkarSoundFile),
         android: AndroidNotificationDetails(
           'share_pictures_v2',
           l10n.dailyPictures,
@@ -531,6 +586,10 @@ class ReminderService {
       ),
       payload: NotificationTarget.prayerPayload,
       details: NotificationDetails(
+        iOS: _darwin(
+          _prayerSoundFile,
+          level: InterruptionLevel.timeSensitive,
+        ),
         android: AndroidNotificationDetails(
           'prayer_times_v2',
           l10n.prayerChannel,
@@ -565,6 +624,10 @@ class ReminderService {
           ? NotificationTarget.chapterPayload(Chapter.duas)
           : NotificationTarget.dhikrPayload(dhikr.id),
       details: NotificationDetails(
+        iOS: _darwin(
+          _adhkarSoundFile,
+          category: dhikr == null ? null : _categoryShare,
+        ),
         android: AndroidNotificationDetails(
           'dhikr_dua_v2',
           l10n.nudgeChannel,
@@ -587,7 +650,11 @@ class ReminderService {
 
   /// Removes a reminder that is still in the notification shade.
   Future<void> _dismissShown(WirdKind kind) async {
-    final shown = await _android?.getActiveNotifications() ?? const [];
+    final shown =
+        (isIOS
+            ? await _plugin.getActiveNotifications()
+            : await _android?.getActiveNotifications()) ??
+        const [];
     for (final n in shown) {
       final id = n.id;
       if (id != null && reminderIds(kind).contains(id)) {
@@ -623,6 +690,15 @@ class ReminderService {
     required bool withSnooze,
     bool withStart = true,
   }) => NotificationDetails(
+    iOS: _darwin(
+      _adhkarSoundFile,
+      category: switch ((withStart, withSnooze)) {
+        (true, true) => _categoryStartSnooze,
+        (true, false) => _categoryStart,
+        (false, true) => _categorySnooze,
+        (false, false) => null,
+      },
+    ),
     android: AndroidNotificationDetails(
       'reminders_v2',
       l10n.reminderChannel,
@@ -640,6 +716,17 @@ class ReminderService {
     ),
   );
 }
+
+/// Shown and sounding also while the app is open, as on Android.
+DarwinNotificationDetails _darwin(
+  String sound, {
+  String? category,
+  InterruptionLevel? level,
+}) => DarwinNotificationDetails(
+  sound: sound,
+  categoryIdentifier: category,
+  interruptionLevel: level,
+);
 
 class _Notice {
   const _Notice({

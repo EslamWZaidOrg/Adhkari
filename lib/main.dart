@@ -50,7 +50,10 @@ Future<void> main() async {
 
   NotificationTarget? launch;
   try {
-    await reminders.initialize(onOpen: open);
+    await reminders.initialize(
+      onOpen: open,
+      l10n: lookupAppLocalizations(settings.language.locale),
+    );
     launch =
         await reminders.launchTarget() ??
         fromWidget(await HomeWidget.initiallyLaunchedFromHomeWidget());

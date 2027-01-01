@@ -1,3 +1,4 @@
+import 'package:adhkari/core/host.dart';
 import 'package:adhkari/app/icons.dart';
 import 'package:adhkari/app/tokens.dart';
 import 'package:adhkari/app/widgets/widgets.dart';
@@ -104,52 +105,56 @@ class _ReminderHelpScreenState extends ConsumerState<ReminderHelpScreen> {
             ],
           ),
           const SizedBox(height: AppSpacing.unit * 2),
-          _Step(
-            number: 2,
-            title: l10n.batteryTitle,
-            children: [
-              Text(l10n.batteryNote),
-              const SizedBox(height: AppSpacing.unit * 2),
-              OutlinedButton(
-                onPressed: () async {
-                  if (!await ref.read(platformProvider).openBatterySettings()) {
-                    _tell(l10n.batteryUnavailable);
-                  }
-                },
-                child: Text(l10n.batteryOpen, textAlign: TextAlign.center),
-              ),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.unit * 2),
-          _Step(
-            number: 3,
-            title: l10n.helpStepReopen,
-            children: [Text(l10n.reopenNote)],
-          ),
-          const SizedBox(height: AppSpacing.unit * 2),
-          _Step(
-            number: 4,
-            title: l10n.notifBrandsTitle,
-            children: [
-              Text(l10n.notifBrandsNote, style: theme.bodySmall),
-              for (final (name, steps) in [
-                ('Samsung', l10n.notifSamsung),
-                ('Xiaomi / Redmi / POCO', l10n.notifXiaomi),
-                ('Oppo / Realme', l10n.notifOppo),
-                ('Huawei / Honor', l10n.notifHuawei),
-              ])
-                ExpansionTile(
-                  tilePadding: EdgeInsetsDirectional.zero,
-                  childrenPadding: const EdgeInsetsDirectional.only(bottom: 12),
-                  expandedAlignment: AlignmentDirectional.centerStart,
-                  expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
-                  shape: const Border(),
-                  collapsedShape: const Border(),
-                  title: Text(name, style: theme.titleMedium),
-                  children: [Text(steps)],
+          if (!isIOS) ...[
+            _Step(
+              number: 2,
+              title: l10n.batteryTitle,
+              children: [
+                Text(l10n.batteryNote),
+                const SizedBox(height: AppSpacing.unit * 2),
+                OutlinedButton(
+                  onPressed: () async {
+                    if (!await ref.read(platformProvider).openBatterySettings()) {
+                      _tell(l10n.batteryUnavailable);
+                    }
+                  },
+                  child: Text(l10n.batteryOpen, textAlign: TextAlign.center),
                 ),
-            ],
+              ],
+            ),
+            const SizedBox(height: AppSpacing.unit * 2),
+          ],
+          _Step(
+            number: isIOS ? 2 : 3,
+            title: l10n.helpStepReopen,
+            children: [Text(isIOS ? l10n.reopenNoteIos : l10n.reopenNote)],
           ),
+          if (!isIOS) ...[
+            const SizedBox(height: AppSpacing.unit * 2),
+            _Step(
+              number: 4,
+              title: l10n.notifBrandsTitle,
+              children: [
+                Text(l10n.notifBrandsNote, style: theme.bodySmall),
+                for (final (name, steps) in [
+                  ('Samsung', l10n.notifSamsung),
+                  ('Xiaomi / Redmi / POCO', l10n.notifXiaomi),
+                  ('Oppo / Realme', l10n.notifOppo),
+                  ('Huawei / Honor', l10n.notifHuawei),
+                ])
+                  ExpansionTile(
+                    tilePadding: EdgeInsetsDirectional.zero,
+                    childrenPadding: const EdgeInsetsDirectional.only(bottom: 12),
+                    expandedAlignment: AlignmentDirectional.centerStart,
+                    expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
+                    shape: const Border(),
+                    collapsedShape: const Border(),
+                    title: Text(name, style: theme.titleMedium),
+                    children: [Text(steps)],
+                  ),
+              ],
+            ),
+          ],
         ],
       ),
     );

@@ -1,0 +1,35 @@
+Adhkari privacy policy
+
+Last updated: 31 December 2026
+
+There are no accounts, ads or tracking, and we collect nothing that says who you are or which phone you use.
+
+To know whether the app is useful we keep anonymous counts: that a copy was installed, that the app was opened today, and what was shared from it and how (WhatsApp, copying and so on). No name, number or device identifier goes with them, and only the total of each day is kept. As with any website, the server and its host see the IP address a request came from; we do not store it.
+
+Kept on your device only:
+- Your progress and the days you read on.
+- Favorites, memorization review dates and the tasbih log.
+- Your settings and the times of reminders and notifications.
+- Which adhkar were suggested to you, so that they do not repeat.
+- The city you choose for prayer times and the qibla, or your location if you ask the app to find it (rounded to about a hundred metres, with the name of the nearest city). This is optional.
+- Your approximate reading speed, used to estimate how long the adhkar take.
+- What you opened in the library.
+
+Location: it is read only after you tap "Find my location automatically". From then on, while the permission is held and the location is automatic, it is updated when you open the app if more than six hours have passed. It is never read in the background, stays on your phone and is not sent to anyone. You can turn it off in the app (remove the city, or choose one yourself) or in the permission settings of the phone.
+
+If iCloud Backup is on, this data may be part of your own device backup; we cannot see it. It is deleted from the device when you delete the app.
+
+Permissions:
+- Internet: for the library and the anonymous counts.
+- Notifications: to show the reminders, adhkar and prayer time alerts you choose. Asked for when you turn them on.
+- Vibration: while counting and for notifications.
+- Adding photos: only when you tap "Save" on a picture.
+- Location (while using the app): optional, to work out prayer times and the qibla from where you are. Approximate is enough.
+
+Contacting us: "Report a problem" opens WhatsApp with a prepared message. Nothing is sent unless you send it yourself; we then receive your number and your message. You can also email us at ahmedsaeed2515@gmail.com
+
+Reporting mistakes: the "Report a mistake" button opens your email app with a prepared message. Nothing is sent unless you send it yourself. We then receive only your email address and your message.
+
+Children: the app suits all ages and collects no personal data from anyone.
+
+If this policy changes, the text inside the app and its date are updated.

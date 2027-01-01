@@ -1,6 +1,7 @@
 import 'dart:math';
 import 'dart:typed_data';
 
+import 'package:adhkari/core/host.dart';
 import 'package:adhkari/features/stats/usage_counts.dart';
 import 'package:adhkari/app/back_fallback.dart';
 import 'package:adhkari/app/icons.dart';
@@ -232,7 +233,7 @@ class _PictureViewState extends ConsumerState<_PictureView> with PictureSender {
           const SizedBox(height: 12),
           FilledButton.icon(
             onPressed: ready
-                ? () => sendPictures(package: whatsAppPackage)
+                ? () => sendPictures(package: isIOS ? null : whatsAppPackage)
                 : null,
             style: FilledButton.styleFrom(
               minimumSize: const Size.fromHeight(56),
@@ -247,12 +248,18 @@ class _PictureViewState extends ConsumerState<_PictureView> with PictureSender {
                     errorBuilder: (_, _, _) => const Icon(AppIcons.send),
                   ),
             label: Text(
-              busy ? l10n.sharePreparing : l10n.shareWhatsApp,
+              busy
+                  ? l10n.sharePreparing
+                  : isIOS
+                  ? l10n.shareNow
+                  : l10n.shareWhatsApp,
               textAlign: TextAlign.center,
             ),
           ),
           const SizedBox(height: AppSpacing.unit),
-          if (large) ...[
+          if (isIOS)
+            saveButton
+          else if (large) ...[
             otherButton,
             const SizedBox(height: AppSpacing.unit),
             saveButton,

@@ -1,3 +1,4 @@
+import 'package:adhkari/core/host.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -7,8 +8,8 @@ enum ImageShare { opened, notInstalled, failed }
 /// What happened to a picture that was saved.
 enum ImageSave { saved, cancelled, failed }
 
-/// Small Android features that do not justify a package. The other side is
-/// MainActivity.kt.
+/// Small features of the phone that do not justify a package. The other side is
+/// MainActivity.kt on Android and PlatformPlugin.swift on an iPhone.
 class PlatformBridge {
   PlatformBridge() {
     _channel.setMethodCallHandler((call) async {
@@ -39,8 +40,11 @@ class PlatformBridge {
 
   /// While on, the volume buttons call [onVolumeKey] instead of changing the
   /// volume.
-  Future<void> captureVolumeKeys(bool on) =>
-      _channel.invokeMethod('captureVolumeKeys', on);
+  Future<void> captureVolumeKeys(bool on) async {
+    // Apple does not let an app take over these buttons.
+    if (isIOS) return;
+    await _channel.invokeMethod<void>('captureVolumeKeys', on);
+  }
 
   /// Returns false when no app can handle it.
   Future<bool> composeEmail({

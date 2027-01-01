@@ -933,5 +933,8 @@
   "pinnedNote": "A dhikr stays in the notification shade and changes during the day.",
   "popupSwitch": "A dhikr on the screen",
   "popupNote": "A short dhikr slides in a few times a day and leaves by itself, or with a tap.",
-  "popupNeeds": "Needs the \"display over other apps\" permission. Switch it off and on to get there."
+  "popupNeeds": "Needs the \"display over other apps\" permission. Switch it off and on to get there.",
+  "shareNow": "Send",
+  "remindersNoteIos": "One reminder for each set, and none once you have finished it.",
+  "reopenNoteIos": "An iPhone keeps only a limited number of waiting notifications, so they are renewed each time you open the app. If you do not open it for a few days they can stop."
 }

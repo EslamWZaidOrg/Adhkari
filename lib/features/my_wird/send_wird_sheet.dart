@@ -159,7 +159,7 @@ class _WirdSendSheetState extends ConsumerState<WirdSendSheet> {
       l10n,
       code: code,
       name: _name.text,
-      page: ref.read(appLinkProvider),
+      page: ref.read(wirdPageProvider),
     );
     var opened = false;
     try {
@@ -183,7 +183,7 @@ class _WirdSendSheetState extends ConsumerState<WirdSendSheet> {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context).textTheme;
     final settings = ref.watch(settingsProvider);
-    final page = ref.watch(appLinkProvider);
+    final page = ref.watch(wirdPageProvider);
     final code = _code;
     final image = !_qr || code == null
         ? null
