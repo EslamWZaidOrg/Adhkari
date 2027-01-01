@@ -125,6 +125,21 @@ int daysForMinutes(
   return max(1, (text.words(from, to) / daily).ceil());
 }
 
+/// Where a reading of [minutes] that starts at [from] ends: at the end of a
+/// page, never after [to] and never before the end of the first page.
+int minutesEnd(
+  KhatmaText text,
+  int from,
+  int to,
+  int minutes,
+  double secondsPerWord,
+) => text.cut(
+  from,
+  to,
+  minutes * 60 / khatmaPace(secondsPerWord),
+  (a, b) => text.words(a, b).toDouble(),
+);
+
 /// What is to be read on one day.
 class KhatmaPart {
   const KhatmaPart({
@@ -194,12 +209,7 @@ KhatmaPart? todayPart(
     end = left == 1 ? to : text.cut(from, to, target, text.pages);
   } else {
     final minutes = khatma.minutesPerDay ?? khatmaMinuteChoices[1];
-    end = text.cut(
-      from,
-      to,
-      minutes * 60 / khatmaPace(secondsPerWord),
-      (a, b) => text.words(a, b).toDouble(),
-    );
+    end = minutesEnd(text, from, to, minutes, secondsPerWord);
   }
   return KhatmaPart(
     from: from,

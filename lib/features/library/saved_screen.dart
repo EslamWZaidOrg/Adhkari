@@ -33,8 +33,10 @@ class _SavedScreenState extends ConsumerState<SavedScreen> {
     final l10n = AppLocalizations.of(context);
     final senior = ref.watch(settingsProvider.select((s) => s.seniorMode));
     final cards = ref.watch(memoCardsProvider).value ?? const [];
+    final verses = ref.watch(quranMemoCardsProvider).value ?? const [];
     // Senior mode keeps it simple, until there is something to memorize.
-    final segments = !senior || widget.memorize || cards.isNotEmpty;
+    final segments =
+        !senior || widget.memorize || cards.isNotEmpty || verses.isNotEmpty;
     final due = ref.watch(dueCountProvider);
     final number = ref.watch(settingsProvider).number;
     return BackFallback(

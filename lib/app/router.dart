@@ -22,6 +22,7 @@ import 'package:adhkari/features/listen/mini_player.dart';
 import 'package:adhkari/features/listen/reciters_screen.dart';
 import 'package:adhkari/features/library/saved_screen.dart';
 import 'package:adhkari/features/memorize/memorize_dhikr_screen.dart';
+import 'package:adhkari/features/memorize/memorize_verses_screen.dart';
 import 'package:adhkari/features/my_wird/add_adhkar_screen.dart';
 import 'package:adhkari/features/my_wird/incoming_wird.dart';
 import 'package:adhkari/features/my_wird/my_wird_screen.dart';
@@ -115,6 +116,8 @@ abstract final class AppRoutes {
   static String dhikr(String id, {Chapter? chapter}) =>
       '/dhikr/$id${chapter == null ? '' : '?in=${chapter.name}'}';
   static String memorizeDhikr(String id) => '/memorize-dhikr/$id';
+  static String memorizeVerses(int surah, int from, int to) =>
+      '/memorize-verses/$surah?from=$from&to=$to';
 }
 
 /// The navigators that a welcome card has to know about: the one of the whole
@@ -322,6 +325,23 @@ final routerProvider = Provider<GoRouter>((ref) {
         '/memorize-dhikr/:id',
         (state) => MemorizeDhikrScreen(dhikrOf(state)),
         redirect: needsDhikr,
+      ),
+      _page(
+        '/memorize-verses/:surah',
+        (state) => WithMiniPlayer(
+          child: MemorizeVersesScreen(
+            // Another passage is another screen.
+            key: ValueKey(state.uri.toString()),
+            surah: int.parse(state.pathParameters['surah']!),
+            from: int.tryParse(state.uri.queryParameters['from'] ?? '') ?? 1,
+            to: int.tryParse(state.uri.queryParameters['to'] ?? '') ?? 1,
+          ),
+        ),
+        redirect: (_, state) =>
+            switch (int.tryParse(state.pathParameters['surah']!)) {
+              final n? when n >= 1 && n <= surahCount => null,
+              _ => AppRoutes.memorize,
+            },
       ),
     ],
     errorBuilder: (context, state) => const HomeScreen(),

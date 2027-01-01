@@ -43,18 +43,15 @@ class HomeNoticeCard extends ConsumerWidget {
     final myWird = ref.watch(myWirdProvider);
     final counts = ref.watch(myWirdCountsProvider);
     final cards = ref.watch(memoCardsProvider).value;
+    final verses = ref.watch(quranMemoCardsProvider).value;
     final dhikr = ref.watch(suggestionProvider).value;
     final finished = isWirdFinished(ref.watch(wirdProgressProvider(hour)));
     // Until everything is known, so that one notice does not replace another
     // under the finger.
-    if (allowed == null || myWird == null || cards == null) {
+    if (allowed == null || myWird == null || cards == null || verses == null) {
       return const SizedBox.shrink();
     }
-    final due = [
-      for (final c in cards)
-        if (c.dueDay.compareTo(day) <= 0 && content.byId(c.dhikrId) != null)
-          c.dhikrId,
-    ];
+    final due = dueReviews(cards, verses, content, day);
     final notice = homeNotice(
       HomeFacts(
         day: day,
@@ -140,7 +137,7 @@ class HomeNoticeCard extends ConsumerWidget {
         AppIcons.memorize,
         l10n.homeNoticeReviews,
         l10n.homeNoticeReviewsAction,
-        () => push(AppRoutes.memorizeDhikr(due.first)),
+        () => push(due.first),
       ),
       HomeNotice.myWirdUnfinished => (
         AppIcons.myWird,

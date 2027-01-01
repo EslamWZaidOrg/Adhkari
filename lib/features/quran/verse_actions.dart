@@ -10,6 +10,7 @@ import 'package:adhkari/core/quran.dart';
 import 'package:adhkari/core/quran_providers.dart';
 import 'package:adhkari/core/settings.dart';
 import 'package:adhkari/features/listen/listen_actions.dart';
+import 'package:adhkari/features/memorize/memorize_range.dart';
 import 'package:adhkari/features/quran/quran_labels.dart';
 import 'package:adhkari/l10n/generated/app_localizations.dart';
 import 'package:flutter/services.dart';
@@ -37,6 +38,7 @@ final verseActionsProvider = Provider<List<VerseActionBuilder>>(
   (ref) => const [
     _BookmarkAction.new,
     ListenVerseAction.new,
+    MemorizeVerseAction.new,
     _CopyAction.new,
     _ShareAction.new,
   ],
