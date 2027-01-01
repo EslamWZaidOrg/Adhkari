@@ -321,7 +321,8 @@ void main() {
       await _sent(tester, app);
       var sent = app.platform.images.last;
       expect(sent.package, 'com.whatsapp');
-      expect(sent.text, isNull);
+      // The words go with the picture.
+      expect(sent.text, contains('تطبيق أذكاري'));
       // Inside the frame, above the text.
       var (size, color) = await _decode(
         tester,

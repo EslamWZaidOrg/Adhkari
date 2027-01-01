@@ -2,11 +2,16 @@ Adhkari privacy policy
 
 Last updated: 1 January 2027
 
-There are no accounts, ads or tracking, and we collect nothing that says who you are or which phone you use.
+There are no accounts, ads or tracking, and we collect nothing that says who you are or which phone you use, except your name if you choose to write it with something you send to the library.
 
 To know whether the app is useful we keep anonymous counts: that a copy was installed, that the app was opened today, and what was shared from it and how (WhatsApp, copying and so on). No name, number or device identifier goes with them, and only the total of each day is kept. As with any website, the server and its host see the IP address a request came from; we do not store it.
 
 News and notifications of the app: the app asks the server for messages of its owner (news, a new version, a season). It sends nothing about you, and nothing goes back that says you saw or opened one. So that a notification arrives at once we use Firebase Cloud Messaging by Google. "Instant news" is on from the start, and works only while your phone allows notifications from the app. Then Google and Apple give your phone a number for notifications, with the technical data needed to deliver them. That number is used only to deliver notifications. It is not linked to your name or to any account, the app does not read it, and our server neither receives nor stores it. Our server sends to broad groups only (such as everyone on one system, language or version). Without the permission for notifications there is no number and no contact with this service. To turn it off, use the "Instant news" switch on the reminders screen, or turn all notifications off in the app: the app then unsubscribes and deletes the number as soon as it is online. If you said no before, it stays off.
+
+What you send to the library: if you send something with "Add", we receive the title, the words or picture, the source, and your name if you write it. There is no account and no identifier of you or your phone. The picture's data (place and camera) is removed before it is sent.
+Nothing is published before we check it, and we may edit it. What is published stays in the library for everyone, and your name may appear with it if you wrote it. What is not accepted is deleted with its picture; only its title may stay in the log of the administrators until it drops off as newer entries come. We keep a random number for the submission and the decision for 90 days. Your phone keeps the numbers and titles of what you sent to show you their state.
+"Report a problem" in the library sends only the item's number, the reason and any details you write.
+To stop flooding, the server keeps a scrambled mark of the network address for about a day (two at most). It is not linked to what you sent.
 
 Kept on your device only:
 - Your progress and the days you read on.
@@ -23,7 +28,7 @@ Location: it is read only after you tap "Find my location automatically". From t
 If iCloud Backup is on, this data may be part of your own device backup; we cannot see it. It is deleted from the device when you delete the app.
 
 Permissions:
-- Internet: for the library, for listening to the Quran, the news and notifications of the app, and the anonymous counts.
+- Internet: for the library and for what you choose to send to it, for listening to the Quran, the news and notifications of the app, and the anonymous counts.
 - Notifications: to show the reminders, adhkar and prayer time alerts you choose. Asked for when you turn them on.
 - Vibration: while counting and for notifications.
 - Adding photos: only when you tap "Save" on a picture.

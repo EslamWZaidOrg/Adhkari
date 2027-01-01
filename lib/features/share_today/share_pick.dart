@@ -167,10 +167,15 @@ bool _fitsPicture(Dhikr d) =>
 /// With their grade or from the Quran while there are enough, and without the
 /// weekly ones, so that no two days in a row are alike.
 List<Dhikr> _generalPool(ContentLibrary content) {
-  final short = [
-    for (final d in suggestionPool(content))
+  final all = suggestionPool(content);
+  var short = [
+    for (final d in all)
       if (postingProblem(d) == null) d,
   ];
+  // With nothing at all that may be posted, which no real build is, the card
+  // and the welcome still show something: better a long one than none.
+  if (short.isEmpty) short = all.where(_fitsPicture).toList();
+  if (short.isEmpty) short = all;
   final graded = [
     for (final d in short)
       if (d.isQuran || (d.source != null && d.grade != null)) d,
