@@ -1,6 +1,6 @@
 # دليل رفع «أذكاري» على Google Play
 
-آخر تحديث: 31 ديسمبر 2026. الإصدار: **1.10.1 (16)**. الحزمة: `app.adhkari.android`.
+آخر تحديث: 1 يناير 2027. الإصدار: **2.0.0 (17)**. الحزمة: `app.adhkari.android`.
 
 ## 0. قبل أي رفع: حاجات لازم تخلص
 
@@ -43,49 +43,65 @@
 أذكاري
 ```
 
-**الوصف القصير** (73 من 80)
+**الوصف القصير** (58 من 80)
 
 ```
-أذكار الصباح والمساء والمناسبات. تُقرأ بلا إنترنت، بلا إعلانات ولا تتبّع.
+أذكار وقرآن ومواقيت الصلاة والأذان. بلا إعلانات ولا تتبّع.
 ```
 
 **الوصف الكامل**
 
 ```
-أذكاري تطبيق هادئ لقراءة الأذكار: الصباح والمساء والنوم والاستيقاظ وبعد الصلاة، وأبواب للمناسبات. افتحه واضغط "ابدأ"، ويعرض لك ورد الوقت الحالي مباشرة. واجهته فاتحة هادئة، ولك أن تختار الداكنة أو تتبع إعدادات هاتفك.
+أذكاري تطبيق هادئ ليومك: الأذكار والقرآن والصلاة في مكان واحد، بلا إعلانات ولا حساب ولا تتبّع. واجهته فاتحة هادئة، ولك أن تختار الداكنة أو تتبع إعدادات هاتفك.
 
-القراءة
-• خط كبير وواضح تختار حجمه بنفسك.
-• مساحة عدّ كبيرة تصلها بإبهامك، مع تراجع وتخطٍّ.
-• مكانك يُحفظ مع كل عدّة، حتى لو أُغلق التطبيق فجأة.
+الأذكار
+• الصباح والمساء والنوم والاستيقاظ وبعد الصلاة، وأبواب للمناسبات.
+• اضغط "ابدأ" ويعرض لك ورد الوقت الحالي مباشرة.
+• خط كبير تختار حجمه، ومساحة عدّ كبيرة، ومكانك يُحفظ مع كل عدّة.
 • بطاقة توثيق مع كل ذكر تعرض مصدره.
-• مشاركة الذكر أو نسخه.
 
-على راحتك
-• تذكيرات اختيارية، ولا يصلك تذكير بورد أتممته.
-• تقويم شهري بسيط لأيام قراءتك وما أتممته من أوراد.
-• وضع للحفظ يخفي الكلمات تدريجيًا، مع مواعيد مراجعة متباعدة.
-• سبحة بهدف تحدده أنت، مع اختيارات جاهزة من الأذكار وسجل لما سبّحت.
-• مواقيت الصلاة واتجاه القبلة لمدينتك أو لمكانك، محسوبة على جهازك، وتذكيرات تتبعها لو أردت.
+القرآن الكريم
+• المصحف كامل بعرض الصفحات أو متصلًا أو آية آية، بلا إنترنت.
+• فهرس للسور والأجزاء، وبحث، وعلامات، و"كمّل القراءة" من حيث وقفت.
+• التفسير الميسر لكل آية.
+• حفظ الآيات مع مراجعة متباعدة.
+• النص بتنسيق التطبيق، وليس صورة من المصحف المطبوع.
+
+الاستماع
+• تلاوات برواية حفص عن عاصم لقرّاء كثيرين من موقع mp3quran.net.
+• تتلوّن الآية المقروءة في التلاوات التي لها توقيت، ويمكنك تكرارها للحفظ.
+• التلاوات تحتاج إلى الإنترنت، إلا السور التي نزّلتها على هاتفك.
+
+الختمة
+• خطة على أيام أو دقائق كل يوم، ولو فاتك يوم يتوزع الباقي على ما بعده.
+• ختمة للعائلة: قسّم الأجزاء وأرسل لكل واحد جزءه برابط، بلا حساب.
+
+الصلاة
+• مواقيت الصلاة واتجاه القبلة لمدينتك أو لمكانك، محسوبة على جهازك.
+• أذان كامل وقت الصلاة للصلوات التي تختارها، أو نغمة قصيرة، أو بلا تنبيه. لا يعمل الأذان والهاتف صامت أو في وضع عدم الإزعاج.
+• إشعار هادئ على شاشة القفل، إن أردت.
+
+رمضان والجمعة
+• بطاقة في وقتها، وتذكير بالسحور والمغرب، وتذكير قبل مغرب الجمعة، وكلها اختيارية.
 • التاريخ الهجري، ويمكنك تعديله يومًا أو يومين.
-• بحث ومفضلة، وويدجت للشاشة الرئيسية.
-• واجهة بالعربية أو الإنجليزية.
-• وضع لكبار السن بخط وأزرار أكبر، ودعم لقارئ الشاشة.
 
 المشاركة والأهل
-• صور جاهزة للأذكار تشاركها بضغطتين.
-• "وردي": اجمع وردك الخاص، وأرسله لأهلك برابط أو رمز QR.
+• أرسل ذكرًا برابط يفتحه في التطبيق، ويردّ عليك من وصله أنه قرأه.
+• صور جاهزة للأذكار، و"وردي": اجمع وردك وأرسله لأهلك برابط أو رمز QR.
+
+على راحتك
+• تذكيرات اختيارية، وسبحة، وحفظ للأذكار، وتقويم لأيام قراءتك، وويدجت.
+• وضع لكبار السن، ودعم لقارئ الشاشة، وواجهة بالعربية أو الإنجليزية.
 • مكتبة إضافية تحتاج إلى الإنترنت.
-• اختياريًا: ذكر قصير يظهر على الشاشة خلال اليوم. يحتاج إلى إذن "الظهور فوق التطبيقات"، وهو مغلق حتى تشغّله بنفسك، وتغلقه متى شئت.
+• اختياريًا: ذكر قصير على الشاشة، يحتاج إلى إذن "الظهور فوق التطبيقات".
 
 خصوصيتك
-• لا إعلانات ولا حساب ولا تتبّع.
-• الأذكار والصلاة والقبلة تعمل بلا إنترنت. يُستخدم الإنترنت للمكتبة، ولعدّ مجهول (التثبيت، وفتح التطبيق، والمشاركات) بلا اسم ولا معرّف لجهازك.
+• لا إعلانات ولا حساب ولا تتبّع، وبياناتك تبقى على جهازك.
+• الأذكار ونص القرآن والتفسير والصلاة والقبلة تعمل بلا إنترنت. يُستخدم الإنترنت للتلاوات، والمكتبة، وأخبار التطبيق، ولعدّ مجهول (التثبيت، وفتح التطبيق، والمشاركات) بلا اسم ولا معرّف لجهازك.
 • إشعارات الأخبار الفورية لا تصل إلا إذا وافقت عليها، عن طريق خدمة الرسائل من Google، ويمكنك إيقافها.
-• بياناتك تبقى على جهازك.
 • تحديد المكان اختياري، ويبقى على جهازك، ولا يُرسل لأحد.
 
-نص الآيات من مشروع تنزيل (tanzil.net).
+نص القرآن من مشروع تنزيل (tanzil.net)، والتفسير الميسر من QuranEnc.com.
 أحاديث الأبواب من موسوعة الأحاديث النبوية (HadeethEnc.com).
 ```
 
@@ -97,59 +113,90 @@
 Adhkari
 ```
 
-**Short description** (78 of 80)
+**Short description** (71 of 80)
 
 ```
-Morning, evening, sleep and occasion adhkar. Read offline. No ads or tracking.
+Adhkar, Quran, prayer times and adhan. No ads, no account, no tracking.
 ```
 
 **Full description**
 
 ```
-Adhkari is a calm app for reading adhkar: morning, evening, sleep, waking up and after prayer, with chapters for occasions. Open it, tap Start, and the wird for the current time is ready. The look is light and quiet, with a dark theme or the theme of your phone if you prefer. The app is in Arabic and English, and the adhkar are in Arabic.
+Adhkari is a calm app for your day: adhkar, the Quran and prayer in one place, with no ads, no account and no tracking. The look is light and quiet, with a dark theme or the theme of your phone if you prefer. The app is in Arabic and English; the adhkar and the Quran are in Arabic.
 
-Reading
-• Large, clear text in the size you choose.
-• A big counting area within reach of your thumb, with undo and skip.
-• Your place is saved with every count, even if the app is closed suddenly.
+Adhkar
+• Morning, evening, sleep, waking up and after prayer, with chapters for occasions.
+• Tap Start and the wird for the current time is ready.
+• Large text in the size you choose, a big counting area, and your place saved with every count.
 • A documentation card with the source of each dhikr.
-• Share or copy a dhikr.
 
-At your own pace
-• Optional reminders, and none for a wird you already finished.
-• A simple monthly calendar of the days you read and the sets you finished.
-• A memorization mode that hides words step by step, with spaced reviews.
-• A tasbih counter with a target you set, presets from the adhkar and a log.
-• Prayer times and the qibla for your city or your location, worked out on your device, and reminders that can follow them.
+The Quran
+• The whole Quran as pages, as flowing text or verse by verse, without the internet.
+• Surahs and juz, search, bookmarks, and "continue reading" from where you stopped.
+• The Muyassar tafsir (in Arabic) for every verse.
+• Memorize verses with spaced reviews.
+• The text is laid out by the app; these are not images of a printed mushaf.
+
+Listening
+• Recitations of Hafs from Asim by many reciters, from the website mp3quran.net.
+• The verse being recited is highlighted where the recitation has timings, and you can repeat it to memorize.
+• Recitations need the internet, except the surahs you downloaded to your phone.
+
+Khatma
+• A plan by days or by minutes a day. Miss a day and what is left spreads over the days to come.
+• A family khatma: divide the juz and send each person their part as a link, without accounts.
+
+Prayer
+• Prayer times and the qibla for your city or your location, worked out on your device.
+• A full adhan for the prayers you choose, or a short tone, or nothing. The adhan does not play while the phone is silent or on do not disturb.
+• A quiet notification on the lock screen, if you want it.
+
+Ramadan and Friday
+• A card in its time, reminders for suhoor and maghrib, and one before maghrib on Friday, all optional.
 • The Hijri date, which you can adjust by a day or two.
-• Search, favorites and a home screen widget.
-• A senior mode with larger text and buttons, and screen reader support.
 
 Sharing and family
-• Ready pictures of adhkar, shared in two taps.
-• Build your own wird and send it to your family by a link or a QR code.
+• Send a dhikr as a link that opens in the app, and get a reply that it was read.
+• Ready pictures of adhkar, and your own wird sent to your family by a link or a QR code.
+
+At your own pace
+• Optional reminders, a tasbih counter, memorizing adhkar, a calendar of your days and a widget.
+• A senior mode and screen reader support.
 • An extra library that needs the internet.
-• Optional: a short dhikr that appears on the screen during the day. It needs the "display over other apps" permission, is off until you turn it on, and you can turn it off at any time.
+• Optional: a short dhikr on the screen, which needs the "display over other apps" permission.
 
 Your privacy
-• No ads, no account, no tracking.
-• Adhkar, prayer times and the qibla work without the internet. It is used for the library, and for anonymous counts (installs, opens and shares) with no name and no device identifier.
+• No ads, no account, no tracking. Your data stays on your device.
+• Adhkar, the Quran text and tafsir, prayer times and the qibla work without the internet. It is used for recitations, the library, the news of the app, and anonymous counts (installs, opens and shares) with no name and no device identifier.
 • Instant notifications of news come only if you say yes to them, through Google's messaging service, and you can switch them off.
-• Your data stays on your device.
 • Location is optional, stays on your device and is not sent to anyone.
 
-Quran text from the Tanzil Project (tanzil.net).
+Quran text from the Tanzil Project (tanzil.net), Muyassar tafsir from QuranEnc.com.
 Hadiths of the chapters from HadeethEnc.com.
 ```
 
 ### ملاحظات الإصدار (Release notes)
 
+انسخ الكتلة كلها في خانة Release notes (500 حرف لكل لغة بالكتير):
+
 ```
 <ar>
-الإصدار الأول على Google Play.
+الجديد في الإصدار 2:
+• القرآن الكريم كامل مع التفسير الميسر، بلا إنترنت.
+• تلاوات لقرّاء كثيرين (تحتاج إلى الإنترنت أو تنزّلها).
+• ختمة لك، وختمة للعائلة برابط.
+• أذان كامل وقت الصلاة.
+• رمضان والجمعة: بطاقات وتذكيرات.
+• أرسل ذكرًا لمن تحب برابط يفتحه في التطبيق.
 </ar>
 <en-US>
-First release on Google Play.
+New in version 2:
+• The whole Quran with the Muyassar tafsir, offline.
+• Recitations by many reciters (online, or download them).
+• A khatma plan, and a family khatma by links.
+• A full adhan at prayer time.
+• Ramadan and Friday: cards and reminders.
+• Send a dhikr to someone you love as a link that opens in the app.
 </en-US>
 ```
 
@@ -180,7 +227,7 @@ node store/flatten_png.mjs store/screenshots
 | Privacy policy | `https://adhkariapp.pages.dev/privacy/` |
 | Ads | لا، مفيش إعلانات |
 | App access | كل الوظائف متاحة من غير تسجيل دخول |
-| Content ratings (IARC) | الفئة: All Other App Types. كل أسئلة العنف والجنس واللغة والمخدرات والقمار: لا. تواصل بين المستخدمين داخل التطبيق: لا. مشاركة الموقع مع آخرين: لا. مشتريات: لا. محتوى من الإنترنت: **نعم** (المكتبة) |
+| Content ratings (IARC) | الفئة: All Other App Types. كل أسئلة العنف والجنس واللغة والمخدرات والقمار: لا. تواصل بين المستخدمين داخل التطبيق: لا. مشاركة الموقع مع آخرين: لا. مشتريات: لا. محتوى من الإنترنت: **نعم** (المكتبة والتلاوات) |
 | Target audience | **13–15 و16–17 و18+**. اختيار أعمار أقل من 13 يدخّلك في سياسة العائلات ومتطلبات زيادة |
 | News app | لا |
 | Government app | لا |
@@ -213,8 +260,39 @@ node store/flatten_png.mjs store/screenshots
 | `SCHEDULE_EXACT_ALARM` | Optional. Lets prayer-time alerts and reminders chosen by the user arrive on time. The user grants it in system settings; without it alarms are inexact. |
 | `SYSTEM_ALERT_WINDOW` | Optional and off by default. Shows a short remembrance (dhikr) card for a few seconds during the day, only if the user turns the feature on and grants the permission. It does not read or capture anything on screen. |
 | `POST_NOTIFICATIONS` | Reminders and prayer alerts the user turns on. |
+| `FOREGROUND_SERVICE` / `FOREGROUND_SERVICE_MEDIA_PLAYBACK` | Plays audio the user asked for: the adhan at the time of a prayer the user chose, and Quran recitations the user started. Both show a notification with a button to stop. (التفاصيل تحت) |
+| `WAKE_LOCK` | Keeps the phone awake while the adhan or a recitation is playing (also used by Firebase Cloud Messaging). |
 
-مفيش `ACCESS_BACKGROUND_LOCATION` ولا `USE_EXACT_ALARM` ولا foreground service. (`ACCESS_NETWORK_STATE` و`WAKE_LOCK` جايين من Firebase Cloud Messaging.)
+مفيش `ACCESS_BACKGROUND_LOCATION` ولا `USE_EXACT_ALARM`. (`ACCESS_NETWORK_STATE` و`com.google.android.c2dm.permission.RECEIVE` جايين من Firebase Cloud Messaging.)
+
+### إعلان الخدمة الأمامية (Foreground service permissions) — جديد في 2.0.0
+
+Google مش هتقبل الإصدار من غيره. الخطوات:
+
+1. افتح Play Console، واختار التطبيق.
+2. من القايمة: **Policy and programs ← App content** (محتوى التطبيق).
+3. هتلاقي **Foreground service permissions**. دوس **Start** أو **Manage**.
+4. عند **Media playback** (`FOREGROUND_SERVICE_MEDIA_PLAYBACK`) علّم على الاختيار الخاص بتشغيل الصوت أو الوسائط في الخلفية.
+5. في خانة الوصف الصق النص ده زي ما هو (إنجليزي):
+
+```
+The app uses a media playback foreground service for two things, both started by the user's own choice.
+1) Adhan: the user chooses, per prayer, to hear the full call to prayer. At the prayer time an alarm starts the service, which plays the recording (about a minute or two) and shows a notification with a Stop button. It does not play while the phone is silent or on do not disturb.
+2) Quran recitation: the user taps play on a recitation. It keeps playing when the screen is off or the app is in the background, with a media notification to pause, skip or close it.
+The service stops when the sound ends or the user stops it.
+```
+
+6. لو سأل «إيه اللي يحصل لو الشغل اتأجل أو اتقطع» الصق:
+
+```
+If deferred, the adhan would not be heard at the time of the prayer. If interrupted, the adhan or the recitation the user is listening to would stop in the middle.
+```
+
+7. **الفيديو:** Google بتطلب لينك فيديو يوري الاستخدام. صوّر شاشة الموبايل (بالصوت) وارفعه على YouTube كـ **Unlisted** وحط اللينك:
+   - افتح التطبيق، شغّل تلاوة، اخرج للشاشة الرئيسية، ونزّل شريط الإشعارات ووري أزرار التشغيل والإغلاق.
+   - للأذان: اختار «أذان كامل» لصلاة، وسجّل وقت ميعادها الإشعار وهو شغال، ودوس «إيقاف».
+8. دوس **Save**، وبعدين ابعت التغييرات للمراجعة مع الإصدار.
+
 
 ## 5. بناء ملف الرفع (AAB)
 
@@ -230,6 +308,8 @@ flutter build appbundle --release --flavor prod --dart-define=SUPPORT_EMAIL=<ا�
 - كل رفع جديد محتاج رقم أكبر بعد `+` في `pubspec.yaml`. لو غيّرت اللي قبله غيّر `appVersion` كمان.
 
 ## 6. ترتيب الرفع
+
+**الموقع مع الإصدار 2.0.0:** وانت بتبعت الإصدار للمراجعة انشر الموقع (`npm run deploy` من `site/web/`)، عشان سياسة الخصوصية المنشورة تبقى هي الجديدة. الموقع مكتوب فيه إن الجديد على أندرويد الأول. لما نسخة الآيفون توصلها المميزات دي، شيل الجملة دي من `site/`.
 
 1. Internal testing: ارفع الـ AAB وجرّبه على موبايل حقيقي.
 2. راجع Pre-launch report.
