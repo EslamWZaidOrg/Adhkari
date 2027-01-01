@@ -127,6 +127,7 @@ test.describe.serial('the whole dashboard', () => {
 
     // Religious by default: no source, no publishing.
     await page.getByRole('button', { name: 'انشر' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'انشر' }).click();
     await expect(page.getByText('ناقص قبل النشر')).toContainText('المصدر');
     await look(page, '07-image-refused');
     await page.getByLabel('المصدر', { exact: true }).fill('مصدر تجريبي');
@@ -137,6 +138,7 @@ test.describe.serial('the whole dashboard', () => {
     await expect(page.getByLabel('راجعت النص على مصدره')).not.toBeChecked();
     await page.getByLabel('راجعت النص على مصدره').check();
     await page.getByRole('button', { name: 'انشر' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'انشر' }).click();
     await expect(page.getByRole('button', { name: 'احفظ وانشر التعديل' })).toBeVisible();
 
     const published = (await api(page, '/v1/library?type=image')).items.find((i: any) => i.title === 'صورة من الاختبار ٢');

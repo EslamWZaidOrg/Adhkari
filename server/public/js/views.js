@@ -3,6 +3,7 @@ import { messageRow, messageState } from './app.js';
 import { lang, number, size, t, when } from './i18n.js';
 import { rename, render, state, toggles } from './main.js';
 import { ask, button, fail, field, h, icon, iconButton, notice, toast } from './ui.js';
+import { newsText, notifyFields, notifyOf } from './notify.js';
 import { readZip, writeZip } from './zip.js';
 
 const title = (text, ...actions) => h('div', { class: 'row spread' }, h('h1', {}, text), ...actions);
@@ -151,7 +152,13 @@ export async function listView({ params }) {
       });
       if (!values) return;
       json.category = values.category || null;
-    } else if (!(await ask(t('confirmBulk', { action: label, n: number(chosen.size) }), { danger: action === 'trash' }))) return;
+    } else {
+      // One notification for all that this publishes.
+      const news = action === 'publish' && state.role === 'admin' && notifyFields(newsText(''));
+      const values = await ask(t('confirmBulk', { action: label, n: number(chosen.size) }), { danger: action === 'trash', fields: news ? news.nodes : [] });
+      if (!values) return;
+      if (news) json.notify = notifyOf(values.tell, values.words);
+    }
     try {
       const done = await api('items/bulk', { method: 'POST', json });
       toast(done.failed.length

@@ -5,6 +5,7 @@ import { lang, number, t, when } from './i18n.js';
 import { render } from './main.js';
 import { decode, process } from './images.js';
 import { asTyped, ask, button, fail, field, h, icon, notice, toast } from './ui.js';
+import { newsText, notifyFields, notifyOf } from './notify.js';
 
 const WHY = ['source', 'not_fit', 'duplicate', 'offensive', 'picture', 'rights'];
 let tab = 'waiting';
@@ -107,6 +108,11 @@ async function check(id) {
   const religious = h('input', { type: 'checkbox', checked: true, onchange: () => { religiousFields.hidden = !religious.checked; } });
   // A tick stands for the words as they were when it was given.
   for (const el of [title, summary, text, source, sourceUrl, reviewedBy].filter(Boolean)) el.addEventListener('input', () => { tick.checked = false; });
+  const news = notifyFields(newsText(title.value.trim()));
+  // The words follow the title until they are written over.
+  let ownWords = false;
+  news.words.addEventListener('input', () => { ownWords = true; });
+  title.addEventListener('input', () => { if (!ownWords) news.words.value = newsText(title.value.trim()); });
   const problem = h('div', { role: 'alert' });
   const submit = button(t('publish'), null, { kind: 'primary wide', type: 'submit', iconName: 'eye' });
 
@@ -124,6 +130,7 @@ async function check(id) {
       await api(`submissions/${s.id}/approve`, {
         method: 'POST',
         json: {
+          notify: notifyOf(news.tick.checked, news.words.value),
           title: title.value, summary: oneLine(summary.value), category: category.value || null, source: oneLine(source.value),
           sourceUrl: sourceUrl.value, reviewedBy: reviewedBy.value, religious: religious.checked, reviewConfirmed: tick.checked,
           body: image ? [] : [{ t: shape.value, text: text.value }], ...pictures,
@@ -157,6 +164,7 @@ async function check(id) {
         field(t('source'), source, t('sourceHint')),
         field(t('sourceUrl'), sourceUrl),
         religiousFields),
+      h('section', { class: 'card stack' }, news.nodes),
       problem,
       submit,
       button(t('s_reject'), reject(s), { kind: 'danger' })),
