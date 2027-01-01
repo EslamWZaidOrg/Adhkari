@@ -53,7 +53,7 @@ const english = {
   capLibrary: 'Library',
   capPrayer: 'Prayer times',
   privacyTitle: 'Your privacy',
-  privacy: 'No account, no ads and no tracking. The app only keeps anonymous totals: installs, daily opens and what was shared. Your data stays on your phone. Finding your location for prayer times and the qibla is optional, stays on your phone and is not sent to anyone.',
+  privacy: 'No account, no ads and no tracking. The app only keeps anonymous totals: installs, daily opens and what was shared. Your data stays on your phone. Finding your location for prayer times and the qibla is optional, stays on your phone and is not sent to anyone. “Instant news” is on from the start and works only if you allow notifications: Google’s Firebase service (and Apple on an iPhone) then gives your phone a number for notifications, with the technical data needed to deliver them, and you can switch it off on the reminders screen.',
   sendTitle: 'Do you like the app?',
   sendBody: 'Send this page to someone you love, to download it from here.',
   send: 'Send the app to someone',

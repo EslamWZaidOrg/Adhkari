@@ -104,7 +104,8 @@ class _AdhkariAppState extends ConsumerState<AdhkariApp> {
   /// What the owner has to say. Never waited for.
   void _news() => unawaited(ref.read(remoteAppProvider.notifier).refresh());
 
-  /// Push follows the user's yes: with it, its topics; without, no number at all.
+  /// Push follows the news switch and the permission: with both, its topics;
+  /// without, no number at all.
   void _push() => unawaited(
     syncPushNow(
       ref,

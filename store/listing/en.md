@@ -56,7 +56,7 @@ At your own pace
 Your privacy
 • No ads, no account, no tracking. Your data stays on your device.
 • Adhkar, the Quran text and tafsir, prayer times and the qibla work without the internet. It is used for recitations, the library, the news of the app, and anonymous counts (installs, opens and shares) with no name and no device identifier.
-• Instant notifications of news come only if you say yes to them, through Google's messaging service, and you can switch them off.
+• Instant notifications of news arrive if you allow the app's notifications, through Google's messaging service, and you can switch them off in the app.
 • Location is optional, stays on your device and is not sent to anyone.
 
 Quran text from the Tanzil Project (tanzil.net), Muyassar tafsir from QuranEnc.com.

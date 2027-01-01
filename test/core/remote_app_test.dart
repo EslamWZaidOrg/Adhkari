@@ -496,13 +496,19 @@ void main() {
       expect(await readPushed(db), isTrue);
     });
 
-    test('push waits for a yes of its own', () {
-      expect(const AppSettings().instantNews, isFalse);
+    test('instant news are on until the user says no', () {
+      expect(const AppSettings().instantNews, isTrue);
       expect(const AppSettings().instantNewsAsked, isFalse);
-      // Someone updating has the local news switch on, and was never asked.
-      expect(AppSettings.fromJson({'libraryNews': true}).instantNews, isFalse);
+      // Updating without ever having been asked: off was never chosen.
+      expect(AppSettings.fromJson({'libraryNews': true}).instantNews, isTrue);
+      expect(
+        AppSettings.fromJson({'instantNews': false, 'instantNewsAsked': false})
+            .instantNews,
+        isTrue,
+      );
       final no = const AppSettings().copyWith(instantNews: false);
       expect(AppSettings.fromJson(no.toJson()).instantNewsAsked, isTrue);
+      expect(AppSettings.fromJson(no.toJson()).instantNews, isFalse);
     });
 
     test('the values of the app in the repository', () {

@@ -21,7 +21,7 @@
 			</array>
 		</dict>
 		<dict>
-			<!-- The number for push, only after the user allows notifications. -->
+			<!-- The number for push, only while the user allows notifications. -->
 			<key>NSPrivacyCollectedDataType</key>
 			<string>NSPrivacyCollectedDataTypeDeviceID</string>
 			<key>NSPrivacyCollectedDataTypeLinked</key>

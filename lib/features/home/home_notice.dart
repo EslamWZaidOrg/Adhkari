@@ -15,8 +15,6 @@ enum HomeNotice {
   /// A message of the owner.
   message,
 
-  /// Whether instant news is wanted, asked once.
-  askPush,
   thursdayPicture,
   fridayPicture,
   reviews,
@@ -62,7 +60,6 @@ class HomeFacts {
     this.dismissedDay,
     this.hasMessage = false,
     this.hasUpdate = false,
-    this.askPush = false,
   });
 
   /// The day key of today.
@@ -104,9 +101,6 @@ class HomeFacts {
   /// A message of the owner waits, and a newer version.
   final bool hasMessage;
   final bool hasUpdate;
-
-  /// Push can be had here and was never asked about.
-  final bool askPush;
 }
 
 /// At most one notice, the most pressing first. Among equals the day decides,
@@ -117,7 +111,6 @@ HomeNotice? homeNotice(HomeFacts facts) {
   if (facts.dismissedDay == facts.day) return null;
   // Rare and for a short time, so before the daily ones.
   if (facts.hasMessage) return HomeNotice.message;
-  if (facts.askPush) return HomeNotice.askPush;
   final canShare = facts.canShare && facts.sharedToday == 0;
   if (canShare && facts.slot != null && !facts.fridayCard) {
     return facts.slot == ShareSlot.thursday

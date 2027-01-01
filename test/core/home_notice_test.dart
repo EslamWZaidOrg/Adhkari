@@ -7,7 +7,6 @@ import 'package:adhkari/features/share_today/share_pick.dart';
 import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-
 const _day = '2026-03-10';
 
 HomeNotice? _notice({

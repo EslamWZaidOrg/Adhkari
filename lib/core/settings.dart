@@ -994,7 +994,7 @@ class AppSettings {
     this.hijriAdjustment = 0,
     this.seasons = const SeasonSettings(),
     this.hijriChosen = false,
-    this.instantNews = false,
+    this.instantNews = true,
     this.instantNewsAsked = false,
     this.welcome = WelcomeMode.always,
     this.nudges = const NudgeSettings(),
@@ -1116,7 +1116,11 @@ class AppSettings {
       seasons: SeasonSettings.fromJson(json['seasons']),
       // From before it was kept: who moved the date had chosen to.
       hijriChosen: read('hijriChosen', (json['hijriAdjustment'] ?? 0) != 0),
-      instantNews: read('instantNews', defaults.instantNews),
+      // On unless the user said no. Who never answered the old question has
+      // false stored, which was not a choice.
+      instantNews:
+          !read('instantNewsAsked', false) ||
+          read('instantNews', defaults.instantNews),
       instantNewsAsked: read('instantNewsAsked', defaults.instantNewsAsked),
       welcome:
           WelcomeMode.values.asNameMap()[json['welcome']] ?? defaults.welcome,
@@ -1244,9 +1248,11 @@ class AppSettings {
 
   final SeasonSettings seasons;
 
-  /// The user said yes to instant news, which starts push: until then the phone
-  /// gets no number for notifications. Asked once.
+  /// Instant news, by push: on unless switched off (the owner's choice). The
+  /// phone gets a number for notifications only while they are allowed too.
   final bool instantNews;
+
+  /// The user chose [instantNews] themselves.
   final bool instantNewsAsked;
 
   /// The user set [hijriAdjustment] themselves, so no other correction counts.

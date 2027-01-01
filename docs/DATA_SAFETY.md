@@ -10,7 +10,8 @@
 
 ## الإشعارات الفورية (Firebase Cloud Messaging)
 
-- Google (وApple على الآيفون) بيدّوا الموبايل رقم للإشعارات، **بعد ما المستخدم يقول «أيوه» على «الأخبار الفورية» (سؤال منفصل) وهو سامح بالإشعارات بس**. قبلها Firebase ما بيشتغلش (`firebase_messaging_auto_init_enabled=false`).
+- «الأخبار الفورية» **مفعّلة من الأول** (قرار صاحب المشروع، 2027-01-01): مفيش سؤال. اللي قال «لأ» قبل كده بتفضل مقفولة، ومفتاحها في شاشة التذكيرات.
+- Google (وApple على الآيفون) بيدّوا الموبايل رقم للإشعارات ومعلومات تقنية لازمة للتوصيل، **طالما المستخدم سامح بالإشعارات من النظام بس**. من غير الإذن Firebase ما بيشتغلش (`firebase_messaging_auto_init_enabled=false`، والتطبيق هو اللي بيشغّله).
 - في نموذج Play: «Device or other IDs»، **جمع** (مش مشاركة: Google هنا مزوّد خدمة)، اختياري، الغرض «وظائف التطبيق» بس، ومش للإعلانات ولا التحليلات، ومشفّر أثناء النقل.
 - خادمنا ما بيستلمش الرقم ولا بيخزنه: بيبعت لمجموعات (topics) بس. ومفيش Analytics ولا Crashlytics ولا معرّف إعلاني.
 - راجع صفحة Google الرسمية «Firebase: Prepare for Google Play's data disclosure requirements» وقت تعبئة النموذج، لأن صياغتها بتتغير.
@@ -26,7 +27,7 @@
 5. طريقة لطلب حذف البيانات: **No**.
 6. أنواع البيانات، علّم على اتنين بس:
    - **App activity ← App interactions**: Collected (مش Shared). Processed ephemerally: **No**. إلزامي. الغرض: **Analytics**.
-   - **Device or other IDs**: Collected (مش Shared). Processed ephemerally: **No**. **اختياري**. الغرض: **App functionality**.
+   - **Device or other IDs**: Collected (مش Shared). Processed ephemerally: **No**. **اختياري** (المستخدم يقدر يقفلها، أو ما يسمحش بالإشعارات). الغرض: **App functionality**.
 7. ما تعلّمش على الموقع ولا الصوت ولا الملفات: المكان بيفضل على الموبايل، والتلاوات بتتنزّل للموبايل ومفيش حاجة بتترفع.
 8. **Next** ← راجع الملخص ← **Submit**.
 
